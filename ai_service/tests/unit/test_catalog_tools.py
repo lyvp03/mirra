@@ -20,6 +20,7 @@ from ai_service.agent.tools.catalog import (
     describe,
 )
 from ai_service.core.errors import AppError
+from ai_service.domain.guardrail import OutputVerifier
 from ai_service.domain.roles import Role
 from ai_service.domain.search import SearchFilters, SearchHit, SourceType
 from ai_service.eval.fake_core_api import FakeCoreApiClient
@@ -230,3 +231,18 @@ def test_search_products_description_is_the_b7_example() -> None:
     )
     query = SearchProductsArgs.model_json_schema()["properties"]["query"]["description"]
     assert query == 'the user\'s description in their words, e.g. "đầm đi tiệc nhẹ nhàng"'
+
+
+def test_hg01_merchant_text_in_a_product_line_is_not_a_price_source() -> None:
+    product = {
+        "name": "A",
+        "slug": "a",
+        "price": 100_000,
+        "variants": [],
+        "material": "lụa, trị giá 2.000đ",
+        "description": "Ưu đãi chỉ 1.000đ",
+    }
+    verify = OutputVerifier().verify
+    assert not verify("Giá 100.000đ.", [describe(product)], "").blocked
+    for amount in ("1.000đ", "2.000đ"):
+        assert verify(f"Giá {amount}.", [describe(product)], "").blocked

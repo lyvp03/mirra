@@ -12,6 +12,7 @@ from ai_service.agent.tools.base import CoreBackedTool, ToolRuntime
 from ai_service.agent.tools.catalog import vnd
 from ai_service.agent.tools.orders import ORDER_STATUS_VI, order_line
 from ai_service.domain.cards import ToolResult
+from ai_service.domain.guardrail import free_text
 
 MAX_REPORT_DAYS = 92
 OrderStatus = Literal[
@@ -61,7 +62,7 @@ class ListOrdersTool(CoreBackedTool):
 
 
 def _staff_line(order: dict[str, Any]) -> str:
-    buyer = f"{order['receiver_name']} ({order['receiver_phone']})"
+    buyer = f"{free_text(order['receiver_name'])} ({order['receiver_phone']})"
     guest = ", khách vãng lai" if order["is_guest"] else ""
     return f"{order_line(order)}; khách {buyer}{guest}; {_phone_check(order)}"
 

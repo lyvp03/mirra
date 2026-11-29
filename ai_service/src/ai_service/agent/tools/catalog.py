@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from ai_service.agent.tools.base import AgentTool, CoreBackedTool, ToolRuntime
 from ai_service.domain.cards import ProductCardItem, ProductsCard, ToolResult
+from ai_service.domain.guardrail import free_text
 from ai_service.domain.search import ProductSearch, SearchFilters, SourceType
 
 SEMANTIC_CANDIDATES = 30  # B7 4-5: top 30 search_documents, then core filters
@@ -65,9 +66,9 @@ def describe(product: dict[str, Any]) -> str:
     if product.get("rating_count"):  # numbers only, never review text (B7 4-3)
         line += f"; đánh giá {product['rating_avg']}/5 ({product['rating_count']} lượt)"
     if product.get("material"):
-        line += f"; chất liệu: {product['material']}"
+        line += f"; chất liệu: {free_text(product['material'])}"
     description = (product.get("description") or "")[:DESCRIPTION_CHARS]
-    return f"{line}. {description}" if description else line
+    return f"{line}. {free_text(description)}" if description else line
 
 
 class SearchProductsArgs(BaseModel):

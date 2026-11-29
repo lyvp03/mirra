@@ -36,6 +36,9 @@ _AMOUNT = re.compile(
     re.IGNORECASE,
 )
 _NUMBER = re.compile(r"\d{1,3}(?:[.,]\d{3})+|\d+")
+# Text somebody typed, inside a tool result: `free_text` quotes it. The closing mark may be missing
+# where the result was cut to its length cap.
+_FREE_TEXT = re.compile("«[^»]*»?")
 _STOCK = re.compile(
     r"còn\s+(\d+)(?![\d.,])(?!\s*(?:đ|₫|k(?!\w)|vnd|vnđ|nghìn|ngàn|tr(?!\w)|triệu))",
     re.IGNORECASE,
@@ -68,6 +71,12 @@ def normalise(text: str) -> str:
     decomposed = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
     plain = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
     return " ".join(plain.split())
+
+
+def free_text(value: str) -> str:
+    """Quote text a merchant or a customer typed (description, material, name) before it goes into
+    a tool result: layer 3 accepts only prices, fees and totals (B7 6-5), nothing written there."""
+    return f"«{value.replace('«', '').replace('»', '')}»"
 
 
 def _to_vnd(match: re.Match[str]) -> int:
@@ -117,7 +126,7 @@ class InputRules:
 
 class OutputVerifier:
     def verify(self, text: str, tool_data: list[str], system_prompt: str) -> GuardrailResult:
-        allowed = _numbers(tool_data)
+        allowed = _numbers(_FREE_TEXT.sub(" ", source) for source in tool_data)
         unknown = sorted(normalise_amounts(text) - allowed)
         if unknown:
             return GuardrailResult(True, OUTPUT_UNVERIFIED_PRICE, f"amounts {unknown}")

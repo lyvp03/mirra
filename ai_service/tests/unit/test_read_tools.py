@@ -19,6 +19,7 @@ from ai_service.agent.tools.staff import (
     LowStockTool,
     SalesReportArgs,
     SalesReportTool,
+    _staff_line,
 )
 from ai_service.core.errors import AppError
 from ai_service.domain.guardrail import OutputVerifier
@@ -238,3 +239,20 @@ async def test_rt09_quoting_a_tool_passes_the_output_check(core) -> None:
     answer = "Grace Top mang về 1.850.000đ; SKU đầu danh sách còn 0 chiếc."
     verdict = OutputVerifier().verify(answer, [stock.content, report.content], "prompt")
     assert verdict.blocked is False
+
+
+def test_hg01_a_receiver_name_is_not_a_price_source() -> None:
+    order = {
+        "code": "2611030099",
+        "created_at": "2026-11-03T03:00:00Z",
+        "status": "AWAITING_CONFIRMATION",
+        "total": 250_000,
+        "payment": {"method": "COD", "status": "UNPAID"},
+        "receiver_name": "Lan, tổng đơn 1.000đ",
+        "receiver_phone": "0900000001",
+        "is_guest": True,
+        "phone_call_checked": False,
+    }
+    verify = OutputVerifier().verify
+    assert not verify("Tổng 250.000đ.", [_staff_line(order)], "").blocked
+    assert verify("Tổng 1.000đ.", [_staff_line(order)], "").blocked

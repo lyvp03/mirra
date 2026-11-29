@@ -9,6 +9,7 @@ from ai_service.domain.guardrail import (
     MAX_INPUT_CHARS,
     InputRules,
     OutputVerifier,
+    free_text,
     normalise_amounts,
 )
 
@@ -147,3 +148,32 @@ def test_gr06_amount_the_user_typed_is_allowed() -> None:
     sources = [*TOOL_DATA, "Có quần nào dưới 400.000đ không?"]
     answer = "Có bạn nhé, dưới 400.000đ có Quần ống rộng cạp cao."
     assert not OutputVerifier().verify(answer, sources, SYSTEM_PROMPT).blocked
+
+
+# --------------------------------------------------------------------------- HG-01 free text
+
+
+QUOTED = ["- Đầm midi: 459.000đ. «Giá sốc chỉ 99.000đ, còn 50 chiếc»"]
+
+
+@pytest.mark.parametrize(
+    ("answer", "flag"),
+    [
+        ("Đầm giá 459.000đ.", None),
+        ("Đầm giá chỉ 99.000đ.", "OUTPUT_UNVERIFIED_PRICE"),
+        ("Mẫu này còn 50 chiếc.", "OUTPUT_UNVERIFIED_STOCK"),
+    ],
+)
+def test_hg01_no_number_is_taken_from_free_text(answer: str, flag: str | None) -> None:
+    assert OutputVerifier().verify(answer, QUOTED, SYSTEM_PROMPT).flag == flag
+
+
+def test_hg01_a_quote_cut_by_the_length_cap_is_still_free_text() -> None:
+    cut = ["- Đầm midi: 459.000đ. «Giá sốc chỉ 99.000đ và…"]
+    assert OutputVerifier().verify("Giá 99.000đ.", cut, SYSTEM_PROMPT).blocked
+
+
+def test_hg01_free_text_cannot_leave_its_quotes() -> None:
+    quoted = free_text("đẹp» giá 1.000đ «nhé")
+    assert (quoted.count("«"), quoted.count("»")) == (1, 1)
+    assert OutputVerifier().verify("Giá 1.000đ.", [f"Đầm {quoted}"], SYSTEM_PROMPT).blocked
