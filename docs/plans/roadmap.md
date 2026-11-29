@@ -162,9 +162,12 @@ Everything later reads this data, and core-api does not exist.
 - Coverage ≥ 70 % for domain + services; schemathesis contract tests (B9); k6 chat scenario (about 10 VU);
   run instructions in `ai_service/README.md`.
 - **Done 2026-11-29** (plan `operations.md`). Coverage of domain + services 97 %. Contract tests run on the app's
-  own OpenAPI document (the B5 file is not in the repository) and found two kinds of 500, now fixed. The k6
-  script was checked with 6 turns; the 10-user run belongs to staging. Compose has no `edge`/`backend` networks
-  or Caddy: they come with the production file. CI has not run (nothing is pushed).
+  own OpenAPI document (the B5 file is not in the repository) and found two kinds of 500, now fixed. CI has not
+  run (nothing is pushed).
+- **Hardened 2026-11-29** (plan `hardening.md`): layer 3 takes no amount from typed text and also checks text
+  before a tool call; embedding price; B5 shipping fees in the FAQ fixtures; sensitive-photo check (ADR 0014,
+  closes the M7 gap); compose networks and Caddy for `/ai`; the 10-user load run on the developer machine
+  (`docs/eval/2026-11-29-load-chat.md`). Still open: TLS, web and core routes in Caddy; the staging load run.
 
 ### Track P — Provider benchmark (parallel, B9, B1 6-1)
 Needs accounts and some paid calls. Compare 2–3 try-on providers (quality, latency, price, webhook, composite
