@@ -16,6 +16,7 @@ Current phase: `ai_service` only. `core_api` and `web` do not exist yet.
 - JWTs are RS256, signed by core. For now use a dev key pair; ai_service reads the JWKS via the `JWKS_URL` env var.
 - Service-specific rules: see `ai_service/CLAUDE.md`.
 
+
 ## Commands
 - Dev infrastructure (postgres + pgvector, redis, minio): `docker compose up -d`
 - Inside `ai_service/`:
