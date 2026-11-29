@@ -17,7 +17,10 @@ from contextlib import asynccontextmanager, suppress
 from datetime import timedelta
 
 from fastapi import FastAPI
+from fastapi.telemetry import TelemetryConfig
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SpanExporter
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -85,6 +88,11 @@ from ai_service.core.logging import configure_logging
 from ai_service.core.redis import create_consumer_redis, create_redis
 from ai_service.core.security import JwksProvider
 from ai_service.core.settings_provider import SettingsProvider, StaticSettings
+from ai_service.core.telemetry import (
+    instrument_engine,
+    setup_telemetry,
+    shutdown_telemetry,
+)
 from ai_service.core.uow import SqlAlchemyUnitOfWork
 from ai_service.domain.access import AccessPolicy
 from ai_service.domain.chat import ChatLimits
@@ -360,6 +368,7 @@ def _listen_for_settings(app: FastAPI, settings: Settings) -> tuple[asyncio.Task
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = app.state.settings
     engine = create_engine(settings)
+    instrument_engine(engine)
     app.state.engine = engine
     app.state.sessionmaker = create_sessionmaker(engine)
     app.state.redis = create_redis(settings)
@@ -398,6 +407,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await client.aclose()
         await app.state.redis.aclose()
         await engine.dispose()
+        shutdown_telemetry()  # sends buffered spans
+
+
+def _telemetry_config(provider: TracerProvider | None) -> TelemetryConfig:
+    """FastAPI's request spans, into our provider only (core.telemetry)."""
+    if provider is None:
+        return {"tracing": False, "metrics": False, "logs": False}
+    return {
+        "tracer_provider": provider,
+        "metrics": False,
+        "logs": False,
+        "operation_spans": False,
+        "exclude": lambda scope: scope.get("path") == "/health",
+    }
 
 
 def create_app(
@@ -411,13 +434,16 @@ def create_app(
     tryon_provider: TryOnProvider | None = None,
     realtime_provider: RealtimeTryOnProvider | None = None,
     image_fetcher: ImageFetcher | None = None,
+    span_exporter: SpanExporter | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     configure_logging(settings.log_level)
     is_dev = settings.env == "dev"
 
+    tracing = setup_telemetry(settings, "ai-service", span_exporter)
     app = FastAPI(
         title="Mirra ai_service",
+        telemetry=_telemetry_config(tracing),
         lifespan=lifespan,
         docs_url=f"{API_PREFIX}/docs" if is_dev else None,
         openapi_url=f"{API_PREFIX}/openapi.json" if is_dev else None,

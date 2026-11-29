@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     internal_service_key: SecretStr = SecretStr("")
     # General limit per client IP on /ai/v1 (B5 1-5); 0 turns it off.
     rate_limit_per_minute: int = Field(default=120, ge=0)
+    # OpenTelemetry (B5 6-4), standard variable names. No endpoint = no tracing.
+    otel_exporter_otlp_endpoint: str = ""  # OTLP gRPC, e.g. http://jaeger:4317
+    otel_service_name: str = ""
     core_api_timeout_seconds: float = 5.0
 
     # Semantic search (docs/plans/knowledge.md D1, ADR 0005). Must equal the vector column size.

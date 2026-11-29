@@ -18,6 +18,8 @@ from typing import Any
 
 from redis.asyncio import Redis
 
+from ai_service.core.telemetry import inject_trace_context
+
 STREAM_MAX_LENGTH = 10_000  # B5 6-2
 IDEMPOTENCY_TTL_SECONDS = 86_400
 TICK_SECONDS = 5.0
@@ -57,6 +59,7 @@ class RedisStreamPublisher(JobQueue):
             "version": 1,
             **data,
         }
+        inject_trace_context(envelope)  # the worker continues this trace (B5 6-4)
         await self._redis.xadd(
             stream,
             {"type": type, "data": json.dumps(envelope)},

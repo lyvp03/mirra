@@ -23,8 +23,15 @@ from abc import ABC, abstractmethod
 from typing import Any, Literal
 
 from langchain_core.callbacks import BaseCallbackHandler
-from langfuse import Langfuse, is_default_export_span, propagate_attributes
+from langfuse import (
+    Langfuse,
+    LangfuseOtelSpanAttributes,
+    is_default_export_span,
+    propagate_attributes,
+)
 from langfuse.langchain import CallbackHandler
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
 
 from ai_service.domain.chat import ChatActor
 from ai_service.domain.observability import TraceDetail, TraceSpan
@@ -203,7 +210,13 @@ class _LangfuseTurn(TurnTrace):
 class LangfuseTraceStore(TraceStore):
     def __init__(self, public_key: str, secret_key: str, base_url: str, environment: str) -> None:
         self._public_key = public_key
+        # Its own tracer provider, never the global one: these spans carry chat text and
+        # must only go to Langfuse, not into the OpenTelemetry traces (core.telemetry).
+        provider = TracerProvider(
+            resource=Resource.create({LangfuseOtelSpanAttributes.ENVIRONMENT: environment})
+        )
         self._client = Langfuse(
+            tracer_provider=provider,
             public_key=public_key,
             secret_key=secret_key,
             base_url=base_url,

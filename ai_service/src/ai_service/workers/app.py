@@ -47,6 +47,11 @@ from ai_service.core.jobs import RedisPubSubNotifier
 from ai_service.core.logging import configure_logging
 from ai_service.core.redis import create_consumer_redis, create_redis
 from ai_service.core.streams import StreamConsumer
+from ai_service.core.telemetry import (
+    instrument_engine,
+    setup_telemetry,
+    shutdown_telemetry,
+)
 from ai_service.core.uow import SqlAlchemyUnitOfWork
 from ai_service.domain.chat import VN_TZ
 from ai_service.domain.images import ImageValidator
@@ -99,7 +104,9 @@ async def worker_services(
     realtime: RealtimeTryOnProvider | None = None,
 ) -> AsyncIterator[WorkerServices]:
     ensure_compatible_loop()
+    setup_telemetry(settings, "ai-worker")
     engine = create_engine(settings)
+    instrument_engine(engine)
     sessionmaker = create_sessionmaker(engine)
     redis = create_redis(settings)
     stream_clients = [create_consumer_redis(settings, block_ms=BLOCK_MS) for _ in range(3)]
@@ -189,6 +196,7 @@ async def worker_services(
         for client in (*stream_clients, redis):
             await client.aclose()
         await engine.dispose()
+        shutdown_telemetry()  # sends buffered spans
 
 
 def create_scheduler(services: WorkerServices) -> AsyncIOScheduler:

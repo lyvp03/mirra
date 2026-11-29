@@ -21,6 +21,8 @@ from typing import Any
 from redis.asyncio import Redis
 from redis.exceptions import ResponseError
 
+from ai_service.core.telemetry import consumer_span
+
 logger = logging.getLogger(__name__)
 
 CLAIM_INTERVAL_SECONDS = 30.0  # B5 6-2: look for stuck messages every 30 s
@@ -152,7 +154,8 @@ class StreamConsumer(ABC):
             await self._dead_letter(message_id, exc)  # never retryable
             return
         try:
-            await self.handle(type_, data)
+            with consumer_span(self.stream, type_, data):
+                await self.handle(type_, data)
         except Exception as exc:
             # Not swallowed: the message stays pending and is retried after claim_idle_ms.
             logger.exception("Handling %s %s (%s) failed", self.stream, message_id, type_)
