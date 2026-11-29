@@ -11,12 +11,15 @@ import pytest
 from opentelemetry import trace
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind
+from sqlalchemy import text
 
 from ai_service.adapters.trace_store import LangfuseTraceStore
 from ai_service.core import telemetry
+from ai_service.core.db import create_engine
 from ai_service.core.jobs import RedisStreamPublisher
 from ai_service.core.streams import StreamConsumer
 from ai_service.main import create_app
+from tests.conftest import build_settings
 
 pytestmark = pytest.mark.integration
 
@@ -99,6 +102,24 @@ async def test_ot02_polling_starts_no_trace(settings, exporter, redis) -> None:
     telemetry.setup_telemetry(settings, "ai-worker", exporter)
     await redis.ping()
     assert spans(exporter) == []
+
+
+async def test_ot02_database_calls_join_the_trace(settings, exporter, migrated_db) -> None:
+    provider = telemetry.setup_telemetry(settings, "ai-service", exporter)
+    assert provider is not None
+    engine = create_engine(build_settings())
+    telemetry.instrument_engine(engine)
+
+    with provider.get_tracer("t").start_as_current_span("request", kind=SpanKind.SERVER) as span:
+        async with engine.connect() as connection:
+            await connection.execute(text("SELECT 1"))
+        trace_id = span.get_span_context().trace_id
+    await engine.dispose()
+
+    statements = [
+        s for s in spans(exporter) if s.kind is SpanKind.CLIENT and s.context.trace_id == trace_id
+    ]
+    assert any("SELECT" in s.name for s in statements)
 
 
 def test_ot03_no_endpoint_means_no_tracing_and_no_global_provider(settings) -> None:

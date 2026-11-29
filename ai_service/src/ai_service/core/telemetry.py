@@ -75,7 +75,11 @@ def setup_telemetry(
 
 def instrument_engine(engine: AsyncEngine) -> None:
     if _provider is not None:
-        SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine, tracer_provider=_provider)
+        # The released instrumentor declares sqlalchemy < 2.1 and would silently do nothing with
+        # 2.1; it only uses the cursor events, which work (OT-02 checks it).
+        SQLAlchemyInstrumentor().instrument(
+            engine=engine.sync_engine, tracer_provider=_provider, skip_dep_check=True
+        )
 
 
 def shutdown_telemetry() -> None:
