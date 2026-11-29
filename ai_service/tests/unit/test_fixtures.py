@@ -66,3 +66,14 @@ def test_fx02_orders_cover_every_status_and_reference_real_rows(store: FakeStore
         for o in store.orders
     )  # BR13
     assert all(user["email"].endswith("@example.com") for user in store.users.values())
+
+
+def test_hg04_the_shipping_policy_follows_b5() -> None:
+    faqs = json.loads((FIXTURES_DIR / "faqs.json").read_text(encoding="utf-8"))["faqs"]
+    texts = " ".join(f"{f['question']} {f['answer']}" for f in faqs)
+
+    # B5 7-2: tiers by distance, free from 499.000đ within 30 km and from 799.000đ everywhere.
+    for amount in ("18.000đ", "40.000đ", "499.000đ", "799.000đ"):
+        assert amount in texts
+    assert "500.000đ" not in texts and "Phí 30.000đ" not in texts
+    assert "mặc định 30.000đ" not in texts

@@ -11,7 +11,7 @@
    "id": "7bb0c5ed-ffbd-56ac-a48b-91819005d5e1",
    "kind": "POLICY",
    "question": "Chính sách vận chuyển & giao hàng",
-   "answer": "Mirra giao hàng toàn quốc qua đối tác vận chuyển. Thời gian dự kiến: nội thành Hà Nội và TP.HCM 1–2 ngày, các tỉnh khác 2–5 ngày làm việc, chưa tính ngày lễ. Phí giao hàng mặc định 30.000đ; miễn phí giao hàng cho đơn từ 500.000đ (thanh tiến trình freeship hiển thị ở giỏ hàng). Sau khi đặt, đơn chuyển qua các trạng thái: chờ thanh toán → chờ xác nhận → đã xác nhận → đang giao → đã giao. Khách có thể tra cứu trạng thái đơn bằng mã đơn; khách vãng lai (không tài khoản) dùng link tra đơn gửi qua email, link có hiệu lực 7 ngày sau khi đơn hoàn tất. Nếu giao không thành công, đơn chuyển trạng thái giao thất bại và nhân viên sẽ liên hệ sắp xếp giao lại.",
+   "answer": "Mirra giao hàng toàn quốc qua đối tác vận chuyển. Thời gian dự kiến: nội thành Hà Nội và TP.HCM 1–2 ngày, các tỉnh khác 2–5 ngày làm việc, chưa tính ngày lễ. Phí giao hàng tính theo khoảng cách từ kho đến địa chỉ nhận: đến 10 km 18.000đ, đến 30 km 25.000đ, đến 150 km 30.000đ, đến 500 km 35.000đ, xa hơn 40.000đ; đơn trên 1 kg cộng 5.000đ cho mỗi 500 g tiếp theo. Miễn phí giao hàng cho đơn từ 499.000đ trong phạm vi 30 km, hoặc từ 799.000đ trên toàn quốc (thanh tiến trình freeship hiển thị ở giỏ hàng). Sau khi đặt, đơn chuyển qua các trạng thái: chờ thanh toán → chờ xác nhận → đã xác nhận → đang giao → đã giao. Khách có thể tra cứu trạng thái đơn bằng mã đơn; khách vãng lai (không tài khoản) dùng link tra đơn gửi qua email, link có hiệu lực 7 ngày sau khi đơn hoàn tất. Nếu giao không thành công, đơn chuyển trạng thái giao thất bại và nhân viên sẽ liên hệ sắp xếp giao lại.",
    "active": true
   },
   {
@@ -53,7 +53,7 @@
    "id": "03b37d14-9566-5714-9994-694bea153741",
    "kind": "FAQ",
    "question": "Phí ship bao nhiêu, có freeship không?",
-   "answer": "Phí 30.000đ; miễn phí cho đơn từ 500.000đ.",
+   "answer": "Phí giao hàng tính theo khoảng cách từ kho đến địa chỉ nhận: đến 10 km 18.000đ, đến 30 km 25.000đ, đến 150 km 30.000đ, đến 500 km 35.000đ, xa hơn 40.000đ; đơn trên 1 kg cộng 5.000đ cho mỗi 500 g tiếp theo. Miễn phí giao hàng cho đơn từ 499.000đ trong phạm vi 30 km, hoặc từ 799.000đ trên toàn quốc.",
    "active": true
   },
   {

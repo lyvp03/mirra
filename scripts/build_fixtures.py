@@ -8,6 +8,7 @@ Output is deterministic: ids are UUIDv5 of slugs, SKUs and keys.
 from __future__ import annotations
 
 import json
+import sys
 import uuid
 import zipfile
 from pathlib import Path
@@ -207,10 +208,33 @@ def build_catalog(archive: zipfile.ZipFile) -> dict[str, Any]:
     }
 
 
+# The seed states a flat shipping fee, against B5 7-2 (shipping.tiers, weight_surcharge,
+# free_rules); roadmap D8: B5 wins. Core's seed script needs the same correction.
+SHIPPING_FEES = (
+    "Phí giao hàng tính theo khoảng cách từ kho đến địa chỉ nhận: đến 10 km 18.000đ, đến 30 km "
+    "25.000đ, đến 150 km 30.000đ, đến 500 km 35.000đ, xa hơn 40.000đ; đơn trên 1 kg cộng 5.000đ "
+    "cho mỗi 500 g tiếp theo. Miễn phí giao hàng cho đơn từ 499.000đ trong phạm vi 30 km, hoặc "
+    "từ 799.000đ trên toàn quốc"
+)
+SHIPPING_CORRECTIONS = {
+    "Phí giao hàng mặc định 30.000đ; miễn phí giao hàng cho đơn từ 500.000đ": SHIPPING_FEES,
+    "Phí 30.000đ; miễn phí cho đơn từ 500.000đ": SHIPPING_FEES,
+}
+
+
+def _correct_shipping(entries: list[tuple[str, str, str, str]]) -> list[tuple[str, str, str, str]]:
+    for wrong, right in SHIPPING_CORRECTIONS.items():
+        if sum(wrong in content for *_, content in entries) != 1:
+            raise ValueError(f"The seed changed, check the shipping correction: {wrong!r}")
+        entries = [(kind, key, q, a.replace(wrong, right)) for kind, key, q, a in entries]
+    return entries
+
+
 def build_faqs(archive: zipfile.ZipFile) -> dict[str, Any]:
     raw = _read(archive, "faq.json")
     entries = [("POLICY", d["slug"], d["title"], d["content"]) for d in raw["policy_docs"]]
     entries += [("FAQ", f["id"], f["question"], f["answer"]) for f in raw["faqs"]]
+    entries = _correct_shipping(entries)
     unpublished = entries[-1][1]  # one entry is inactive, so "not visible" has data
     return {
         "faqs": [
@@ -311,6 +335,7 @@ def build(zip_path: Path = SEED_ZIP) -> dict[str, str]:
 
 
 def main() -> None:
+    sys.stdout.reconfigure(errors="replace")  # Windows consoles: non-ASCII paths
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for name, content in build().items():
         (OUT_DIR / name).write_text(content, encoding="utf-8", newline="\n")
