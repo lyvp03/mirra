@@ -45,6 +45,11 @@ ERROR_CATALOG: dict[str, tuple[int, str]] = {
     "LLM_UNAVAILABLE": (503, "Assistant unavailable"),
     "GUARDRAIL_BLOCKED": (422, "Message blocked"),
     "AGENT_STEP_LIMIT": (500, "Assistant step limit reached"),
+    # Try-on (B5 5-3, 7-1).
+    "EMAIL_NOT_VERIFIED": (403, "E-mail not verified"),
+    "CONSENT_REQUIRED": (403, "Consent required"),
+    "INVALID_PERSON_PHOTO": (400, "Invalid person photo"),
+    "PHOTO_LIMIT_REACHED": (409, "Photo limit reached"),
     # AI budget (NFR13): try-on, webcam and product drafts stop at 100 %.
     "AI_BUDGET_EXCEEDED": (503, "AI budget exceeded"),
     # Raised by core (B5 7-1) and passed on to the agent, which explains them (B7 4-6).

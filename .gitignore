@@ -16,3 +16,6 @@ node_modules/
 
 # Dev JWT key pair (scripts/dev_keys.py)
 .dev-keys/
+
+# On-device models (python scripts/fetch_models.py)
+.models/

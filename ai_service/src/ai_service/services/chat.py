@@ -13,10 +13,8 @@ import hashlib
 import secrets
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime, timedelta
-from typing import Any
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 
 from ai_service.adapters.core_api import CoreApiClient
@@ -43,30 +41,12 @@ from ai_service.repositories.conversation import (
     ConversationRepository,
     PendingActionRepository,
 )
+from ai_service.schemas.chat import ChatContext, ConversationOut, MessageOut
 from ai_service.services.turn import assistant_turn
 
 GUEST_SESSION_KEY = "chat:guest:{}"
 GUEST_IP_KEY = "chat:guest-ip:{}"
 IP_WINDOW_SECONDS = 3600
-SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
-
-
-class ChatContext(BaseModel):
-    product_slug: str | None = Field(None, pattern=SLUG_PATTERN, max_length=200)
-
-
-class ConversationOut(BaseModel):
-    id: UUID
-    created_at: datetime
-    page_context: PageContext | None = None  # filled when the conversation is created
-
-
-class MessageOut(BaseModel):
-    id: UUID
-    role: MessageRole
-    content: str
-    cards: list[dict[str, Any]] | None
-    created_at: datetime
 
 
 def _utc_now() -> datetime:

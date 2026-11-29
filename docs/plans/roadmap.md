@@ -119,6 +119,7 @@ Everything later reads this data, and core-api does not exist.
   domain `ImageValidator` (size ≤ 5 MB, type, one full-body person, strip EXIF).
 - Migration `photo_consents`, `user_photos`; consent endpoints; photo list, upload, delete; `schemas` package (D4).
 - Tests: B9 F2, F5; 3-photo limit; delete removes the file; EXIF gone.
+- **Done 2026-11-29** (plan `tryon-foundations.md`, ADR 0011: the sensitive-photo check is still open).
 
 ### M8 — Try-on jobs: UC12, UC32, UC14.1 (L)
 - Migration `tryon_jobs`, `tryon_job_items`, FK from cost rows.

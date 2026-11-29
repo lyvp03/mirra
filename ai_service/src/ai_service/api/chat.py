@@ -19,7 +19,8 @@ from ai_service.core.errors import AppError
 from ai_service.core.security import get_auth_context
 from ai_service.domain.chat import ChatActor
 from ai_service.domain.roles import Role
-from ai_service.services.chat import ChatContext, ChatService, ConversationOut, MessageOut
+from ai_service.schemas.chat import ChatContext, ConversationOut, MessageOut
+from ai_service.services.chat import ChatService
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 _bearer = HTTPBearer(auto_error=False)

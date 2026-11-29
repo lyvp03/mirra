@@ -90,3 +90,8 @@ class Settings(BaseSettings):
     minio_endpoint: str = "127.0.0.1:9000"
     minio_access_key: str = ""
     minio_secret_key: SecretStr = SecretStr("")
+    minio_secure: bool = False
+    minio_public_endpoint: str = ""  # the host browsers use, when it differs
+    minio_tryon_bucket: str = "tryon"  # private (B3 5-2)
+    # MediaPipe pose model: python scripts/fetch_models.py
+    person_model_path: str = ".models/pose_landmarker_lite.task"

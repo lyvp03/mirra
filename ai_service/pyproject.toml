@@ -20,11 +20,15 @@ dependencies = [
     "langfuse>=5.2.0",
     "langgraph>=1.2.24",
     "langgraph-checkpoint-postgres>=3.2.1",
+    "mediapipe>=0.10.21",
+    "minio>=7.2",
     "pgvector>=0.5.1",
+    "pillow>=11",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.3",
     "pydantic-settings>=2.16.2",
     "pyjwt[crypto]>=2.15.1",
+    "python-multipart>=0.0.20",
     "redis>=8.1.0",
     "sqlalchemy[asyncio]>=2.1.8",
     "uvicorn>=0.54.0",
@@ -108,6 +112,20 @@ source_modules = ["ai_service.core"]
 forbidden_modules = ["ai_service.api", "ai_service.adapters", "ai_service.models", "ai_service.eval"]
 
 [[tool.importlinter.contracts]]
+name = "schemas are plain DTOs"
+type = "forbidden"
+source_modules = ["ai_service.schemas"]
+forbidden_modules = [
+    "ai_service.api",
+    "ai_service.workers",
+    "ai_service.services",
+    "ai_service.agent",
+    "ai_service.repositories",
+    "ai_service.models",
+    "ai_service.adapters",
+]
+
+[[tool.importlinter.contracts]]
 name = "adapters only depend on core"
 type = "forbidden"
 source_modules = ["ai_service.adapters"]
@@ -136,5 +154,6 @@ source_modules = [
     "ai_service.workers",
     "ai_service.agent",
     "ai_service.composition",
+    "ai_service.schemas",
 ]
 forbidden_modules = ["ai_service.eval"]

@@ -5,18 +5,22 @@ cutting services that depend only on settings. It imports neither `api` nor `wor
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 from ai_service.adapters.core_api import CoreApiClient
 from ai_service.adapters.core_http import HttpCoreApiClient
 from ai_service.adapters.embedding import EmbeddingProvider
 from ai_service.adapters.gemini_embedding import GeminiEmbeddingProvider
 from ai_service.adapters.llm import GeminiLLMProvider, LLMProvider, OpenAILLMProvider
+from ai_service.adapters.object_storage import MinioStorage
+from ai_service.adapters.person_detector import MediaPipePersonDetector
 from ai_service.adapters.trace_store import LangfuseTraceStore, NullTraceStore, TraceStore
 from ai_service.core.config import Settings
 from ai_service.core.cost import CostRecorder, PriceTable, TokenPrice
 from ai_service.core.uow import UnitOfWork
 from ai_service.repositories.ai_cost_record import SqlCostStore
 
+SERVICE_DIR = Path(__file__).resolve().parents[2]  # ai_service/
 LANGFUSE_ENVIRONMENTS = {"dev": "development", "test": "test", "prod": "production"}
 
 
@@ -81,6 +85,27 @@ def create_trace_store(settings: Settings) -> TraceStore:
     )
 
 
+def create_storage(settings: Settings) -> MinioStorage | None:
+    """None until the MinIO keys are set."""
+    secret = settings.minio_secret_key.get_secret_value()
+    if not (settings.minio_access_key and secret):
+        return None
+    return MinioStorage(
+        settings.minio_endpoint,
+        settings.minio_access_key,
+        secret,
+        secure=settings.minio_secure,
+        public_endpoint=settings.minio_public_endpoint,
+    )
+
+
+def create_person_detector(settings: Settings) -> MediaPipePersonDetector:
+    path = Path(settings.person_model_path)
+    if not path.is_absolute():
+        path = SERVICE_DIR / path
+    return MediaPipePersonDetector(path)
+
+
 def create_price_table(settings: Settings) -> PriceTable:
     tokens = {
         provider: TokenPrice(price[0], price[1])
@@ -100,6 +125,8 @@ __all__ = [
     "create_cost_recorder",
     "create_embedder",
     "create_llm_provider",
+    "create_person_detector",
     "create_price_table",
+    "create_storage",
     "create_trace_store",
 ]

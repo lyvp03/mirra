@@ -8,6 +8,7 @@ from ai_service.models.ai_cost_record import AICostRecord
 from ai_service.models.conversation import ChatMessage, Conversation, PendingAction
 from ai_service.models.outfit_suggestion import OutfitSuggestion
 from ai_service.models.search_document import SearchDocument
+from ai_service.models.tryon import PhotoConsent, UserPhoto
 
 __all__ = [
     "AICostRecord",
@@ -15,5 +16,7 @@ __all__ = [
     "Conversation",
     "OutfitSuggestion",
     "PendingAction",
+    "PhotoConsent",
     "SearchDocument",
+    "UserPhoto",
 ]

@@ -37,12 +37,14 @@ from ai_service.agent.guardrail import (
 from ai_service.agent.prompt_builder import PromptBuilder
 from ai_service.agent.runner import AgentRunner
 from ai_service.agent.tools.registry import ToolRegistry
-from ai_service.api import actions, chat, dev, health, outfits
+from ai_service.api import actions, chat, dev, health, outfits, tryon
 from ai_service.composition import (
     create_core,
     create_cost_recorder,
     create_embedder,
     create_llm_provider,
+    create_person_detector,
+    create_storage,
     create_trace_store,
 )
 from ai_service.core.checkpoint import (
@@ -56,14 +58,17 @@ from ai_service.core.errors import install_error_handlers
 from ai_service.core.logging import configure_logging
 from ai_service.core.redis import create_consumer_redis, create_redis
 from ai_service.core.security import JwksProvider
+from ai_service.core.settings_provider import SettingsProvider, StaticSettings
 from ai_service.core.uow import SqlAlchemyUnitOfWork
 from ai_service.domain.access import AccessPolicy
 from ai_service.domain.chat import ChatLimits
 from ai_service.domain.guardrail import InputRules, OutputVerifier
+from ai_service.domain.images import ImageValidator
 from ai_service.services.action import ActionService
 from ai_service.services.chat import ChatService
 from ai_service.services.outfit import OutfitService
 from ai_service.services.search_index import SearchIndexService
+from ai_service.services.tryon import TryOnConfig, TryOnService
 from ai_service.workers.settings_sync import SettingsConsumer
 
 API_PREFIX = "/ai/v1"  # B5 4-1: public prefix of ai-service
@@ -185,6 +190,23 @@ class ChatStack:
         )
 
 
+def create_tryon_service(app: FastAPI, settings: Settings) -> TryOnService | None:
+    """None (routes answer FEATURE_DISABLED) until MinIO is configured. Settings come from core
+    when there is one, else the defaults."""
+    storage = create_storage(settings)
+    if storage is None:
+        return None
+    stack = app.state.chat_stack
+    runtime: SettingsProvider = stack.settings_provider if stack else StaticSettings()
+    return TryOnService(
+        lambda: SqlAlchemyUnitOfWork(app.state.sessionmaker),
+        storage,
+        ImageValidator(create_person_detector(settings)),
+        runtime,
+        TryOnConfig(bucket=settings.minio_tryon_bucket),
+    )
+
+
 def _listen_for_settings(app: FastAPI, settings: Settings) -> tuple[asyncio.Task, Redis] | None:
     """Drop the cached settings when core says they changed (B5 6-2, group `ai-service`)."""
     if app.state.chat_stack is None:
@@ -217,6 +239,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             app.state.embedder,
             reindex_on_start=app.state.reindex_on_start,
         )
+    app.state.tryon_service = create_tryon_service(app, settings)
     listener = _listen_for_settings(app, settings)
     try:
         yield
@@ -274,6 +297,7 @@ def create_app(
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(actions.router, prefix=API_PREFIX)
     app.include_router(outfits.router, prefix=API_PREFIX)
+    app.include_router(tryon.router, prefix=API_PREFIX)
     if is_dev:
         app.include_router(dev.router, prefix=API_PREFIX)
     return app
