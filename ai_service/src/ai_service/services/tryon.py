@@ -279,6 +279,57 @@ class TryOnService:
                 await uow.commit()
         return JobResult(job=await self._job_out(user, job_id), cached=cached)
 
+    async def create_video(self, user: CurrentUser, job_id: UUID, idem_key: str) -> TryOnJobOut:
+        """A short video from one of the customer's finished try-on pictures (UC13)."""
+        deps = self._job_deps()
+        await self._require_user(user)
+        async with self._uow_factory() as uow:
+            await self._require_consent(uow, user)
+        await deps.guard.ensure_available(Feature.TRYON_VIDEO, self._clock())
+        limits = await self._limits()
+        key = f"tryon-video:{user.id}:{idem_key}"
+        async with self._uow_factory() as uow:
+            await uow.advisory_lock(user_lock_key(user.id))
+            jobs = TryOnJobRepository(uow.session)
+            if replay := await self._replay(jobs, deps, key):
+                video_id = replay[0]
+            else:
+                source = await jobs.get_owned(job_id, user.id)
+                if source is None:
+                    raise AppError("NOT_FOUND", "Job not found")
+                if source.kind == JobKind.VIDEO or not _has_result(source):
+                    raise AppError("TRYON_NOT_AVAILABLE", "A video needs a finished try-on picture")
+                await self._ensure_quota(jobs, user, JobKind.VIDEO, (JobKind.VIDEO,), limits)
+                video_id = uuid4()
+                await jobs.add(
+                    TryOnJob(
+                        id=video_id,
+                        user_id=user.id,
+                        kind=JobKind.VIDEO,
+                        status=JobStatus.PENDING,
+                        source_job_id=source.id,
+                    )
+                )
+                await deps.idempotency.put(key, f"0:{video_id}")
+                uow.after_commit(lambda: self._enqueue(deps, video_id))
+                await uow.commit()
+        return await self._job_out(user, video_id)
+
+    async def _ensure_quota(
+        self,
+        jobs: TryOnJobRepository,
+        user: CurrentUser,
+        kind: JobKind,
+        kinds: tuple[JobKind, ...],
+        limits: QuotaLimits,
+    ) -> None:
+        used = await jobs.count_completed_today(user.id, kinds, self._day_start())
+        try:
+            self._quota.ensure_available(used, kind, limits)
+        except QuotaExceeded as exc:
+            reset_at = next_local_midnight(self._clock()).isoformat()
+            raise AppError("QUOTA_EXCEEDED", str(exc), extensions={"reset_at": reset_at}) from exc
+
     async def _replay(
         self, jobs: TryOnJobRepository, deps: TryOnJobDeps, key: str
     ) -> tuple[UUID, bool] | None:
@@ -300,12 +351,7 @@ class TryOnService:
         jobs = TryOnJobRepository(uow.session)
         if cached := await jobs.find_cached(user.id, photo.sha256, cmd.variant_ids):
             return cached.id, True  # no quota used (UC12.3)
-        used = await jobs.count_completed_today(user.id, IMAGE_KINDS, self._day_start())
-        try:
-            self._quota.ensure_available(used, JobKind(cmd.kind), limits)
-        except QuotaExceeded as exc:
-            reset_at = next_local_midnight(self._clock()).isoformat()
-            raise AppError("QUOTA_EXCEEDED", str(exc), extensions={"reset_at": reset_at}) from exc
+        await self._ensure_quota(jobs, user, JobKind(cmd.kind), IMAGE_KINDS, limits)
         job = TryOnJob(
             id=uuid4(),
             user_id=user.id,
@@ -356,7 +402,7 @@ class TryOnService:
         async with self._uow_factory() as uow:
             repo = TryOnJobRepository(uow.session)
             jobs, total = await repo.history(user.id, page, HISTORY_PAGE_SIZE)
-            items = await repo.items([j.id for j in jobs])
+            items = await _items_of(repo, jobs)
             uow.session.expunge_all()  # keep the loaded rows: leaving rolls back and expires
         return TryOnHistoryPage(
             items=await self._render(jobs, items),
@@ -371,7 +417,7 @@ class TryOnService:
             job = await repo.get_owned(id, user.id)
             if job is None:
                 raise AppError("NOT_FOUND", "Job not found")  # never reveal existence
-            items = await repo.items([job.id])
+            items = await _items_of(repo, [job])
             uow.session.expunge_all()  # rendered outside the transaction: it calls core
         [out] = await self._render([job], items)
         return out
@@ -446,6 +492,21 @@ class TryOnService:
                     return
         finally:
             await updates.aclose()
+
+
+def _has_result(job: TryOnJob) -> bool:
+    return (
+        job.status == JobStatus.COMPLETED
+        and job.result_key is not None
+        and job.media_deleted_at is None
+    )
+
+
+async def _items_of(repo: TryOnJobRepository, jobs: list[TryOnJob]) -> dict[UUID, list[UUID]]:
+    """Variants per job; a video shows those of the picture it was made from (B4)."""
+    sources = {j.id: j.source_job_id or j.id for j in jobs}
+    items = await repo.items(list(set(sources.values())))
+    return {job_id: items[source] for job_id, source in sources.items()}
 
 
 def _job_event(job: TryOnJobOut) -> JobEvent:

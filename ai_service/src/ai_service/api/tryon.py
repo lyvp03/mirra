@@ -97,6 +97,16 @@ async def create_job(
     return result.job
 
 
+@router.post("/jobs/{job_id}/video", status_code=status.HTTP_202_ACCEPTED)
+async def create_video(
+    job_id: UUID,
+    user: UserDep,
+    service: ServiceDep,
+    idempotency_key: Annotated[UUID, Header()],
+) -> TryOnJobOut:
+    return await service.create_video(user, job_id, str(idempotency_key))
+
+
 @router.get("/jobs/{job_id}")
 async def get_job(job_id: UUID, user: UserDep, service: ServiceDep) -> TryOnJobOut:
     return await service.get_job(user, job_id)

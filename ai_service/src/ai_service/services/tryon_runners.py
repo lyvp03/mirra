@@ -164,6 +164,23 @@ class SetImageJobRunner(TryOnJobRunner):
         return JobInputs(person, await asyncio.to_thread(self._composer.compose, *pieces))
 
 
+class VideoJobRunner(TryOnJobRunner):
+    """UC13: the input is the source job's result picture."""
+
+    async def load_inputs(self, job: TryOnJob, variant_ids: list[UUID]) -> JobInputs:
+        async with self._deps.uow_factory() as uow:
+            assert job.source_job_id is not None
+            source = await TryOnJobRepository(uow.session).get(job.source_job_id)
+            usable = source and source.media_deleted_at is None
+            key = source.result_key if source and usable else None
+        if key is None:
+            raise JobInputsUnavailable("the source picture was deleted")
+        return JobInputs(await self._stored(key))
+
+    async def submit(self, inputs: JobInputs) -> str:
+        return await self._deps.provider.submit_video(inputs.person, self._deps.callback_url)
+
+
 class TryOnRunners:
     """The runner of each job kind."""
 
@@ -173,7 +190,11 @@ class TryOnRunners:
     @classmethod
     def build(cls, deps: RunnerDeps) -> TryOnRunners:
         return cls(
-            {JobKind.IMAGE: ImageJobRunner(deps), JobKind.SET_IMAGE: SetImageJobRunner(deps)}
+            {
+                JobKind.IMAGE: ImageJobRunner(deps),
+                JobKind.SET_IMAGE: SetImageJobRunner(deps),
+                JobKind.VIDEO: VideoJobRunner(deps),
+            }
         )
 
     async def run(self, uow_factory: Callable[[], UnitOfWork], job_id: UUID) -> None:

@@ -271,7 +271,7 @@ async def test_wk01_the_worker_indexes_events(sessionmaker, redis) -> None:
     async with worker_services(settings, core, embedder) as services:
         index, settings_consumer = services.consumers
         index.stream, settings_consumer.stream = "test:wk:catalog", "test:wk:settings"
-        assert [job.id for job in create_scheduler(services).get_jobs()] == ["checkpoint-cleanup"]
+        assert "checkpoint-cleanup" in [j.id for j in create_scheduler(services).get_jobs()]
         stop = asyncio.Event()
         task = asyncio.create_task(run_worker(services, stop))
         try:

@@ -135,6 +135,7 @@ Everything later reads this data, and core-api does not exist.
 - `RetentionService`, daily job (UC30, MVP).
 - Real `TryOnProvider` adapter chosen by track P, `ProviderFactory`; one live check through a tunnel.
 - `VideoJobRunner`, `POST /tryon/jobs/{id}/video` (UC13, extension).
+- **Partly done 2026-11-29** (plan `tryon-video-retention.md`): retention and video; the real provider is blocked on D2.
 
 ### M10 — Webcam, UC33 (L)
 - Migration `webcam_sessions` + FK on `tryon_jobs`; `RealtimeTryOnProvider` (fake, then real);

@@ -1,7 +1,7 @@
 """ai-worker (B3 5-2): index sync, settings refresh and the nightly jobs.
 
-Commands: `run` (default), `reindex` (rebuild every search document, B5 6-2) and `cleanup` (the
-checkpoint job once).
+Commands: `run` (default), `reindex` (rebuild every search document, B5 6-2), `cleanup` (the
+checkpoint job once) and `purge` (delete expired photos and results once, UC30).
 """
 
 from __future__ import annotations
@@ -45,6 +45,7 @@ from ai_service.core.redis import create_consumer_redis, create_redis
 from ai_service.core.streams import StreamConsumer
 from ai_service.core.uow import SqlAlchemyUnitOfWork
 from ai_service.domain.chat import VN_TZ
+from ai_service.services.retention import RetentionService
 from ai_service.services.search_index import SearchIndexService
 from ai_service.services.tryon_results import TryOnResults
 from ai_service.services.tryon_runners import RunnerDeps, TryOnRunners, TryOnSweeper
@@ -57,7 +58,8 @@ logger = logging.getLogger(__name__)
 
 BLOCK_MS = 5000
 CLEANUP_HOUR = 3  # Vietnam time, when nobody chats
-COMMANDS = ("run", "reindex", "cleanup")
+RETENTION_HOUR = 4
+COMMANDS = ("run", "reindex", "cleanup", "purge")
 
 
 @dataclass(frozen=True)
@@ -76,6 +78,7 @@ class WorkerServices:
     consumers: list[StreamConsumer]
     sweeper: TryOnSweeper | None = None
     sweep_seconds: int = 15
+    retention: RetentionService | None = None
 
 
 @asynccontextmanager
@@ -119,6 +122,11 @@ async def worker_services(
             ],
             sweep_seconds=settings.tryon_poll_seconds,
         )
+        storage = tryon.storage if tryon else create_storage(settings)
+        if storage is not None:  # photos expire even without a try-on provider (UC30)
+            services.retention = RetentionService(
+                uow_factory, storage, provider, bucket=settings.minio_tryon_bucket
+            )
         if tryon is not None:
             results = TryOnResults(
                 uow_factory,
@@ -164,6 +172,13 @@ def create_scheduler(services: WorkerServices) -> AsyncIOScheduler:
         id="checkpoint-cleanup",
         misfire_grace_time=3600,
     )
+    if services.retention is not None:
+        scheduler.add_job(
+            services.retention.purge_expired,
+            CronTrigger(hour=RETENTION_HOUR, timezone=VN_TZ),
+            id="photo-retention",
+            misfire_grace_time=3600,
+        )
     if services.sweeper is not None:
         scheduler.add_job(
             services.sweeper.run,
@@ -211,6 +226,10 @@ async def execute(
             logger.info("Reindexed %d documents", await services.search.reindex_all())
         elif command == "cleanup":
             await services.cleanup.run()
+        elif command == "purge":
+            if services.retention is None:
+                raise SystemExit("purge needs MinIO to be configured")
+            await services.retention.purge_expired()
         else:
             stop = asyncio.Event()
             _stop_on_signals(stop)

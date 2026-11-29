@@ -52,7 +52,7 @@ async def test_worker_adds_the_job_consumer_and_the_sweeper(migrated_db) -> None
         streams = [c.stream for c in services.consumers]
         assert streams[-1] == "mirra:jobs:tryon"
         jobs = [job.id for job in create_scheduler(services).get_jobs()]
-        assert jobs == ["checkpoint-cleanup", "tryon-sweep"]
+        assert jobs == ["checkpoint-cleanup", "photo-retention", "tryon-sweep"]
         await services.sweeper.run()  # nothing waiting: a no-op
         for number, consumer in enumerate(services.consumers):
             consumer.stream = f"test:wiring:{number}"

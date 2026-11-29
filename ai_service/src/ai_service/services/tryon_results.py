@@ -138,6 +138,11 @@ class TryOnResults:
             if await photos.get_live(job.photo_id, job.user_id) is None:
                 job.media_deleted_at = self._clock()  # deleted meanwhile (plan 2.7)
                 return
+        if job.source_job_id is not None:
+            source = await TryOnJobRepository(uow.session).get(job.source_job_id)
+            if source is None or source.media_deleted_at is not None:
+                job.media_deleted_at = self._clock()  # its picture was deleted meanwhile
+                return
         content_type, extension = found
         key = f"results/{job.user_id}/{job.id}.{extension}"
         await self._storage.put(self._bucket, key, media, content_type)

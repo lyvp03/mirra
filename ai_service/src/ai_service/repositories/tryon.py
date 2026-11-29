@@ -62,6 +62,9 @@ class UserPhotoRepository:
         )
         return list(result)
 
+    async def get(self, id: UUID) -> UserPhoto | None:
+        return await self._session.get(UserPhoto, id)
+
     async def find_expired(self, before: datetime) -> list[UserPhoto]:
         result = await self._session.scalars(
             select(UserPhoto).where(UserPhoto.created_at < before, UserPhoto.deleted_at.is_(None))
@@ -181,6 +184,17 @@ class TryOnJobRepository:
             .limit(size)
         )
         return list(rows), int(total or 0)
+
+    async def find_expired_media(self, before: datetime) -> list[TryOnJob]:
+        """Jobs created before `before` whose result file still exists (UC30)."""
+        result = await self._session.scalars(
+            select(TryOnJob).where(
+                TryOnJob.created_at < before,
+                TryOnJob.result_key.is_not(None),
+                TryOnJob.media_deleted_at.is_(None),
+            )
+        )
+        return list(result)
 
     async def results_from_photo(self, photo_id: UUID) -> list[TryOnJob]:
         """Jobs made from a photo, and the videos made from those jobs (UC14.2)."""
