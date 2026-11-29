@@ -41,7 +41,17 @@ from ai_service.agent.guardrail import (
 from ai_service.agent.prompt_builder import PromptBuilder
 from ai_service.agent.runner import AgentRunner
 from ai_service.agent.tools.registry import ToolRegistry
-from ai_service.api import actions, chat, dev, health, outfits, tryon, webcam, webhooks
+from ai_service.api import (
+    actions,
+    chat,
+    dev,
+    health,
+    outfits,
+    product_drafts,
+    tryon,
+    webcam,
+    webhooks,
+)
 from ai_service.composition import (
     create_core,
     create_cost_recorder,
@@ -80,6 +90,7 @@ from ai_service.repositories.ai_cost_record import SqlCostStore
 from ai_service.services.action import ActionService
 from ai_service.services.chat import ChatService
 from ai_service.services.outfit import OutfitService
+from ai_service.services.product_draft import ProductDraftService
 from ai_service.services.search_index import SearchIndexService
 from ai_service.services.tryon import TryOnConfig, TryOnJobDeps, TryOnService
 from ai_service.services.tryon_results import TryOnResults
@@ -288,6 +299,27 @@ def create_webcam_service(app: FastAPI, settings: Settings) -> WebcamService | N
     )
 
 
+def create_product_draft_service(
+    app: FastAPI, settings: Settings, llm: LLMProvider
+) -> ProductDraftService | None:
+    """None (the route answers FEATURE_DISABLED) without core."""
+    if app.state.core is None:
+        return None
+    stack = app.state.chat_stack
+    runtime: SettingsProvider = stack.settings_provider if stack else StaticSettings()
+
+    def uow_factory() -> SqlAlchemyUnitOfWork:
+        return SqlAlchemyUnitOfWork(app.state.sessionmaker)
+
+    return ProductDraftService(
+        llm,
+        app.state.core,
+        create_cost_recorder(settings, uow_factory),
+        CostGuard(SqlCostStore(uow_factory), runtime),
+        ImageValidator(app.state.person_detector or create_person_detector(settings)),
+    )
+
+
 def _listen_for_settings(app: FastAPI, settings: Settings) -> tuple[asyncio.Task, Redis] | None:
     """Drop the cached settings when core says they changed (B5 6-2, group `ai-service`)."""
     if app.state.chat_stack is None:
@@ -322,6 +354,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         )
     app.state.tryon_service = create_tryon_service(app, settings)
     app.state.webcam_service = create_webcam_service(app, settings)
+    draft_llm = create_llm_provider(settings)  # builds no model until first used
+    app.state.product_draft_service = create_product_draft_service(app, settings, draft_llm)
     listener = _listen_for_settings(app, settings)
     try:
         yield
@@ -334,6 +368,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await client.aclose()
         if app.state.chat_stack is not None:
             await app.state.chat_stack.aclose()
+        await draft_llm.aclose()
         for client in app.state.owned_clients:  # clients create_app built from settings
             await client.aclose()
         await app.state.redis.aclose()
@@ -392,6 +427,7 @@ def create_app(
     app.include_router(tryon.router, prefix=API_PREFIX)
     app.include_router(webhooks.router, prefix=API_PREFIX)
     app.include_router(webcam.router, prefix=API_PREFIX)
+    app.include_router(product_drafts.router, prefix=API_PREFIX)
     if is_dev:
         app.include_router(dev.router, prefix=API_PREFIX)
     return app

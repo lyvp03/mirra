@@ -60,6 +60,8 @@ ERROR_CATALOG: dict[str, tuple[int, str]] = {
     "WEBCAM_BUDGET_EXHAUSTED": (503, "Webcam budget used up"),
     "SESSION_NOT_OPEN": (409, "Session not open"),
     "REALTIME_PROVIDER_ERROR": (502, "Realtime provider error"),
+    # Product drafts (UC18).
+    "DRAFT_FAILED": (502, "Draft failed"),
     # AI budget (NFR13): try-on, webcam and product drafts stop at 100 %.
     "AI_BUDGET_EXCEEDED": (503, "AI budget exceeded"),
     # Raised by core (B5 7-1) and passed on to the agent, which explains them (B7 4-6).

@@ -54,6 +54,7 @@ def create_llm_provider(settings: Settings) -> LLMProvider:
                 "guardrail": settings.gemini_guardrail_model,
                 "scope": settings.gemini_guardrail_model,  # ADR 0008
                 "outfit": settings.gemini_chat_model,
+                "draft": settings.gemini_chat_model,
             },
             timeout=settings.llm_timeout_seconds,
         )
@@ -64,6 +65,7 @@ def create_llm_provider(settings: Settings) -> LLMProvider:
             "guardrail": settings.openai_guardrail_model,
             "scope": settings.openai_guardrail_model,  # ADR 0008
             "outfit": settings.openai_chat_model,
+            "draft": settings.openai_chat_model,  # reads the photos (UC18)
         },
         timeout=settings.llm_timeout_seconds,
         reasoning_effort=settings.openai_reasoning_effort,

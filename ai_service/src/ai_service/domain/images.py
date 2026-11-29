@@ -14,6 +14,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_BYTES = 5 * 1024 * 1024  # B1 6-2
 MAX_PIXELS = 40_000_000  # refuse before decoding huge images
+MODEL_MAX_SIDE = 1536  # pictures sent to a vision model
 CONTENT_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 
@@ -80,6 +81,17 @@ class ImageValidator:
             raise ImageRejected(INVALID_PERSON_PHOTO, SEVERAL_PEOPLE)
         if not people[0].full_body:
             raise ImageRejected(INVALID_PERSON_PHOTO, NOT_FULL_BODY)
+
+    def for_model(self, image: bytes) -> bytes:
+        """A smaller upright JPEG without metadata, on white where the picture was transparent."""
+        with Image.open(io.BytesIO(image)) as opened:
+            upright = ImageOps.exif_transpose(opened).convert("RGBA")
+        upright.thumbnail((MODEL_MAX_SIDE, MODEL_MAX_SIDE))
+        flat = Image.new("RGB", upright.size, "white")
+        flat.paste(upright, mask=upright)
+        out = io.BytesIO()
+        flat.save(out, format="JPEG", quality=90)
+        return out.getvalue()
 
     def strip_metadata(self, image: bytes) -> bytes:
         """The same picture in the same format, upright, with no EXIF or other metadata."""
