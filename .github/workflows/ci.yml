@@ -58,7 +58,7 @@ jobs:
         run: uv run lint-imports
 
       - name: Unit tests
-        run: uv run pytest -m "not integration"
+        run: uv run pytest -m "not integration" --cov --cov-report= --cov-fail-under=0
 
       # Same bootstrap as dev (docker-entrypoint-initdb.d), so CI also runs as the limited role mirra_ai.
       - name: Bootstrap database (superuser)
@@ -78,5 +78,6 @@ jobs:
           docker run -d --name minio -p 9000:9000 -e MINIO_ROOT_USER=mirra_minio -e MINIO_ROOT_PASSWORD=mirra_minio_dev minio/minio server /data
           timeout 60 sh -c 'until curl -sf http://127.0.0.1:9000/minio/health/live; do sleep 1; done'
 
+      # Adds to the unit run's data; fails below 70 % of domain + services (pyproject, B9).
       - name: Integration tests
-        run: uv run pytest -m integration
+        run: uv run pytest -m integration --cov --cov-append

@@ -19,3 +19,7 @@ node_modules/
 
 # On-device models (python scripts/fetch_models.py)
 .models/
+
+# Coverage data (pytest --cov)
+.coverage
+.coverage.*

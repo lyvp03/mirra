@@ -48,6 +48,7 @@ dev = [
     "import-linter>=2.16",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.4.1",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.4",
 ]
 
@@ -73,6 +74,17 @@ markers = [
     "integration: needs real Postgres and Redis (docker compose up -d)",
 ]
 addopts = "-ra --strict-markers"
+
+# --------------------------------------------------------------------------- coverage (B9)
+[tool.coverage.run]
+source = ["ai_service.domain", "ai_service.services"]
+# SQLAlchemy's async engine runs on greenlets: without this, lines after a query look unrun.
+concurrency = ["greenlet", "thread"]
+
+[tool.coverage.report]
+fail_under = 70
+show_missing = true
+skip_covered = true
 
 # --------------------------------------------------------------------------- import-linter
 # Contracts from B3 2-3 (package diagram) and B6 7-3. Layers in parentheses are optional:
