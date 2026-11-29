@@ -5,12 +5,22 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Header, Query, Request, Response, UploadFile, status
+from fastapi.responses import StreamingResponse
 
+from ai_service.api.sse import event_stream
 from ai_service.core.errors import AppError
 from ai_service.core.security import CurrentUser, get_current_user
 from ai_service.domain.images import MAX_BYTES
-from ai_service.schemas.tryon import ConsentIn, ConsentOut, PhotoOut
+from ai_service.schemas.tryon import (
+    ConsentIn,
+    ConsentOut,
+    CreateJobCmd,
+    PhotoOut,
+    QuotaOut,
+    TryOnHistoryPage,
+    TryOnJobOut,
+)
 from ai_service.services.tryon import TryOnService
 
 router = APIRouter(prefix="/tryon", tags=["tryon"])
@@ -62,3 +72,43 @@ async def upload_photo(
 async def delete_photo(photo_id: UUID, user: UserDep, service: ServiceDep) -> Response:
     await service.delete_photo(user, photo_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/quota")
+async def quota(user: UserDep, service: ServiceDep) -> QuotaOut:
+    return await service.quota(user)
+
+
+@router.post(
+    "/jobs",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={status.HTTP_200_OK: {"model": TryOnJobOut, "description": "Existing result"}},
+)
+async def create_job(
+    body: CreateJobCmd,
+    response: Response,
+    user: UserDep,
+    service: ServiceDep,
+    idempotency_key: Annotated[UUID, Header()],  # one per click (B5 1-5)
+) -> TryOnJobOut:
+    result = await service.create_job(user, body, str(idempotency_key))
+    if result.cached:
+        response.status_code = status.HTTP_200_OK
+    return result.job
+
+
+@router.get("/jobs/{job_id}")
+async def get_job(job_id: UUID, user: UserDep, service: ServiceDep) -> TryOnJobOut:
+    return await service.get_job(user, job_id)
+
+
+@router.get("/jobs/{job_id}/stream")
+async def stream_job(job_id: UUID, user: UserDep, service: ServiceDep) -> StreamingResponse:
+    return await event_stream(service.stream(user, job_id))
+
+
+@router.get("/history")
+async def history(
+    user: UserDep, service: ServiceDep, page: Annotated[int, Query(ge=1)] = 1
+) -> TryOnHistoryPage:
+    return await service.history(user, page)

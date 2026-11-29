@@ -93,5 +93,9 @@ class Settings(BaseSettings):
     minio_secure: bool = False
     minio_public_endpoint: str = ""  # the host browsers use, when it differs
     minio_tryon_bucket: str = "tryon"  # private (B3 5-2)
+    # Where the try-on provider calls back, and how often a provider without webhooks is
+    # polled (stale jobs are checked at the same pace).
+    public_base_url: str = "http://127.0.0.1:8001"
+    tryon_poll_seconds: int = 15
     # MediaPipe pose model: python scripts/fetch_models.py
     person_model_path: str = ".models/pose_landmarker_lite.task"

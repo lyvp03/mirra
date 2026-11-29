@@ -26,6 +26,7 @@ from ai_service.core.config import Settings
 from ai_service.eval.dev_routes import build_dev_router
 from ai_service.eval.fake_core_api import FakeCoreApiClient
 from ai_service.eval.fake_embedding import FakeEmbeddingProvider
+from ai_service.eval.fake_tryon import FakeTryOnProvider
 from ai_service.main import create_app
 
 
@@ -37,7 +38,13 @@ def create_dev_app() -> FastAPI:
         if key
         else FakeEmbeddingProvider(settings.embedding_dimensions)
     )
-    app = create_app(settings, core=FakeCoreApiClient(), embedder=embedder, reindex_on_start=True)
+    app = create_app(
+        settings,
+        core=FakeCoreApiClient(),
+        embedder=embedder,
+        reindex_on_start=True,
+        tryon_provider=FakeTryOnProvider(),  # until a real one (M9)
+    )
     app.include_router(build_dev_router())  # test page at /dev/chat
     return app
 

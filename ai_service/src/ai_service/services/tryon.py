@@ -1,37 +1,88 @@
-"""TryOnService (B6 4-2): consent (UC12.1) and the customer's saved photos (UC12.2, UC14.2)."""
+"""TryOnService (B6 4-2): consent (UC12.1), saved photos (UC12.2, UC14.2), try-on jobs
+(UC12, UC32), their progress and history (UC14.1).
+
+Job states change only in `TryOnResults`. Without a provider, core and queue (`jobs=None`)
+the job methods answer FEATURE_DISABLED; consent and photos still work.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import hashlib
 import logging
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+from ai_service.adapters.core_api import CoreApiClient
 from ai_service.adapters.object_storage import ObjectStorage
+from ai_service.adapters.tryon_provider import TryOnProvider
+from ai_service.core.cost import CostGuard, Feature
 from ai_service.core.errors import AppError
+from ai_service.core.jobs import IdempotencyStore, JobQueue, Notifier
 from ai_service.core.security import CurrentUser
 from ai_service.core.settings_provider import SettingsProvider
 from ai_service.core.uow import UnitOfWork
+from ai_service.domain.chat import next_local_midnight, usage_window_start
 from ai_service.domain.images import EXTENSIONS, ImageRejected, ImageValidator
+from ai_service.domain.outfit import SetRule, SetRuleViolation, VariantInfo
 from ai_service.domain.roles import Role
-from ai_service.models.tryon import UserPhoto
-from ai_service.repositories.tryon import PhotoConsentRepository, UserPhotoRepository
-from ai_service.schemas.tryon import ConsentOut, PhotoOut
+from ai_service.domain.tryon import (
+    IMAGE_KINDS,
+    JobKind,
+    JobStatus,
+    QuotaExceeded,
+    QuotaLimits,
+    TryOnQuotaPolicy,
+)
+from ai_service.models.tryon import TryOnJob, UserPhoto
+from ai_service.repositories.tryon import (
+    PhotoConsentRepository,
+    TryOnJobRepository,
+    UserPhotoRepository,
+)
+from ai_service.schemas.tryon import (
+    ConsentOut,
+    CreateJobCmd,
+    JobEvent,
+    JobItemOut,
+    JobResult,
+    PhotoOut,
+    QuotaOut,
+    TryOnHistoryPage,
+    TryOnJobOut,
+)
+from ai_service.services.tryon_results import JOB_CHANNEL, TryOnResults
 
 logger = logging.getLogger(__name__)
 
 MAX_PHOTOS = 3  # UC14.2
 SIGNED_URL_TTL = 900  # plan 2.5
 DEFAULT_TERMS_VERSION = "2026-11"
+DEFAULT_IMAGE_QUOTA, DEFAULT_VIDEO_QUOTA = 5, 2  # B5 7-2
+JOB_STREAM = "mirra:jobs:tryon"
+STREAM_LIMIT = timedelta(minutes=11)  # a job times out after 10 (plan 2.5)
+HISTORY_PAGE_SIZE = 20
 
 
 @dataclass(frozen=True)
 class TryOnConfig:
     bucket: str = "tryon"
     url_ttl: int = SIGNED_URL_TTL
+
+
+@dataclass(frozen=True)
+class TryOnJobDeps:
+    """What jobs need on top of consent and photos."""
+
+    core: CoreApiClient
+    provider: TryOnProvider
+    queue: JobQueue
+    notifier: Notifier
+    idempotency: IdempotencyStore
+    guard: CostGuard
+    results: TryOnResults
 
 
 def user_lock_key(user_id: UUID) -> int:
@@ -49,6 +100,7 @@ class TryOnService:
         settings: SettingsProvider,
         config: TryOnConfig | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        jobs: TryOnJobDeps | None = None,
     ) -> None:
         self._uow_factory = uow_factory
         self._storage = storage
@@ -56,6 +108,9 @@ class TryOnService:
         self._settings = settings
         self._config = config or TryOnConfig()
         self._clock = clock
+        self._jobs = jobs
+        self._quota = TryOnQuotaPolicy()
+        self._set_rule = SetRule()
 
     # ------------------------------------------------------------------ rules
 
@@ -148,12 +203,17 @@ class TryOnService:
         return [await self._photo_out(*row) for row in rows]
 
     async def delete_photo(self, user: CurrentUser, id: UUID) -> None:
-        """File first, then the mark: a failure leaves the row, so deleting can be retried."""
+        """The photo and every result made from it (UC14.2). Files first, then the marks: a
+        failure leaves the rows, so deleting can be retried."""
         await self._require_user(user)
         async with self._uow_factory() as uow:
             photo = await UserPhotoRepository(uow.session).get_live(id, user.id)
             if photo is None:
                 raise AppError("NOT_FOUND", "Photo not found")
+            for job in await TryOnJobRepository(uow.session).results_from_photo(id):
+                if job.result_key and job.media_deleted_at is None:
+                    await self._storage.delete(self._config.bucket, job.result_key)
+                    job.media_deleted_at = self._clock()
             await self._storage.delete(self._config.bucket, photo.object_key)
             photo.deleted_at = self._clock()
             await uow.commit()
@@ -161,3 +221,236 @@ class TryOnService:
     async def _photo_out(self, id: UUID, key: str, created_at: datetime) -> PhotoOut:
         url = await self._storage.signed_url(self._config.bucket, key, self._config.url_ttl)
         return PhotoOut(id=id, url=url, created_at=created_at)
+
+    # ------------------------------------------------------------------ jobs (UC12, UC32)
+
+    def _job_deps(self) -> TryOnJobDeps:
+        if self._jobs is None:
+            raise AppError("FEATURE_DISABLED", "No try-on provider is configured")
+        return self._jobs
+
+    async def _limits(self) -> QuotaLimits:
+        get = self._settings.get
+        return QuotaLimits(
+            image=await get("tryon.daily_image_quota", DEFAULT_IMAGE_QUOTA),
+            video=await get("tryon.daily_video_quota", DEFAULT_VIDEO_QUOTA),
+        )
+
+    def _day_start(self) -> datetime:
+        start = usage_window_start(Role.CUSTOMER, self._clock())
+        assert start is not None
+        return start
+
+    async def quota(self, user: CurrentUser) -> QuotaOut:
+        await self._require_user(user)
+        limits = await self._limits()
+        remaining = {}
+        async with self._uow_factory() as uow:
+            jobs = TryOnJobRepository(uow.session)
+            for kind, kinds in ((JobKind.IMAGE, IMAGE_KINDS), (JobKind.VIDEO, (JobKind.VIDEO,))):
+                used = await jobs.count_completed_today(user.id, kinds, self._day_start())
+                remaining[kind] = self._quota.remaining(used, kind, limits)
+        return QuotaOut(
+            image_remaining=remaining[JobKind.IMAGE],
+            video_remaining=remaining[JobKind.VIDEO],
+            reset_at=next_local_midnight(self._clock()),
+        )
+
+    async def create_job(self, user: CurrentUser, cmd: CreateJobCmd, idem_key: str) -> JobResult:
+        """B6 5-4: checks, cache, quota, a PENDING job, and the queue after the commit."""
+        deps = self._job_deps()
+        await self._require_user(user)
+        async with self._uow_factory() as uow:
+            await self._require_consent(uow, user)
+        await deps.guard.ensure_available(Feature.TRYON_IMAGE, self._clock())
+        await self._check_items(deps, JobKind(cmd.kind), cmd.variant_ids)
+        limits = await self._limits()
+        key = f"tryon:{user.id}:{idem_key}"
+        async with self._uow_factory() as uow:
+            await uow.advisory_lock(user_lock_key(user.id))
+            jobs = TryOnJobRepository(uow.session)
+            if replay := await self._replay(jobs, deps, key):
+                job_id, cached = replay
+            else:
+                job_id, cached = await self._find_or_add(uow, user, cmd, limits)
+                await deps.idempotency.put(key, f"{int(cached)}:{job_id}")
+                if not cached:
+                    uow.after_commit(lambda: self._enqueue(deps, job_id))
+                await uow.commit()
+        return JobResult(job=await self._job_out(user, job_id), cached=cached)
+
+    async def _replay(
+        self, jobs: TryOnJobRepository, deps: TryOnJobDeps, key: str
+    ) -> tuple[UUID, bool] | None:
+        """The first answer given for this Idempotency-Key (B5 1-5)."""
+        stored = await deps.idempotency.get(key)
+        if stored is None:
+            return None
+        cached, job_id = stored.split(":", 1)
+        if await jobs.get(UUID(job_id)) is None:  # that request failed before its commit
+            return None
+        return UUID(job_id), cached == "1"
+
+    async def _find_or_add(
+        self, uow: UnitOfWork, user: CurrentUser, cmd: CreateJobCmd, limits: QuotaLimits
+    ) -> tuple[UUID, bool]:
+        photo = await UserPhotoRepository(uow.session).get_live(cmd.photo_id, user.id)
+        if photo is None:
+            raise AppError("NOT_FOUND", "Photo not found")
+        jobs = TryOnJobRepository(uow.session)
+        if cached := await jobs.find_cached(user.id, photo.sha256, cmd.variant_ids):
+            return cached.id, True  # no quota used (UC12.3)
+        used = await jobs.count_completed_today(user.id, IMAGE_KINDS, self._day_start())
+        try:
+            self._quota.ensure_available(used, JobKind(cmd.kind), limits)
+        except QuotaExceeded as exc:
+            reset_at = next_local_midnight(self._clock()).isoformat()
+            raise AppError("QUOTA_EXCEEDED", str(exc), extensions={"reset_at": reset_at}) from exc
+        job = TryOnJob(
+            id=uuid4(),
+            user_id=user.id,
+            kind=cmd.kind,
+            status=JobStatus.PENDING,
+            photo_id=photo.id,
+        )
+        await jobs.add(job, cmd.variant_ids)
+        return job.id, False
+
+    async def _check_items(self, deps: TryOnJobDeps, kind: JobKind, ids: list[UUID]) -> None:
+        wanted = 2 if kind is JobKind.SET_IMAGE else 1
+        if len(set(ids)) != wanted or len(ids) != wanted:
+            code = "INVALID_SET" if kind is JobKind.SET_IMAGE else "VALIDATION_ERROR"
+            raise AppError(code, f"{kind} takes {wanted} different variant(s)")
+        infos = await self._variants(deps, ids)
+        if len(infos) != wanted:
+            raise AppError("TRYON_NOT_AVAILABLE", "Unknown product variant")
+        if kind is JobKind.SET_IMAGE:
+            try:
+                self._set_rule.validate(list(infos.values()))
+            except SetRuleViolation as exc:
+                raise AppError(exc.code, exc.detail) from exc
+        elif not all(info.can_try_on for info in infos.values()):
+            raise AppError("TRYON_NOT_AVAILABLE", "This product cannot be tried on")
+
+    async def _variants(self, deps: TryOnJobDeps, ids: list[UUID]) -> dict[UUID, VariantInfo]:
+        found: dict[UUID, VariantInfo] = {}
+        for start in range(0, len(ids), 30):  # at most 30 ids per call (B5 3-2)
+            chunk = ",".join(str(i) for i in ids[start : start + 30])
+            body = await deps.core.internal("/internal/v1/variants", {"ids": chunk})
+            for item in body["items"]:
+                info = VariantInfo.from_core(item)
+                found[info.variant_id] = info
+        return found
+
+    async def _enqueue(self, deps: TryOnJobDeps, job_id: UUID) -> None:
+        await deps.queue.enqueue(JOB_STREAM, "tryon.run", {"job_id": str(job_id)})
+
+    # ------------------------------------------------------------------ reading jobs
+
+    async def get_job(self, user: CurrentUser, id: UUID) -> TryOnJobOut:
+        await self._require_user(user)
+        return await self._job_out(user, id)
+
+    async def history(self, user: CurrentUser, page: int) -> TryOnHistoryPage:
+        await self._require_user(user)
+        async with self._uow_factory() as uow:
+            repo = TryOnJobRepository(uow.session)
+            jobs, total = await repo.history(user.id, page, HISTORY_PAGE_SIZE)
+            items = await repo.items([j.id for j in jobs])
+            uow.session.expunge_all()  # keep the loaded rows: leaving rolls back and expires
+        return TryOnHistoryPage(
+            items=await self._render(jobs, items),
+            page=page,
+            page_size=HISTORY_PAGE_SIZE,
+            total=total,
+        )
+
+    async def _job_out(self, user: CurrentUser, id: UUID) -> TryOnJobOut:
+        async with self._uow_factory() as uow:
+            repo = TryOnJobRepository(uow.session)
+            job = await repo.get_owned(id, user.id)
+            if job is None:
+                raise AppError("NOT_FOUND", "Job not found")  # never reveal existence
+            items = await repo.items([job.id])
+            uow.session.expunge_all()  # rendered outside the transaction: it calls core
+        [out] = await self._render([job], items)
+        return out
+
+    async def _render(
+        self, jobs: list[TryOnJob], items: dict[UUID, list[UUID]]
+    ) -> list[TryOnJobOut]:
+        """Product names and colors are read from core: only variant ids are stored (B4)."""
+        ids = list(dict.fromkeys(v for job in jobs for v in items[job.id]))
+        infos = await self._variants(self._job_deps(), ids) if ids else {}
+        out = []
+        for job in jobs:
+            url = None
+            if job.result_key and job.media_deleted_at is None:
+                url = await self._storage.signed_url(
+                    self._config.bucket, job.result_key, self._config.url_ttl
+                )
+            out.append(
+                TryOnJobOut(
+                    id=job.id,
+                    kind=job.kind,
+                    status=job.status,
+                    items=[
+                        JobItemOut(
+                            variant_id=v,
+                            product_name=infos[v].product_name if v in infos else "",
+                            color=infos[v].color if v in infos else "",
+                        )
+                        for v in items[job.id]
+                    ],
+                    photo_id=job.photo_id,
+                    source_job_id=job.source_job_id,
+                    result_url=url,
+                    error_code=job.error,
+                    created_at=job.created_at,
+                    completed_at=job.completed_at,
+                )
+            )
+        return out
+
+    # ------------------------------------------------------------------ webhook and progress
+
+    async def handle_callback(self, body: bytes, headers: Mapping[str, str]) -> None:
+        deps = self._job_deps()
+        result = deps.provider.parse_callback(body, headers)  # INVALID_SIGNATURE
+        async with self._uow_factory() as uow:
+            job = await TryOnJobRepository(uow.session).get_by_provider_ref(result.ref)
+            job_id = job.id if job else None
+        if job_id is None:
+            logger.warning("Callback for unknown provider job %s", result.ref)
+            return
+        await deps.results.apply(job_id, result)
+
+    async def stream(self, user: CurrentUser, id: UUID) -> AsyncIterator[JobEvent]:
+        """The job's state at once, then every change until it finishes (B5 6-1)."""
+        deps = self._job_deps()
+        await self._require_user(user)
+        await self._job_out(user, id)  # NOT_FOUND before the stream opens
+        deadline = self._clock() + STREAM_LIMIT
+        sent = None
+        # Subscribe first, then read: a change between the two is not lost.
+        updates = deps.notifier.subscribe(JOB_CHANNEL.format(id))
+        try:
+            async for _ in updates:
+                job = await self._job_out(user, id)
+                if job.status != sent:
+                    sent = job.status
+                    yield _job_event(job)
+                if job.status in (JobStatus.COMPLETED, JobStatus.FAILED):
+                    return
+                if self._clock() >= deadline:
+                    return
+        finally:
+            await updates.aclose()
+
+
+def _job_event(job: TryOnJobOut) -> JobEvent:
+    if job.status == JobStatus.COMPLETED:
+        return JobEvent("job.completed", {"job": job.model_dump(mode="json")})
+    if job.status == JobStatus.FAILED:
+        return JobEvent("job.failed", {"status": job.status, "error_code": job.error_code})
+    return JobEvent("job.status", {"status": job.status})

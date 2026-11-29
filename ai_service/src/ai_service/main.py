@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 import os
 import socket
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
 from datetime import timedelta
 
@@ -25,6 +25,8 @@ from ai_service.adapters.core_api import CoreApiClient
 from ai_service.adapters.core_settings import CoreSettingsProvider
 from ai_service.adapters.embedding import EmbeddingProvider
 from ai_service.adapters.llm import LLMProvider
+from ai_service.adapters.object_storage import ObjectStorage
+from ai_service.adapters.tryon_provider import TryOnProvider
 from ai_service.agent.graph import AgentGraphFactory
 from ai_service.agent.guardrail import (
     Guardrail,
@@ -37,7 +39,7 @@ from ai_service.agent.guardrail import (
 from ai_service.agent.prompt_builder import PromptBuilder
 from ai_service.agent.runner import AgentRunner
 from ai_service.agent.tools.registry import ToolRegistry
-from ai_service.api import actions, chat, dev, health, outfits, tryon
+from ai_service.api import actions, chat, dev, health, outfits, tryon, webhooks
 from ai_service.composition import (
     create_core,
     create_cost_recorder,
@@ -46,6 +48,7 @@ from ai_service.composition import (
     create_person_detector,
     create_storage,
     create_trace_store,
+    create_tryon_provider,
 )
 from ai_service.core.checkpoint import (
     CheckpointPool,
@@ -53,8 +56,14 @@ from ai_service.core.checkpoint import (
     ensure_compatible_loop,
 )
 from ai_service.core.config import Settings
+from ai_service.core.cost import CostGuard
 from ai_service.core.db import create_engine, create_sessionmaker
 from ai_service.core.errors import install_error_handlers
+from ai_service.core.jobs import (
+    RedisIdempotencyStore,
+    RedisPubSubNotifier,
+    RedisStreamPublisher,
+)
 from ai_service.core.logging import configure_logging
 from ai_service.core.redis import create_consumer_redis, create_redis
 from ai_service.core.security import JwksProvider
@@ -63,12 +72,14 @@ from ai_service.core.uow import SqlAlchemyUnitOfWork
 from ai_service.domain.access import AccessPolicy
 from ai_service.domain.chat import ChatLimits
 from ai_service.domain.guardrail import InputRules, OutputVerifier
-from ai_service.domain.images import ImageValidator
+from ai_service.domain.images import ImageValidator, PersonDetector
+from ai_service.repositories.ai_cost_record import SqlCostStore
 from ai_service.services.action import ActionService
 from ai_service.services.chat import ChatService
 from ai_service.services.outfit import OutfitService
 from ai_service.services.search_index import SearchIndexService
-from ai_service.services.tryon import TryOnConfig, TryOnService
+from ai_service.services.tryon import TryOnConfig, TryOnJobDeps, TryOnService
+from ai_service.services.tryon_results import TryOnResults
 from ai_service.workers.settings_sync import SettingsConsumer
 
 API_PREFIX = "/ai/v1"  # B5 4-1: public prefix of ai-service
@@ -192,18 +203,53 @@ class ChatStack:
 
 def create_tryon_service(app: FastAPI, settings: Settings) -> TryOnService | None:
     """None (routes answer FEATURE_DISABLED) until MinIO is configured. Settings come from core
-    when there is one, else the defaults."""
-    storage = create_storage(settings)
+    when there is one, else the defaults. Jobs also need core and a try-on provider."""
+    storage = app.state.storage or create_storage(settings)
     if storage is None:
         return None
     stack = app.state.chat_stack
     runtime: SettingsProvider = stack.settings_provider if stack else StaticSettings()
+
+    def uow_factory() -> SqlAlchemyUnitOfWork:
+        return SqlAlchemyUnitOfWork(app.state.sessionmaker)
+
     return TryOnService(
-        lambda: SqlAlchemyUnitOfWork(app.state.sessionmaker),
+        uow_factory,
         storage,
-        ImageValidator(create_person_detector(settings)),
+        ImageValidator(app.state.person_detector or create_person_detector(settings)),
         runtime,
         TryOnConfig(bucket=settings.minio_tryon_bucket),
+        jobs=_tryon_jobs(app, settings, uow_factory, storage, runtime),
+    )
+
+
+def _tryon_jobs(
+    app: FastAPI,
+    settings: Settings,
+    uow_factory: Callable[[], SqlAlchemyUnitOfWork],
+    storage: ObjectStorage,
+    runtime: SettingsProvider,
+) -> TryOnJobDeps | None:
+    core, provider = app.state.core, app.state.tryon_provider
+    if core is None or provider is None:
+        return None
+    notifier = RedisPubSubNotifier(app.state.redis)
+    costs = create_cost_recorder(settings, uow_factory)
+    return TryOnJobDeps(
+        core=core,
+        provider=provider,
+        queue=RedisStreamPublisher(app.state.redis),
+        notifier=notifier,
+        idempotency=RedisIdempotencyStore(app.state.redis),
+        guard=CostGuard(SqlCostStore(uow_factory), runtime),
+        results=TryOnResults(
+            uow_factory,
+            storage,
+            notifier,
+            costs,
+            bucket=settings.minio_tryon_bucket,
+            provider_id=provider.model_id,
+        ),
     )
 
 
@@ -264,6 +310,9 @@ def create_app(
     core: CoreApiClient | None = None,
     embedder: EmbeddingProvider | None = None,
     reindex_on_start: bool = False,
+    storage: ObjectStorage | None = None,
+    person_detector: PersonDetector | None = None,
+    tryon_provider: TryOnProvider | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     configure_logging(settings.log_level)
@@ -285,6 +334,9 @@ def create_app(
     app.state.core = core
     app.state.embedder = embedder
     app.state.reindex_on_start = reindex_on_start
+    app.state.storage = storage
+    app.state.person_detector = person_detector
+    app.state.tryon_provider = tryon_provider or create_tryon_provider(settings)
     app.state.jwks_provider = JwksProvider(
         settings.jwks_url,
         cache_ttl=settings.jwks_cache_ttl_seconds,
@@ -298,6 +350,7 @@ def create_app(
     app.include_router(actions.router, prefix=API_PREFIX)
     app.include_router(outfits.router, prefix=API_PREFIX)
     app.include_router(tryon.router, prefix=API_PREFIX)
+    app.include_router(webhooks.router, prefix=API_PREFIX)
     if is_dev:
         app.include_router(dev.router, prefix=API_PREFIX)
     return app

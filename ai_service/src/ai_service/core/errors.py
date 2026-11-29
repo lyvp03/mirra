@@ -50,6 +50,11 @@ ERROR_CATALOG: dict[str, tuple[int, str]] = {
     "CONSENT_REQUIRED": (403, "Consent required"),
     "INVALID_PERSON_PHOTO": (400, "Invalid person photo"),
     "PHOTO_LIMIT_REACHED": (409, "Photo limit reached"),
+    "TRYON_NOT_AVAILABLE": (409, "Try-on not available"),
+    "INVALID_SET": (409, "Invalid set"),
+    "SET_UNAVAILABLE": (409, "Set unavailable"),
+    "QUOTA_EXCEEDED": (429, "Quota exceeded"),
+    "INVALID_SIGNATURE": (400, "Invalid signature"),
     # AI budget (NFR13): try-on, webcam and product drafts stop at 100 %.
     "AI_BUDGET_EXCEEDED": (503, "AI budget exceeded"),
     # Raised by core (B5 7-1) and passed on to the agent, which explains them (B7 4-6).

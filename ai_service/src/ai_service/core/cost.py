@@ -78,7 +78,9 @@ class PriceTable:
         units: Mapping[str, Decimal] | None = None,
     ) -> None:
         self._tokens = dict(tokens or {})
-        self._units = dict(units or {})  # USD per image, per second of video or webcam
+        # USD per image, per second of video or webcam. Converted here, so a price given as a
+        # float cannot fail later, while a cost is being recorded.
+        self._units = {key: Decimal(str(value)) for key, value in (units or {}).items()}
 
     def cost(self, provider: str, feature: Feature, units: int) -> Decimal | None:
         if feature in (Feature.CHAT, Feature.GUARDRAIL, Feature.EMBEDDING):

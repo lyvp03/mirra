@@ -1,0 +1,106 @@
+"""JobQueue, Notifier and IdempotencyStore (B6 2), on Redis.
+
+- Jobs are Redis stream messages `{type, data}` (B5 6-2); `data` carries `event_id`,
+  `occurred_at` and `version`.
+- Notifications are pub/sub (B5 6-3). Pub/sub keeps nothing, so `subscribe` also ticks: the
+  listener re-reads its state from the database and a lost message cannot leave it waiting.
+- Idempotency keys keep the first result for 24 h (B5 1-5).
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from typing import Any
+
+from redis.asyncio import Redis
+
+STREAM_MAX_LENGTH = 10_000  # B5 6-2
+IDEMPOTENCY_TTL_SECONDS = 86_400
+TICK_SECONDS = 5.0
+POLL_SECONDS = 1.0  # below the client's socket timeout
+
+
+class JobQueue(ABC):
+    @abstractmethod
+    async def enqueue(self, stream: str, type: str, data: dict[str, Any]) -> None: ...
+
+
+class Notifier(ABC):
+    @abstractmethod
+    async def notify(self, channel: str, data: dict[str, Any]) -> None: ...
+
+    @abstractmethod
+    def subscribe(self, channel: str) -> AsyncIterator[dict[str, Any]]:
+        """Yields `{}` once subscribed, then every message, and `{}` again while idle."""
+
+
+class IdempotencyStore(ABC):
+    @abstractmethod
+    async def get(self, key: str) -> str | None: ...
+
+    @abstractmethod
+    async def put(self, key: str, value: str) -> None: ...
+
+
+class RedisStreamPublisher(JobQueue):
+    def __init__(self, redis: Redis) -> None:
+        self._redis = redis
+
+    async def enqueue(self, stream: str, type: str, data: dict[str, Any]) -> None:
+        envelope = {
+            "event_id": str(uuid.uuid4()),
+            "occurred_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "version": 1,
+            **data,
+        }
+        await self._redis.xadd(
+            stream,
+            {"type": type, "data": json.dumps(envelope)},
+            maxlen=STREAM_MAX_LENGTH,
+            approximate=True,
+        )
+
+
+class RedisPubSubNotifier(Notifier):
+    def __init__(self, redis: Redis, tick_seconds: float = TICK_SECONDS) -> None:
+        self._redis = redis
+        self._tick = tick_seconds
+
+    async def notify(self, channel: str, data: dict[str, Any]) -> None:
+        await self._redis.publish(channel, json.dumps(data))
+
+    async def subscribe(self, channel: str) -> AsyncIterator[dict[str, Any]]:
+        pubsub = self._redis.pubsub()
+        try:
+            await pubsub.subscribe(channel)
+            yield {}
+            idle = 0.0
+            while True:
+                wait = min(POLL_SECONDS, self._tick)
+                message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=wait)
+                if message is not None:
+                    idle = 0.0
+                    yield json.loads(message["data"])
+                    continue
+                idle += wait
+                if idle >= self._tick:
+                    idle = 0.0
+                    yield {}
+        finally:
+            await pubsub.aclose()
+
+
+class RedisIdempotencyStore(IdempotencyStore):
+    def __init__(self, redis: Redis, ttl: int = IDEMPOTENCY_TTL_SECONDS) -> None:
+        self._redis = redis
+        self._ttl = ttl
+
+    async def get(self, key: str) -> str | None:
+        return await self._redis.get(f"ai:idem:{key}")
+
+    async def put(self, key: str, value: str) -> None:
+        await self._redis.set(f"ai:idem:{key}", value, ex=self._ttl)

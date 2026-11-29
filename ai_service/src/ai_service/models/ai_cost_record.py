@@ -49,5 +49,7 @@ class AICostRecord(Base):
     conversation_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("ai.conversations.id", ondelete="SET NULL")
     )
-    tryon_job_id: Mapped[uuid.UUID | None]
+    tryon_job_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("ai.tryon_jobs.id", ondelete="SET NULL")
+    )
     webcam_session_id: Mapped[uuid.UUID | None]

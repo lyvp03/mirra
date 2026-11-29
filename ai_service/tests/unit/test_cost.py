@@ -101,3 +101,8 @@ async def test_cg01_chat_and_indexing_keep_running(feature: Feature) -> None:
     store = MemoryStore("500")
     await CostGuard(store, StaticSettings()).ensure_available(feature, NOW)
     assert store.since == []  # not even queried
+
+
+def test_co02_a_float_unit_price_is_accepted() -> None:
+    table = PriceTable(units={"tryon:x": 0.075})
+    assert table.cost("tryon:x", Feature.TRYON_IMAGE, 2) == Decimal("0.1500")

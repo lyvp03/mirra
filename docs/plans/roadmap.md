@@ -129,6 +129,7 @@ Everything later reads this data, and core-api does not exist.
 - Stale jobs: one `fetch_result` after 10 minutes, then `FAILED/TIMEOUT`; polling for providers without webhooks.
 - `CostGuard` gates job creation. Tests: B9 F1, F3, F4; cache hit costs no quota; failed job refunds quota;
   duplicate webhook and duplicate `Idempotency-Key`.
+- **Done 2026-11-29** (plan `tryon-jobs.md`, ADR 0012), with the fake provider only.
 
 ### M9 — Retention, real provider, video: UC30, UC13 (M)
 - `RetentionService`, daily job (UC30, MVP).

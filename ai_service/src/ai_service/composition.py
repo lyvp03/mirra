@@ -15,6 +15,7 @@ from ai_service.adapters.llm import GeminiLLMProvider, LLMProvider, OpenAILLMPro
 from ai_service.adapters.object_storage import MinioStorage
 from ai_service.adapters.person_detector import MediaPipePersonDetector
 from ai_service.adapters.trace_store import LangfuseTraceStore, NullTraceStore, TraceStore
+from ai_service.adapters.tryon_provider import TryOnProvider
 from ai_service.core.config import Settings
 from ai_service.core.cost import CostRecorder, PriceTable, TokenPrice
 from ai_service.core.uow import UnitOfWork
@@ -104,6 +105,15 @@ def create_person_detector(settings: Settings) -> MediaPipePersonDetector:
     if not path.is_absolute():
         path = SERVICE_DIR / path
     return MediaPipePersonDetector(path)
+
+
+def create_tryon_provider(settings: Settings) -> TryOnProvider | None:
+    """None until a real provider is chosen (roadmap track P, M9)."""
+    return None
+
+
+def tryon_callback_url(settings: Settings) -> str:
+    return f"{settings.public_base_url.rstrip('/')}/ai/v1/webhooks/tryon"
 
 
 def create_price_table(settings: Settings) -> PriceTable:
