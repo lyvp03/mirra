@@ -6,11 +6,11 @@ Outside /ai on purpose: the reverse proxy only routes /api and /ai, so these are
 from __future__ import annotations
 
 import secrets
-from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Request
 
+from ai_service.api.params import FromDay, ToDay
 from ai_service.core.errors import AppError
 from ai_service.schemas.observability import AiUsage
 from ai_service.services.usage import UsageService
@@ -35,7 +35,7 @@ router = APIRouter(tags=["internal"], dependencies=[Depends(require_service_key)
 @router.get("/usage/summary")
 async def usage_summary(
     service: Annotated[UsageService, Depends(get_usage_service)],
-    start: Annotated[date, Query(alias="from")],
-    end: Annotated[date, Query(alias="to")],
+    start: FromDay,
+    end: ToDay,
 ) -> AiUsage:
     return await service.summary(start, end)

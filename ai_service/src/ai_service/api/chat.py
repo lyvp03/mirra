@@ -36,7 +36,8 @@ class CreateConversationIn(BaseModel):
 
 class SendMessageIn(BaseModel):
     # No max_length: the 2000-character rule is guardrail R1 (flag INPUT_TOO_LONG, B7 6-3).
-    content: str = Field(min_length=1)
+    # Postgres cannot store NUL in text, so it is refused here.
+    content: str = Field(min_length=1, pattern=r"^[^\x00]*$")
 
 
 def get_chat_stack(request: Request) -> Any:

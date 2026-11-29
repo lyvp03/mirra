@@ -348,3 +348,13 @@ async def test_g5_unverified_price_is_replaced(harness: Harness, sessionmaker) -
     await harness.send(conversation_id, alice, "Vậy giá đúng là bao nhiêu?")
     history = [m.text for m in harness.model.calls[-1]["messages"] if isinstance(m, AIMessage)]
     assert SAFE_TEXT in history and not any("399.000đ" in h for h in history)
+
+
+async def test_a_message_the_database_cannot_hold_is_refused(harness: Harness) -> None:
+    alice = harness.customer()
+    conversation_id = await harness.conversation(alice)
+
+    response = await harness.send(conversation_id, alice, "xin\x00chào")
+
+    assert (response.status_code, response.json()["code"]) == (422, "VALIDATION_ERROR")
+    assert harness.model.calls == []

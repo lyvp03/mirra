@@ -306,3 +306,23 @@ async def test_ob05_no_configured_key_refuses_everyone(settings) -> None:
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.get(SUMMARY, headers={"X-Service-Key": ""})
     assert response.status_code == 401
+
+
+# --------------------------------------------------------------------------- extreme parameters
+
+
+@pytest.mark.parametrize(
+    "params",
+    [{"page": 2**63}, {"from": "0001-01-01"}, {"to": "9999-12-31"}],
+)
+async def test_ob01_out_of_range_parameters_are_refused(back: Back, params: dict) -> None:
+    response = await back.get(ADMIN, **params)
+    assert (response.status_code, response.json()["code"]) == (422, "VALIDATION_ERROR")
+
+
+@pytest.mark.parametrize("day", ["0001-01-01", "9999-12-31"])
+async def test_ob04_out_of_range_days_are_refused(back: Back, day: str) -> None:
+    response = await back.client.get(
+        SUMMARY, params={"from": day, "to": day}, headers={"X-Service-Key": KEY}
+    )
+    assert (response.status_code, response.json()["code"]) == (422, "VALIDATION_ERROR")

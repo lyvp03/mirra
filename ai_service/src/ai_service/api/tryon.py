@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Header, Query, Request, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Header, Request, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
 
+from ai_service.api.params import PageNumber
 from ai_service.api.sse import event_stream
 from ai_service.core.errors import AppError
 from ai_service.core.security import CurrentUser, get_current_user
@@ -118,7 +119,5 @@ async def stream_job(job_id: UUID, user: UserDep, service: ServiceDep) -> Stream
 
 
 @router.get("/history")
-async def history(
-    user: UserDep, service: ServiceDep, page: Annotated[int, Query(ge=1)] = 1
-) -> TryOnHistoryPage:
+async def history(user: UserDep, service: ServiceDep, page: PageNumber = 1) -> TryOnHistoryPage:
     return await service.history(user, page)

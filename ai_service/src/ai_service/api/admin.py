@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import date
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from ai_service.api.params import OptionalFromDay, OptionalToDay, PageNumber
 from ai_service.api.tryon import UserDep
 from ai_service.core.errors import AppError
 from ai_service.core.security import CurrentUser
@@ -35,10 +35,10 @@ ServiceDep = Annotated[TraceService, Depends(get_trace_service)]
 async def list_conversations(
     service: ServiceDep,
     user_id: UUID | None = None,
-    start: Annotated[date | None, Query(alias="from")] = None,
-    end: Annotated[date | None, Query(alias="to")] = None,
+    start: OptionalFromDay = None,
+    end: OptionalToDay = None,
     flagged: bool = False,
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: PageNumber = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = PAGE_SIZE,
 ) -> ConversationPage:
     f = ConversationFilter(user_id=user_id, start=start, end=end, flagged=flagged)

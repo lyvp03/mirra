@@ -321,6 +321,8 @@ async def test_jb11_history_lists_results_and_deleting_the_photo_removes_them(at
     page = (await atelier.client.get(f"{BASE}/history", headers=lan)).json()
     assert [j["id"] for j in page["items"]] == [second["id"], first["id"]]
     assert (page["page"], page["page_size"], page["total"]) == (1, 20, 2)
+    huge = await atelier.client.get(f"{BASE}/history", params={"page": 2**63}, headers=lan)
+    assert (huge.status_code, huge.json()["code"]) == (422, "VALIDATION_ERROR")
 
     await atelier.client.delete(f"{BASE}/photos/{photo}", headers=lan)
 
