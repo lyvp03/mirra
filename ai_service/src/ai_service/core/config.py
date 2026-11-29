@@ -8,7 +8,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     core_service_key: SecretStr = SecretStr("")  # ai_service calls core with it
     # Core calls /internal/v1 here with this one (B5 2-5: one key per direction).
     internal_service_key: SecretStr = SecretStr("")
+    # General limit per client IP on /ai/v1 (B5 1-5); 0 turns it off.
+    rate_limit_per_minute: int = Field(default=120, ge=0)
     core_api_timeout_seconds: float = 5.0
 
     # Semantic search (docs/plans/knowledge.md D1, ADR 0005). Must equal the vector column size.

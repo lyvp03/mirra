@@ -54,6 +54,7 @@ def make_token(signing_key) -> Callable[..., str]:
 
 def build_settings(**overrides) -> Settings:
     values = {
+        "rate_limit_per_minute": 0,  # tests share one IP; test_rate_limit turns it on
         "env": "dev",
         "database_url": TEST_DATABASE_URL,
         "redis_url": TEST_REDIS_URL,

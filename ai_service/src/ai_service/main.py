@@ -55,6 +55,7 @@ from ai_service.api import (
     webcam,
     webhooks,
 )
+from ai_service.api.rate_limit import RateLimitMiddleware
 from ai_service.composition import (
     create_core,
     create_cost_recorder,
@@ -443,6 +444,13 @@ def create_app(
         timeout=settings.jwks_timeout_seconds,
     )
     install_error_handlers(app, settings.error_type_base_url)
+    if settings.rate_limit_per_minute:
+        app.add_middleware(
+            RateLimitMiddleware,
+            prefix=API_PREFIX,
+            per_minute=settings.rate_limit_per_minute,
+            error_type_base_url=settings.error_type_base_url,
+        )
 
     app.include_router(health.router)
     app.include_router(chat.router, prefix=API_PREFIX)
