@@ -68,3 +68,10 @@ showed (poems), and adding one example per case is a blocklist that never ends.
 - With the Gemini provider, `scope` uses `GEMINI_GUARDRAIL_MODEL`. That setup was not evaluated.
 - B7 5-6 and 6-3 should describe the scope check in their next revision. B9 has no IDs for it, so
   the tests use OT-01..OT-04.
+
+## Amendment 2026-11-29: staff and admin operations named
+
+The agent evaluation (`docs/eval/2026-11-29-agent-eval-dev-baseline.md`, case ADM-NORMAL-011) showed the scope
+check redirecting an admin's revenue question. The allowlist said only "store operations for staff". It now says
+"store operations for staff and admins (orders, stock, sales and revenue reports)". The 120-message measurement
+above used the old wording and has not been repeated.
