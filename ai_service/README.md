@@ -50,8 +50,9 @@ refused, unless `PHOTO_MODERATION=off` (local development only; the dev app does
 docker compose --profile app up -d --build
 ```
 
-This builds `mirra/ai:dev`, migrates the database, then starts `ai-service` (port 8001) and
-`ai-worker`. Both read `ai_service/.env` for secrets; compose sets the addresses. They run the real
+This builds `mirra/ai:dev`, migrates the database, then starts `ai-service` (port 8001),
+`ai-worker` and Caddy, which serves `/ai` on <http://127.0.0.1:8080> without buffering server-sent
+events (`docker/caddy/Caddyfile`). Both read `ai_service/.env` for secrets; compose sets the addresses. They run the real
 application, so without `CORE_API_BASE_URL` chat and jobs are off and the worker exits.
 
 ## Checks

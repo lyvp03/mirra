@@ -3,6 +3,9 @@
 # Every variable has a default, so `docker compose up -d` works without a .env file (see .env.example).
 name: mirra
 
+# Two networks (B3 5-2): `edge` joins the reverse proxy and what it routes to; `backend` joins the
+# services with their data and Jaeger. Containers on both can still reach the Internet.
+
 # ai-migrate, ai-service and ai-worker: one image (B3 5-2). Secrets come from ai_service/.env when
 # it exists; the addresses below win over it.
 x-ai: &ai
@@ -27,6 +30,7 @@ x-ai: &ai
 services:
   postgres:
     image: pgvector/pgvector:pg17
+    networks: [backend]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_dev}
@@ -47,6 +51,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    networks: [backend]
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
@@ -61,6 +66,7 @@ services:
 
   minio:
     image: minio/minio
+    networks: [edge, backend]
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-mirra_minio}
@@ -79,6 +85,7 @@ services:
 
   jaeger:
     image: jaegertracing/all-in-one:1.62.0
+    networks: [backend]
     ports:
       - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
       - "127.0.0.1:${OTLP_GRPC_PORT:-4317}:4317"
@@ -86,6 +93,7 @@ services:
 
   ai-migrate:
     <<: *ai
+    networks: [backend]
     build:
       context: .
       dockerfile: ai_service/Dockerfile
@@ -98,6 +106,12 @@ services:
 
   ai-service:
     <<: *ai
+    networks: [edge, backend]
+    environment:
+      <<: *ai-env
+      # Trust X-Forwarded-For from Caddy, so limits apply per client. Port 8001 is bound to this
+      # machine only.
+      FORWARDED_ALLOW_IPS: "*"
     ports:
       - "127.0.0.1:${AI_PORT:-8001}:8001"
     depends_on:
@@ -111,6 +125,7 @@ services:
 
   ai-worker:
     <<: *ai
+    networks: [backend]
     # Needs CORE_API_BASE_URL and GEMINI_API_KEY (ai_service/.env); without them it exits.
     command: ["python", "-m", "ai_service.workers", "run"]
     healthcheck:
@@ -123,6 +138,23 @@ services:
       minio:
         condition: service_healthy
     restart: on-failure:5  # not forever when it is not configured
+
+  caddy:
+    image: caddy:2.10-alpine
+    profiles: ["app"]
+    networks: [edge]
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      ai-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  edge:
+  backend:
 
 volumes:
   pg_data:
