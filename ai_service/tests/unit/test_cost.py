@@ -7,6 +7,7 @@ from decimal import Decimal
 
 import pytest
 
+from ai_service.composition import create_price_table
 from ai_service.core.cost import (
     CostEntry,
     CostGuard,
@@ -18,6 +19,7 @@ from ai_service.core.cost import (
 )
 from ai_service.core.errors import AppError
 from ai_service.core.settings_provider import StaticSettings
+from tests.conftest import build_settings
 
 NOW = datetime(2026, 11, 29, 3, 0, tzinfo=UTC)
 PRICES = PriceTable(
@@ -106,3 +108,14 @@ async def test_cg01_chat_and_indexing_keep_running(feature: Feature) -> None:
 def test_co02_a_float_unit_price_is_accepted() -> None:
     table = PriceTable(units={"tryon:x": 0.075})
     assert table.cost("tryon:x", Feature.TRYON_IMAGE, 2) == Decimal("0.1500")
+
+
+def test_hg03_every_default_model_has_a_price() -> None:
+    settings = build_settings()
+    table = create_price_table(settings)
+    embedding = f"gemini:{settings.embedding_model}"
+    chat = (settings.openai_chat_model, settings.openai_guardrail_model)
+
+    for model in (*(f"openai:{name}" for name in chat), embedding):
+        assert table.token_cost(model, 1_000_000, 0) is not None, model
+    assert table.cost(embedding, Feature.EMBEDDING, 1_000_000) == Decimal("0.15")

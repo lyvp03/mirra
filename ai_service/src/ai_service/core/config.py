@@ -87,10 +87,12 @@ class Settings(BaseSettings):
 
     # Cost records (NFR13). Prices per `<provider>:<model>`: USD per million [input, output]
     # tokens, or per unit (image, second). No price -> the cost is left empty (ADR 0010).
-    # Defaults: docs/eval/2026-11-28-chat-llm-comparison.md (standard tier).
+    # Defaults: docs/eval/2026-11-28-chat-llm-comparison.md (standard tier); embeddings from
+    # https://ai.google.dev/gemini-api/docs/pricing (paid tier, read 2026-11-29).
     ai_token_prices: dict[str, tuple[Decimal, Decimal]] = {
         "openai:gpt-6-luna": (Decimal("0.10"), Decimal("0.50")),
         "openai:gpt-5-nano": (Decimal("0.05"), Decimal("0.40")),
+        "gemini:gemini-embedding-001": (Decimal("0.15"), Decimal("0")),
     }
     ai_unit_prices: dict[str, Decimal] = {}
 

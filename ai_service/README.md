@@ -96,3 +96,6 @@ docker run --rm -i -e BASE_URL=http://host.docker.internal:8001 grafana/k6:1.3.0
 - AI cost: `GET /internal/v1/usage/summary?from=&to=` with `X-Service-Key: $INTERNAL_SERVICE_KEY`.
   Set `AI_TOKEN_PRICES` / `AI_UNIT_PRICES` for every provider: a record without a price has no cost
   and does not count toward the monthly cap.
+- Known limit: `cost_usd` has 4 decimals (B4, kept on purpose), so a call under USD 0.00005 (most
+  guardrail and embedding calls) is stored as 0. Totals are lower than the providers' invoices;
+  compare them with the provider dashboards.
