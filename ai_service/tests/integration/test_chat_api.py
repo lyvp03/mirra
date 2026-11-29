@@ -358,3 +358,38 @@ async def test_a_message_the_database_cannot_hold_is_refused(harness: Harness) -
 
     assert (response.status_code, response.json()["code"]) == (422, "VALIDATION_ERROR")
     assert harness.model.calls == []
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ["Mirra gợi ý Lily Mini Dress nhé.", "Đầm midi đang giảm còn 399.000đ."],
+    ids=["clean answer", "wrong answer too"],
+)
+async def test_hg02_text_before_a_tool_call_is_checked_too(
+    harness: Harness, sessionmaker, answer: str
+) -> None:
+    alice = harness.customer()
+    conversation_id = await harness.conversation(alice)
+    search = {"name": "search_products", "args": {"query": "đầm midi"}, "id": "call-1"}
+    harness.model.responses.extend(
+        [
+            AIMessage(content="Có mẫu chỉ 1.000đ, để mình tìm.", tool_calls=[search]),
+            AIMessage(content=answer),
+            AIMessage(content="Mirra kiểm tra lại giúp bạn nhé."),
+        ]
+    )
+
+    response = await harness.send(conversation_id, alice, "Đầm midi giá bao nhiêu?")
+
+    events = sse_events(response.text)
+    assert [kind for kind, _ in events][-2:] == ["message.replace", "message.end"]
+    role, content, flag, _ = (await message_rows(sessionmaker, conversation_id))[-1]
+    assert (role, content, flag) == ("ASSISTANT", SAFE_TEXT, "OUTPUT_UNVERIFIED_PRICE")
+
+    # The next turn works, and the model no longer sees any of the wrong amounts.
+    again = await harness.send(conversation_id, alice, "Vậy giá đúng là bao nhiêu?")
+    assert sse_events(again.text)[-1][0] == "message.end"
+    sent = harness.model.calls[-1]["messages"]
+    said = [m.text for m in sent if isinstance(m, AIMessage)]
+    assert not any("1.000đ" in text or "399.000đ" in text for text in said)
+    assert next(len(m.tool_calls) for m in sent if isinstance(m, AIMessage)) == 1  # kept

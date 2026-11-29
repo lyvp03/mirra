@@ -8,8 +8,9 @@ Graph failures become AppError with an in-stream code; the caller sends them as 
 
 Guardrail (B7 6-3, 6-5): check_input runs before the graph; a block yields one internal
 `_guardrail` event and the graph never runs (the message stays out of state). check_output runs
-once the answer is complete; a violation yields `message.replace` (safe text, cards kept), replaces
-the AIMessage in state and yields `_guardrail` with the flag. Events starting with "_" are for
+once the run is over, on everything the assistant said in it (text before a tool call reaches the
+same bubble); a violation yields `message.replace` (safe text, cards kept), replaces the wrong
+AIMessages in state and yields `_guardrail` with the flag. Events starting with "_" are for
 ChatService only and never reach the browser.
 
 Write tools (B7 3-3, 3-4): when the graph stops at `interrupt`, the runner stores the
@@ -23,7 +24,7 @@ for ChatService (saved, no flag); only the trace marks it.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -172,7 +173,8 @@ class AgentRunner:
     ) -> AsyncIterator[ChatEvent]:
         """Run the graph, check the output, then record the action it stopped at, if any."""
         pending: dict[str, Any] | None = None
-        events = self._run_graph(thread_id, actor, graph_input, trace_id, turn, confirmed)
+        said: list[AIMessage] = []  # the model's texts of this run
+        events = self._run_graph(thread_id, actor, graph_input, trace_id, turn, confirmed, said)
         async for event in events:
             if event.type == _INTERRUPT_EVENT:
                 pending = event.data
@@ -180,7 +182,7 @@ class AgentRunner:
                 yield event
         flag = None
         if self._guardrail is not None:
-            async for event in self._check_output(turn, thread_id, actor.role):
+            async for event in self._check_output(turn, thread_id, actor.role, said):
                 if event.type == GUARDRAIL_EVENT:
                     flag = event.data["flag"]
                 yield event
@@ -229,6 +231,7 @@ class AgentRunner:
         trace_id: str,
         turn: TurnTrace,
         confirmed: dict[str, Any] | None,
+        said: list[AIMessage],
     ) -> AsyncIterator[ChatEvent]:
         graph = self._factory.build(actor.role)
         labels = self._factory.labels(actor.role)
@@ -252,6 +255,7 @@ class AgentRunner:
             ):
                 if mode == "updates":
                     _add_usage(usage, payload)
+                    said.extend(_spoken(payload))
                 for event in _events(mode, payload, labels, confirmed):
                     yield event
         except GraphRecursionError as exc:
@@ -272,32 +276,35 @@ class AgentRunner:
             )
 
     async def _check_output(
-        self, turn: TurnTrace, thread_id: UUID, role: Role
+        self, turn: TurnTrace, thread_id: UUID, role: Role, said: list[AIMessage]
     ) -> AsyncIterator[ChatEvent]:
         assert self._guardrail is not None
+        if not said:
+            return
         graph = self._factory.build(role)
         messages = (await graph.aget_state(_config(thread_id))).values.get("messages", [])
-        answer = messages[-1] if messages else None
-        if not isinstance(answer, AIMessage) or not answer.text:
-            return
         tool_data = [m.text for m in history_window(messages) if isinstance(m, ToolMessage)]
         # ADR 0007: amounts the user typed this turn are an allowed source too. A resumed turn
         # has no new message, so this is the request that led to the action.
         typed = next((m.text for m in reversed(messages) if isinstance(m, HumanMessage)), "")
-        verdict = self._guardrail.check_output(answer.text, [*tool_data, typed])
-        # B7 6-5: the original answer survives only in the trace.
-        original = {"original_answer": answer.text} if verdict.blocked else None
-        turn.guardrail("check-output", answer.text, _verdict(verdict), original)
-        if not verdict.blocked:
+        sources = [*tool_data, typed]
+        checked = [(m, self._guardrail.check_output(m.text, sources)) for m in said]
+        wrong = [(m, result) for m, result in checked if result.blocked]
+        verdict = wrong[0][1] if wrong else checked[-1][1]
+        # B7 6-5: the original text survives only in the trace.
+        original = {"original_answer": _joined(m for m, _ in wrong)} if wrong else None
+        turn.guardrail("check-output", _joined(said), _verdict(verdict), original)
+        if not wrong:
             return
-        if not answer.tool_calls:
-            # Same id: add_messages overwrites the answer in the checkpoint (B7 6-5 step 3).
-            # A run waiting at `confirm` is left alone: an update would drop its interrupt.
-            await graph.aupdate_state(
-                _config(thread_id),
-                {"messages": [AIMessage(content=SAFE_TEXT, id=answer.id)]},
-                as_node="agent",
-            )
+        last = messages[-1]
+        # A run waiting at `confirm` is left alone: an update would drop its interrupt.
+        if not (isinstance(last, AIMessage) and last.tool_calls):
+            # Same ids: add_messages overwrites them in the checkpoint (B7 6-5 step 3). Tool
+            # calls stay, their results follow them in the history.
+            safe = [
+                AIMessage(content=SAFE_TEXT, id=m.id, tool_calls=m.tool_calls) for m, _ in wrong
+            ]
+            await graph.aupdate_state(_config(thread_id), {"messages": safe}, as_node="agent")
         yield ChatEvent("message.replace", {"text": SAFE_TEXT})
         yield ChatEvent(GUARDRAIL_EVENT, {"stage": "output", "flag": verdict.flag})
 
@@ -317,6 +324,16 @@ class AgentRunner:
 
 def _config(thread_id: UUID) -> RunnableConfig:
     return {"configurable": {"thread_id": str(thread_id)}, "recursion_limit": RECURSION_LIMIT}
+
+
+def _joined(messages: Iterable[AIMessage]) -> str:
+    return "\n".join(m.text for m in messages)
+
+
+def _spoken(payload: dict[str, Any]) -> Iterator[AIMessage]:
+    for message in (payload.get("agent") or {}).get("messages", []):
+        if isinstance(message, AIMessage) and message.text:
+            yield message
 
 
 def _add_usage(total: list[int], payload: dict[str, Any]) -> None:
