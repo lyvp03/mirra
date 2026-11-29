@@ -122,7 +122,7 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
-    restart: on-failure
+    restart: on-failure:5  # not forever when it is not configured
 
 volumes:
   pg_data:
