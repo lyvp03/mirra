@@ -37,6 +37,46 @@ class Settings(BaseSettings):
     # problem+json `type` = {ERROR_TYPE_BASE_URL}/{code-in-kebab-case} (B5 1-4)
     error_type_base_url: str = "https://mirra.example/errors"
 
+    # core-api (BR17, B5 2-5). Empty base URL = chat disabled until core-api exists.
+    core_api_base_url: str = ""
+    core_service_key: SecretStr = SecretStr("")
+    core_api_timeout_seconds: float = 5.0
+
+    # Semantic search (docs/plans/knowledge.md D1, ADR 0005). Must equal the vector column size.
+    embedding_dimensions: int = 1024
+    embedding_model: str = "gemini-embedding-001"
+    gemini_api_key: SecretStr = SecretStr("")
+
+    # Assistant (B5 7-2 settings keys; env for now, core's settings table later).
+    chat_guest_session_limit: int = 20
+    chat_customer_daily_limit: int = 50
+    chat_staff_daily_limit: int = 200  # also Admin (assistant plan D4)
+    chat_action_ttl_minutes: int = 10
+    chat_conversation_idle_days: int = 7
+    chat_guest_session_ttl_seconds: int = 86_400  # B5 2-3: 24 h
+    chat_guest_sessions_per_ip_hour: int = 10  # assistant plan D3 (value not in design)
+    # Chat LLM (ADR 0006). Model names are per provider, so switching LLM_PROVIDER never sends
+    # one provider's model name to the other.
+    llm_provider: Literal["openai", "gemini"] = "openai"
+    llm_timeout_seconds: float = 30.0
+    openai_api_key: SecretStr = SecretStr("")
+    # Chosen by docs/eval/2026-11-28-chat-llm-comparison.md: same cost per turn as gpt-5-nano
+    # (shorter answers), fewer mistakes. Guardrail = classification only: cheapest model.
+    openai_chat_model: str = "gpt-6-luna"
+    openai_guardrail_model: str = "gpt-5-nano"
+    openai_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "low"
+    openai_guardrail_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "minimal"
+    # ADR 0008: the scope check runs on the guardrail model with its own (3 s) budget.
+    openai_scope_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "low"
+    gemini_chat_model: str = "gemini-3.5-flash-lite"
+    gemini_guardrail_model: str = "gemini-3.5-flash-lite"
+
+    # Tracing to Langfuse Cloud (B3 4-3, B5 6-4; env names = Langfuse SDK names, plan D9).
+    # Empty keys = no tracing (NullTraceStore).
+    langfuse_public_key: str = ""
+    langfuse_secret_key: SecretStr = SecretStr("")
+    langfuse_base_url: str = "https://cloud.langfuse.com"  # EU; US: https://us.cloud.langfuse.com
+
     minio_endpoint: str = "127.0.0.1:9000"
     minio_access_key: str = ""
     minio_secret_key: SecretStr = SecretStr("")

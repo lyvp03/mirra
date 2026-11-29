@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 
 import pytest
@@ -92,3 +93,31 @@ def test_unhandled_exception_is_internal_error_without_leaking(error_client: Tes
 def test_unknown_code_is_rejected_at_raise_time() -> None:
     with pytest.raises(ValueError, match="NOT_A_CODE"):
         AppError("NOT_A_CODE")
+
+
+def test_problem_body_carries_extension_members() -> None:
+    # B5 7-1: CHAT_LIMIT_REACHED returns reset_at next to the standard fields.
+    from ai_service.core.errors import problem_response
+
+    response = problem_response(
+        "https://mirra.example/errors",
+        "CHAT_LIMIT_REACHED",
+        extensions={"reset_at": "2026-11-29T00:00:00+07:00"},
+    )
+    body = json.loads(response.body)
+    assert response.status_code == 429
+    assert body["code"] == "CHAT_LIMIT_REACHED"
+    assert body["reset_at"] == "2026-11-29T00:00:00+07:00"
+
+
+def test_feature_codes_never_hijack_generic_status_mapping() -> None:
+    # Starlette 401/409/429/503 errors must keep their generic codes.
+    from ai_service.core.errors import _CODE_BY_STATUS
+
+    assert _CODE_BY_STATUS[401] == "UNAUTHENTICATED"
+    assert _CODE_BY_STATUS[429] == "RATE_LIMITED"
+    assert 409 not in _CODE_BY_STATUS or _CODE_BY_STATUS[409] not in {
+        "CONVERSATION_CLOSED",
+        "ACTION_EXPIRED",
+        "ACTION_ALREADY_DECIDED",
+    }

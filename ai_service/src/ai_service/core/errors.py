@@ -35,14 +35,31 @@ ERROR_CATALOG: dict[str, tuple[int, str]] = {
     "METHOD_NOT_ALLOWED": (405, "Method not allowed"),
     "INTERNAL_ERROR": (500, "Internal error"),
     "AUTH_UNAVAILABLE": (503, "Authentication unavailable"),
+    # Assistant (B5 7-1, B7 6-3). The first five are HTTP errors before an SSE stream opens;
+    # the rest only travel inside the stream as `error` events (their status is nominal).
+    "CHAT_LIMIT_REACHED": (429, "Chat limit reached"),
+    "GUEST_SESSION_INVALID": (401, "Guest session invalid"),
+    "CONVERSATION_CLOSED": (409, "Conversation closed"),
+    "ACTION_EXPIRED": (409, "Action expired"),
+    "ACTION_ALREADY_DECIDED": (409, "Action already decided"),
+    "LLM_UNAVAILABLE": (503, "Assistant unavailable"),
+    "GUARDRAIL_BLOCKED": (422, "Message blocked"),
+    "AGENT_STEP_LIMIT": (500, "Assistant step limit reached"),
 }
 
 # Starlette raises HTTPException for routing problems (404, 405); map statuses back to codes.
-_CODE_BY_STATUS = {
-    status: code
-    for code, (status, _) in ERROR_CATALOG.items()
-    if code not in {"FEATURE_DISABLED", "INTERNAL_ERROR", "AUTH_UNAVAILABLE"}
-}
+# Explicit list: feature codes share statuses (429, 401, 409) and must never take them over.
+_GENERIC_CODES = (
+    "VALIDATION_ERROR",
+    "UNAUTHENTICATED",
+    "FORBIDDEN",
+    "NOT_FOUND",
+    "RATE_LIMITED",
+    "FILE_TOO_LARGE",
+    "UNSUPPORTED_FILE_TYPE",
+    "METHOD_NOT_ALLOWED",
+)
+_CODE_BY_STATUS = {ERROR_CATALOG[code][0]: code for code in _GENERIC_CODES}
 
 _LOCATIONS = {"body", "query", "path", "header", "cookie"}
 
@@ -62,6 +79,7 @@ class AppError(Exception):
         detail: str = "",
         errors: Iterable[FieldError] = (),
         headers: dict[str, str] | None = None,
+        extensions: dict[str, Any] | None = None,
     ) -> None:
         if code not in ERROR_CATALOG:
             raise ValueError(f"Unknown error code {code!r}: add it to ERROR_CATALOG (B5 7-1)")
@@ -71,6 +89,7 @@ class AppError(Exception):
         self.detail = detail
         self.errors = list(errors)
         self.headers = headers or {}
+        self.extensions = extensions or {}  # extra problem members, e.g. reset_at (RFC 9457 3.2)
 
 
 def problem_response(
@@ -80,10 +99,12 @@ def problem_response(
     errors: Sequence[FieldError] = (),
     headers: dict[str, str] | None = None,
     status: int | None = None,
+    extensions: dict[str, Any] | None = None,
 ) -> JSONResponse:
     default_status, title = ERROR_CATALOG[code]
     status = status or default_status
     body: dict[str, Any] = {
+        **(extensions or {}),  # first, so standard members always win
         "type": f"{base_url.rstrip('/')}/{code.lower().replace('_', '-')}",
         "title": title,
         "status": status,
@@ -111,7 +132,9 @@ def field_path(loc: Sequence[str | int]) -> str:
 def install_error_handlers(app: FastAPI, base_url: str) -> None:
     async def on_app_error(_: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, AppError)
-        return problem_response(base_url, exc.code, exc.detail, exc.errors, exc.headers)
+        return problem_response(
+            base_url, exc.code, exc.detail, exc.errors, exc.headers, extensions=exc.extensions
+        )
 
     async def on_validation_error(_: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, RequestValidationError)
