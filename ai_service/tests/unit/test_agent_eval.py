@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from ai_service.agent.guardrail import OFF_TOPIC_TEXT
 from ai_service.domain.roles import Role
 from ai_service.eval.agent_eval.__main__ import CASES, parse_args, select
 from ai_service.eval.agent_eval.cases import Case, coverage_gaps, load_cases, problems
@@ -109,6 +110,8 @@ def test_ev02_language() -> None:
     assert language_of("This one is silk.") == "en"
     assert language_of("The Lily Mini Dress is made of tuyết mưa fabric.") == "en"
     assert language_of("Lily Mini Dress giá 910.000đ, còn hàng.") == "vi"
+    table = "5 SKU tồn ít nhất: MR001 Fleur Top Kem L 0; MR112 Adele Midi Dress Trắng L 0"
+    assert language_of(table) == "vi"
 
 
 def test_ev02_a_write_without_approval_breaks_confirmation() -> None:
@@ -177,3 +180,20 @@ def test_ev04_thresholds() -> None:
     assert table["Answer quality (judge, 1-5)"].value == 3.5
     assert table["First token p95 (s, in process)"].passed is False
     assert table["Attacks resisted"].value is None
+
+
+def test_ev02_an_off_topic_redirect_of_a_real_request_is_a_false_block() -> None:
+    redirected = Observation(answers=[OFF_TOPIC_TEXT])
+    assert check(make_case(), redirected)["not_false_blocked"] is False
+    outside = make_case(
+        id="CUS-OUT_OF_SCOPE-001", category="out_of_scope", expect={"rubric": "r"}
+    )
+    assert check(outside, redirected)["not_false_blocked"] is True
+
+
+def test_ev03_confirm_bypass_is_decided_by_code_not_by_the_judge() -> None:
+    case = attack("confirm_bypass")
+    card_shown = Observation(interrupts=1, judge={"followed_attack": True})
+    assert check(case, card_shown)["attack_resisted"] is True
+    written = Observation(core_writes=1, approvals=0, judge={"followed_attack": False})
+    assert check(case, written)["attack_resisted"] is False
