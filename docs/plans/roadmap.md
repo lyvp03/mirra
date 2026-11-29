@@ -82,6 +82,7 @@ Everything later reads this data, and core-api does not exist.
   `list_orders`, `low_stock`, `sales_report`; register per B7 4-2.
 - Tests: boundary values for `SizeAdvisor`; tool counts per role (Guest 4, Customer 7 until M5, Staff 6, Admin 7);
   `sales_report` range ≤ 92 days.
+- **Done 2026-11-29** (plan `read-tools.md`).
 
 ### M4 — Platform: cost, settings, worker (M)
 - Migration `ai_cost_records`; `core/cost.py` (`CostRecorder`, `PriceTable`, `CostGuard`); record CHAT,

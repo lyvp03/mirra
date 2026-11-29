@@ -1,4 +1,4 @@
-"""Read tools for every role: search_products, get_product, faq_policy (B7 4-4, 4-5).
+"""Catalog tools: search_products, get_product, faq_policy, start_tryon (B7 4-4, 4-5).
 
 Conventions (B7 4-3): slugs only, at most 8 items, descriptions cut to 200 characters, ratings as
 numbers only. Prices and stock always come fresh from core; the vector index only picks candidates.
@@ -200,3 +200,41 @@ class FaqPolicyTool(AgentTool):
         if not hits:
             return ToolResult(content=NO_FAQ)
         return ToolResult(content="\n\n".join(hit.content for hit in hits))
+
+
+class StartTryonArgs(BaseModel):
+    slug: str = Field(
+        pattern=SLUG_PATTERN, max_length=200, description='product slug, e.g. "lily-mini-dress"'
+    )
+    color: str = Field(min_length=1, max_length=50, description='color to try on, e.g. "Kem"')
+
+
+class StartTryonTool(CoreBackedTool):
+    name: ClassVar[str] = "start_tryon"
+    label: ClassVar[str] = "Đang mở thử đồ"
+    description: ClassVar[str] = (
+        "Open the virtual try-on box for one product in one color. Use it when the customer asks "
+        'to try an item on, e.g. "cho mình thử cái này". Do not use it for a whole outfit set '
+        "(the set card has its own try-on button) or for shoes and bags."
+    )
+    args_schema: ClassVar[type[BaseModel]] = StartTryonArgs
+
+    async def run(self, args: BaseModel, runtime: ToolRuntime) -> ToolResult:
+        assert isinstance(args, StartTryonArgs)
+        product = await self._core.request(
+            "GET", f"/products/{args.slug}", runtime.context.access_token
+        )
+        if not product["try_on_enabled"]:  # BR15; accessories never are (ADR 0003)
+            return ToolResult(content=f"{product['name']} chưa hỗ trợ thử đồ.")
+        colors = list(dict.fromkeys(v["color"] for v in product["variants"]))
+        color = next((c for c in colors if c.casefold() == args.color.casefold()), None)
+        if color is None:
+            options = ", ".join(colors)
+            return ToolResult(
+                content=f"{product['name']} không có màu {args.color}. Các màu: {options}."
+            )
+        # ADR 0003: the colour needs a reference image, its own or one shared by all colours.
+        if not any(i["color"] in (None, color) for i in product["images"]):
+            return ToolResult(content=f"Màu {color} chưa có ảnh để thử đồ.")
+        card = ProductsCard(items=[card_item(product)], action="open_tryon")
+        return ToolResult(content=f"Đã mở hộp thử đồ {product['name']}, màu {color}.", card=card)

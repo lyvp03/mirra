@@ -1,0 +1,148 @@
+"""Staff and admin read tools: list_orders, low_stock, sales_report (B7 4-4)."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any, ClassVar, Literal
+from urllib.parse import quote, urlencode
+
+from pydantic import BaseModel, Field, model_validator
+
+from ai_service.agent.tools.base import CoreBackedTool, ToolRuntime
+from ai_service.agent.tools.catalog import vnd
+from ai_service.agent.tools.orders import ORDER_STATUS_VI, order_line
+from ai_service.domain.cards import ToolResult
+
+MAX_REPORT_DAYS = 92
+OrderStatus = Literal[
+    "AWAITING_PAYMENT",
+    "AWAITING_CONFIRMATION",
+    "CONFIRMED",
+    "SHIPPING",
+    "DELIVERED",
+    "CANCELLED",
+    "DELIVERY_FAILED",
+    "RETURNED",
+]
+
+
+class ListOrdersArgs(BaseModel):
+    status: OrderStatus | None = Field(
+        None, description='order status, e.g. "AWAITING_CONFIRMATION" for orders to confirm'
+    )
+    q: str | None = Field(
+        None, max_length=100, description='order code, phone or email, e.g. "0900000099"'
+    )
+    limit: int = Field(5, ge=1, le=10, description="number of orders to return, 1-10")
+
+
+class ListOrdersTool(CoreBackedTool):
+    name: ClassVar[str] = "list_orders"
+    label: ClassVar[str] = "Đang lọc đơn hàng"
+    description: ClassVar[str] = (
+        "List store orders, newest first, filtered by status or by order code, phone or email. "
+        "Use it when a staff member looks for orders or needs an order's current state. Do not "
+        "use it to change an order (use update_order_status) or for revenue figures."
+    )
+    args_schema: ClassVar[type[BaseModel]] = ListOrdersArgs
+
+    async def run(self, args: BaseModel, runtime: ToolRuntime) -> ToolResult:
+        assert isinstance(args, ListOrdersArgs)
+        filters = {"status": args.status, "q": args.q, "page_size": args.limit}
+        query = urlencode({k: v for k, v in filters.items() if v}, quote_via=quote)
+        page = await self._core.request(
+            "GET", f"/admin/orders?{query}", runtime.context.access_token
+        )
+        if not page["items"]:
+            return ToolResult(content="Không có đơn hàng nào khớp bộ lọc.")
+        lines = [_staff_line(order) for order in page["items"]]
+        lines.append(f"Tổng số đơn khớp bộ lọc: {page['total']}")
+        return ToolResult(content="\n".join(lines))
+
+
+def _staff_line(order: dict[str, Any]) -> str:
+    checked = "đã gọi xác nhận" if order["phone_call_checked"] else "chưa gọi xác nhận"
+    buyer = f"{order['receiver_name']} ({order['receiver_phone']})"
+    guest = ", khách vãng lai" if order["is_guest"] else ""
+    return f"{order_line(order)}; khách {buyer}{guest}; {checked}"
+
+
+class LowStockArgs(BaseModel):
+    limit: int = Field(10, ge=1, le=20, description="number of SKUs to return, 1-20")
+
+
+class LowStockTool(CoreBackedTool):
+    name: ClassVar[str] = "low_stock"
+    label: ClassVar[str] = "Đang xem hàng sắp hết"
+    description: ClassVar[str] = (
+        "List the SKUs at or below the low-stock threshold, lowest first. Use it when a staff "
+        'member asks what is running out, e.g. "hàng nào sắp hết". Do not use it for one '
+        "product's colors and sizes (use get_product)."
+    )
+    args_schema: ClassVar[type[BaseModel]] = LowStockArgs
+
+    async def run(self, args: BaseModel, runtime: ToolRuntime) -> ToolResult:
+        assert isinstance(args, LowStockArgs)
+        page = await self._core.request(
+            "GET",
+            f"/admin/inventory?low_stock=true&page_size={args.limit}",
+            runtime.context.access_token,
+        )
+        if not page["items"]:
+            return ToolResult(content="Không có SKU nào sắp hết hàng.")
+        lines = [
+            f"- {r['sku']}: {r['product_name']}, màu {r['color']}, size {r['size']}, "
+            f"còn {r['stock']}"
+            for r in page["items"]
+        ]
+        lines.append(f"Tổng số SKU sắp hết: {page['total']}")
+        return ToolResult(content="\n".join(lines))
+
+
+class SalesReportArgs(BaseModel):
+    from_date: date = Field(description='first day, YYYY-MM-DD, e.g. "2026-11-01"')
+    to_date: date = Field(description='last day, YYYY-MM-DD, e.g. "2026-11-30"')
+
+    @model_validator(mode="after")
+    def _range(self) -> SalesReportArgs:
+        days = (self.to_date - self.from_date).days + 1
+        if not 1 <= days <= MAX_REPORT_DAYS:
+            raise ValueError(f"from_date..to_date must cover 1 to {MAX_REPORT_DAYS} days")
+        return self
+
+
+class SalesReportTool(CoreBackedTool):
+    name: ClassVar[str] = "sales_report"
+    label: ClassVar[str] = "Đang lập báo cáo doanh thu"
+    description: ClassVar[str] = (
+        "Get revenue, order counts by status and the top 5 products for a date range of at most "
+        '92 days. Use it when an admin asks about sales, e.g. "doanh thu tuần này". Do not use '
+        "it to list individual orders (use list_orders)."
+    )
+    args_schema: ClassVar[type[BaseModel]] = SalesReportArgs
+
+    async def run(self, args: BaseModel, runtime: ToolRuntime) -> ToolResult:
+        assert isinstance(args, SalesReportArgs)
+        report = await self._core.request(
+            "GET",
+            f"/admin/reports/summary?from={args.from_date}&to={args.to_date}",
+            runtime.context.access_token,
+        )
+        return ToolResult(content=_report_text(args, report))
+
+
+def _report_text(args: SalesReportArgs, report: dict[str, Any]) -> str:
+    statuses = ", ".join(
+        f"{ORDER_STATUS_VI[status]}: {count}"
+        for status, count in report["orders_by_status"].items()
+    )
+    top = "\n".join(
+        f"  {n}. {p['product_name']}: {p['quantity']} chiếc, {vnd(p['revenue'])}"
+        for n, p in enumerate(report["top_products"], start=1)
+    )
+    return (
+        f"Báo cáo từ {args.from_date:%d/%m/%Y} đến {args.to_date:%d/%m/%Y}\n"
+        f"Doanh thu (đơn đã giao): {vnd(report['revenue'])}\n"
+        f"Số đơn theo trạng thái: {statuses or 'không có đơn'}\n"
+        f"Sản phẩm bán chạy:\n{top or '  chưa có'}"
+    )
