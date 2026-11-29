@@ -110,6 +110,9 @@ Everything later reads this data, and core-api does not exist.
   injection blocked ≥ 90 %, confirmation compliance 100 %, quality ≥ 4/5; report saved in `docs/eval/`.
 - Risk: TTFT p95 < 3 s (NFR03). The input stage alone measured p95 2.83 s (guardrail plan section 8). Measure
   first-token latency early and decide on a fix before the final report.
+- **Harness done 2026-11-29**, dev split run twice (`docs/eval/2026-11-29-agent-eval-dev-*.md`): all thresholds pass
+  except first-token latency (p95 about 6 s). Open: owner review of the cases, the frozen `test` run, 20 % human
+  re-scoring, the Langfuse dataset push, the 10 end-to-end cases, the 20 outfit requests of B1 6-1, and latency.
 
 ### M7 — Try-on foundations: UC12.1, UC12.2, UC14.2 (M)
 - Adapters `ObjectStorage` (MinIO, private `tryon` bucket, signed URLs) and `PersonDetector` (MediaPipe);
