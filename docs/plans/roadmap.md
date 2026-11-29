@@ -143,20 +143,28 @@ Everything later reads this data, and core-api does not exist.
   `WebcamSweepJob` every minute.
 - Tests: concurrent opens cannot exceed the budget; provider failure returns the reservation; abandoned session
   charged in full; `used_seconds` clamped.
+- **Done 2026-11-29** (plan `webcam.md`), with the fake realtime provider only. Open: without the provider's own
+  `used_seconds` a modified browser can report 0 and keep its session; check this in track P.
 
 ### M11 — Product draft, UC18 (S, extension)
 - `ProductDraftService`, `POST /product-drafts` (Staff, 1–4 images), structured output, categories from core,
   `DRAFT_FAILED`, cost and budget gate. Saves nothing.
+- **Done 2026-11-29** (plan `product-draft.md`), one live call with a seed photo.
 
 ### M12 — Admin observability: UC28, UC26 data (M, extension)
 - `TraceService`, `TraceStore.fetch_trace`, `GET /admin/conversations[/{id}]`.
 - `UsageService`, `GET /internal/v1/usage/summary` with service-key auth, `by_day` and `budget`.
+- **Done 2026-11-29** (plan `observability.md`, ADR 0013: no tool count in the list). One live read of a Langfuse trace.
 
 ### M13 — Operations and non-functional (M)
 - OpenTelemetry + Jaeger (guardrail plan T2); general rate limit on public endpoints (B5 1-5).
 - Dockerfile, `ai-service` and `ai-worker` in compose (B3 5-2).
 - Coverage ≥ 70 % for domain + services; schemathesis contract tests (B9); k6 chat scenario (about 10 VU);
   run instructions in `ai_service/README.md`.
+- **Done 2026-11-29** (plan `operations.md`). Coverage of domain + services 97 %. Contract tests run on the app's
+  own OpenAPI document (the B5 file is not in the repository) and found two kinds of 500, now fixed. The k6
+  script was checked with 6 turns; the 10-user run belongs to staging. Compose has no `edge`/`backend` networks
+  or Caddy: they come with the production file. CI has not run (nothing is pushed).
 
 ### Track P — Provider benchmark (parallel, B9, B1 6-1)
 Needs accounts and some paid calls. Compare 2–3 try-on providers (quality, latency, price, webhook, composite
