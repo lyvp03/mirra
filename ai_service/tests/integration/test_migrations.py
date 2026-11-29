@@ -48,14 +48,14 @@ def test_upgrade_downgrade_upgrade() -> None:
     config = alembic_config()
 
     command.upgrade(config, "head")
-    assert db_state() == (True, True, ["0001"])
+    assert db_state() == (True, True, ["0003"])
 
     command.downgrade(config, "base")
     # Schema and extension stay on purpose (see the migration docstring); only the version is gone.
     assert db_state() == (True, True, [])
 
     command.upgrade(config, "head")
-    assert db_state() == (True, True, ["0001"])
+    assert db_state() == (True, True, ["0003"])
 
 
 def test_migrations_run_as_a_limited_role() -> None:

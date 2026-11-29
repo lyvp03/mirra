@@ -35,3 +35,11 @@ class CoreApiClient(ABC):
 
 - Fakes (`FakeCoreApiClient`) and the future HTTP adapter implement the async interface.
 - B6 should note `async` in its next revision.
+
+## Addendum (2026-11-28): EmbeddingProvider
+
+The same rule applies to `EmbeddingProvider.embed(texts: list[str]) -> list[list[float]]`
+(B6 `4-4-knowledge-semantic-search-uc18`). B6 draws it as a plain method. It is `async` because every
+real provider is an HTTP call made from inside the event loop. Everything else matches B6:
+the name, the parameter, the return type and `dimensions: int`.
+See `docs/plans/knowledge.md` D6.

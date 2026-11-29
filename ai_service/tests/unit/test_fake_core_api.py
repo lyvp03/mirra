@@ -49,7 +49,7 @@ async def test_more_than_30_ids_is_a_validation_error(core: FakeCoreApiClient) -
 
 @pytest.mark.parametrize(
     ("method", "path"),
-    [("POST", "/cart/items"), ("GET", "/orders"), ("GET", "/products")],
+    [("POST", "/cart/items"), ("GET", "/orders"), ("GET", "/cart")],
 )
 async def test_other_calls_are_not_implemented(core: FakeCoreApiClient, method, path) -> None:
     with pytest.raises(NotImplementedError, match=f"{method} {path}"):
@@ -59,3 +59,29 @@ async def test_other_calls_are_not_implemented(core: FakeCoreApiClient, method, 
 async def test_internal_is_not_implemented(core: FakeCoreApiClient) -> None:
     with pytest.raises(NotImplementedError, match="internal /variants"):
         await core.internal("/variants", {"ids": "a"})
+
+
+async def test_list_products_shows_only_visible_ones(core: FakeCoreApiClient) -> None:
+    page = await core.request("GET", "/products", token=None)
+    slugs = [p["slug"] for p in page["items"]]
+    assert len(slugs) == 5 and "ao-khoac-blazer-dang-dai" not in slugs
+    assert page["total"] == 5
+
+
+async def test_list_products_filters(core: FakeCoreApiClient) -> None:
+    page = await core.request("GET", "/products?category=dam&in_stock=true", token=None)
+    assert [p["slug"] for p in page["items"]] == ["dam-midi-hoa-nhi"]
+    # Pink exists only as an out-of-stock variant of the dress.
+    pink = await core.request("GET", "/products?color=H%E1%BB%93ng&in_stock=true", token=None)
+    assert pink["items"] == []
+    cheap = await core.request("GET", "/products?price_max=300000", token=None)
+    # Filters compare the effective price: the blouse (329000, on sale at 299000) matches.
+    effective = {p["slug"]: p["sale_price"] or p["price"] for p in cheap["items"]}
+    assert "ao-so-mi-lua-tay-bong" in effective and max(effective.values()) <= 300_000
+
+
+async def test_ids_with_filters_keep_the_requested_order(core: FakeCoreApiClient) -> None:
+    page = await core.request(
+        "GET", f"/products?ids={SHIRT_ID},{DRESS_ID}&in_stock=true&category=dam", token=None
+    )
+    assert [p["id"] for p in page["items"]] == [DRESS_ID]

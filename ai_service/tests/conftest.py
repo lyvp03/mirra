@@ -5,11 +5,13 @@ Keys are generated per test session (never read from .dev-keys/), reusing script
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -77,3 +79,10 @@ def client(app: FastAPI) -> Iterator[TestClient]:
     # raise_server_exceptions=False: assert on the 500 problem+json instead of re-raising.
     with TestClient(app, raise_server_exceptions=False) as test_client:
         yield test_client
+
+
+def pytest_asyncio_loop_factories(config: pytest.Config, item: pytest.Item) -> dict[str, Any]:
+    """psycopg (LangGraph checkpointer) cannot run on Windows' default ProactorEventLoop."""
+    if sys.platform == "win32":
+        return {"selector": asyncio.SelectorEventLoop}
+    return {"default": asyncio.new_event_loop}

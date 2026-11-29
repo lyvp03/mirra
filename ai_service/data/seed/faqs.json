@@ -1,0 +1,47 @@
+{
+  "_comment": "Provisional FAQ fixture for FakeCoreApiClient (index-documents endpoint, ADR 0004). Replaced by the ADR 0003 seed later. active = shown to customers.",
+  "faqs": [
+    {
+      "id": "1f0a7d2e-0000-4000-8000-00000000f001",
+      "kind": "POLICY",
+      "question": "Chính sách đổi trả như thế nào?",
+      "answer": "Bạn được đổi hoặc trả hàng trong 7 ngày kể từ khi nhận, sản phẩm còn nguyên tem mác và chưa qua sử dụng.",
+      "active": true
+    },
+    {
+      "id": "1f0a7d2e-0000-4000-8000-00000000f002",
+      "kind": "POLICY",
+      "question": "Phí vận chuyển là bao nhiêu?",
+      "answer": "Miễn phí vận chuyển cho đơn từ 500.000đ. Đơn dưới 500.000đ phí 30.000đ toàn quốc.",
+      "active": true
+    },
+    {
+      "id": "1f0a7d2e-0000-4000-8000-00000000f003",
+      "kind": "FAQ",
+      "question": "Làm sao để chọn đúng size?",
+      "answer": "Bạn xem bảng size trên trang sản phẩm hoặc nhập số đo để được gợi ý size phù hợp.",
+      "active": true
+    },
+    {
+      "id": "1f0a7d2e-0000-4000-8000-00000000f004",
+      "kind": "FAQ",
+      "question": "Bao lâu thì nhận được hàng?",
+      "answer": "Nội thành Hà Nội và TP.HCM 1-2 ngày, các tỉnh khác 3-5 ngày làm việc.",
+      "active": true
+    },
+    {
+      "id": "1f0a7d2e-0000-4000-8000-00000000f005",
+      "kind": "POLICY",
+      "question": "Có những hình thức thanh toán nào?",
+      "answer": "Thanh toán khi nhận hàng (COD), chuyển khoản ngân hàng hoặc ví điện tử.",
+      "active": true
+    },
+    {
+      "id": "1f0a7d2e-0000-4000-8000-00000000f006",
+      "kind": "FAQ",
+      "question": "Cửa hàng có chi nhánh tại Đà Nẵng không?",
+      "answer": "Hiện Mirra chỉ bán online, chưa có cửa hàng tại Đà Nẵng.",
+      "active": false
+    }
+  ]
+}

@@ -1,1 +1,10 @@
-"""SQLAlchemy models of schema `ai` (B4 5). No business tables yet."""
+"""SQLAlchemy models of schema `ai` (B4 5).
+
+Every model is imported here, so `Base.metadata` is complete wherever `ai_service.models` is
+imported (Alembic env imports `ai_service.models.base`, which runs this file first).
+"""
+
+from ai_service.models.conversation import ChatMessage, Conversation, PendingAction
+from ai_service.models.search_document import SearchDocument
+
+__all__ = ["ChatMessage", "Conversation", "PendingAction", "SearchDocument"]

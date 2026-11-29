@@ -1,0 +1,110 @@
+"""SearchIndexService (B6 4-4): keeps ai.search_documents in sync with core and answers searches.
+
+Events carry only IDs (B5 6-2), so `sync` always re-reads the document from core: it is idempotent
+and the order of events does not matter. A 404 from core means the document was deleted.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+from collections.abc import Callable
+from uuid import UUID
+
+from ai_service.adapters.core_api import CoreApiClient
+from ai_service.adapters.embedding import EmbeddingProvider, EmbeddingTask
+from ai_service.core.errors import AppError
+from ai_service.core.uow import UnitOfWork
+from ai_service.domain.search import SearchFilters, SearchHit, SourceType, build_content
+from ai_service.models.search_document import SearchDocument
+from ai_service.repositories.search_document import SearchDocumentRepository
+
+logger = logging.getLogger(__name__)
+
+INDEX_DOCUMENTS_PATH = "/internal/v1/index-documents"  # B5 4-2, ADR 0004
+MAX_K = 50
+
+
+class SearchIndexService:
+    def __init__(
+        self,
+        core: CoreApiClient,
+        embedder: EmbeddingProvider,
+        uow_factory: Callable[[], UnitOfWork],
+        dimensions: int,
+    ) -> None:
+        if embedder.dimensions != dimensions:
+            raise ValueError(
+                f"Embedding provider returns {embedder.dimensions} dimensions, "
+                f"the index column has {dimensions}"
+            )
+        self._core = core
+        self._embedder = embedder
+        self._uow_factory = uow_factory
+
+    async def sync(self, source_type: SourceType, id: UUID) -> None:
+        async with self._uow_factory() as uow:
+            # Two workers syncing the same document wait for each other, so a stale read can
+            # never overwrite a newer one. Held until commit or rollback.
+            await uow.advisory_lock(_lock_key(source_type, id))
+            repo = SearchDocumentRepository(uow.session)
+            try:
+                doc = await self._core.internal(f"{INDEX_DOCUMENTS_PATH}/{source_type}/{id}", {})
+            except AppError as exc:
+                if exc.code != "NOT_FOUND":
+                    raise
+                await repo.remove(source_type, id)
+            else:
+                content = build_content(source_type, doc)
+                [vector] = await self._embedder.embed([content], task=EmbeddingTask.DOCUMENT)
+                await repo.upsert(
+                    SearchDocument(
+                        source_type=source_type,
+                        source_id=id,
+                        content=content,
+                        embedding=vector,
+                        visible=bool(doc["visible"]),
+                    )
+                )
+            await uow.commit()
+
+    async def reindex_all(self) -> int:
+        """Re-sync everything core lists (recovers lost events, B5 6-2). Returns the number synced.
+
+        Indexed documents core no longer lists are re-synced too, not deleted blindly: core then
+        answers 404 and `sync` removes them, while one created after the listing is kept.
+        """
+        synced = 0
+        for source_type in SourceType:
+            listed = await self._core.internal(f"{INDEX_DOCUMENTS_PATH}/{source_type}", {})
+            ids = {UUID(raw) for raw in listed["ids"]}
+            for id in sorted(ids):
+                await self.sync(source_type, id)
+            synced += len(ids)
+            async with self._uow_factory() as uow:
+                stale = await SearchDocumentRepository(uow.session).ids(source_type) - ids
+            for id in sorted(stale):
+                await self.sync(source_type, id)
+            logger.info("Reindexed %d %s documents, %d stale", len(ids), source_type, len(stale))
+        return synced
+
+    async def search(self, query: str, filters: SearchFilters, k: int) -> list[SearchHit]:
+        if not 1 <= k <= MAX_K:
+            raise ValueError(f"k must be between 1 and {MAX_K}, got {k}")
+        query = query.strip()
+        if not query:
+            return []  # B7: without a query the tool skips the vector step
+        [vector] = await self._embedder.embed([query], task=EmbeddingTask.QUERY)
+        async with self._uow_factory() as uow:
+            return await SearchDocumentRepository(uow.session).nearest(
+                vector, k, filters.source_type
+            )
+
+
+def _lock_key(source_type: SourceType, id: UUID) -> int:
+    """Stable signed 64-bit key for pg_advisory_xact_lock.
+
+    Not hash(): Python salts str hashes per process, so two workers would get different keys.
+    """
+    digest = hashlib.blake2b(f"search_documents:{source_type}:{id}".encode(), digest_size=8)
+    return int.from_bytes(digest.digest(), "big", signed=True)

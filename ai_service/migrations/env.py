@@ -29,9 +29,20 @@ def _database_url() -> str:
     return config.get_main_option("sqlalchemy.url") or Settings().database_url
 
 
+# Created and migrated by langgraph-checkpoint-postgres itself (assistant plan D2).
+LANGGRAPH_TABLES = frozenset(
+    {"checkpoints", "checkpoint_blobs", "checkpoint_writes", "checkpoint_migrations"}
+)
+
+
 def _include_name(name: str | None, type_: str, parent_names: object) -> bool:
-    """Autogenerate only looks at schema `ai`; schema `core` belongs to core-api."""
-    return name == SCHEMA if type_ == "schema" else True
+    """Autogenerate only looks at schema `ai` (schema `core` belongs to core-api) and skips the
+    LangGraph checkpoint tables, so it never proposes to drop them."""
+    if type_ == "schema":
+        return name == SCHEMA
+    if type_ == "table":
+        return name not in LANGGRAPH_TABLES
+    return True
 
 
 def _configure(**kwargs: object) -> None:
