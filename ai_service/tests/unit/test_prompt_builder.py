@@ -1,0 +1,117 @@
+"""AS-02: PromptBuilder (B7 5-2 structure, 5-7 storage and versioning)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from ai_service.agent.prompt_builder import PromptBuilder
+from ai_service.domain.chat import PageContext
+from ai_service.domain.roles import Role
+
+NOW = datetime(2026, 11, 28, 10, 5, tzinfo=UTC)  # 17:05 in Vietnam
+
+
+def write_prompts(root: Path) -> Path:
+    files = {
+        "base.md": "BASE",
+        "role_guest.md": "ROLE-GUEST",
+        "role_customer.md": "ROLE-CUSTOMER",
+        "role_staff.md": "ROLE-STAFF",
+        "role_admin.md": "ROLE-ADMIN",
+        # Same variables as the design template (B7 5-4): `now` is a datetime, `page_context`.
+        "context.md.j2": (
+            "NOW={{ now.strftime('%Y-%m-%d %H:%M') }}"
+            "{% if page_context %} PAGE={{ page_context.product_slug }}{% endif %}"
+        ),
+        "tools_exhausted.md": "NO-MORE-TOOLS",
+    }
+    for name, text in files.items():
+        (root / name).write_text(text, encoding="utf-8")
+    return root
+
+
+@pytest.fixture
+def builder(tmp_path: Path) -> PromptBuilder:
+    return PromptBuilder(write_prompts(tmp_path))
+
+
+def test_as02_order_base_role_context(builder: PromptBuilder) -> None:
+    text = builder.system_prompt(Role.CUSTOMER, None, NOW, tools_exhausted=False)
+    assert text == "BASE\n\nROLE-CUSTOMER\n\nNOW=2026-11-28 17:05"  # Vietnam time
+
+
+def test_as02_page_context_and_tools_exhausted_line(builder: PromptBuilder) -> None:
+    page = PageContext(product_slug="dam-midi-hoa-nhi", product_name="Đầm midi hoa nhí")
+    text = builder.system_prompt(Role.GUEST, page, NOW, tools_exhausted=True)
+    assert text.splitlines()[0] == "BASE"
+    assert "ROLE-GUEST" in text
+    assert "PAGE=dam-midi-hoa-nhi" in text
+    assert text.endswith("NO-MORE-TOOLS")
+
+
+def test_as02_version_is_stable_and_follows_the_role_file(tmp_path: Path) -> None:
+    root = write_prompts(tmp_path)
+    first = PromptBuilder(root)
+    assert first.version(Role.STAFF) == PromptBuilder(root).version(Role.STAFF)
+    assert len(first.version(Role.STAFF)) == 8
+    assert first.version(Role.STAFF) != first.version(Role.ADMIN)
+    (root / "role_staff.md").write_text("ROLE-STAFF v2", encoding="utf-8")
+    assert PromptBuilder(root).version(Role.STAFF) != first.version(Role.STAFF)
+
+
+def test_real_prompt_files_load_for_every_role() -> None:
+    builder = PromptBuilder()
+    for role in Role:
+        text = builder.system_prompt(role, None, NOW, tools_exhausted=False)
+        assert "Vietnamese" in text  # base prompt: default to Vietnamese
+
+
+# ------------------------------------------------------------------ real prompt files = B7 text
+
+
+def test_base_prompt_is_the_b7_text() -> None:
+    text = PromptBuilder().system_prompt(Role.CUSTOMER, None, NOW, tools_exhausted=False)
+    assert text.startswith("You are Mirra Assistant, the shopping assistant of Mirra")  # B7 5-3
+    assert 'call yourself "Mirra" and address the user as "bạn"' in text  # B7 5-1
+    assert 'Never use "em", "chị" or "anh"' in text
+    assert "Reply in the language of the user's latest message. Default to Vietnamese." in text
+    assert "you can only help with shopping at Mirra" in text  # scope rule
+    assert "never calculate a new one" in text
+    assert "Never ask for passwords, OTP codes or payment card numbers." in text
+
+
+def test_role_parts_are_the_b7_text() -> None:
+    builder = PromptBuilder()
+
+    def prompt(role: Role) -> str:
+        return builder.system_prompt(role, None, NOW, tools_exhausted=False)
+
+    assert "The user is a guest (not signed in)." in prompt(Role.GUEST)
+    assert "Before add_to_cart, check with get_product" in prompt(Role.CUSTOMER)
+    staff = prompt(Role.STAFF)
+    assert "neutral, short, operational tone" in staff
+    assert "Change at most one order per request." in staff
+    admin = prompt(Role.ADMIN)
+    assert "Change at most one order per request." in admin  # admin = staff + one line (B7 5-4)
+    assert "You can also read sales reports." in admin
+    assert "sales reports" not in staff
+
+
+def test_context_part_is_the_b7_template() -> None:
+    page = PageContext(product_slug="dam-midi-hoa-nhi", product_name="Đầm midi hoa nhí")
+    text = PromptBuilder().system_prompt(Role.GUEST, page, NOW, tools_exhausted=False)
+    assert "# Context\n- Now: 2026-11-28 17:05 (Asia/Ho_Chi_Minh)" in text
+    assert 'The user is viewing the product "Đầm midi hoa nhí" (slug: dam-midi-hoa-nhi).' in text
+    assert '"This item" or "this one" means this product.' in text
+
+
+def test_tools_exhausted_line_follows_b7_2_7() -> None:
+    builder = PromptBuilder()
+    text = builder.system_prompt(Role.GUEST, None, NOW, tools_exhausted=True)
+    assert text.endswith(builder.tools_exhausted_text)
+    # B7 2-7: answer with what you have AND say clearly what could not be looked up.
+    assert "information you already have" in builder.tools_exhausted_text
+    assert "could not look up" in builder.tools_exhausted_text

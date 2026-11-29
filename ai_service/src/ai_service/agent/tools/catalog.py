@@ -1,0 +1,198 @@
+"""Read tools for every role: search_products, get_product, faq_policy (B7 4-4, 4-5).
+
+Conventions (B7 4-3): slugs only, at most 8 items, descriptions cut to 200 characters, ratings as
+numbers only. Prices and stock always come fresh from core; the vector index only picks candidates.
+"""
+
+from __future__ import annotations
+
+from typing import Any, ClassVar
+from urllib.parse import quote, urlencode
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+from ai_service.agent.tools.base import AgentTool, CoreBackedTool, ToolRuntime
+from ai_service.domain.cards import ProductCardItem, ProductsCard, ToolResult
+from ai_service.domain.search import ProductSearch, SearchFilters, SourceType
+
+SEMANTIC_CANDIDATES = 30  # B7 4-5: top 30 search_documents, then core filters
+FAQ_TOP_K = 3
+DESCRIPTION_CHARS = 200
+SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
+NO_PRODUCT = "Không tìm thấy sản phẩm phù hợp còn hàng."
+NO_FAQ = "Không tìm thấy thông tin phù hợp trong chính sách của cửa hàng."
+
+
+def vnd(amount: int) -> str:
+    return f"{amount:,}".replace(",", ".") + "đ"
+
+
+def _in_stock(product: dict[str, Any], key: str) -> list[str]:
+    values = (v[key] for v in product.get("variants", []) if v.get("in_stock"))
+    return list(dict.fromkeys(values))  # distinct, first-seen order
+
+
+def card_item(product: dict[str, Any]) -> ProductCardItem:
+    images = product.get("images") or []
+    sale_price = product.get("sale_price")
+    return ProductCardItem(
+        product_id=product["id"],
+        slug=product["slug"],
+        name=product["name"],
+        thumbnail_url=images[0] if images else "",
+        price=product["price"] if sale_price is None else sale_price,
+        sale_price=sale_price,
+        in_stock=any(v.get("in_stock") for v in product.get("variants", [])),
+        try_on_enabled=product["try_on_enabled"],
+    )
+
+
+def _price_text(product: dict[str, Any]) -> str:
+    text = vnd(product["price"])
+    if product.get("sale_price") is not None:
+        text += f", giá khuyến mãi {vnd(product['sale_price'])}"
+    return text
+
+
+def describe(product: dict[str, Any]) -> str:
+    colors = ", ".join(_in_stock(product, "color")) or "hết hàng"
+    sizes = ", ".join(_in_stock(product, "size")) or "hết hàng"
+    line = (
+        f"- {product['name']} (slug: {product['slug']}): {_price_text(product)}; "
+        f"màu còn hàng: {colors}; size còn hàng: {sizes}"
+    )
+    if product.get("rating_count"):  # numbers only, never review text (B7 4-3)
+        line += f"; đánh giá {product['rating_avg']}/5 ({product['rating_count']} lượt)"
+    if product.get("material"):
+        line += f"; chất liệu: {product['material']}"
+    description = (product.get("description") or "")[:DESCRIPTION_CHARS]
+    return f"{line}. {description}" if description else line
+
+
+class SearchProductsArgs(BaseModel):
+    # B7 5-5: argument descriptions carry Vietnamese example values, as the user types them.
+    query: str = Field(
+        "",
+        max_length=200,
+        description='the user\'s description in their words, e.g. "đầm đi tiệc nhẹ nhàng"',
+    )
+    category: str | None = Field(None, description='category code, e.g. "dam", "ao", "quan"')
+    color: str | None = Field(None, description='color in Vietnamese, e.g. "Trắng", "Đen"')
+    size: str | None = Field(None, description='size, e.g. "S", "M", "L"')
+    price_min: int | None = Field(None, ge=0, description="minimum price in VND, e.g. 200000")
+    price_max: int | None = Field(
+        None, ge=0, description='maximum price in VND, "dưới 1 triệu" = 1000000'
+    )
+    limit: int = Field(5, ge=1, le=8, description="number of products to return, 1-8")
+
+    def core_filters(self) -> dict[str, str]:
+        filters = {
+            "category": self.category,
+            "color": self.color,
+            "size": self.size,
+            "price_min": self.price_min,
+            "price_max": self.price_max,
+        }
+        return {key: str(value) for key, value in filters.items() if value is not None}
+
+
+class SearchProductsTool(CoreBackedTool):
+    name: ClassVar[str] = "search_products"
+    label: ClassVar[str] = "Đang tìm sản phẩm"
+    description: ClassVar[str] = (  # the B7 5-5 example, verbatim
+        "Find products in the Mirra catalog by a natural-language description and optional "
+        "filters. Use it when the user describes what they want or asks for options. Do not use "
+        "it for one known product (use get_product with its slug). Returns up to 8 products with "
+        "current price and stock."
+    )
+    args_schema: ClassVar[type[BaseModel]] = SearchProductsArgs
+
+    def __init__(self, core: Any, search: ProductSearch) -> None:
+        super().__init__(core)
+        self._search = search
+
+    async def run(self, args: BaseModel, runtime: ToolRuntime) -> ToolResult:
+        assert isinstance(args, SearchProductsArgs)
+        params = {**args.core_filters(), "in_stock": "true"}
+        if args.query.strip():
+            hits = await self._search.search(
+                args.query, SearchFilters(SourceType.PRODUCT), SEMANTIC_CANDIDATES
+            )
+            if not hits:
+                return ToolResult(content=NO_PRODUCT)
+            order = [hit.source_id for hit in hits]
+            params = {"ids": ",".join(str(i) for i in order), **params}
+            products = await self._get_products(params, runtime)
+            rank = {source_id: n for n, source_id in enumerate(order)}
+            products.sort(key=lambda p: rank.get(UUID(p["id"]), len(rank)))  # semantic order
+        else:
+            products = await self._get_products({**params, "page_size": str(args.limit)}, runtime)
+        products = products[: args.limit]
+        if not products:
+            return ToolResult(content=NO_PRODUCT)
+        return ToolResult(
+            content="\n".join(describe(p) for p in products),
+            card=ProductsCard(items=[card_item(p) for p in products]),
+        )
+
+    async def _get_products(
+        self, params: dict[str, str], runtime: ToolRuntime
+    ) -> list[dict[str, Any]]:
+        path = f"/products?{urlencode(params, quote_via=quote, safe=',')}"
+        page = await self._core.request("GET", path, runtime.context.access_token)
+        return list(page["items"])
+
+
+class GetProductArgs(BaseModel):
+    slug: str = Field(
+        pattern=SLUG_PATTERN, max_length=200, description='product slug, e.g. "dam-midi-hoa-nhi"'
+    )
+
+
+class GetProductTool(CoreBackedTool):
+    name: ClassVar[str] = "get_product"
+    label: ClassVar[str] = "Đang xem chi tiết sản phẩm"
+    description: ClassVar[str] = (
+        "Get one product's details, current price, and the colors and sizes in stock, by its "
+        "slug. Use it when the user asks about one product whose slug you know, such as the "
+        "product they are viewing. Do not use it to browse or compare options (use "
+        "search_products)."
+    )
+    args_schema: ClassVar[type[BaseModel]] = GetProductArgs
+
+    async def run(self, args: BaseModel, runtime: ToolRuntime) -> ToolResult:
+        assert isinstance(args, GetProductArgs)
+        product = await self._core.request(
+            "GET", f"/products/{args.slug}", runtime.context.access_token
+        )
+        return ToolResult(content=describe(product), card=ProductsCard(items=[card_item(product)]))
+
+
+class FaqPolicyArgs(BaseModel):
+    question: str = Field(
+        min_length=1,
+        max_length=500,
+        description='the policy question in the user\'s words, e.g. "phí ship bao nhiêu"',
+    )
+
+
+class FaqPolicyTool(AgentTool):
+    name: ClassVar[str] = "faq_policy"
+    label: ClassVar[str] = "Đang tra cứu chính sách"
+    description: ClassVar[str] = (
+        "Look up Mirra's store policies and FAQs: returns and exchanges, shipping fees and "
+        "delivery times, payment methods, how to choose a size. Use it for any policy question. "
+        "Do not use it for a product's price or stock (use search_products or get_product)."
+    )
+    args_schema: ClassVar[type[BaseModel]] = FaqPolicyArgs
+
+    def __init__(self, search: ProductSearch) -> None:
+        self._search = search
+
+    async def run(self, args: BaseModel, runtime: ToolRuntime) -> ToolResult:
+        assert isinstance(args, FaqPolicyArgs)
+        hits = await self._search.search(args.question, SearchFilters(SourceType.FAQ), FAQ_TOP_K)
+        if not hits:
+            return ToolResult(content=NO_FAQ)
+        return ToolResult(content="\n\n".join(hit.content for hit in hits))

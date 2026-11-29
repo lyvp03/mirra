@@ -69,12 +69,36 @@ addopts = "-ra --strict-markers"
 # they do not exist yet in the walking skeleton and get checked as soon as they are created.
 [tool.importlinter]
 root_package = "ai_service"
+# Needed for forbidden contracts on third-party packages (fastapi, sqlalchemy, ...).
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Layers: api -> services -> repositories -> models"
+name = "Layers: api | workers -> services -> agent -> repositories -> models"
 type = "layers"
 containers = ["ai_service"]
-layers = ["api", "(services)", "(repositories)", "models"]
+# "api | workers": independent siblings at the top; neither imports the other.
+# agent sits below services: ChatService drives it, tools reach services only through domain
+# Protocols wired in main (assistant plan D6).
+layers = ["api | workers", "services", "agent", "repositories", "models"]
+
+[[tool.importlinter.contracts]]
+name = "domain is pure: no I/O, no framework (B3 2-3, skeleton plan 7.2)"
+type = "forbidden"
+source_modules = ["ai_service.domain"]
+forbidden_modules = [
+    "ai_service.adapters",
+    "ai_service.api",
+    "ai_service.core",
+    "ai_service.models",
+    "ai_service.repositories",
+    "ai_service.services",
+    "ai_service.workers",
+    "ai_service.agent",
+    "fastapi",
+    "sqlalchemy",
+    "redis",
+    "httpx",
+]
 
 [[tool.importlinter.contracts]]
 name = "core is the base layer: it never imports upper packages"
@@ -86,7 +110,15 @@ forbidden_modules = ["ai_service.api", "ai_service.adapters", "ai_service.models
 name = "adapters only depend on core"
 type = "forbidden"
 source_modules = ["ai_service.adapters"]
-forbidden_modules = ["ai_service.api", "ai_service.models", "ai_service.eval"]
+forbidden_modules = [
+    "ai_service.api",
+    "ai_service.models",
+    "ai_service.eval",
+    "ai_service.repositories",
+    "ai_service.services",
+    "ai_service.workers",
+    "ai_service.agent",
+]
 
 [[tool.importlinter.contracts]]
 name = "Runtime code never imports eval (fakes and fixtures are test-only, B3 2-3)"
@@ -97,5 +129,10 @@ source_modules = [
     "ai_service.core",
     "ai_service.adapters",
     "ai_service.models",
+    "ai_service.domain",
+    "ai_service.repositories",
+    "ai_service.services",
+    "ai_service.workers",
+    "ai_service.agent",
 ]
 forbidden_modules = ["ai_service.eval"]

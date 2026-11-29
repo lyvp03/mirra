@@ -1,0 +1,7 @@
+{# context.md.j2 #}
+# Context
+- Now: {{ now.strftime('%Y-%m-%d %H:%M') }} (Asia/Ho_Chi_Minh)
+{% if page_context %}
+- The user is viewing the product "{{ page_context.product_name }}" (slug: {{ page_context.product_slug }}).
+  "This item" or "this one" means this product.
+{% endif %}

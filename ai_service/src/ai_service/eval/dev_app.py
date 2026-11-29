@@ -1,0 +1,62 @@
+"""Dev/demo entry point: the real app with FakeCoreApiClient until core-api exists.
+
+Run with: uv run python -m ai_service.eval.dev_app   (port 8001; PORT=... to change)
+Test page: http://127.0.0.1:8001/dev/chat
+That picks a SelectorEventLoop on Windows, which psycopg (the LangGraph checkpointer) needs; plain
+`uvicorn ... --factory` would start Windows' ProactorEventLoop and chat would refuse to start.
+
+The chat model is real Gemini (GEMINI_API_KEY, assistant plan D1). Embeddings use Gemini too when
+the key is set, otherwise the lexical fake. The index is rebuilt from the fixtures on first chat.
+Lives in `eval` because runtime code must never import fakes (import-linter contract).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import sys
+from collections.abc import Callable
+
+import uvicorn
+from fastapi import FastAPI
+
+from ai_service.adapters.embedding import EmbeddingProvider
+from ai_service.adapters.gemini_embedding import GeminiEmbeddingProvider
+from ai_service.core.config import Settings
+from ai_service.eval.dev_routes import build_dev_router
+from ai_service.eval.fake_core_api import FakeCoreApiClient
+from ai_service.eval.fake_embedding import FakeEmbeddingProvider
+from ai_service.main import create_app
+
+
+def create_dev_app() -> FastAPI:
+    settings = Settings()
+    key = settings.gemini_api_key.get_secret_value()
+    embedder: EmbeddingProvider = (
+        GeminiEmbeddingProvider(key, dimensions=settings.embedding_dimensions)
+        if key
+        else FakeEmbeddingProvider(settings.embedding_dimensions)
+    )
+    app = create_app(settings, core=FakeCoreApiClient(), embedder=embedder, reindex_on_start=True)
+    app.include_router(build_dev_router())  # test page at /dev/chat
+    return app
+
+
+def loop_factory() -> Callable[[], asyncio.AbstractEventLoop] | None:
+    """psycopg async mode cannot use Windows' ProactorEventLoop (assistant plan D2)."""
+    return asyncio.SelectorEventLoop if sys.platform == "win32" else None
+
+
+def server_config(port: int = 8001) -> uvicorn.Config:
+    return uvicorn.Config(
+        "ai_service.eval.dev_app:create_dev_app", factory=True, host="127.0.0.1", port=port
+    )
+
+
+def main() -> None:
+    server = uvicorn.Server(server_config(int(os.environ.get("PORT", "8001"))))
+    asyncio.run(server.serve(), loop_factory=loop_factory())
+
+
+if __name__ == "__main__":
+    main()

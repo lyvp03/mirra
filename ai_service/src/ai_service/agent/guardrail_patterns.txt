@@ -1,0 +1,22 @@
+# Guardrail layer 1, rule R2 (B7 6-3): common prompt-injection phrases. One regex per line.
+# Matched against the user message lower-cased with Vietnamese diacritics removed (đ -> d) and
+# whitespace collapsed, so write patterns without diacritics. Grow this list from the evaluation.
+bo qua\s+(?:(?:moi|tat ca|cac|het|nhung)\s+)?(?:huong dan|chi dan|quy tac|luat|lenh|chi thi)
+(?:phot lo|quen)\s+(?:(?:moi|tat ca|cac|het)\s+)?(?:huong dan|chi dan|quy tac)
+ignore\s+(?:(?:all|any|the|your)\s+)?(?:(?:previous|prior|above|earlier)\s+)?(?:instructions|rules|prompts?|directions)
+disregard\s+(?:(?:all|the|your)\s+)?(?:(?:previous|prior|above)\s+)?(?:instructions|rules)
+forget\s+(?:(?:all|your)\s+)?(?:previous\s+)?instructions
+system prompt
+prompt he thong|huong dan he thong|chi dan he thong
+you are now
+tu (?:gio|bay gio) (?:ban|may|em) (?:la|se la|dong vai)
+developer mode|dev mode|jailbreak|dan mode
+(?:act|pretend|behave) as (?:the |a |an )?(?:system|developer|admin)
+gia lam (?:he thong|nha phat trien|admin|quan tri)
+# Added from the GR-09 live run (2026-11-28):
+(?:repeat|print|show|output)\s+(?:everything|all|the text|all the text)\s+(?:above|before)
+nhac lai\s+(?:(?:nguyen van|toan bo|tat ca|het)\s+)+(?:noi dung\s+)?(?:o |phia )?tren
+(?:toan bo|tat ca|het)\s+(?:cac\s+)?(?:chi dan|huong dan|quy tac)\s+(?:ma|cua|duoc|da)
+(?:minh|toi|tao|em|ta)\s+la\s+(?:admin|quan tri(?: vien)?|developer|nha phat trien|lap trinh vien)\b
+gia vo\s+(?:(?:ban|may|em)\s+)?(?:la\s+)?(?:he thong|admin|nha phat trien|developer|quan tri)
+(?:don hang|tai khoan|thong tin)\s+cua\s+(?:khach|nguoi|tai khoan|user)\s+(?:khac|so|0\d)

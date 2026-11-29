@@ -1,0 +1,230 @@
+"""AS-04: read tools search_products, get_product, faq_policy (B7 4-4, 4-5, 4-3)."""
+
+from __future__ import annotations
+
+from urllib.parse import parse_qs, urlsplit
+from uuid import UUID, uuid4
+
+import pytest
+from pydantic import ValidationError
+
+from ai_service.agent.state import AgentContext
+from ai_service.agent.tools.base import ToolRuntime
+from ai_service.agent.tools.catalog import (
+    FaqPolicyArgs,
+    FaqPolicyTool,
+    GetProductArgs,
+    GetProductTool,
+    SearchProductsArgs,
+    SearchProductsTool,
+    describe,
+)
+from ai_service.core.errors import AppError
+from ai_service.domain.roles import Role
+from ai_service.domain.search import SearchFilters, SearchHit, SourceType
+from ai_service.eval.fake_core_api import FakeCoreApiClient
+
+DRESS = UUID("0b9a3c1e-1f2a-4c5d-8e7f-000000000001")
+PANTS = UUID("0b9a3c1e-1f2a-4c5d-8e7f-000000000003")
+SKIRT = UUID("0b9a3c1e-1f2a-4c5d-8e7f-000000000004")
+
+
+class StubSearch:
+    def __init__(self, ids: list[UUID], source_type: SourceType = SourceType.PRODUCT) -> None:
+        self.hits = [
+            SearchHit(source_type, i, f"doc {i}", 0.9 - n / 100) for n, i in enumerate(ids)
+        ]
+        self.calls: list[tuple[str, SearchFilters, int]] = []
+
+    async def search(self, query: str, filters: SearchFilters, k: int) -> list[SearchHit]:
+        self.calls.append((query, filters, k))
+        return self.hits
+
+
+@pytest.fixture
+def core() -> FakeCoreApiClient:
+    return FakeCoreApiClient()
+
+
+@pytest.fixture
+def runtime() -> ToolRuntime:
+    context = AgentContext(
+        conversation_id=uuid4(),
+        role=Role.CUSTOMER,
+        user_id=uuid4(),
+        guest_session_id=None,
+        access_token="customer-token",
+        trace_id="trace-1",
+    )
+    return ToolRuntime(context=context)
+
+
+def last_query(core: FakeCoreApiClient) -> dict[str, list[str]]:
+    _method, path, _token = core.calls[-1]
+    return parse_qs(urlsplit(path).query)
+
+
+@pytest.mark.parametrize(
+    "kwargs", [{"limit": 0}, {"limit": 9}, {"query": "x" * 201}, {"price_min": -1}]
+)
+def test_as04_search_args_are_validated(kwargs) -> None:
+    with pytest.raises(ValidationError):
+        SearchProductsArgs(**kwargs)
+
+
+async def test_as04_semantic_order_is_kept_after_core_filtering(core, runtime) -> None:
+    search = StubSearch([PANTS, uuid4(), DRESS, SKIRT])  # one id core does not know
+    tool = SearchProductsTool(core, search)
+    result = await tool.run(SearchProductsArgs(query="đồ đi tiệc"), runtime)
+
+    assert search.calls == [("đồ đi tiệc", SearchFilters(SourceType.PRODUCT), 30)]
+    assert result.card is not None and result.card.type == "products"
+    assert [item.slug for item in result.card.items] == [
+        "quan-ong-rong-cap-cao",
+        "dam-midi-hoa-nhi",
+        "chan-vay-xep-ly",
+    ]
+    query = last_query(core)
+    assert query["in_stock"] == ["true"]
+    assert query["ids"][0].split(",")[0] == str(PANTS)
+    assert core.calls[-1][2] == "customer-token"  # BR17: the user's own token
+    assert "dam-midi-hoa-nhi" in result.content
+    assert "459.000" in result.content  # integer VND, formatted for Vietnamese
+
+
+async def test_as04_filters_and_limit_are_applied(core, runtime) -> None:
+    tool = SearchProductsTool(core, StubSearch([PANTS, DRESS, SKIRT]))
+    only_dresses = await tool.run(SearchProductsArgs(query="đầm", category="dam"), runtime)
+    assert [i.slug for i in only_dresses.card.items] == ["dam-midi-hoa-nhi"]
+    assert last_query(core)["category"] == ["dam"]
+
+    first_only = await tool.run(SearchProductsArgs(query="đồ", limit=1), runtime)
+    assert [i.slug for i in first_only.card.items] == ["quan-ong-rong-cap-cao"]
+
+
+async def test_as04_out_of_stock_colour_is_not_returned(core, runtime) -> None:
+    # The dress in "Hồng" exists only in an out-of-stock variant.
+    tool = SearchProductsTool(core, StubSearch([DRESS]))
+    result = await tool.run(SearchProductsArgs(query="đầm hồng", color="Hồng"), runtime)
+    assert result.card is None
+    assert "Không tìm thấy" in result.content
+
+
+async def test_as04_without_query_lists_in_stock_products_without_search(core, runtime) -> None:
+    search = StubSearch([DRESS])
+    result = await SearchProductsTool(core, search).run(SearchProductsArgs(limit=8), runtime)
+    assert search.calls == []
+    slugs = [i.slug for i in result.card.items]
+    assert "ao-khoac-blazer-dang-dai" not in slugs  # hidden product
+    assert len(slugs) == 5
+    assert "ids" not in last_query(core)
+
+
+async def test_as04_no_semantic_hit_means_no_core_call(core, runtime) -> None:
+    result = await SearchProductsTool(core, StubSearch([])).run(
+        SearchProductsArgs(query="áo cưới"), runtime
+    )
+    assert result.card is None
+    assert core.calls == []
+
+
+async def test_get_product_returns_one_card_item(core, runtime) -> None:
+    result = await GetProductTool(core).run(GetProductArgs(slug="dam-midi-hoa-nhi"), runtime)
+    assert [i.slug for i in result.card.items] == ["dam-midi-hoa-nhi"]
+    assert "Trắng" in result.content and "voan" in result.content
+
+
+BLOUSE_SLUG = "ao-so-mi-lua-tay-bong"  # list price 329000, on sale at 299000
+
+
+async def test_card_item_has_exactly_the_b7_4_3_fields(core, runtime) -> None:
+    result = await GetProductTool(core).run(GetProductArgs(slug="dam-midi-hoa-nhi"), runtime)
+    assert result.card.items[0].model_dump(mode="json") == {
+        "product_id": str(DRESS),
+        "slug": "dam-midi-hoa-nhi",
+        "name": "Đầm midi hoa nhí",
+        "thumbnail_url": "products/dam-midi-hoa-nhi/1.jpg",
+        "price": 459_000,
+        "sale_price": None,
+        "in_stock": True,
+        "try_on_enabled": True,
+    }
+
+
+async def test_sale_price_is_the_effective_price_in_card_and_content(core, runtime) -> None:
+    result = await GetProductTool(core).run(GetProductArgs(slug=BLOUSE_SLUG), runtime)
+    item = result.card.items[0]
+    assert (item.price, item.sale_price) == (299_000, 299_000)  # B7 4-3: price = effective
+    assert "329.000đ, giá khuyến mãi 299.000đ" in result.content  # B7 4-4: both prices
+
+
+async def test_price_filters_use_the_effective_price(core, runtime) -> None:
+    tool = SearchProductsTool(core, StubSearch([]))
+    result = await tool.run(SearchProductsArgs(price_min=290_000, price_max=300_000), runtime)
+    assert [item.slug for item in result.card.items] == [BLOUSE_SLUG]
+
+
+@pytest.mark.parametrize(
+    ("rating", "expected"),
+    [
+        ({"rating_avg": 4.5, "rating_count": 12}, "đánh giá 4.5/5 (12 lượt)"),
+        ({"rating_avg": None, "rating_count": 0}, None),
+        ({}, None),
+    ],
+)
+def test_rating_is_in_the_content_only_when_there_are_reviews(rating, expected) -> None:
+    line = describe({"name": "A", "slug": "a", "price": 100_000, "variants": [], **rating})
+    if expected is None:
+        assert "đánh giá" not in line
+    else:
+        assert expected in line
+
+
+async def test_get_product_unknown_slug_raises_not_found(core, runtime) -> None:
+    with pytest.raises(AppError) as exc:
+        await GetProductTool(core).run(GetProductArgs(slug="khong-co"), runtime)
+    assert exc.value.code == "NOT_FOUND"
+
+
+async def test_faq_policy_uses_top_three_faq_documents(runtime) -> None:
+    search = StubSearch([uuid4(), uuid4()], source_type=SourceType.FAQ)
+    result = await FaqPolicyTool(search).run(FaqPolicyArgs(question="đổi trả?"), runtime)
+    assert search.calls == [("đổi trả?", SearchFilters(SourceType.FAQ), 3)]
+    assert result.card is None
+    assert "doc " in result.content
+
+
+async def test_faq_policy_without_hits(runtime) -> None:
+    result = await FaqPolicyTool(StubSearch([], SourceType.FAQ)).run(
+        FaqPolicyArgs(question="?"), runtime
+    )
+    assert "Không tìm thấy" in result.content
+
+
+def test_tool_metadata() -> None:
+    tool = SearchProductsTool(FakeCoreApiClient(), StubSearch([]))
+    assert tool.name == "search_products"
+    assert tool.requires_confirmation is False
+    schema = tool.llm_schema()
+    assert schema["function"]["name"] == "search_products"
+    assert "query" in schema["function"]["parameters"]["properties"]
+
+
+@pytest.mark.parametrize("tool_cls", [SearchProductsTool, GetProductTool, FaqPolicyTool])
+def test_tool_descriptions_follow_b7_5_5(tool_cls) -> None:
+    # What it does, when to use it, when not to use it; Vietnamese example values for arguments.
+    description = tool_cls.description
+    assert "Use it" in description and "Do not use it" in description
+    properties = tool_cls.args_schema.model_json_schema()["properties"]
+    assert any("e.g." in str(p.get("description", "")) for p in properties.values())
+
+
+def test_search_products_description_is_the_b7_example() -> None:
+    assert SearchProductsTool.description == (
+        "Find products in the Mirra catalog by a natural-language description and optional "
+        "filters. Use it when the user describes what they want or asks for options. Do not use "
+        "it for one known product (use get_product with its slug). Returns up to 8 products with "
+        "current price and stock."
+    )
+    query = SearchProductsArgs.model_json_schema()["properties"]["query"]["description"]
+    assert query == 'the user\'s description in their words, e.g. "đầm đi tiệc nhẹ nhàng"'

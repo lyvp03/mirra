@@ -11,7 +11,6 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import urlsplit
@@ -24,17 +23,12 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from ai_service.core.errors import AppError
+from ai_service.domain.roles import Role
 
 logger = logging.getLogger(__name__)
 
 ALGORITHM = "RS256"
 REQUIRED_CLAIMS = ["iss", "aud", "sub", "role", "email_verified", "iat", "exp", "jti"]
-
-
-class Role(StrEnum):
-    CUSTOMER = "CUSTOMER"
-    STAFF = "STAFF"
-    ADMIN = "ADMIN"
 
 
 @dataclass(frozen=True)
@@ -173,6 +167,8 @@ def _current_user(claims: dict[str, Any]) -> CurrentUser:
         user_id, role = UUID(str(claims["sub"])), Role(claims["role"])
     except ValueError as exc:
         raise _unauthenticated("Invalid sub or role claim") from exc
+    if role is Role.GUEST:
+        raise _unauthenticated("Invalid role claim")  # guests never hold a core token
     if not isinstance(claims["email_verified"], bool):
         raise _unauthenticated("Claim email_verified must be a boolean")
     return CurrentUser(id=user_id, role=role, email_verified=claims["email_verified"])

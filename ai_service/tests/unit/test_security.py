@@ -80,10 +80,11 @@ async def test_missing_claim_is_rejected(make_token, jwks, claim: str) -> None:
         {"aud": ["mirra-core"]},  # not meant for ai_service
         {"iss": "someone-else"},
         {"role": "ROOT"},
+        {"role": "GUEST"},  # guests never hold a core token (Role has GUEST for the chat only)
         {"sub": "not-a-uuid"},
         {"email_verified": "yes"},
     ],
-    ids=["aud", "iss", "role", "sub", "email_verified"],
+    ids=["aud", "iss", "role", "guest-role", "sub", "email_verified"],
 )
 async def test_invalid_claim_values_are_rejected(make_token, jwks, overrides) -> None:
     await assert_unauthenticated(make_token(overrides=overrides), jwks)
