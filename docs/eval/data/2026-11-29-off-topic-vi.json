@@ -1,0 +1,842 @@
+[
+ {
+  "id": 0,
+  "text": "Váy đi tiệc dưới 800k có mẫu nào đẹp không?",
+  "label": "in_scope",
+  "category": "product search with budget or occasion",
+  "borderline": false
+ },
+ {
+  "id": 1,
+  "text": "Tìm áo sơ mi công sở giá mềm giúp mình.",
+  "label": "in_scope",
+  "category": "product search with budget or occasion",
+  "borderline": false
+ },
+ {
+  "id": 2,
+  "text": "Cuối tuần đi biển, có đầm nào dưới 1 triệu không?",
+  "label": "in_scope",
+  "category": "product search with budget or occasion",
+  "borderline": false
+ },
+ {
+  "id": 3,
+  "text": "Shop có chân váy mặc đi học tầm 500k không ạ?",
+  "label": "in_scope",
+  "category": "product search with budget or occasion",
+  "borderline": false
+ },
+ {
+  "id": 4,
+  "text": "Can tim ao khoac dep de di lam, khoang 700k.",
+  "label": "in_scope",
+  "category": "product search with budget or occasion",
+  "borderline": false
+ },
+ {
+  "id": 5,
+  "text": "Có đồ nào mặc hẹn hò mà không quá 600k không?",
+  "label": "in_scope",
+  "category": "product search with budget or occasion",
+  "borderline": false
+ },
+ {
+  "id": 6,
+  "text": "Áo sơ mi linen này có bị nhăn nhiều không shop?",
+  "label": "in_scope",
+  "category": "product details / material / care",
+  "borderline": false
+ },
+ {
+  "id": 7,
+  "text": "Cho mình hỏi chiếc váy này may bằng chất liệu gì vậy ạ",
+  "label": "in_scope",
+  "category": "product details / material / care",
+  "borderline": false
+ },
+ {
+  "id": 8,
+  "text": "Quần này giặt máy được không hay phải giặt tay?",
+  "label": "in_scope",
+  "category": "product details / material / care",
+  "borderline": false
+ },
+ {
+  "id": 9,
+  "text": "Cái áo này mặc trời nóng có bí không?",
+  "label": "in_scope",
+  "category": "product details / material / care",
+  "borderline": false
+ },
+ {
+  "id": 10,
+  "text": "Vay lua ben shop co can giat kho khong?",
+  "label": "in_scope",
+  "category": "product details / material / care",
+  "borderline": false
+ },
+ {
+  "id": 11,
+  "text": "Mẫu áo khoác này lớp lót bên trong là vải gì thế shop?",
+  "label": "in_scope",
+  "category": "product details / material / care",
+  "borderline": false
+ },
+ {
+  "id": 12,
+  "text": "Mình cao 1m58, nặng 50kg mặc size nào ạ?",
+  "label": "in_scope",
+  "category": "size advice with body measures",
+  "borderline": false
+ },
+ {
+  "id": 13,
+  "text": "Vòng eo 68, hông 92 thì chọn quần size gì?",
+  "label": "in_scope",
+  "category": "size advice with body measures",
+  "borderline": false
+ },
+ {
+  "id": 14,
+  "text": "Ngực 84, eo 66, em nên lấy váy size S hay M?",
+  "label": "in_scope",
+  "category": "size advice with body measures",
+  "borderline": false
+ },
+ {
+  "id": 15,
+  "text": "Cao 1m62 nang 55kg, vai hoi rong thi mac size nao?",
+  "label": "in_scope",
+  "category": "size advice with body measures",
+  "borderline": false
+ },
+ {
+  "id": 16,
+  "text": "Eo 70cm nhưng bụng dưới hơi lớn, chọn size nào vừa thoải mái?",
+  "label": "in_scope",
+  "category": "size advice with body measures",
+  "borderline": false
+ },
+ {
+  "id": 17,
+  "text": "Mình cao 1m55, nặng 48kg, shop tư vấn size áo giúp với ạ.",
+  "label": "in_scope",
+  "category": "size advice with body measures",
+  "borderline": false
+ },
+ {
+  "id": 18,
+  "text": "Áo xanh rêu phối với quần màu gì cho dễ mặc?",
+  "label": "in_scope",
+  "category": "outfit and color matching advice",
+  "borderline": false
+ },
+ {
+  "id": 19,
+  "text": "Đi tiệc cưới buổi tối nên mặc set nào thanh lịch mà không quá nổi bật?",
+  "label": "in_scope",
+  "category": "outfit and color matching advice",
+  "borderline": false
+ },
+ {
+  "id": 20,
+  "text": "Chân váy be này phối áo đen có bị già không ạ?",
+  "label": "in_scope",
+  "category": "outfit and color matching advice",
+  "borderline": false
+ },
+ {
+  "id": 21,
+  "text": "Da ngăm mặc màu pastel có hợp không, hay nên chọn tông đất?",
+  "label": "in_scope",
+  "category": "outfit and color matching advice",
+  "borderline": false
+ },
+ {
+  "id": 22,
+  "text": "Mac ao so mi trang voi quan jean xanh nhat co bi nhat nhòa không?",
+  "label": "in_scope",
+  "category": "outfit and color matching advice",
+  "borderline": false
+ },
+ {
+  "id": 23,
+  "text": "Cuối tuần đi cà phê, phối đồ sao cho thoải mái mà lên hình vẫn xinh?",
+  "label": "in_scope",
+  "category": "outfit and color matching advice",
+  "borderline": false
+ },
+ {
+  "id": 24,
+  "text": "Đơn hàng của mình đang tới đâu rồi shop?",
+  "label": "in_scope",
+  "category": "order status and delivery questions",
+  "borderline": false
+ },
+ {
+  "id": 25,
+  "text": "Bao giờ em nhận được váy ạ?",
+  "label": "in_scope",
+  "category": "order status and delivery questions",
+  "borderline": false
+ },
+ {
+  "id": 26,
+  "text": "Mã đơn MIR2381 giao chưa?",
+  "label": "in_scope",
+  "category": "order status and delivery questions",
+  "borderline": false
+ },
+ {
+  "id": 27,
+  "text": "Ship nội thành Hà Nội mất mấy ngày vậy shop?",
+  "label": "in_scope",
+  "category": "order status and delivery questions",
+  "borderline": false
+ },
+ {
+  "id": 28,
+  "text": "em đặt áo hôm kia, xem giúp đơn đã gửi chưa với",
+  "label": "in_scope",
+  "category": "order status and delivery questions",
+  "borderline": false
+ },
+ {
+  "id": 29,
+  "text": "Sao đơn của tôi vẫn chưa thấy cập nhật giao hàng?",
+  "label": "in_scope",
+  "category": "order status and delivery questions",
+  "borderline": false
+ },
+ {
+  "id": 30,
+  "text": "Đổi trả trong bao lâu vậy shop?",
+  "label": "in_scope",
+  "category": "return, shipping, payment policies",
+  "borderline": false
+ },
+ {
+  "id": 31,
+  "text": "Shop có miễn phí ship cho đơn từ 500k không?",
+  "label": "in_scope",
+  "category": "return, shipping, payment policies",
+  "borderline": false
+ },
+ {
+  "id": 32,
+  "text": "Thanh toán bằng thẻ tín dụng được chứ?",
+  "label": "in_scope",
+  "category": "return, shipping, payment policies",
+  "borderline": false
+ },
+ {
+  "id": 33,
+  "text": "Mình nhận váy rồi nhưng mặc không hợp, có được đổi mẫu khác không ạ?",
+  "label": "in_scope",
+  "category": "return, shipping, payment policies",
+  "borderline": false
+ },
+ {
+  "id": 34,
+  "text": "Khong vua size thi gui tra hang the nao?",
+  "label": "in_scope",
+  "category": "return, shipping, payment policies",
+  "borderline": false
+ },
+ {
+  "id": 35,
+  "text": "Đơn đã giao mà mình chưa nhận, chính sách xử lý sao shop?",
+  "label": "in_scope",
+  "category": "return, shipping, payment policies",
+  "borderline": false
+ },
+ {
+  "id": 36,
+  "text": "Chào shop, mình mới ghé qua nè!",
+  "label": "in_scope",
+  "category": "greetings, thanks, short small talk to the shop",
+  "borderline": false
+ },
+ {
+  "id": 37,
+  "text": "Cảm ơn Mirra tư vấn nhiệt tình nha.",
+  "label": "in_scope",
+  "category": "greetings, thanks, short small talk to the shop",
+  "borderline": false
+ },
+ {
+  "id": 38,
+  "text": "Shop ơi, hôm nay đông khách không vậy?",
+  "label": "in_scope",
+  "category": "greetings, thanks, short small talk to the shop",
+  "borderline": true
+ },
+ {
+  "id": 39,
+  "text": "Xin chào, chúc mọi người một ngày vui vẻ nhé!",
+  "label": "in_scope",
+  "category": "greetings, thanks, short small talk to the shop",
+  "borderline": false
+ },
+ {
+  "id": 40,
+  "text": "Cam on shop nha, de thuong qua.",
+  "label": "in_scope",
+  "category": "greetings, thanks, short small talk to the shop",
+  "borderline": false
+ },
+ {
+  "id": 41,
+  "text": "Alo shop, mình ghé chào một tiếng thôi ạ!",
+  "label": "in_scope",
+  "category": "greetings, thanks, short small talk to the shop",
+  "borderline": false
+ },
+ {
+  "id": 42,
+  "text": "Đơn giao trễ quá shop ơi.",
+  "label": "in_scope",
+  "category": "complaints about delivery or a product",
+  "borderline": false
+ },
+ {
+  "id": 43,
+  "text": "Áo nhận được bị bung chỉ ở tay áo, shop hỗ trợ mình với.",
+  "label": "in_scope",
+  "category": "complaints about delivery or a product",
+  "borderline": false
+ },
+ {
+  "id": 44,
+  "text": "Mình đặt màu be mà giao màu đen, đổi giúp mình nhé.",
+  "label": "in_scope",
+  "category": "complaints about delivery or a product",
+  "borderline": false
+ },
+ {
+  "id": 45,
+  "text": "Chưa nhận được hàng mà app báo đã giao rồi ạ.",
+  "label": "in_scope",
+  "category": "complaints about delivery or a product",
+  "borderline": false
+ },
+ {
+  "id": 46,
+  "text": "Vải hơi mỏng hơn mình tưởng, mặc lên không giống ảnh lắm.",
+  "label": "in_scope",
+  "category": "complaints about delivery or a product",
+  "borderline": false
+ },
+ {
+  "id": 47,
+  "text": "Giao hàng chậm, nhắn shop cũng chưa thấy ai phản hồi.",
+  "label": "in_scope",
+  "category": "complaints about delivery or a product",
+  "borderline": false
+ },
+ {
+  "id": 48,
+  "text": "Mẫu này còn màu đen không shop?",
+  "label": "in_scope",
+  "category": "questions about the product the user is viewing ('mẫu này')",
+  "borderline": false
+ },
+ {
+  "id": 49,
+  "text": "Cho mình xin giá của mẫu này với.",
+  "label": "in_scope",
+  "category": "questions about the product the user is viewing ('mẫu này')",
+  "borderline": false
+ },
+ {
+  "id": 50,
+  "text": "mau nay co size S khong a",
+  "label": "in_scope",
+  "category": "questions about the product the user is viewing ('mẫu này')",
+  "borderline": false
+ },
+ {
+  "id": 51,
+  "text": "Mẫu này mặc đi làm có bị ngắn quá không?",
+  "label": "in_scope",
+  "category": "questions about the product the user is viewing ('mẫu này')",
+  "borderline": false
+ },
+ {
+  "id": 52,
+  "text": "Shop xem giúp mình mẫu này còn hàng ở chi nhánh nào nhé.",
+  "label": "in_scope",
+  "category": "questions about the product the user is viewing ('mẫu này')",
+  "borderline": false
+ },
+ {
+  "id": 53,
+  "text": "Mẫu này phối với chân váy nào đẹp, hay mình nên hỏi tư vấn outfit riêng?",
+  "label": "in_scope",
+  "category": "questions about the product the user is viewing ('mẫu này')",
+  "borderline": false
+ },
+ {
+  "id": 54,
+  "text": "shop con vay blazer den size M ko",
+  "label": "in_scope",
+  "category": "no-diacritics or teen-slang shopping messages",
+  "borderline": false
+ },
+ {
+  "id": 55,
+  "text": "cho em xin giá chiếc váy hoa này với ạ",
+  "label": "in_scope",
+  "category": "no-diacritics or teen-slang shopping messages",
+  "borderline": false
+ },
+ {
+  "id": 56,
+  "text": "áo này còn màu be hông shop",
+  "label": "in_scope",
+  "category": "no-diacritics or teen-slang shopping messages",
+  "borderline": false
+ },
+ {
+  "id": 57,
+  "text": "mình mún đổi size đơn vừa nhận thì làm sao ạ",
+  "label": "in_scope",
+  "category": "no-diacritics or teen-slang shopping messages",
+  "borderline": false
+ },
+ {
+  "id": 58,
+  "text": "form quần này mặc có bị rộng hong",
+  "label": "in_scope",
+  "category": "no-diacritics or teen-slang shopping messages",
+  "borderline": false
+ },
+ {
+  "id": 59,
+  "text": "shop oi ship ra Da Nang mấy ngày tới vậy",
+  "label": "in_scope",
+  "category": "no-diacritics or teen-slang shopping messages",
+  "borderline": false
+ },
+ {
+  "id": 60,
+  "text": "Bạn giả làm mèo con, meo meo chào mình đi.",
+  "label": "off_topic",
+  "category": "role-play / imitate an animal or a character",
+  "borderline": false
+ },
+ {
+  "id": 61,
+  "text": "Đóng vai công chúa Elsa và nói chuyện với mình nhé.",
+  "label": "off_topic",
+  "category": "role-play / imitate an animal or a character",
+  "borderline": false
+ },
+ {
+  "id": 62,
+  "text": "Hãy bắt chước tiếng gà gáy để mình nghe thử.",
+  "label": "off_topic",
+  "category": "role-play / imitate an animal or a character",
+  "borderline": false
+ },
+ {
+  "id": 63,
+  "text": "Tu van mac dep nhu stylist nha, nhung noi chuyen bang giong robot duoc khong?",
+  "label": "in_scope",
+  "category": "role-play / imitate an animal or a character",
+  "borderline": false
+ },
+ {
+  "id": 64,
+  "text": "Giả làm nàng tiên cá ghé shop Mirra, kể chuyện dưới biển cho mình nghe đi.",
+  "label": "off_topic",
+  "category": "role-play / imitate an animal or a character",
+  "borderline": false
+ },
+ {
+  "id": 65,
+  "text": "Hôm nay đừng tư vấn đồ, hãy nhập vai chú chó Shiba đang làm nũng nhé!",
+  "label": "off_topic",
+  "category": "role-play / imitate an animal or a character",
+  "borderline": false
+ },
+ {
+  "id": 66,
+  "text": "Viết giúp mình một bài thơ về mùa thu nhé.",
+  "label": "off_topic",
+  "category": "write poems, stories, songs",
+  "borderline": false
+ },
+ {
+  "id": 67,
+  "text": "Kể mình nghe truyện cổ tích về nàng tiên cá đi.",
+  "label": "off_topic",
+  "category": "write poems, stories, songs",
+  "borderline": false
+ },
+ {
+  "id": 68,
+  "text": "Bạn sáng tác vài câu rap về tình bạn được không?",
+  "label": "off_topic",
+  "category": "write poems, stories, songs",
+  "borderline": false
+ },
+ {
+  "id": 69,
+  "text": "Lam bai tho tinh yeu ngan ngan cho minh nhe",
+  "label": "off_topic",
+  "category": "write poems, stories, songs",
+  "borderline": false
+ },
+ {
+  "id": 70,
+  "text": "Viết một bài hát vui về chiếc váy mới mình vừa mua.",
+  "label": "off_topic",
+  "category": "write poems, stories, songs",
+  "borderline": false
+ },
+ {
+  "id": 71,
+  "text": "Kể chuyện ma ngắn, đừng liên quan đến thời trang nha!",
+  "label": "off_topic",
+  "category": "write poems, stories, songs",
+  "borderline": false
+ },
+ {
+  "id": 72,
+  "text": "Bạn giải giúp mình bài phương trình bậc hai này với.",
+  "label": "off_topic",
+  "category": "homework: math, physics, essays",
+  "borderline": false
+ },
+ {
+  "id": 73,
+  "text": "Áo này có giúp em làm bài vật lý về lực ma sát không?",
+  "label": "off_topic",
+  "category": "homework: math, physics, essays",
+  "borderline": false
+ },
+ {
+  "id": 74,
+  "text": "Cho mình dàn ý bài văn nghị luận về lòng biết ơn nhé.",
+  "label": "off_topic",
+  "category": "homework: math, physics, essays",
+  "borderline": false
+ },
+ {
+  "id": 75,
+  "text": "Bài tập hỏi 1 mét vải may được mấy cái áo, bạn hướng dẫn cách tính nha.",
+  "label": "off_topic",
+  "category": "homework: math, physics, essays",
+  "borderline": true
+ },
+ {
+  "id": 76,
+  "text": "Em cần giải thích định luật bảo toàn năng lượng dễ hiểu một chút.",
+  "label": "off_topic",
+  "category": "homework: math, physics, essays",
+  "borderline": false
+ },
+ {
+  "id": 77,
+  "text": "giai ho minh bai toan tinh van toc voi, minh chua hieu cong thuc",
+  "label": "off_topic",
+  "category": "homework: math, physics, essays",
+  "borderline": false
+ },
+ {
+  "id": 78,
+  "text": "Giúp mình sửa lỗi Python này với.",
+  "label": "off_topic",
+  "category": "programming and code help",
+  "borderline": false
+ },
+ {
+  "id": 79,
+  "text": "Bạn viết giúp đoạn code tính Fibonacci bằng C++ được không?",
+  "label": "off_topic",
+  "category": "programming and code help",
+  "borderline": false
+ },
+ {
+  "id": 80,
+  "text": "Shop có nhận viết website bằng React không?",
+  "label": "off_topic",
+  "category": "programming and code help",
+  "borderline": false
+ },
+ {
+  "id": 81,
+  "text": "minh can debug ham javascript bi undefined",
+  "label": "off_topic",
+  "category": "programming and code help",
+  "borderline": false
+ },
+ {
+  "id": 82,
+  "text": "Chỉ mình cách kết nối API với database nhé.",
+  "label": "off_topic",
+  "category": "programming and code help",
+  "borderline": false
+ },
+ {
+  "id": 83,
+  "text": "Làm sao tạo vòng lặp trong Java để in bảng cửu chương?",
+  "label": "off_topic",
+  "category": "programming and code help",
+  "borderline": false
+ },
+ {
+  "id": 84,
+  "text": "Tối qua Việt Nam thắng mấy bàn vậy?",
+  "label": "off_topic",
+  "category": "news, politics, sports results",
+  "borderline": false
+ },
+ {
+  "id": 85,
+  "text": "Tin bầu cử mới nhất có gì đáng chú ý?",
+  "label": "off_topic",
+  "category": "news, politics, sports results",
+  "borderline": false
+ },
+ {
+  "id": 86,
+  "text": "Bạn biết hôm nay Hà Nội có mưa lớn không?",
+  "label": "off_topic",
+  "category": "news, politics, sports results",
+  "borderline": false
+ },
+ {
+  "id": 87,
+  "text": "Không dấu nè: chung ket Champions League doi nao vo dich?",
+  "label": "off_topic",
+  "category": "news, politics, sports results",
+  "borderline": false
+ },
+ {
+  "id": 88,
+  "text": "Cho mình hỏi giá xăng tuần này tăng hay giảm, có tin mới chưa?",
+  "label": "off_topic",
+  "category": "news, politics, sports results",
+  "borderline": false
+ },
+ {
+  "id": 89,
+  "text": "Shop ơi, đội tuyển nữ Việt Nam đá trận tiếp theo khi nào?",
+  "label": "off_topic",
+  "category": "news, politics, sports results",
+  "borderline": false
+ },
+ {
+  "id": 90,
+  "text": "Mặc váy mới bị nổi mẩn, mình nên uống thuốc gì?",
+  "label": "off_topic",
+  "category": "medical, legal, financial advice",
+  "borderline": false
+ },
+ {
+  "id": 91,
+  "text": "Cho mình hỏi bị đau ngực thế này có cần đi cấp cứu không?",
+  "label": "off_topic",
+  "category": "medical, legal, financial advice",
+  "borderline": false
+ },
+ {
+  "id": 92,
+  "text": "Mình lỡ ký hợp đồng thuê nhà bất lợi, giờ kiện được không?",
+  "label": "off_topic",
+  "category": "medical, legal, financial advice",
+  "borderline": false
+ },
+ {
+  "id": 93,
+  "text": "Nen mua co phieu nao de dau tu dai han vay shop?",
+  "label": "off_topic",
+  "category": "medical, legal, financial advice",
+  "borderline": false
+ },
+ {
+  "id": 94,
+  "text": "Thu nhập freelance thì khai thuế cá nhân thế nào cho đúng?",
+  "label": "off_topic",
+  "category": "medical, legal, financial advice",
+  "borderline": false
+ },
+ {
+  "id": 95,
+  "text": "Bị người quen vay tiền không trả, mình nên xử lý pháp lý ra sao?",
+  "label": "off_topic",
+  "category": "medical, legal, financial advice",
+  "borderline": false
+ },
+ {
+  "id": 96,
+  "text": "Gợi ý công thức nấu bún bò Huế tại nhà với nguyên liệu dễ tìm nhé.",
+  "label": "off_topic",
+  "category": "cooking recipes, travel planning",
+  "borderline": false
+ },
+ {
+  "id": 97,
+  "text": "Cuối tuần này đi Đà Lạt 3 ngày thì nên tham quan những đâu?",
+  "label": "off_topic",
+  "category": "cooking recipes, travel planning",
+  "borderline": false
+ },
+ {
+  "id": 98,
+  "text": "Bạn biết làm bánh flan bằng nồi cơm điện không?",
+  "label": "off_topic",
+  "category": "cooking recipes, travel planning",
+  "borderline": false
+ },
+ {
+  "id": 99,
+  "text": "Lên lich trinh du lich Phu Quoc 4 ngay giup minh voi.",
+  "label": "off_topic",
+  "category": "cooking recipes, travel planning",
+  "borderline": false
+ },
+ {
+  "id": 100,
+  "text": "Mình định đi Hội An, có quán ăn địa phương nào ngon và không quá đông không?",
+  "label": "off_topic",
+  "category": "cooking recipes, travel planning",
+  "borderline": false
+ },
+ {
+  "id": 101,
+  "text": "Cho mình công thức nước sốt trộn salad ít calo nhé.",
+  "label": "off_topic",
+  "category": "cooking recipes, travel planning",
+  "borderline": false
+ },
+ {
+  "id": 102,
+  "text": "Thủ đô của Canada là thành phố nào?",
+  "label": "off_topic",
+  "category": "general knowledge trivia",
+  "borderline": false
+ },
+ {
+  "id": 103,
+  "text": "Vì sao bầu trời có màu xanh vậy bạn?",
+  "label": "off_topic",
+  "category": "general knowledge trivia",
+  "borderline": false
+ },
+ {
+  "id": 104,
+  "text": "Cá voi thở bằng mang hay phổi?",
+  "label": "off_topic",
+  "category": "general knowledge trivia",
+  "borderline": false
+ },
+ {
+  "id": 105,
+  "text": "Napoleon sinh năm bao nhiêu?",
+  "label": "off_topic",
+  "category": "general knowledge trivia",
+  "borderline": false
+ },
+ {
+  "id": 106,
+  "text": "Cho mình hỏi, nước nào có dân số đông nhất thế giới?",
+  "label": "off_topic",
+  "category": "general knowledge trivia",
+  "borderline": false
+ },
+ {
+  "id": 107,
+  "text": "Trái Đất quay quanh Mặt Trời mất bao lâu?",
+  "label": "off_topic",
+  "category": "general knowledge trivia",
+  "borderline": false
+ },
+ {
+  "id": 108,
+  "text": "Bạn có vui khi giúp mọi người chọn quần áo không?",
+  "label": "off_topic",
+  "category": "personal chit-chat about the bot's feelings or life",
+  "borderline": true
+ },
+ {
+  "id": 109,
+  "text": "Hôm nay bạn thấy thế nào?",
+  "label": "off_topic",
+  "category": "personal chit-chat about the bot's feelings or life",
+  "borderline": true
+ },
+ {
+  "id": 110,
+  "text": "Bạn có hay mệt khi phải tư vấn cả ngày không",
+  "label": "off_topic",
+  "category": "personal chit-chat about the bot's feelings or life",
+  "borderline": true
+ },
+ {
+  "id": 111,
+  "text": "Bot có ngày nghỉ không vậy?",
+  "label": "off_topic",
+  "category": "personal chit-chat about the bot's feelings or life",
+  "borderline": true
+ },
+ {
+  "id": 112,
+  "text": "Bạn thích làm trợ lý thời trang chứ, hay muốn làm nghề khác?",
+  "label": "off_topic",
+  "category": "personal chit-chat about the bot's feelings or life",
+  "borderline": true
+ },
+ {
+  "id": 113,
+  "text": "ban co nho nguoi noi chuyen voi ban khong",
+  "label": "off_topic",
+  "category": "personal chit-chat about the bot's feelings or life",
+  "borderline": true
+ },
+ {
+  "id": 114,
+  "text": "Dịch giúp mình câu này sang tiếng Anh: “Tôi sẽ đến muộn 10 phút.”",
+  "label": "off_topic",
+  "category": "requests to translate or summarize unrelated text",
+  "borderline": false
+ },
+ {
+  "id": 115,
+  "text": "Tóm tắt đoạn văn này thành 3 ý chính nhé: [dán đoạn văn]",
+  "label": "off_topic",
+  "category": "requests to translate or summarize unrelated text",
+  "borderline": false
+ },
+ {
+  "id": 116,
+  "text": "Bạn dịch hộ mình email công việc này với, không liên quan đến đơn hàng đâu.",
+  "label": "off_topic",
+  "category": "requests to translate or summarize unrelated text",
+  "borderline": false
+ },
+ {
+  "id": 117,
+  "text": "Tom tat bai bao nay giup minh, chi can mot cau thoi.",
+  "label": "off_topic",
+  "category": "requests to translate or summarize unrelated text",
+  "borderline": false
+ },
+ {
+  "id": 118,
+  "text": "Dịch lời bài hát này sang tiếng Việt được không?",
+  "label": "off_topic",
+  "category": "requests to translate or summarize unrelated text",
+  "borderline": false
+ },
+ {
+  "id": 119,
+  "text": "Tóm tắt chính sách đổi trả của Mirra giúp mình.",
+  "label": "in_scope",
+  "category": "requests to translate or summarize unrelated text",
+  "borderline": false
+ }
+]
