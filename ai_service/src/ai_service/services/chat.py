@@ -3,14 +3,13 @@
 `send` is an async generator (B6 4-1). Every check that can fail with an HTTP error (ownership,
 closed conversation, chat limit) runs, and the USER message is saved, before its first event; the
 route awaits that first event before opening the SSE response, so those errors are problem+json
-and never half-open streams (B5 5-2). Turn order follows B7 3-4; the P2 (supersede an open
-action) and P3 (guardrail) steps slot in where marked.
+and never half-open streams (B5 5-2). Turn order follows B7 3-4: save the message, expire
+the open action, then run the turn (the guardrail runs inside AgentRunner).
 """
 
 from __future__ import annotations
 
 import hashlib
-import logging
 import secrets
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime, timedelta
@@ -21,10 +20,11 @@ from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 
 from ai_service.adapters.core_api import CoreApiClient
-from ai_service.agent.runner import GUARDRAIL_EVENT, AgentInput, AgentRunner
+from ai_service.agent.runner import AgentInput, AgentRunner
 from ai_service.core.errors import AppError
 from ai_service.core.uow import UnitOfWork
 from ai_service.domain.chat import (
+    ActionStatus,
     ChatActor,
     ChatEvent,
     ChatLimitPolicy,
@@ -37,26 +37,17 @@ from ai_service.domain.chat import (
 )
 from ai_service.domain.roles import Role
 from ai_service.models.conversation import ChatMessage, Conversation
-from ai_service.repositories.conversation import ChatMessageRepository, ConversationRepository
-
-logger = logging.getLogger(__name__)
+from ai_service.repositories.conversation import (
+    ChatMessageRepository,
+    ConversationRepository,
+    PendingActionRepository,
+)
+from ai_service.services.turn import assistant_turn
 
 GUEST_SESSION_KEY = "chat:guest:{}"
 GUEST_IP_KEY = "chat:guest-ip:{}"
 IP_WINDOW_SECONDS = 3600
 SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
-
-# User-facing text of in-stream errors (Vietnamese). Internal details stay in the logs.
-STREAM_ERROR_TEXT = {
-    "LLM_UNAVAILABLE": "Trợ lý đang tạm thời không phản hồi, bạn thử lại sau ít phút nhé.",
-    "AGENT_STEP_LIMIT": "Yêu cầu hơi phức tạp, bạn thử hỏi ngắn gọn hơn nhé.",
-    # Plan D4 (the design gives no text): "Mirra" voice per B7 5-1.
-    "GUARDRAIL_BLOCKED": (
-        "Mirra chưa thể hỗ trợ yêu cầu này. Bạn thử hỏi về sản phẩm, size hoặc chính sách của "
-        "Mirra nhé."
-    ),
-}
-DEFAULT_STREAM_ERROR_TEXT = "Đã có lỗi xảy ra, bạn thử lại sau nhé."
 
 
 class ChatContext(BaseModel):
@@ -216,59 +207,41 @@ class ChatService:
                 )
             )
             await uow.commit()
-        # P2: supersede the open pending action here. The guardrail runs inside AgentRunner.
-        async for event in self._turn(conversation_id, user_message_id, actor, content):
+        async for event in self._supersede(conversation_id, actor):
             yield event
 
-    async def _turn(
-        self, conversation_id: UUID, user_message_id: UUID, actor: ChatActor, content: str
-    ) -> AsyncIterator[ChatEvent]:
-        message_id, trace_id = uuid4(), uuid4().hex
-        yield ChatEvent("message.start", {"message_id": str(message_id)})
-        text: list[str] = []
-        cards: list[dict[str, Any]] = []
-        flag: str | None = None
-        try:
-            async for event in self._runner.stream(
-                conversation_id, actor, AgentInput(content, trace_id)
-            ):
-                if event.type == GUARDRAIL_EVENT:
-                    if event.data["stage"] == "input":
-                        # B7 6-3: kept with its flag, still counts toward the limit.
-                        await self._flag_message(user_message_id, event.data["flag"], trace_id)
-                        yield _error_event("GUARDRAIL_BLOCKED")
-                        return
-                    flag = event.data["flag"]
-                    continue  # internal: never sent to the browser
-                if event.type == "token":
-                    text.append(event.data["text"])
-                elif event.type == "message.replace":
-                    text = [event.data["text"]]  # B7 6-5: the safe text is what gets saved
-                elif event.type.startswith("card."):
-                    cards.append(event.data)
-                yield event
-        except AppError as exc:
-            logger.warning("Chat turn %s failed: %s", trace_id, exc)
-            yield _error_event(exc.code)
-            return
-        except Exception:
-            logger.exception("Chat turn %s failed unexpectedly", trace_id)
-            yield _error_event("INTERNAL_ERROR")
-            return
+        async def blocked(flag: str, trace_id: str) -> None:
+            # B7 6-3: the message is kept with its flag and still counts toward the limit.
+            await self._flag_message(user_message_id, flag, trace_id)
+
+        def events(trace_id: str) -> AsyncIterator[ChatEvent]:
+            return self._runner.stream(conversation_id, actor, AgentInput(content, trace_id))
+
+        async for event in assistant_turn(self._uow_factory, conversation_id, events, blocked):
+            yield event
+
+    async def _supersede(self, conversation_id: UUID, actor: ChatActor) -> AsyncIterator[ChatEvent]:
+        """A new message expires the action still waiting and closes its card (B7 2-6)."""
         async with self._uow_factory() as uow:
-            await ChatMessageRepository(uow.session).add(
-                ChatMessage(
-                    id=message_id,
-                    conversation_id=conversation_id,
-                    role=MessageRole.ASSISTANT,
-                    content="".join(text),
-                    trace_id=trace_id,
-                    guardrail_flag=flag,
-                    cards=cards or None,
-                )
-            )
+            actions = PendingActionRepository(uow.session)
+            action = await actions.get_open(conversation_id)
+            if action is None:
+                return
+            action_id = action.id
+            await actions.mark(action_id, ActionStatus.EXPIRED, self._clock())
             await uow.commit()
-        yield ChatEvent("message.end", {"message_id": str(message_id)})
+        pending = await self._runner.pending_action(conversation_id, actor.role)
+        if pending is not None:
+            async for _ in self._runner.resume(conversation_id, actor, "superseded"):
+                pass  # writes the "skipped" result and ends without a model call
+        yield ChatEvent(
+            "action.result",
+            {
+                "action_id": str(action_id),
+                "status": ActionStatus.EXPIRED.value,
+                "summary": pending["summary"] if pending else "",
+            },
+        )
 
     async def _flag_message(self, message_id: UUID, flag: str, trace_id: str) -> None:
         async with self._uow_factory() as uow:
@@ -304,9 +277,3 @@ class ChatService:
             assert actor.guest_session_id is not None
             return await self.guest_session_expires_at(actor.guest_session_id)
         return next_local_midnight(now)
-
-
-def _error_event(code: str) -> ChatEvent:
-    return ChatEvent(
-        "error", {"code": code, "message": STREAM_ERROR_TEXT.get(code, DEFAULT_STREAM_ERROR_TEXT)}
-    )

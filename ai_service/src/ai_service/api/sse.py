@@ -1,10 +1,15 @@
-"""Server-Sent Events helpers shared by the streaming routes (B5 6-1)."""
+"""Server-Sent Events: framing, keep-alive and the response of a streaming route (B5 5-2, 6-1)."""
 
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import AsyncIterator
 from contextlib import suppress
+
+from fastapi.responses import StreamingResponse
+
+from ai_service.domain.chat import ChatEvent
 
 PING_SECONDS = 15  # B5 6-1
 PING_FRAME = b": ping\n\n"  # a comment line: browsers ignore it, proxies keep the connection
@@ -47,3 +52,26 @@ async def with_keepalive(
             producer.cancel()
             with suppress(asyncio.CancelledError):
                 await producer
+
+
+def encode_event(event: ChatEvent) -> bytes:
+    """One SSE frame. json.dumps escapes newlines, so `data` always stays on one line."""
+    data = json.dumps(event.data, ensure_ascii=False, separators=(",", ":"))
+    return f"event: {event.type}\ndata: {data}\n\n".encode()
+
+
+async def event_stream(events: AsyncIterator[ChatEvent]) -> StreamingResponse:
+    """Prime the generator first: its pre-stream checks run now, so a 404/409/429 raised there is
+    a problem+json response, not an error inside an already-started 200 stream."""
+    first = await anext(events)
+
+    async def frames() -> AsyncIterator[bytes]:
+        yield encode_event(first)
+        async for event in events:
+            yield encode_event(event)
+
+    return StreamingResponse(
+        with_keepalive(frames()),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

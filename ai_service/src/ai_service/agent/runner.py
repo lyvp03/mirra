@@ -12,6 +12,10 @@ once the answer is complete; a violation yields `message.replace` (safe text, ca
 the AIMessage in state and yields `_guardrail` with the flag. Events starting with "_" are for
 ChatService only and never reach the browser.
 
+Write tools (B7 3-3, 3-4): when the graph stops at `interrupt`, the runner stores the
+PendingAction and emits `action.pending` as the last event. `resume` continues with the
+user's decision; the result of a confirmed write also emits `action.result`.
+
 Off topic (ADR 0008): a SAFE message the scope check calls off topic gets OFF_TOPIC_TEXT as a plain
 `token` and the graph never runs; like a block it stays out of state. It is an ordinary answer
 for ChatService (saved, no flag); only the trace marks it.
@@ -19,14 +23,17 @@ for ChatService (saved, no flag); only the trace marks it.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.errors import GraphRecursionError
+from langgraph.types import Command
 
 from ai_service.adapters.trace_store import (
     NullTraceStore,
@@ -43,12 +50,18 @@ from ai_service.agent.graph import (
 from ai_service.agent.guardrail import OFF_TOPIC_TEXT, SAFE_TEXT, Guardrail
 from ai_service.agent.state import AgentContext
 from ai_service.core.errors import AppError
-from ai_service.domain.chat import ChatActor, ChatEvent, PageContext
+from ai_service.core.uow import UnitOfWork
+from ai_service.domain.chat import ActionStatus, ChatActor, ChatEvent, PageContext
 from ai_service.domain.guardrail import GuardrailResult
 from ai_service.domain.roles import Role
+from ai_service.models.conversation import PendingAction
+from ai_service.repositories.conversation import PendingActionRepository
 
 RECURSION_LIMIT = 20  # B7 3-5, then AGENT_STEP_LIMIT
 GUARDRAIL_EVENT = "_guardrail"  # internal: {"stage": "input" | "output", "flag": ...}
+_INTERRUPT_EVENT = "_interrupt"  # internal: the payload of the confirm interrupt
+ACTION_TTL = timedelta(minutes=10)  # chat.action_ttl_minutes
+FAILED_PREFIX = "Không thực hiện được: "
 
 Decision = Literal["approved", "rejected", "superseded"]
 
@@ -65,11 +78,18 @@ class AgentRunner:
         factory: AgentGraphFactory,
         guardrail: Guardrail | None = None,
         trace_store: TraceStore | None = None,
+        uow_factory: Callable[[], UnitOfWork] | None = None,
+        action_ttl: timedelta = ACTION_TTL,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
-        # Production always passes a Guardrail and a TraceStore (main.py); None only in tests.
+        # Production passes a Guardrail, a TraceStore and a unit of work (main.py); None
+        # only in tests that need none of them.
         self._factory = factory
         self._guardrail = guardrail
         self._traces = trace_store or NullTraceStore()
+        self._uow_factory = uow_factory
+        self._action_ttl = action_ttl
+        self._clock = clock
 
     async def stream(
         self, thread_id: UUID, actor: ChatActor, input: AgentInput
@@ -84,7 +104,7 @@ class AgentRunner:
                 "role": actor.role.value,
             },
         )
-        try:
+        with _closing(turn):
             if self._guardrail is not None:
                 verdict = await self._check_input(turn, input.text)
                 if verdict.blocked:
@@ -99,24 +119,89 @@ class AgentRunner:
                     turn.end(output=OFF_TOPIC_TEXT, metadata={"off_topic": True})
                     yield ChatEvent("token", {"text": OFF_TOPIC_TEXT})
                     return
-            async for event in self._run_graph(thread_id, actor, input, turn):
+            graph_input = {"messages": [HumanMessage(input.text)]}
+            async for event in self._execute(thread_id, actor, graph_input, input.trace_id, turn):
                 yield event
-            flag = None
-            if self._guardrail is not None:
-                async for event in self._check_output(turn, thread_id, actor.role, input.text):
-                    if event.type == GUARDRAIL_EVENT:
-                        flag = event.data["flag"]
-                    yield event
-            answer = await self._final_answer(thread_id, actor.role)
-            turn.end(output=answer, metadata={"guardrail_flag": flag} if flag else None)
-        except AppError as exc:
-            turn.end(level="ERROR", status_message=exc.code)
-            raise
-        except Exception as exc:
-            turn.end(level="ERROR", status_message=type(exc).__name__)
-            raise
-        finally:
-            turn.end(level="WARNING", status_message="stream closed early")  # no-op once ended
+
+    async def resume(
+        self,
+        thread_id: UUID,
+        actor: ChatActor,
+        decision: Decision,
+        trace_id: str | None = None,
+    ) -> AsyncIterator[ChatEvent]:
+        """Continue a run waiting at `confirm`. "superseded" ends it without a model call."""
+        trace_id = trace_id or uuid4().hex
+        pending = await self.pending_action(thread_id, actor.role)
+        turn = self._traces.start_turn(
+            trace_id=trace_id,
+            session_id=str(thread_id),
+            user_id=trace_user_id(actor),
+            input=f"decision: {decision}",
+            metadata={
+                "prompt_version": self._factory.prompt_version(actor.role),
+                "role": actor.role.value,
+            },
+        )
+        with _closing(turn):
+            command = Command(resume={"decision": decision})
+            confirmed = pending if decision == "approved" else None
+            events = self._execute(thread_id, actor, command, trace_id, turn, confirmed)
+            async for event in events:
+                yield event
+
+    async def pending_action(self, thread_id: UUID, role: Role) -> dict[str, Any] | None:
+        """The interrupt payload the conversation is waiting on, if any."""
+        snapshot = await self._factory.build(role).aget_state(_config(thread_id))
+        return snapshot.interrupts[0].value if snapshot.interrupts else None
+
+    async def _execute(
+        self,
+        thread_id: UUID,
+        actor: ChatActor,
+        graph_input: Any,
+        trace_id: str,
+        turn: TurnTrace,
+        confirmed: dict[str, Any] | None = None,
+    ) -> AsyncIterator[ChatEvent]:
+        """Run the graph, check the output, then record the action it stopped at, if any."""
+        pending: dict[str, Any] | None = None
+        events = self._run_graph(thread_id, actor, graph_input, trace_id, turn, confirmed)
+        async for event in events:
+            if event.type == _INTERRUPT_EVENT:
+                pending = event.data
+            else:
+                yield event
+        flag = None
+        if self._guardrail is not None:
+            async for event in self._check_output(turn, thread_id, actor.role):
+                if event.type == GUARDRAIL_EVENT:
+                    flag = event.data["flag"]
+                yield event
+        answer = await self._final_answer(thread_id, actor.role)
+        metadata = {"guardrail_flag": flag} if flag else {}
+        if pending is not None:
+            metadata["pending_action"] = pending["tool"]
+        turn.end(output=answer, metadata=metadata or None)
+        if pending is not None:
+            yield await self._record(thread_id, pending)
+
+    async def _record(self, thread_id: UUID, pending: dict[str, Any]) -> ChatEvent:
+        expires_at = self._clock() + self._action_ttl
+        if self._uow_factory is not None:
+            action = PendingAction(
+                id=UUID(pending["action_id"]),
+                conversation_id=thread_id,
+                tool_name=pending["tool"],
+                args=pending["args"],
+                status=ActionStatus.PENDING,
+                expires_at=expires_at,
+            )
+            async with self._uow_factory() as uow:
+                expires_at = await PendingActionRepository(uow.session).upsert(action)
+                await uow.commit()
+        data = {key: pending[key] for key in ("action_id", "tool", "summary")}
+        return ChatEvent("action.pending", {**data, "expires_at": expires_at.isoformat()})
 
     async def _check_input(self, turn: TurnTrace, text: str) -> GuardrailResult:
         assert self._guardrail is not None
@@ -129,7 +214,13 @@ class AgentRunner:
         return verdict
 
     async def _run_graph(
-        self, thread_id: UUID, actor: ChatActor, input: AgentInput, turn: TurnTrace
+        self,
+        thread_id: UUID,
+        actor: ChatActor,
+        graph_input: Any,
+        trace_id: str,
+        turn: TurnTrace,
+        confirmed: dict[str, Any] | None,
     ) -> AsyncIterator[ChatEvent]:
         graph = self._factory.build(actor.role)
         labels = self._factory.labels(actor.role)
@@ -139,7 +230,7 @@ class AgentRunner:
             user_id=actor.user_id,
             guest_session_id=actor.guest_session_id,
             access_token=actor.access_token,
-            trace_id=input.trace_id,
+            trace_id=trace_id,
         )
         config: RunnableConfig = {
             **_config(thread_id),
@@ -148,12 +239,9 @@ class AgentRunner:
         }
         try:
             async for mode, payload in graph.astream(
-                {"messages": [HumanMessage(input.text)]},
-                config,
-                context=context,
-                stream_mode=["messages", "updates"],
+                graph_input, config, context=context, stream_mode=["messages", "updates"]
             ):
-                for event in _events(mode, payload, labels):
+                for event in _events(mode, payload, labels, confirmed):
                     yield event
         except GraphRecursionError as exc:
             raise AppError("AGENT_STEP_LIMIT", "recursion limit reached") from exc
@@ -161,28 +249,32 @@ class AgentRunner:
             raise AppError("LLM_UNAVAILABLE", str(exc)) from exc
 
     async def _check_output(
-        self, turn: TurnTrace, thread_id: UUID, role: Role, user_text: str
+        self, turn: TurnTrace, thread_id: UUID, role: Role
     ) -> AsyncIterator[ChatEvent]:
         assert self._guardrail is not None
         graph = self._factory.build(role)
         messages = (await graph.aget_state(_config(thread_id))).values.get("messages", [])
         answer = messages[-1] if messages else None
-        if not isinstance(answer, AIMessage) or answer.tool_calls:
+        if not isinstance(answer, AIMessage) or not answer.text:
             return
         tool_data = [m.text for m in history_window(messages) if isinstance(m, ToolMessage)]
-        # ADR 0007: amounts the user typed this turn are an allowed source too.
-        verdict = self._guardrail.check_output(answer.text, [*tool_data, user_text])
+        # ADR 0007: amounts the user typed this turn are an allowed source too. A resumed turn
+        # has no new message, so this is the request that led to the action.
+        typed = next((m.text for m in reversed(messages) if isinstance(m, HumanMessage)), "")
+        verdict = self._guardrail.check_output(answer.text, [*tool_data, typed])
         # B7 6-5: the original answer survives only in the trace.
         original = {"original_answer": answer.text} if verdict.blocked else None
         turn.guardrail("check-output", answer.text, _verdict(verdict), original)
         if not verdict.blocked:
             return
-        # Same id: add_messages overwrites the answer in the checkpoint (B7 6-5 step 3).
-        await graph.aupdate_state(
-            _config(thread_id),
-            {"messages": [AIMessage(content=SAFE_TEXT, id=answer.id)]},
-            as_node="agent",
-        )
+        if not answer.tool_calls:
+            # Same id: add_messages overwrites the answer in the checkpoint (B7 6-5 step 3).
+            # A run waiting at `confirm` is left alone: an update would drop its interrupt.
+            await graph.aupdate_state(
+                _config(thread_id),
+                {"messages": [AIMessage(content=SAFE_TEXT, id=answer.id)]},
+                as_node="agent",
+            )
         yield ChatEvent("message.replace", {"text": SAFE_TEXT})
         yield ChatEvent(GUARDRAIL_EVENT, {"stage": "output", "flag": verdict.flag})
 
@@ -190,12 +282,6 @@ class AgentRunner:
         messages = (await self.state(thread_id, role)).get("messages", [])
         last = messages[-1] if messages else None
         return last.text if isinstance(last, AIMessage) and not last.tool_calls else None
-
-    async def resume(
-        self, thread_id: UUID, actor: ChatActor, decision: Decision
-    ) -> AsyncIterator[ChatEvent]:
-        raise NotImplementedError("Resuming a confirmation (UC16) comes in assistant plan P2")
-        yield  # pragma: no cover - makes this an async generator like stream()
 
     async def set_page_context(self, thread_id: UUID, role: Role, page: PageContext | None) -> None:
         """Written once when the conversation is created (B7 2-3)."""
@@ -210,7 +296,24 @@ def _config(thread_id: UUID) -> RunnableConfig:
     return {"configurable": {"thread_id": str(thread_id)}, "recursion_limit": RECURSION_LIMIT}
 
 
-def _events(mode: str, payload: Any, labels: dict[str, str]) -> Iterator[ChatEvent]:
+@contextmanager
+def _closing(turn: TurnTrace) -> Iterator[None]:
+    """End the trace of a turn however the turn ends."""
+    try:
+        yield
+    except AppError as exc:
+        turn.end(level="ERROR", status_message=exc.code)
+        raise
+    except Exception as exc:
+        turn.end(level="ERROR", status_message=type(exc).__name__)
+        raise
+    finally:
+        turn.end(level="WARNING", status_message="stream closed early")  # no-op once ended
+
+
+def _events(
+    mode: str, payload: Any, labels: dict[str, str], confirmed: dict[str, Any] | None = None
+) -> Iterator[ChatEvent]:
     if mode == "messages":
         chunk, metadata = payload
         if metadata.get("langgraph_node") == "agent" and isinstance(chunk, AIMessageChunk):
@@ -218,9 +321,27 @@ def _events(mode: str, payload: Any, labels: dict[str, str]) -> Iterator[ChatEve
             if text:
                 yield ChatEvent("token", {"text": text})
         return
-    for update in payload.values():
-        for message in (update or {}).get("messages", []):
-            yield from _update_events(message, labels)
+    for node, update in payload.items():
+        if node == "__interrupt__":
+            yield ChatEvent(_INTERRUPT_EVENT, update[0].value)
+        elif node != "confirm":  # `confirm` writes results for calls that never ran
+            for message in (update or {}).get("messages", []):
+                yield from _update_events(message, labels)
+                if node == "run_write" and confirmed and message.content != ONE_TOOL_AT_A_TIME:
+                    yield _action_result(confirmed, message)
+
+
+def _action_result(pending: dict[str, Any], result: ToolMessage) -> ChatEvent:
+    failed = result.status == "error"
+    summary = pending["summary"]
+    return ChatEvent(
+        "action.result",
+        {
+            "action_id": pending["action_id"],
+            "status": ActionStatus.CONFIRMED.value,
+            "summary": f"{FAILED_PREFIX}{summary}" if failed else summary,
+        },
+    )
 
 
 def _update_events(message: Any, labels: dict[str, str]) -> Iterator[ChatEvent]:

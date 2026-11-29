@@ -54,6 +54,15 @@ class ChatLimits:
         return self.staff_daily
 
 
+class ActionStatus(StrEnum):
+    """pending_actions.status (B4, state diagram B7 2-6)."""
+
+    PENDING = "PENDING"
+    CONFIRMED = "CONFIRMED"
+    REJECTED = "REJECTED"
+    EXPIRED = "EXPIRED"
+
+
 class ChatLimitReached(Exception):
     def __init__(self, limit: int) -> None:
         super().__init__(f"Chat limit of {limit} messages reached")

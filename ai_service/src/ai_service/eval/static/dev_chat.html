@@ -180,13 +180,47 @@ async function send(text) {
   if (!conversationId && !(await newConversation())) return;  // never fail silently
   setBusy(true);
   el("div", "msg user", text);
+  await streamReply(`${API}/conversations/${conversationId}/messages`, { content: text });
+}
+
+const actionCards = new Map();  // action id -> its confirmation card
+
+function renderAction(data) {
+  const box = el("div", "cards");
+  const card = document.createElement("div"); card.className = "card";
+  const title = document.createElement("b"); title.textContent = data.summary;
+  const state = document.createElement("small"); state.textContent = "Chờ bạn xác nhận";
+  card.append(title, state);
+  for (const [label, path] of [["Xác nhận", "confirm"], ["Từ chối", "reject"]]) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+    if (path === "confirm") b.className = "primary";
+    b.onclick = () => {
+      if (busy) return;
+      setBusy(true);
+      streamReply(`${API}/actions/${data.action_id}/${path}`, null);
+    };
+    card.append(" ", b);
+  }
+  box.appendChild(card);
+  actionCards.set(data.action_id, card);
+}
+
+function closeAction(data) {
+  const card = actionCards.get(data.action_id);
+  if (!card) return;
+  for (const b of card.querySelectorAll("button")) b.remove();
+  const names = { CONFIRMED: "Đã xác nhận", REJECTED: "Đã từ chối", EXPIRED: "Đã hết hiệu lực" };
+  card.querySelector("small").textContent = `${names[data.status] || data.status} · ${data.summary}`;
+}
+
+async function streamReply(url, body) {
   let bubble = null;
   const startedAt = performance.now();
   try {
-    const r = await fetch(`${API}/conversations/${conversationId}/messages`, {
+    const r = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...auth },
-      body: JSON.stringify({ content: text }),
+      body: body ? JSON.stringify(body) : undefined,
     });
     if (!r.ok) { el("div", "note error", await problem(r)); return; }
     const reader = r.body.getReader();
@@ -199,12 +233,15 @@ async function send(text) {
       let cut;
       while ((cut = buffer.indexOf("\n\n")) >= 0) {
         const frame = buffer.slice(0, cut); buffer = buffer.slice(cut + 2);
+        if (frame.startsWith(":")) continue;  // keep-alive comment
         const lines = Object.fromEntries(frame.split("\n").map((l) => [l.slice(0, l.indexOf(": ")), l.slice(l.indexOf(": ") + 2)]));
         const type = lines.event, data = JSON.parse(lines.data || "{}");
         if (type === "token") { bubble ??= el("div", "msg bot", ""); bubble.textContent += data.text; }
         else if (type === "tool.start") el("div", "tool", `${data.label} (${data.tool})`);
         else if (type === "tool.end") el("div", `tool ${data.ok ? "ok" : "fail"}`, `${data.label} xong`);
         else if (type.startsWith("card.")) renderCards(data);
+        else if (type === "action.pending") renderAction(data);
+        else if (type === "action.result") closeAction(data);
         else if (type === "message.replace") {
           if (bubble) bubble.classList.add("replaced");
           el("div", "note warn", "Guardrail đã thay câu trả lời (thông tin chưa kiểm chứng):");

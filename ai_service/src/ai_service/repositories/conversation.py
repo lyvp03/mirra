@@ -1,4 +1,4 @@
-"""ConversationRepository and ChatMessageRepository (B6 4-1). They never commit."""
+"""Conversation, ChatMessage and PendingAction repositories (B6 4-1). They never commit."""
 
 from __future__ import annotations
 
@@ -6,11 +6,12 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ai_service.domain.chat import ChatActor, MessageRole
+from ai_service.domain.chat import ActionStatus, ChatActor, MessageRole
 from ai_service.domain.roles import Role
-from ai_service.models.conversation import ChatMessage, Conversation
+from ai_service.models.conversation import ChatMessage, Conversation, PendingAction
 
 
 def _owned_by(actor: ChatActor):
@@ -95,3 +96,54 @@ class ChatMessageRepository:
         if since is not None:
             query = query.where(ChatMessage.created_at >= since)
         return int(await self._session.scalar(query) or 0)
+
+
+class PendingActionRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def get(self, id: UUID) -> PendingAction | None:
+        return await self._session.get(PendingAction, id)
+
+    async def get_pending(self, id: UUID) -> PendingAction | None:
+        action = await self.get(id)
+        return action if action and action.status == ActionStatus.PENDING else None
+
+    async def get_open(self, conversation_id: UUID) -> PendingAction | None:
+        """The PENDING action of a conversation, past its expiry or not (B7 2-6)."""
+        return await self._session.scalar(
+            select(PendingAction).where(
+                PendingAction.conversation_id == conversation_id,
+                PendingAction.status == ActionStatus.PENDING,
+            )
+        )
+
+    async def upsert(self, action: PendingAction) -> datetime:
+        """Insert once: recording the same interrupt again changes nothing (B7 3-3).
+
+        Returns the stored `expires_at`.
+        """
+        statement = insert(PendingAction).values(
+            id=action.id,
+            conversation_id=action.conversation_id,
+            tool_name=action.tool_name,
+            args=action.args,
+            status=action.status,
+            expires_at=action.expires_at,
+        )
+        await self._session.execute(statement.on_conflict_do_nothing(index_elements=["id"]))
+        stored = await self._session.scalar(
+            select(PendingAction.expires_at).where(PendingAction.id == action.id)
+        )
+        assert stored is not None
+        return stored
+
+    async def mark(self, id: UUID, status: ActionStatus, decided_at: datetime) -> bool:
+        """Decide a PENDING action. False when it was already decided (plan D5)."""
+        result = await self._session.execute(
+            update(PendingAction)
+            .where(PendingAction.id == id, PendingAction.status == ActionStatus.PENDING)
+            .values(status=status, decided_at=decided_at)
+            .returning(PendingAction.id)
+        )
+        return result.scalar_one_or_none() is not None

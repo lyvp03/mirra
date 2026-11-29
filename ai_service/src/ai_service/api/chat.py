@@ -1,4 +1,4 @@
-"""/ai/v1/chat routes (B5 4-1) and the SSE encoder (B5 5-2, 6-1).
+"""/ai/v1/chat routes (B5 4-1, 5-2).
 
 Who is chatting: a Bearer access token from core (Customer, Staff, Admin) or an `X-Guest-Session`
 header from POST /chat/guest-sessions. Owner-only routes answer NOT_FOUND to anyone else.
@@ -6,9 +6,7 @@ header from POST /chat/guest-sessions. Owner-only routes answer NOT_FOUND to any
 
 from __future__ import annotations
 
-import json
-from collections.abc import AsyncIterator
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Request, status
@@ -16,10 +14,10 @@ from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
-from ai_service.api.sse import with_keepalive
+from ai_service.api.sse import event_stream
 from ai_service.core.errors import AppError
 from ai_service.core.security import get_auth_context
-from ai_service.domain.chat import ChatActor, ChatEvent
+from ai_service.domain.chat import ChatActor
 from ai_service.domain.roles import Role
 from ai_service.services.chat import ChatContext, ChatService, ConversationOut, MessageOut
 
@@ -40,19 +38,18 @@ class SendMessageIn(BaseModel):
     content: str = Field(min_length=1)
 
 
-def encode_event(event: ChatEvent) -> bytes:
-    """One SSE frame. json.dumps escapes newlines, so `data` always stays on one line."""
-    data = json.dumps(event.data, ensure_ascii=False, separators=(",", ":"))
-    return f"event: {event.type}\ndata: {data}\n\n".encode()
-
-
-async def get_chat_service(request: Request) -> ChatService:
+def get_chat_stack(request: Request) -> Any:
+    """The lazily built chat services (main.ChatStack), or FEATURE_DISABLED."""
     stack = getattr(request.app.state, "chat_stack", None)
     if stack is None:
         raise AppError(
             "FEATURE_DISABLED", "Chat needs CORE_API_BASE_URL and GEMINI_API_KEY to be set"
         )
-    return await stack.service()
+    return stack
+
+
+async def get_chat_service(request: Request) -> ChatService:
+    return await get_chat_stack(request).service()
 
 
 ChatServiceDep = Annotated[ChatService, Depends(get_chat_service)]
@@ -106,18 +103,4 @@ async def list_messages(
 async def send_message(
     conversation_id: UUID, body: SendMessageIn, actor: ActorDep, service: ChatServiceDep
 ) -> StreamingResponse:
-    events = service.send(conversation_id, actor, body.content)
-    # Prime the generator: its pre-stream checks run now, so a 404/409/429 raised here is a
-    # problem+json response, not an error inside an already-started 200 stream.
-    first = await anext(events)
-    return StreamingResponse(
-        with_keepalive(_frames(first, events)),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
-
-
-async def _frames(first: ChatEvent, events: AsyncIterator[ChatEvent]) -> AsyncIterator[bytes]:
-    yield encode_event(first)
-    async for event in events:
-        yield encode_event(event)
+    return await event_stream(service.send(conversation_id, actor, body.content))

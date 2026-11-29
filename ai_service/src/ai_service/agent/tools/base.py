@@ -28,10 +28,18 @@ class AgentTool(ABC):
     label: ClassVar[str]  # Vietnamese, shown in the UI by tool.start / tool.end
     description: ClassVar[str]  # English, read by the model
     args_schema: ClassVar[type[BaseModel]]
-    requires_confirmation: ClassVar[bool] = False  # write tools go through `confirm` (P2)
+    requires_confirmation: ClassVar[bool] = False  # write tools go through `confirm`
 
     @abstractmethod
     async def run(self, args: BaseModel, runtime: ToolRuntime) -> ToolResult: ...
+
+    async def preflight(self, args: BaseModel, runtime: ToolRuntime) -> None:
+        """Write tools: raise AppError when no confirmation card should be shown. Read only."""
+        return
+
+    async def summary(self, args: BaseModel, runtime: ToolRuntime) -> str:
+        """Write tools: the confirmation card text, a fixed template (B7 3-3). Read only."""
+        raise NotImplementedError(f"{self.name} is a write tool without a summary")
 
     def llm_schema(self) -> dict[str, Any]:
         """OpenAI-style function schema, accepted by LangChain's bind_tools for every provider."""

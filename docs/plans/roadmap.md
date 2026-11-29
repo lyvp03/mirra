@@ -75,6 +75,7 @@ Everything later reads this data, and core-api does not exist.
 - Watch: the stream must close on `action.pending` (today `ChatService._turn` always saves an answer and sends
   `message.end`); a resumed turn has no new user text, which ADR 0007's price check currently expects.
 - Exit: BR17 holds in tests: no write runs without a confirmed action.
+- **Done 2026-11-29** (plan `confirmation.md`, section 3 lists the points the design leaves open).
 
 ### M3 — Remaining read tools (M)
 - `recommend_size` (domain `SizeAdvisor`, no LLM), `start_tryon` (needs only core data), `get_my_orders`,

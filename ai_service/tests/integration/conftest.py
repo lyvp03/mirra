@@ -17,6 +17,7 @@ from ai_service.core.checkpoint import create_checkpoint_pool
 from ai_service.core.db import create_engine, create_sessionmaker
 from ai_service.core.uow import SqlAlchemyUnitOfWork
 from tests.conftest import TEST_DATABASE_URL, TEST_REDIS_URL, build_settings
+from tests.integration.chat_harness import harness  # noqa: F401 - shared fixture
 
 AI_SERVICE_DIR = Path(__file__).resolve().parents[2]
 

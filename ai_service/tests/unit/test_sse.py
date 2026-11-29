@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from ai_service.api.chat import encode_event
+from ai_service.api.sse import encode_event
 from ai_service.domain.chat import ChatEvent
 
 

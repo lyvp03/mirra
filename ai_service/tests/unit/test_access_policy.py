@@ -1,4 +1,4 @@
-"""AS-03: tool access by role (B7 4-2) and the P1 tool registry."""
+"""AS-03: tool access by role (B7 4-2) and the tool registry."""
 
 from __future__ import annotations
 
@@ -11,7 +11,13 @@ from ai_service.domain.access import AccessPolicy
 from ai_service.domain.roles import Role
 from ai_service.eval.fake_core_api import FakeCoreApiClient
 
-ALL_ROLES = ["search_products", "get_product", "faq_policy"]
+READ_TOOLS = ["search_products", "get_product", "faq_policy"]
+REGISTERED = {
+    Role.GUEST: READ_TOOLS,
+    Role.CUSTOMER: [*READ_TOOLS, "add_to_cart"],
+    Role.STAFF: [*READ_TOOLS, "update_order_status"],
+    Role.ADMIN: [*READ_TOOLS, "update_order_status"],
+}
 
 
 @pytest.mark.parametrize(
@@ -41,6 +47,9 @@ def test_as03_allowed(role: Role, tool: str, allowed: bool) -> None:
 
 
 @pytest.mark.parametrize("role", list(Role))
-def test_as03_p1_registry_gives_the_read_tools_to_every_role(role: Role) -> None:
+def test_as03_registry_gives_each_role_its_implemented_tools(role: Role) -> None:
     registry = ToolRegistry(FakeCoreApiClient(), cast(Any, object()), AccessPolicy())
-    assert [tool.name for tool in registry.tools_for(role)] == ALL_ROLES
+    tools = registry.tools_for(role)
+    assert [tool.name for tool in tools] == REGISTERED[role]
+    writes = [tool.name for tool in tools if tool.requires_confirmation]
+    assert writes == [t for t in REGISTERED[role] if t not in READ_TOOLS]

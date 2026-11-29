@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 
 from fastapi import FastAPI
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
@@ -36,7 +37,7 @@ from ai_service.agent.guardrail import (
 from ai_service.agent.prompt_builder import PromptBuilder
 from ai_service.agent.runner import AgentRunner
 from ai_service.agent.tools.registry import ToolRegistry
-from ai_service.api import chat, dev, health
+from ai_service.api import actions, chat, dev, health
 from ai_service.core.checkpoint import (
     CheckpointPool,
     create_checkpoint_pool,
@@ -52,6 +53,7 @@ from ai_service.core.uow import SqlAlchemyUnitOfWork
 from ai_service.domain.access import AccessPolicy
 from ai_service.domain.chat import ChatLimits
 from ai_service.domain.guardrail import InputRules, OutputVerifier
+from ai_service.services.action import ActionService
 from ai_service.services.chat import ChatService
 from ai_service.services.search_index import SearchIndexService
 
@@ -81,6 +83,7 @@ class ChatStack:
         self._lock = asyncio.Lock()
         self._pool: CheckpointPool | None = None
         self._service: ChatService | None = None
+        self._actions: ActionService | None = None
         self.trace_store = create_trace_store(settings)
         self._llm: LLMProvider | None = None
 
@@ -90,6 +93,11 @@ class ChatStack:
                 if self._service is None:
                     self._service = await self._build()
         return self._service
+
+    async def actions(self) -> ActionService:
+        await self.service()  # builds both on first use
+        assert self._actions is not None
+        return self._actions
 
     async def aclose(self) -> None:
         self.trace_store.shutdown()  # sends buffered traces
@@ -129,11 +137,19 @@ class ChatStack:
         factory = AgentGraphFactory(
             llm, ToolRegistry(self._core, search, AccessPolicy()), prompts, checkpointer
         )
+        runner = AgentRunner(
+            factory,
+            guardrail,
+            self.trace_store,
+            uow_factory,
+            action_ttl=timedelta(minutes=s.chat_action_ttl_minutes),
+        )
+        self._actions = ActionService(uow_factory, runner)
         return ChatService(
             uow_factory,
             self._redis,
             self._core,
-            AgentRunner(factory, guardrail, self.trace_store),
+            runner,
             limits=ChatLimits(
                 guest_session=s.chat_guest_session_limit,
                 customer_daily=s.chat_customer_daily_limit,
@@ -261,6 +277,7 @@ def create_app(
 
     app.include_router(health.router)
     app.include_router(chat.router, prefix=API_PREFIX)
+    app.include_router(actions.router, prefix=API_PREFIX)
     if is_dev:
         app.include_router(dev.router, prefix=API_PREFIX)
     return app
