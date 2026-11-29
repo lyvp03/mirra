@@ -47,6 +47,12 @@ def migrated_db() -> None:
     command.upgrade(alembic_config(), "head")
 
 
+@pytest.fixture(scope="module")
+def migrated_db_module() -> None:
+    """For module-scoped fixtures, which may run before or after the migration tests."""
+    command.upgrade(alembic_config(), "head")
+
+
 @pytest.fixture
 async def engine(migrated_db: None) -> AsyncIterator[AsyncEngine]:
     engine = create_engine(build_settings())
