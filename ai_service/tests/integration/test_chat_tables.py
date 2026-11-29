@@ -39,7 +39,8 @@ async def test_as08_constraints_and_indexes(engine: AsyncEngine) -> None:
         "ORDER BY conrelid::regclass::text) FROM pg_constraint "
         "WHERE contype = 'f' AND confrelid = 'ai.conversations'::regclass",
     )
-    assert cascades == "ai.chat_messages:c,ai.pending_actions:c"
+    # c = CASCADE; n = SET NULL, so cost figures survive their conversation (B4 8-2).
+    assert cascades == "ai.ai_cost_records:n,ai.chat_messages:c,ai.pending_actions:c"
     indexes = await scalar(
         engine,
         "SELECT string_agg(indexname, ',' ORDER BY indexname) FROM pg_indexes "

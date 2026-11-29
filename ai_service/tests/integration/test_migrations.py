@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import pool, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -46,16 +47,17 @@ def db_state() -> tuple[bool, bool, list[str]]:
 
 def test_upgrade_downgrade_upgrade() -> None:
     config = alembic_config()
+    head = ScriptDirectory.from_config(config).get_current_head()
 
     command.upgrade(config, "head")
-    assert db_state() == (True, True, ["0003"])
+    assert db_state() == (True, True, [head])
 
     command.downgrade(config, "base")
     # Schema and extension stay on purpose (see the migration docstring); only the version is gone.
     assert db_state() == (True, True, [])
 
     command.upgrade(config, "head")
-    assert db_state() == (True, True, ["0003"])
+    assert db_state() == (True, True, [head])
 
 
 def test_migrations_run_as_a_limited_role() -> None:

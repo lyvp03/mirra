@@ -49,7 +49,9 @@ from ai_service.agent.graph import (
 )
 from ai_service.agent.guardrail import OFF_TOPIC_TEXT, SAFE_TEXT, Guardrail
 from ai_service.agent.state import AgentContext
+from ai_service.core.cost import CostRecorder, CostRef, Feature
 from ai_service.core.errors import AppError
+from ai_service.core.settings_provider import SettingsProvider, StaticSettings
 from ai_service.core.uow import UnitOfWork
 from ai_service.domain.chat import ActionStatus, ChatActor, ChatEvent, PageContext
 from ai_service.domain.guardrail import GuardrailResult
@@ -81,6 +83,8 @@ class AgentRunner:
         uow_factory: Callable[[], UnitOfWork] | None = None,
         action_ttl: timedelta = ACTION_TTL,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        costs: CostRecorder | None = None,
+        settings: SettingsProvider | None = None,
     ) -> None:
         # Production passes a Guardrail, a TraceStore and a unit of work (main.py); None
         # only in tests that need none of them.
@@ -90,6 +94,8 @@ class AgentRunner:
         self._uow_factory = uow_factory
         self._action_ttl = action_ttl
         self._clock = clock
+        self._costs = costs
+        self._settings = settings or StaticSettings()
 
     async def stream(
         self, thread_id: UUID, actor: ChatActor, input: AgentInput
@@ -106,7 +112,7 @@ class AgentRunner:
         )
         with _closing(turn):
             if self._guardrail is not None:
-                verdict = await self._check_input(turn, input.text)
+                verdict = await self._check_input(turn, thread_id, input.text)
                 if verdict.blocked:
                     turn.end(
                         level="WARNING",
@@ -187,7 +193,9 @@ class AgentRunner:
             yield await self._record(thread_id, pending)
 
     async def _record(self, thread_id: UUID, pending: dict[str, Any]) -> ChatEvent:
-        expires_at = self._clock() + self._action_ttl
+        default = int(self._action_ttl.total_seconds() // 60)
+        minutes = await self._settings.get("chat.action_ttl_minutes", default)
+        expires_at = self._clock() + timedelta(minutes=minutes)
         if self._uow_factory is not None:
             action = PendingAction(
                 id=UUID(pending["action_id"]),
@@ -203,9 +211,9 @@ class AgentRunner:
         data = {key: pending[key] for key in ("action_id", "tool", "summary")}
         return ChatEvent("action.pending", {**data, "expires_at": expires_at.isoformat()})
 
-    async def _check_input(self, turn: TurnTrace, text: str) -> GuardrailResult:
+    async def _check_input(self, turn: TurnTrace, thread_id: UUID, text: str) -> GuardrailResult:
         assert self._guardrail is not None
-        verdict = await self._guardrail.check_input(text)
+        verdict = await self._guardrail.check_input(text, CostRef(conversation_id=thread_id))
         turn.guardrail("check-input", text, _verdict(verdict))
         if verdict.classifier_skipped:
             turn.event("guardrail-classifier-skipped", {"reason": verdict.reason}, "WARNING")
@@ -237,16 +245,31 @@ class AgentRunner:
             "callbacks": turn.callbacks,
             "metadata": turn.langchain_metadata,
         }
+        usage = [0, 0]  # input, output tokens of every model call of this run
         try:
             async for mode, payload in graph.astream(
                 graph_input, config, context=context, stream_mode=["messages", "updates"]
             ):
+                if mode == "updates":
+                    _add_usage(usage, payload)
                 for event in _events(mode, payload, labels, confirmed):
                     yield event
         except GraphRecursionError as exc:
             raise AppError("AGENT_STEP_LIMIT", "recursion limit reached") from exc
         except LLMUnavailableError as exc:
             raise AppError("LLM_UNAVAILABLE", str(exc)) from exc
+        finally:  # tokens are paid for even when the run fails later
+            await self._record_usage(thread_id, usage)
+
+    async def _record_usage(self, thread_id: UUID, usage: list[int]) -> None:
+        if self._costs is not None and any(usage):
+            await self._costs.record_tokens(
+                Feature.CHAT,
+                self._factory.model_id("chat"),
+                usage[0],
+                usage[1],
+                CostRef(conversation_id=thread_id),
+            )
 
     async def _check_output(
         self, turn: TurnTrace, thread_id: UUID, role: Role
@@ -294,6 +317,14 @@ class AgentRunner:
 
 def _config(thread_id: UUID) -> RunnableConfig:
     return {"configurable": {"thread_id": str(thread_id)}, "recursion_limit": RECURSION_LIMIT}
+
+
+def _add_usage(total: list[int], payload: dict[str, Any]) -> None:
+    update = payload.get("agent") or {}
+    for message in update.get("messages", []):
+        if usage := getattr(message, "usage_metadata", None):
+            total[0] += usage["input_tokens"]
+            total[1] += usage["output_tokens"]
 
 
 @contextmanager

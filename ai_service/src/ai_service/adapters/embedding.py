@@ -22,6 +22,7 @@ class EmbeddingTask(StrEnum):
 
 class EmbeddingProvider(ABC):
     dimensions: int
+    model_id: str = "unknown:embedding"  # key of cost records and prices
 
     @abstractmethod
     async def embed(self, texts: list[str], *, task: EmbeddingTask) -> list[list[float]]:

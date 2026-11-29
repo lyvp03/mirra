@@ -68,6 +68,9 @@ class FakeChatModel(BaseChatModel):
             if run_manager:
                 run_manager.on_llm_new_token(token, chunk=chunk)
             yield chunk
+        if message.usage_metadata:
+            usage = AIMessageChunk(content="", usage_metadata=message.usage_metadata)
+            yield ChatGenerationChunk(message=usage)
         if message.tool_calls:
             tool_call_chunks = [
                 {"name": c["name"], "args": json.dumps(c["args"]), "id": c["id"], "index": i}
@@ -86,3 +89,6 @@ class FakeLLMProvider(LLMProvider):
         if purpose not in self._models:
             raise ValueError(f"No model configured for purpose {purpose!r}")
         return self._models[purpose]
+
+    def model_id(self, purpose: str) -> str:
+        return f"fake:{purpose}"

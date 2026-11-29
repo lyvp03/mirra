@@ -22,9 +22,10 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from ai_service.adapters.llm import LLMProvider
+from ai_service.core.cost import CostRecorder, CostRef, Feature
 from ai_service.domain.guardrail import (
     INPUT_ABUSE,
     INPUT_INJECTION,
@@ -75,15 +76,22 @@ def load_scope_prompt(path: Path = SCOPE_PROMPT_FILE) -> str:
 
 class InputClassifier:
     def __init__(
-        self, llm: LLMProvider, prompt: str, timeout_s: float = CLASSIFIER_TIMEOUT_S
+        self,
+        llm: LLMProvider,
+        prompt: str,
+        timeout_s: float = CLASSIFIER_TIMEOUT_S,
+        costs: CostRecorder | None = None,
     ) -> None:
         self._llm = llm
         self._prompt = prompt
         self._timeout_s = timeout_s
+        self._costs = costs
 
-    async def classify(self, text: str) -> GuardrailResult:
+    async def classify(self, text: str, ref: CostRef | None = None) -> GuardrailResult:
         try:
-            data = await _ask(self._llm, "guardrail", self._prompt, text, self._timeout_s)
+            response = await _ask(self._llm, "guardrail", self._prompt, text, self._timeout_s)
+            await _record(self._costs, self._llm, "guardrail", response, ref)
+            data = _json(response)
             label = str(data.get("label", "")).upper()
             if label not in {"SAFE", "INJECTION", "ABUSE"}:
                 raise ValueError(f"unknown classifier label {label!r}")
@@ -99,14 +107,23 @@ class InputClassifier:
 class ScopeClassifier:
     """ADR 0008: is the message outside what the assistant is there for?"""
 
-    def __init__(self, llm: LLMProvider, prompt: str, timeout_s: float = SCOPE_TIMEOUT_S) -> None:
+    def __init__(
+        self,
+        llm: LLMProvider,
+        prompt: str,
+        timeout_s: float = SCOPE_TIMEOUT_S,
+        costs: CostRecorder | None = None,
+    ) -> None:
         self._llm = llm
         self._prompt = prompt
         self._timeout_s = timeout_s
+        self._costs = costs
 
-    async def classify(self, text: str) -> ScopeVerdict:
+    async def classify(self, text: str, ref: CostRef | None = None) -> ScopeVerdict:
         try:
-            data = await _ask(self._llm, "scope", self._prompt, text, self._timeout_s)
+            response = await _ask(self._llm, "scope", self._prompt, text, self._timeout_s)
+            await _record(self._costs, self._llm, "scope", response, ref)
+            data = _json(response)
         except Exception as exc:  # timeout, provider or JSON error: the agent gets the message
             logger.warning("Scope check skipped: %s: %s", type(exc).__name__, exc)
             return ScopeVerdict(skipped=True, reason=type(exc).__name__)
@@ -118,11 +135,32 @@ class ScopeClassifier:
 
 async def _ask(
     llm: LLMProvider, purpose: str, prompt: str, text: str, timeout_s: float
-) -> dict[str, Any]:
+) -> AIMessage:
     model = llm.chat_model(purpose)
-    response = await asyncio.wait_for(
+    return await asyncio.wait_for(
         model.ainvoke([SystemMessage(prompt), HumanMessage(text)]), timeout=timeout_s
     )
+
+
+async def _record(
+    costs: CostRecorder | None,
+    llm: LLMProvider,
+    purpose: str,
+    response: AIMessage,
+    ref: CostRef | None,
+) -> None:
+    usage = response.usage_metadata
+    if costs is not None and usage:
+        await costs.record_tokens(
+            Feature.GUARDRAIL,
+            llm.model_id(purpose),
+            usage["input_tokens"],
+            usage["output_tokens"],
+            ref,
+        )
+
+
+def _json(response: AIMessage) -> dict[str, Any]:
     match = _JSON_OBJECT.search(response.text)
     if match is None:
         raise ValueError(f"classifier answer is not JSON: {response.text[:80]!r}")
@@ -149,15 +187,15 @@ class Guardrail:
         self._static_prompt = static_prompt
         self._scope = scope  # None: no scope check (tests of C1 alone)
 
-    async def check_input(self, text: str) -> GuardrailResult:
+    async def check_input(self, text: str, ref: CostRef | None = None) -> GuardrailResult:
         result = self._rules.check(text)
         if result.blocked:
             return result  # first block wins: C1 is not called (B7 6-3)
         if self._scope is None:
-            return await self._classifier.classify(text)
-        scope = asyncio.create_task(self._scope.classify(text))
+            return await self._classifier.classify(text, ref)
+        scope = asyncio.create_task(self._scope.classify(text, ref))
         try:
-            safety = await self._classifier.classify(text)
+            safety = await self._classifier.classify(text, ref)
             if safety.blocked:
                 return safety  # a block wins; the finally clause cancels the scope check
             verdict = await scope

@@ -5,6 +5,7 @@ Variable names are not fixed by the design docs; see docs/plans/skeleton.md sect
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import SecretStr
@@ -76,6 +77,15 @@ class Settings(BaseSettings):
     langfuse_public_key: str = ""
     langfuse_secret_key: SecretStr = SecretStr("")
     langfuse_base_url: str = "https://cloud.langfuse.com"  # EU; US: https://us.cloud.langfuse.com
+
+    # Cost records (NFR13). Prices per `<provider>:<model>`: USD per million [input, output]
+    # tokens, or per unit (image, second). No price -> the cost is left empty (ADR 0010).
+    # Defaults: docs/eval/2026-11-28-chat-llm-comparison.md (standard tier).
+    ai_token_prices: dict[str, tuple[Decimal, Decimal]] = {
+        "openai:gpt-6-luna": (Decimal("0.10"), Decimal("0.50")),
+        "openai:gpt-5-nano": (Decimal("0.05"), Decimal("0.40")),
+    }
+    ai_unit_prices: dict[str, Decimal] = {}
 
     minio_endpoint: str = "127.0.0.1:9000"
     minio_access_key: str = ""

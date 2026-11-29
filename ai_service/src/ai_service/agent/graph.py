@@ -227,6 +227,9 @@ class AgentGraphFactory:
         """B7 5-7: recorded on every trace."""
         return self._prompts.version(role)
 
+    def model_id(self, purpose: str) -> str:
+        return self._llm.model_id(purpose)
+
     def labels(self, role: Role) -> dict[str, str]:
         return {tool.name: tool.label for tool in self._registry.tools_for(role)}
 

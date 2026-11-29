@@ -93,6 +93,7 @@ Everything later reads this data, and core-api does not exist.
   scheduled jobs; `CheckpointCleanupJob` (B7 3-6).
 - Tests: CO-01..03, `CostGuard` at 79 / 80 / 100 %, cleanup keeps the latest checkpoint and expires open actions.
 - Exit: one chat turn writes its cost rows; the worker runs index sync against Redis end to end.
+- **Done 2026-11-29** (plan `platform.md`, ADR 0010).
 
 ### M5 — Outfit suggestions, UC31 (M)
 - Migration `outfit_suggestions`; domain `SetRule` (BR20, shared with try-on); `OutfitService`;

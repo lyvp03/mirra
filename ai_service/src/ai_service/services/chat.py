@@ -22,6 +22,7 @@ from redis.asyncio import Redis
 from ai_service.adapters.core_api import CoreApiClient
 from ai_service.agent.runner import AgentInput, AgentRunner
 from ai_service.core.errors import AppError
+from ai_service.core.settings_provider import SettingsProvider, StaticSettings
 from ai_service.core.uow import UnitOfWork
 from ai_service.domain.chat import (
     ActionStatus,
@@ -93,17 +94,19 @@ class ChatService:
         guest_sessions_per_ip_hour: int,
         policy: ChatLimitPolicy | None = None,
         clock: Callable[[], datetime] = _utc_now,
+        settings: SettingsProvider | None = None,
     ) -> None:
         self._uow_factory = uow_factory
         self._redis = redis
         self._core = core
         self._runner = runner
-        self._limits = limits
-        self._idle = timedelta(days=idle_days)
+        self._default_limits = limits
+        self._default_idle_days = idle_days
         self._guest_ttl = guest_ttl_seconds
         self._per_ip = guest_sessions_per_ip_hour
         self._policy = policy or ChatLimitPolicy()
         self._clock = clock
+        self._settings = settings or StaticSettings()
 
     # ------------------------------------------------------------------ guest sessions (B5 2-3)
 
@@ -179,17 +182,18 @@ class ChatService:
         self, conversation_id: UUID, actor: ChatActor, content: str
     ) -> AsyncIterator[ChatEvent]:
         now = self._clock()
+        limits, idle = await self._limits(), await self._idle()
         async with self._uow_factory() as uow:
             conversations = ConversationRepository(uow.session)
             conversation = await self._owned(conversations, conversation_id, actor)
             last = await conversations.last_message_at(conversation.id) or conversation.created_at
-            if now - last > self._idle:
+            if now - last > idle:
                 raise AppError("CONVERSATION_CLOSED", "Conversation idle for too long")
             await uow.advisory_lock(_actor_lock_key(actor))
             messages = ChatMessageRepository(uow.session)
             used = await messages.count_user_messages(actor, usage_window_start(actor.role, now))
             try:
-                self._policy.check(actor, used, self._limits)
+                self._policy.check(actor, used, limits)
             except ChatLimitReached as exc:
                 reset_at = await self._reset_at(actor, now)
                 raise AppError(
@@ -247,6 +251,21 @@ class ChatService:
         async with self._uow_factory() as uow:
             await ChatMessageRepository(uow.session).set_flag(message_id, flag, trace_id)
             await uow.commit()
+
+    # ------------------------------------------------------------------ settings (B5 7-2)
+
+    async def _limits(self) -> ChatLimits:
+        default = self._default_limits
+        get = self._settings.get
+        return ChatLimits(
+            guest_session=await get("chat.guest_session_limit", default.guest_session),
+            customer_daily=await get("chat.customer_daily_limit", default.customer_daily),
+            staff_daily=await get("chat.staff_daily_limit", default.staff_daily),
+        )
+
+    async def _idle(self) -> timedelta:
+        days = await self._settings.get("chat.conversation_idle_days", self._default_idle_days)
+        return timedelta(days=days)
 
     # ------------------------------------------------------------------ helpers
 

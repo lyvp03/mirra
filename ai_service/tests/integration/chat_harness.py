@@ -31,6 +31,8 @@ from ai_service.agent.tools.registry import ToolRegistry
 from ai_service.api.actions import get_action_service
 from ai_service.api.chat import get_chat_service
 from ai_service.core.config import Settings
+from ai_service.core.cost import CostRecorder, PriceTable
+from ai_service.core.settings_provider import StaticSettings
 from ai_service.core.uow import SqlAlchemyUnitOfWork
 from ai_service.domain.access import AccessPolicy
 from ai_service.domain.chat import ChatLimits
@@ -40,6 +42,7 @@ from ai_service.eval.fake_embedding import FakeEmbeddingProvider
 from ai_service.eval.fake_llm import FakeChatModel, FakeLLMProvider
 from ai_service.main import create_app
 from ai_service.models.search_document import EMBEDDING_DIMENSIONS
+from ai_service.repositories.ai_cost_record import SqlCostStore
 from ai_service.services.action import ActionService
 from ai_service.services.chat import ChatService
 from ai_service.services.search_index import SearchIndexService
@@ -56,7 +59,11 @@ class Harness:
         make_token,
         scope: FakeChatModel | None = None,
         core: FakeCoreApiClient | None = None,
+        guardrail: FakeChatModel | None = None,
+        settings: StaticSettings | None = None,
     ) -> None:
+        self.guardrail = guardrail
+        self.settings = settings
         self.core = core
         self.scope = scope
         self.client = client
@@ -111,24 +118,27 @@ async def harness(
 
     core = FakeCoreApiClient()
     embedder = FakeEmbeddingProvider(EMBEDDING_DIMENSIONS)
-    search = SearchIndexService(core, embedder, uow_factory, EMBEDDING_DIMENSIONS)
+    costs = CostRecorder(SqlCostStore(uow_factory), PriceTable())
+    app_settings = StaticSettings()  # core's runtime settings (B5 7-2)
+    search = SearchIndexService(core, embedder, uow_factory, EMBEDDING_DIMENSIONS, costs)
     await search.reindex_all()
 
     model = FakeChatModel(responses=[])
     safe = AIMessage(content='{"label": "SAFE", "reason": "ok"}')
     in_scope = AIMessage(content='{"reason": "ok", "off_topic": false}')
     scope = FakeChatModel(responses=[], default=in_scope)
+    guard_model = FakeChatModel(responses=[], default=safe)
     llm = FakeLLMProvider(
         {
             "chat": model,
-            "guardrail": FakeChatModel(responses=[], default=safe),
+            "guardrail": guard_model,
             "scope": scope,
         }
     )
     prompts = PromptBuilder()
     guardrail = Guardrail(
         InputRules(load_injection_patterns()),
-        InputClassifier(llm, load_classifier_prompt()),
+        InputClassifier(llm, load_classifier_prompt(), costs=costs),
         OutputVerifier(),
         prompts.static_text,
         ScopeClassifier(llm, load_scope_prompt()),
@@ -139,7 +149,13 @@ async def harness(
         prompts,
         checkpointer,
     )
-    runner = AgentRunner(factory, guardrail, uow_factory=uow_factory)
+    runner = AgentRunner(
+        factory,
+        guardrail,
+        uow_factory=uow_factory,
+        costs=costs,
+        settings=app_settings,
+    )
     actions = ActionService(uow_factory, runner)
     service = ChatService(
         uow_factory,
@@ -150,6 +166,7 @@ async def harness(
         idle_days=7,
         guest_ttl_seconds=86_400,
         guest_sessions_per_ip_hour=10,
+        settings=app_settings,
     )
     app = create_app(settings)
     app.dependency_overrides[get_chat_service] = lambda: service
@@ -157,4 +174,4 @@ async def harness(
     ip = f"10.{random.randint(0, 255)}.{random.randint(0, 255)}.{random.randint(1, 254)}"
     transport = httpx.ASGITransport(app=app, client=(ip, 5000))
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        yield Harness(client, model, make_token, scope, core)
+        yield Harness(client, model, make_token, scope, core, guard_model, app_settings)

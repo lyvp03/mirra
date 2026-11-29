@@ -45,6 +45,8 @@ ERROR_CATALOG: dict[str, tuple[int, str]] = {
     "LLM_UNAVAILABLE": (503, "Assistant unavailable"),
     "GUARDRAIL_BLOCKED": (422, "Message blocked"),
     "AGENT_STEP_LIMIT": (500, "Assistant step limit reached"),
+    # AI budget (NFR13): try-on, webcam and product drafts stop at 100 %.
+    "AI_BUDGET_EXCEEDED": (503, "AI budget exceeded"),
     # Raised by core (B5 7-1) and passed on to the agent, which explains them (B7 4-6).
     "OUT_OF_STOCK": (409, "Out of stock"),
     "PRODUCT_UNAVAILABLE": (409, "Product unavailable"),

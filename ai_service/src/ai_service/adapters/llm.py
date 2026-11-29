@@ -34,6 +34,10 @@ class LLMProvider(ABC):
     @abstractmethod
     def chat_model(self, purpose: str) -> BaseChatModel: ...
 
+    def model_id(self, purpose: str) -> str:
+        """`<provider>:<model>`, the key of cost records and prices."""
+        return f"unknown:{purpose}"
+
     async def aclose(self) -> None:  # noqa: B027 - default: nothing to release
         """Release HTTP clients (app shutdown)."""
 
@@ -45,11 +49,15 @@ class LLMProvider(ABC):
 
 class _CachedProvider(LLMProvider):
     key_name: str
+    vendor: str
 
     def __init__(self, api_key: str, models: Mapping[str, str]) -> None:
         self._api_key = api_key
         self._models = dict(models)
         self._built: dict[str, BaseChatModel] = {}
+
+    def model_id(self, purpose: str) -> str:
+        return f"{self.vendor}:{self._models.get(purpose, purpose)}"
 
     def chat_model(self, purpose: str) -> BaseChatModel:
         if purpose not in self._models:
@@ -66,6 +74,7 @@ class _CachedProvider(LLMProvider):
 
 class OpenAILLMProvider(_CachedProvider):
     key_name = "OPENAI_API_KEY"
+    vendor = "openai"
 
     def __init__(
         self,
@@ -97,6 +106,7 @@ class OpenAILLMProvider(_CachedProvider):
             timeout=self._timeout,
             reasoning_effort=self._effort_by_purpose.get(purpose, self._reasoning_effort),
             http_async_client=self._http,
+            stream_usage=True,  # token counts of streamed answers, for cost records
         )
 
     def bind_tools(
@@ -109,6 +119,7 @@ class OpenAILLMProvider(_CachedProvider):
 
 class GeminiLLMProvider(_CachedProvider):
     key_name = "GEMINI_API_KEY"
+    vendor = "gemini"
 
     def __init__(
         self,

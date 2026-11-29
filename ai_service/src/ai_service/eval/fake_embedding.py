@@ -30,6 +30,7 @@ class FakeEmbeddingProvider(EmbeddingProvider):
         if dimensions < 2:
             raise ValueError("dimensions must be at least 2 (one bias + one hashed slot)")
         self.dimensions = dimensions
+        self.model_id = "fake:hash"
         self.calls: list[tuple[list[str], EmbeddingTask]] = []
 
     async def embed(self, texts: list[str], *, task: EmbeddingTask) -> list[list[float]]:

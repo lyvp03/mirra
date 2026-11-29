@@ -10,8 +10,10 @@ FEATURE_DISABLED. Until core-api exists, ai_service.eval.dev_app wires the fake 
 from __future__ import annotations
 
 import asyncio
+import os
+import socket
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import timedelta
 
 from fastapi import FastAPI
@@ -20,11 +22,9 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ai_service.adapters.core_api import CoreApiClient
-from ai_service.adapters.core_http import HttpCoreApiClient
+from ai_service.adapters.core_settings import CoreSettingsProvider
 from ai_service.adapters.embedding import EmbeddingProvider
-from ai_service.adapters.gemini_embedding import GeminiEmbeddingProvider
-from ai_service.adapters.llm import GeminiLLMProvider, LLMProvider, OpenAILLMProvider
-from ai_service.adapters.trace_store import LangfuseTraceStore, NullTraceStore, TraceStore
+from ai_service.adapters.llm import LLMProvider
 from ai_service.agent.graph import AgentGraphFactory
 from ai_service.agent.guardrail import (
     Guardrail,
@@ -38,6 +38,13 @@ from ai_service.agent.prompt_builder import PromptBuilder
 from ai_service.agent.runner import AgentRunner
 from ai_service.agent.tools.registry import ToolRegistry
 from ai_service.api import actions, chat, dev, health
+from ai_service.composition import (
+    create_core,
+    create_cost_recorder,
+    create_embedder,
+    create_llm_provider,
+    create_trace_store,
+)
 from ai_service.core.checkpoint import (
     CheckpointPool,
     create_checkpoint_pool,
@@ -47,7 +54,7 @@ from ai_service.core.config import Settings
 from ai_service.core.db import create_engine, create_sessionmaker
 from ai_service.core.errors import install_error_handlers
 from ai_service.core.logging import configure_logging
-from ai_service.core.redis import create_redis
+from ai_service.core.redis import create_consumer_redis, create_redis
 from ai_service.core.security import JwksProvider
 from ai_service.core.uow import SqlAlchemyUnitOfWork
 from ai_service.domain.access import AccessPolicy
@@ -56,8 +63,10 @@ from ai_service.domain.guardrail import InputRules, OutputVerifier
 from ai_service.services.action import ActionService
 from ai_service.services.chat import ChatService
 from ai_service.services.search_index import SearchIndexService
+from ai_service.workers.settings_sync import SettingsConsumer
 
 API_PREFIX = "/ai/v1"  # B5 4-1: public prefix of ai-service
+SETTINGS_BLOCK_MS = 5000
 
 
 class ChatStack:
@@ -85,6 +94,7 @@ class ChatStack:
         self._service: ChatService | None = None
         self._actions: ActionService | None = None
         self.trace_store = create_trace_store(settings)
+        self.settings_provider = CoreSettingsProvider(core, redis)
         self._llm: LLMProvider | None = None
 
     async def service(self) -> ChatService:
@@ -117,18 +127,22 @@ class ChatStack:
         def uow_factory() -> SqlAlchemyUnitOfWork:
             return SqlAlchemyUnitOfWork(self._sessionmaker)
 
-        search = SearchIndexService(self._core, self._embedder, uow_factory, s.embedding_dimensions)
+        costs = create_cost_recorder(s, uow_factory)
+        settings = self.settings_provider
+        search = SearchIndexService(
+            self._core, self._embedder, uow_factory, s.embedding_dimensions, costs
+        )
         if self._reindex_on_start:
             await search.reindex_all()
         llm = create_llm_provider(s)
         prompts = PromptBuilder()
-        classifier = InputClassifier(llm, load_classifier_prompt())
+        classifier = InputClassifier(llm, load_classifier_prompt(), costs=costs)
         guardrail = Guardrail(
             InputRules(load_injection_patterns()),
             classifier,
             OutputVerifier(),
             prompts.static_text,
-            ScopeClassifier(llm, load_scope_prompt()),  # ADR 0008
+            ScopeClassifier(llm, load_scope_prompt(), costs=costs),  # ADR 0008
         )
         # Open the classifier's connection now: the first call pays the TLS handshake, which
         # alone can exceed its 1.5 s budget. It never raises (B7 6-3 lets the message pass).
@@ -143,6 +157,8 @@ class ChatStack:
             self.trace_store,
             uow_factory,
             action_ttl=timedelta(minutes=s.chat_action_ttl_minutes),
+            costs=costs,
+            settings=settings,
         )
         self._actions = ActionService(uow_factory, runner)
         return ChatService(
@@ -158,51 +174,23 @@ class ChatStack:
             idle_days=s.chat_conversation_idle_days,
             guest_ttl_seconds=s.chat_guest_session_ttl_seconds,
             guest_sessions_per_ip_hour=s.chat_guest_sessions_per_ip_hour,
+            settings=settings,
         )
 
 
-def create_llm_provider(settings: Settings) -> LLMProvider:
-    """LLM_PROVIDER picks the chat model provider (ADR 0006)."""
-    if settings.llm_provider == "gemini":
-        return GeminiLLMProvider(
-            settings.gemini_api_key.get_secret_value(),
-            {
-                "chat": settings.gemini_chat_model,
-                "guardrail": settings.gemini_guardrail_model,
-                "scope": settings.gemini_guardrail_model,  # ADR 0008
-            },
-            timeout=settings.llm_timeout_seconds,
-        )
-    return OpenAILLMProvider(
-        settings.openai_api_key.get_secret_value(),
-        {
-            "chat": settings.openai_chat_model,
-            "guardrail": settings.openai_guardrail_model,
-            "scope": settings.openai_guardrail_model,  # ADR 0008
-        },
-        timeout=settings.llm_timeout_seconds,
-        reasoning_effort=settings.openai_reasoning_effort,
-        reasoning_effort_by_purpose={
-            "guardrail": settings.openai_guardrail_reasoning_effort,
-            "scope": settings.openai_scope_reasoning_effort,
-        },
+def _listen_for_settings(app: FastAPI, settings: Settings) -> tuple[asyncio.Task, Redis] | None:
+    """Drop the cached settings when core says they changed (B5 6-2, group `ai-service`)."""
+    if app.state.chat_stack is None:
+        return None
+    client = create_consumer_redis(settings, block_ms=SETTINGS_BLOCK_MS)
+    consumer = SettingsConsumer(
+        client,
+        f"{socket.gethostname()}-{os.getpid()}",
+        app.state.chat_stack.settings_provider,
+        group="ai-service",
+        block_ms=SETTINGS_BLOCK_MS,
     )
-
-
-LANGFUSE_ENVIRONMENTS = {"dev": "development", "test": "test", "prod": "production"}
-
-
-def create_trace_store(settings: Settings) -> TraceStore:
-    """Langfuse Cloud when both keys are set, else no tracing (plan D9)."""
-    secret = settings.langfuse_secret_key.get_secret_value()
-    if not (settings.langfuse_public_key and secret):
-        return NullTraceStore()
-    return LangfuseTraceStore(
-        settings.langfuse_public_key,
-        secret,
-        settings.langfuse_base_url,
-        LANGFUSE_ENVIRONMENTS[settings.env],
-    )
+    return asyncio.create_task(consumer.run()), client
 
 
 @asynccontextmanager
@@ -222,9 +210,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             app.state.embedder,
             reindex_on_start=app.state.reindex_on_start,
         )
+    listener = _listen_for_settings(app, settings)
     try:
         yield
     finally:
+        if listener is not None:
+            task, client = listener
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+            await client.aclose()
         if app.state.chat_stack is not None:
             await app.state.chat_stack.aclose()
         for client in app.state.owned_clients:  # clients create_app built from settings
@@ -253,16 +248,9 @@ def create_app(
     )
     app.state.settings = settings
     app.state.owned_clients = []
-    if core is None and settings.core_api_base_url:
-        core = HttpCoreApiClient(
-            settings.core_api_base_url,
-            settings.core_service_key.get_secret_value(),
-            timeout=settings.core_api_timeout_seconds,
-        )
+    if core is None and (core := create_core(settings)) is not None:
         app.state.owned_clients.append(core)
-    gemini_key = settings.gemini_api_key.get_secret_value()
-    if embedder is None and gemini_key:
-        embedder = GeminiEmbeddingProvider(gemini_key, dimensions=settings.embedding_dimensions)
+    if embedder is None and (embedder := create_embedder(settings)) is not None:
         app.state.owned_clients.append(embedder)
     app.state.core = core
     app.state.embedder = embedder

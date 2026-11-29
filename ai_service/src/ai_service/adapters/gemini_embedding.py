@@ -41,6 +41,7 @@ class GeminiEmbeddingProvider(EmbeddingProvider):
         if not api_key:
             raise ValueError("GEMINI_API_KEY is empty")
         self.dimensions = dimensions
+        self.model_id = f"gemini:{model}"
         self._model = model
         self._client = httpx.AsyncClient(
             base_url=base_url.rstrip("/"),

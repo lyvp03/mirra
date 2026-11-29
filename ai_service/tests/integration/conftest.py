@@ -46,7 +46,9 @@ async def engine(migrated_db: None) -> AsyncIterator[AsyncEngine]:
 @pytest.fixture
 async def sessionmaker(engine: AsyncEngine) -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     async with engine.begin() as connection:
-        await connection.execute(text("TRUNCATE ai.search_documents, ai.conversations CASCADE"))
+        await connection.execute(
+            text("TRUNCATE ai.search_documents, ai.conversations, ai.ai_cost_records CASCADE")
+        )
     yield create_sessionmaker(engine)
 
 

@@ -9,10 +9,12 @@ from __future__ import annotations
 import hashlib
 import logging
 from collections.abc import Callable
+from math import ceil
 from uuid import UUID
 
 from ai_service.adapters.core_api import CoreApiClient
 from ai_service.adapters.embedding import EmbeddingProvider, EmbeddingTask
+from ai_service.core.cost import CostRecorder, Feature
 from ai_service.core.errors import AppError
 from ai_service.core.uow import UnitOfWork
 from ai_service.domain.search import SearchFilters, SearchHit, SourceType, build_content
@@ -32,6 +34,7 @@ class SearchIndexService:
         embedder: EmbeddingProvider,
         uow_factory: Callable[[], UnitOfWork],
         dimensions: int,
+        costs: CostRecorder | None = None,
     ) -> None:
         if embedder.dimensions != dimensions:
             raise ValueError(
@@ -41,6 +44,7 @@ class SearchIndexService:
         self._core = core
         self._embedder = embedder
         self._uow_factory = uow_factory
+        self._costs = costs
 
     async def sync(self, source_type: SourceType, id: UUID) -> None:
         async with self._uow_factory() as uow:
@@ -56,7 +60,7 @@ class SearchIndexService:
                 await repo.remove(source_type, id)
             else:
                 content = build_content(source_type, doc)
-                [vector] = await self._embedder.embed([content], task=EmbeddingTask.DOCUMENT)
+                [vector] = await self._embed(content, EmbeddingTask.DOCUMENT)
                 await repo.upsert(
                     SearchDocument(
                         source_type=source_type,
@@ -67,6 +71,14 @@ class SearchIndexService:
                     )
                 )
             await uow.commit()
+
+    async def _embed(self, text: str, task: EmbeddingTask) -> list[list[float]]:
+        vectors = await self._embedder.embed([text], task=task)
+        if self._costs is not None:
+            # The provider returns no token count: estimate 4 characters per token (D11).
+            tokens = max(1, ceil(len(text) / 4))
+            await self._costs.record_units(Feature.EMBEDDING, self._embedder.model_id, tokens)
+        return vectors
 
     async def reindex_all(self) -> int:
         """Re-sync everything core lists (recovers lost events, B5 6-2). Returns the number synced.
@@ -94,7 +106,7 @@ class SearchIndexService:
         query = query.strip()
         if not query:
             return []  # B7: without a query the tool skips the vector step
-        [vector] = await self._embedder.embed([query], task=EmbeddingTask.QUERY)
+        [vector] = await self._embed(query, EmbeddingTask.QUERY)
         async with self._uow_factory() as uow:
             return await SearchDocumentRepository(uow.session).nearest(
                 vector, k, filters.source_type
