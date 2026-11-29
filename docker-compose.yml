@@ -1,6 +1,28 @@
-# Dev infrastructure for Mirra (B3 5-2 container table). ai_service runs on the host with `uv run`.
+# Dev infrastructure for Mirra (B3 5-2 container table). ai_service runs on the host with `uv run`,
+# or in containers: docker compose --profile app up -d --build
 # Every variable has a default, so `docker compose up -d` works without a .env file (see .env.example).
 name: mirra
+
+# ai-migrate, ai-service and ai-worker: one image (B3 5-2). Secrets come from ai_service/.env when
+# it exists; the addresses below win over it.
+x-ai: &ai
+  image: mirra/ai:dev
+  profiles: ["app"]
+  env_file:
+    - path: ./ai_service/.env
+      required: false
+  environment: &ai-env
+    DATABASE_URL: postgresql+asyncpg://mirra_ai:${AI_DB_PASSWORD:-mirra_ai_dev}@postgres:5432/${POSTGRES_DB:-mirra}
+    REDIS_URL: redis://redis:6379/0
+    MINIO_ENDPOINT: minio:9000
+    MINIO_PUBLIC_ENDPOINT: 127.0.0.1:${MINIO_PORT:-9000}
+    MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-mirra_minio}
+    MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-mirra_minio_dev}
+    JWKS_URL: ${AI_JWKS_URL:-file:///keys/jwks.json}  # dev keys: scripts/dev_keys.py
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+    PUBLIC_BASE_URL: http://ai-service:8001
+  volumes:
+    - ./.dev-keys:/keys:ro
 
 services:
   postgres:
@@ -54,6 +76,53 @@ services:
       timeout: 3s
       retries: 20
     restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    ports:
+      - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
+      - "127.0.0.1:${OTLP_GRPC_PORT:-4317}:4317"
+    restart: unless-stopped  # traces live in memory only (B3 5-2)
+
+  ai-migrate:
+    <<: *ai
+    build:
+      context: .
+      dockerfile: ai_service/Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ai-service:
+    <<: *ai
+    ports:
+      - "127.0.0.1:${AI_PORT:-8001}:8001"
+    depends_on:
+      ai-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ai-worker:
+    <<: *ai
+    # Needs CORE_API_BASE_URL and GEMINI_API_KEY (ai_service/.env); without them it exits.
+    command: ["python", "-m", "ai_service.workers", "run"]
+    healthcheck:
+      disable: true
+    depends_on:
+      ai-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    restart: on-failure
 
 volumes:
   pg_data:

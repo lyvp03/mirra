@@ -1,0 +1,13 @@
+# Build context of ai_service/Dockerfile: only what the image needs, never secrets.
+**
+!ai_service/pyproject.toml
+!ai_service/uv.lock
+!ai_service/README.md
+!ai_service/alembic.ini
+!ai_service/migrations/**
+!ai_service/src/**
+!scripts/fetch_models.py
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*
