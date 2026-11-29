@@ -21,6 +21,7 @@ from ai_service.eval.fake_tryon import (
     SIGNATURE,
     SIGNATURE_HEADER,
     FakeImageFetcher,
+    FakeImageModerator,
     FakePersonDetector,
     FakeTryOnProvider,
     InMemoryStorage,
@@ -74,6 +75,7 @@ class Atelier:
             self.storage,
             ImageValidator(FakePersonDetector()),
             self.settings,
+            moderator=FakeImageModerator(),
             jobs=TryOnJobDeps(
                 core=self.core,
                 provider=self.provider,

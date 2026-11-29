@@ -13,10 +13,14 @@ from sqlalchemy import text
 from ai_service.api.tryon import get_tryon_service
 from ai_service.core.settings_provider import StaticSettings
 from ai_service.domain.images import ImageValidator
-from ai_service.eval.fake_tryon import FakePersonDetector, InMemoryStorage
+from ai_service.eval.fake_tryon import (
+    FakeImageModerator,
+    FakePersonDetector,
+    InMemoryStorage,
+)
 from ai_service.main import create_app
 from ai_service.services.tryon import TryOnService
-from tests.images import picture
+from tests.images import opened, picture
 
 pytestmark = pytest.mark.integration
 
@@ -24,7 +28,8 @@ BASE = "/ai/v1/tryon"
 
 
 class Studio:
-    def __init__(self, client, make_token, storage, detector, settings) -> None:
+    def __init__(self, client, make_token, storage, detector, settings, moderator) -> None:
+        self.moderator = moderator
         self.client = client
         self._make_token = make_token
         self.storage = storage
@@ -52,12 +57,15 @@ class Studio:
 @pytest.fixture
 async def studio(settings, sessionmaker, uow_factory, make_token) -> AsyncIterator[Studio]:
     storage, detector, runtime = InMemoryStorage(), FakePersonDetector(), StaticSettings()
-    service = TryOnService(uow_factory, storage, ImageValidator(detector), runtime)
+    moderator = FakeImageModerator()
+    service = TryOnService(
+        uow_factory, storage, ImageValidator(detector), runtime, moderator=moderator
+    )
     app = create_app(settings)
     app.dependency_overrides[get_tryon_service] = lambda: service
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        yield Studio(client, make_token, storage, detector, runtime)
+        yield Studio(client, make_token, storage, detector, runtime, moderator)
 
 
 def code(response) -> tuple[int, str]:
@@ -197,3 +205,44 @@ async def test_without_storage_the_routes_are_disabled(settings, make_token) -> 
             headers = {"Authorization": f"Bearer {make_token(sub=str(uuid.uuid4()))}"}
             response = await client.get(f"{BASE}/photos", headers=headers)
     assert code(response) == (503, "FEATURE_DISABLED")
+
+
+# --------------------------------------------------------------------------- SM-01..SM-03
+
+
+async def test_sm01_a_sensitive_photo_is_refused_and_not_kept(studio: Studio, sessionmaker) -> None:
+    lan = await studio.consenting()
+    studio.moderator.found = ["sexual"]
+
+    refused = await studio.upload(lan)
+
+    assert code(refused) == (400, "INVALID_PERSON_PHOTO")
+    assert "không phù hợp" in refused.json()["detail"]
+    assert studio.storage.objects == {}
+    async with sessionmaker() as session:
+        assert (await session.execute(text("SELECT count(*) FROM ai.user_photos"))).scalar() == 0
+
+
+async def test_sm02_no_judgement_no_photo(studio: Studio) -> None:
+    lan = await studio.consenting()
+    studio.moderator.unavailable = True
+
+    refused = await studio.upload(lan)
+
+    assert code(refused) == (503, "FEATURE_DISABLED")
+    assert studio.storage.objects == {}
+
+
+async def test_sm03_only_a_checked_clean_copy_leaves_the_service(studio: Studio) -> None:
+    lan = await studio.consenting()
+    studio.detector.people = []
+    assert code(await studio.upload(lan)) == (400, "INVALID_PERSON_PHOTO")
+    assert studio.moderator.seen == []  # refused here: nothing was sent out
+
+    studio.detector.people = FakePersonDetector().people
+    large = picture(size=(2400, 3200), metadata=True)
+    assert (await studio.upload(lan, large)).status_code == 201
+
+    [sent] = studio.moderator.seen
+    assert opened(sent).format == "JPEG" and max(opened(sent).size) == 1536
+    assert b"SecretPhone" not in sent

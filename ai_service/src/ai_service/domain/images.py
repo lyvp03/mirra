@@ -26,6 +26,8 @@ INVALID_PERSON_PHOTO = "INVALID_PERSON_PHOTO"
 NO_PERSON = "Không thấy người trong ảnh. Hãy chụp một mình bạn, đứng thẳng, thấy toàn thân."
 SEVERAL_PEOPLE = "Ảnh có nhiều hơn một người. Hãy chụp chỉ một mình bạn."
 NOT_FULL_BODY = "Ảnh chưa thấy toàn thân. Hãy lùi máy để thấy từ vai đến cổ chân."
+SENSITIVE_PHOTO = "Ảnh có nội dung không phù hợp. Hãy chọn ảnh khác."
+PHOTO_CHECK_UNAVAILABLE = "Chưa kiểm được ảnh lúc này. Bạn hãy thử lại sau."
 
 
 class ImageRejected(Exception):

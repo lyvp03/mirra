@@ -1,6 +1,6 @@
 # ADR 0011: the sensitive-photo check of UC12.2 waits for the provider choice
 
-- Status: accepted (2026-11-29)
+- Status: replaced by ADR 0014 (2026-11-29)
 - Context: roadmap decision D3; B1 `UC12` (UC12.2: "not a sensitive photo"); B6 `4-2`
 
 ## Context

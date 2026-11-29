@@ -4,6 +4,7 @@ cutting services that depend only on settings. It imports neither `api` nor `wor
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from pathlib import Path
 
@@ -11,6 +12,12 @@ from ai_service.adapters.core_api import CoreApiClient
 from ai_service.adapters.core_http import HttpCoreApiClient
 from ai_service.adapters.embedding import EmbeddingProvider
 from ai_service.adapters.gemini_embedding import GeminiEmbeddingProvider
+from ai_service.adapters.image_moderation import (
+    ImageModerator,
+    NoImageModerator,
+    OpenAIImageModerator,
+    UnconfiguredImageModerator,
+)
 from ai_service.adapters.llm import GeminiLLMProvider, LLMProvider, OpenAILLMProvider
 from ai_service.adapters.object_storage import MinioStorage
 from ai_service.adapters.person_detector import MediaPipePersonDetector
@@ -24,6 +31,9 @@ from ai_service.repositories.ai_cost_record import SqlCostStore
 
 SERVICE_DIR = Path(__file__).resolve().parents[2]  # ai_service/
 LANGFUSE_ENVIRONMENTS = {"dev": "development", "test": "test", "prod": "production"}
+
+
+logger = logging.getLogger(__name__)
 
 
 def create_core(settings: Settings) -> HttpCoreApiClient | None:
@@ -108,6 +118,17 @@ def create_person_detector(settings: Settings) -> MediaPipePersonDetector:
     if not path.is_absolute():
         path = SERVICE_DIR / path
     return MediaPipePersonDetector(path)
+
+
+def create_image_moderator(settings: Settings) -> ImageModerator:
+    """PHOTO_MODERATION (ADR 0014)."""
+    if settings.photo_moderation == "off":
+        logger.warning("Photo moderation is off: sensitive photos are accepted")
+        return NoImageModerator()
+    key = settings.openai_api_key.get_secret_value()
+    if not key:
+        return UnconfiguredImageModerator()
+    return OpenAIImageModerator(key, settings.openai_moderation_model)
 
 
 def create_tryon_provider(settings: Settings) -> TryOnProvider | None:

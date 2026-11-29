@@ -16,6 +16,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from ai_service.adapters.core_api import CoreApiClient
+from ai_service.adapters.image_moderation import ImageModerator, ModerationUnavailable
 from ai_service.adapters.object_storage import ObjectStorage
 from ai_service.adapters.tryon_provider import TryOnProvider
 from ai_service.core.cost import CostGuard, Feature
@@ -25,7 +26,14 @@ from ai_service.core.security import CurrentUser
 from ai_service.core.settings_provider import SettingsProvider
 from ai_service.core.uow import UnitOfWork
 from ai_service.domain.chat import next_local_midnight, usage_window_start
-from ai_service.domain.images import EXTENSIONS, ImageRejected, ImageValidator
+from ai_service.domain.images import (
+    EXTENSIONS,
+    INVALID_PERSON_PHOTO,
+    PHOTO_CHECK_UNAVAILABLE,
+    SENSITIVE_PHOTO,
+    ImageRejected,
+    ImageValidator,
+)
 from ai_service.domain.outfit import SetRule, SetRuleViolation, VariantInfo
 from ai_service.domain.roles import Role
 from ai_service.domain.tryon import (
@@ -102,6 +110,8 @@ class TryOnService:
         config: TryOnConfig | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         jobs: TryOnJobDeps | None = None,
+        *,
+        moderator: ImageModerator,
     ) -> None:
         self._uow_factory = uow_factory
         self._storage = storage
@@ -110,6 +120,7 @@ class TryOnService:
         self._config = config or TryOnConfig()
         self._clock = clock
         self._jobs = jobs
+        self._moderator = moderator
         self._quota = TryOnQuotaPolicy()
         self._set_rule = SetRule()
 
@@ -160,6 +171,7 @@ class TryOnService:
         async with self._uow_factory() as uow:
             await self._require_consent(uow, user)
         clean, content_type = await asyncio.to_thread(self._prepare, data)
+        await self._moderate(clean)  # last: only a photo that passed leaves the service
         photo_id = uuid4()
         key = f"photos/{user.id}/{photo_id}.{EXTENSIONS[content_type]}"
         async with self._uow_factory() as uow:
@@ -193,6 +205,17 @@ class TryOnService:
         except ImageRejected as exc:
             raise AppError(exc.code, exc.detail) from exc
         return clean, content_type
+
+    async def _moderate(self, photo: bytes) -> None:
+        """UC12.2: refuse a sensitive photo, and any photo that cannot be judged (ADR 0014)."""
+        smaller = await asyncio.to_thread(self._validator.for_model, photo)
+        try:
+            found = await self._moderator.sensitive_categories(smaller)
+        except ModerationUnavailable as exc:
+            logger.warning("Photo moderation unavailable: %s", exc)
+            raise AppError("FEATURE_DISABLED", PHOTO_CHECK_UNAVAILABLE) from exc
+        if found:
+            raise AppError(INVALID_PERSON_PHOTO, SENSITIVE_PHOTO)
 
     async def list_photos(self, user: CurrentUser) -> list[PhotoOut]:
         await self._require_user(user)

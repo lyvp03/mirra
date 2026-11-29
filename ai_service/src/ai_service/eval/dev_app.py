@@ -28,6 +28,7 @@ from ai_service.eval.fake_core_api import FakeCoreApiClient
 from ai_service.eval.fake_embedding import FakeEmbeddingProvider
 from ai_service.eval.fake_tryon import (
     FakeImageFetcher,
+    FakeImageModerator,
     FakeRealtimeProvider,
     FakeTryOnProvider,
 )
@@ -50,6 +51,10 @@ def create_dev_app() -> FastAPI:
         tryon_provider=FakeTryOnProvider(),  # until a real one (M9)
         realtime_provider=FakeRealtimeProvider(),
         image_fetcher=FakeImageFetcher(),  # the dev MinIO has no product photos
+        # The real moderation when there is a key, else every photo passes.
+        image_moderator=None
+        if settings.openai_api_key.get_secret_value()
+        else FakeImageModerator(),
     )
     app.include_router(build_dev_router())  # test page at /dev/chat
     return app

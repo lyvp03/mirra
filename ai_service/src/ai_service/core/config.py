@@ -96,6 +96,11 @@ class Settings(BaseSettings):
     }
     ai_unit_prices: dict[str, Decimal] = {}
 
+    # Sensitive photos (UC12.2, ADR 0014): OpenAI moderation with OPENAI_API_KEY. With
+    # "openai" and no key, photo uploads are refused; "off" accepts every photo.
+    photo_moderation: Literal["openai", "off"] = "openai"
+    openai_moderation_model: str = "omni-moderation-latest"
+
     minio_endpoint: str = "127.0.0.1:9000"
     minio_access_key: str = ""
     minio_secret_key: SecretStr = SecretStr("")

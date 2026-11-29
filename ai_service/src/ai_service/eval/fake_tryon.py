@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from PIL import Image
 
 from ai_service.adapters.image_fetcher import ImageFetcher
+from ai_service.adapters.image_moderation import ImageModerator, ModerationUnavailable
 from ai_service.adapters.object_storage import ObjectStorage
 from ai_service.adapters.realtime_tryon import ProviderSession, RealtimeTryOnProvider
 from ai_service.adapters.tryon_provider import TryOnProvider
@@ -150,3 +151,16 @@ class FakeRealtimeProvider(RealtimeTryOnProvider):
 
     async def used_seconds(self, ref: str) -> int | None:
         return self.reported
+
+
+class FakeImageModerator(ImageModerator):
+    def __init__(self) -> None:
+        self.found: list[str] = []  # categories it reports
+        self.unavailable = False
+        self.seen: list[bytes] = []
+
+    async def sensitive_categories(self, jpeg: bytes) -> list[str]:
+        self.seen.append(jpeg)
+        if self.unavailable:
+            raise ModerationUnavailable("down")
+        return list(self.found)

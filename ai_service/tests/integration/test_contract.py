@@ -25,6 +25,7 @@ from ai_service.eval.fake_core_api import FakeCoreApiClient
 from ai_service.eval.fake_embedding import FakeEmbeddingProvider
 from ai_service.eval.fake_tryon import (
     FakeImageFetcher,
+    FakeImageModerator,
     FakePersonDetector,
     FakeRealtimeProvider,
     FakeTryOnProvider,
@@ -117,6 +118,7 @@ def api_schema(migrated_db_module, jwks_file) -> Iterator[schemathesis.BaseSchem
         tryon_provider=FakeTryOnProvider(),
         realtime_provider=FakeRealtimeProvider(),
         image_fetcher=FakeImageFetcher(),
+        image_moderator=FakeImageModerator(),
     )
     # The application runs on schemathesis' own event loop thread; psycopg needs the selector loop.
     previous = asyncio.get_event_loop_policy()

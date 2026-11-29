@@ -28,6 +28,7 @@ from ai_service.adapters.core_api import CoreApiClient
 from ai_service.adapters.core_settings import CoreSettingsProvider
 from ai_service.adapters.embedding import EmbeddingProvider
 from ai_service.adapters.image_fetcher import HttpImageFetcher, ImageFetcher
+from ai_service.adapters.image_moderation import ImageModerator
 from ai_service.adapters.llm import LLMProvider
 from ai_service.adapters.object_storage import ObjectStorage
 from ai_service.adapters.realtime_tryon import RealtimeTryOnProvider
@@ -63,6 +64,7 @@ from ai_service.composition import (
     create_core,
     create_cost_recorder,
     create_embedder,
+    create_image_moderator,
     create_llm_provider,
     create_person_detector,
     create_realtime_provider,
@@ -243,6 +245,9 @@ def create_tryon_service(app: FastAPI, settings: Settings) -> TryOnService | Non
     def uow_factory() -> SqlAlchemyUnitOfWork:
         return SqlAlchemyUnitOfWork(app.state.sessionmaker)
 
+    if app.state.image_moderator is None:
+        app.state.image_moderator = create_image_moderator(settings)
+        app.state.owned_clients.append(app.state.image_moderator)
     return TryOnService(
         uow_factory,
         storage,
@@ -250,6 +255,7 @@ def create_tryon_service(app: FastAPI, settings: Settings) -> TryOnService | Non
         runtime,
         TryOnConfig(bucket=settings.minio_tryon_bucket),
         jobs=_tryon_jobs(app, settings, uow_factory, storage, runtime),
+        moderator=app.state.image_moderator,
     )
 
 
@@ -435,6 +441,7 @@ def create_app(
     realtime_provider: RealtimeTryOnProvider | None = None,
     image_fetcher: ImageFetcher | None = None,
     span_exporter: SpanExporter | None = None,
+    image_moderator: ImageModerator | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     configure_logging(settings.log_level)
@@ -463,6 +470,7 @@ def create_app(
     app.state.tryon_provider = tryon_provider or create_tryon_provider(settings)
     app.state.realtime_provider = realtime_provider or create_realtime_provider(settings)
     app.state.image_fetcher = image_fetcher
+    app.state.image_moderator = image_moderator
     app.state.jwks_provider = JwksProvider(
         settings.jwks_url,
         cache_ttl=settings.jwks_cache_ttl_seconds,

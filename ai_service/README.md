@@ -25,6 +25,9 @@ An empty key turns its feature off (`FEATURE_DISABLED`); the service still start
 `OPENAI_API_KEY` is the chat model, `GEMINI_API_KEY` the embeddings, `LANGFUSE_*` the chat traces,
 `MINIO_SECRET_KEY` the photos (`mirra_minio_dev` with the compose defaults).
 
+Uploaded photos are checked by OpenAI moderation (ADR 0014): without `OPENAI_API_KEY` uploads are
+refused, unless `PHOTO_MODERATION=off` (local development only; the dev app does this by itself).
+
 ## Run
 
 | What | Command (from `ai_service/`) |
