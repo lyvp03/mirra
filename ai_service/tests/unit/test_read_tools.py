@@ -181,7 +181,9 @@ async def test_rt05_list_orders_filters(core) -> None:
     args = ListOrdersArgs(status="AWAITING_CONFIRMATION", limit=1)
     result = await tool.run(args, staff(core))
     assert "2611030010" in result.content and "khách vãng lai" in result.content
-    assert "chưa gọi xác nhận" in result.content
+    assert "bắt buộc gọi trước khi xác nhận đơn" in result.content  # guest COD (BR13)
+    member = await tool.run(ListOrdersArgs(q="2611030002"), staff(core))
+    assert "đơn này không bắt buộc gọi" in member.content
     assert "Tổng số đơn khớp bộ lọc: 2" in result.content
     nothing = await tool.run(ListOrdersArgs(q="khong-co"), staff(core))
     assert "Không có đơn hàng nào" in nothing.content

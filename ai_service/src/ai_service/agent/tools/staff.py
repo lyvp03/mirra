@@ -61,10 +61,19 @@ class ListOrdersTool(CoreBackedTool):
 
 
 def _staff_line(order: dict[str, Any]) -> str:
-    checked = "đã gọi xác nhận" if order["phone_call_checked"] else "chưa gọi xác nhận"
     buyer = f"{order['receiver_name']} ({order['receiver_phone']})"
     guest = ", khách vãng lai" if order["is_guest"] else ""
-    return f"{order_line(order)}; khách {buyer}{guest}; {checked}"
+    return f"{order_line(order)}; khách {buyer}{guest}; {_phone_check(order)}"
+
+
+def _phone_check(order: dict[str, Any]) -> str:
+    """BR13 asks for the call only before confirming a guest's COD order; say so, or the model
+    refuses to confirm any order that was never phoned."""
+    if order["phone_call_checked"]:
+        return "đã gọi xác nhận"
+    if order["is_guest"] and order["payment"]["method"] == "COD":
+        return "chưa gọi xác nhận (bắt buộc gọi trước khi xác nhận đơn)"
+    return "chưa gọi xác nhận (đơn này không bắt buộc gọi)"
 
 
 class LowStockArgs(BaseModel):
