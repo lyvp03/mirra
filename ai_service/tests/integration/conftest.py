@@ -30,6 +30,7 @@ RESET_TABLES = ", ".join(
         "ai_cost_records",
         "photo_consents",
         "user_photos",
+        "webcam_sessions",
     )
 )
 

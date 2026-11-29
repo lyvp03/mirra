@@ -26,7 +26,11 @@ from ai_service.core.config import Settings
 from ai_service.eval.dev_routes import build_dev_router
 from ai_service.eval.fake_core_api import FakeCoreApiClient
 from ai_service.eval.fake_embedding import FakeEmbeddingProvider
-from ai_service.eval.fake_tryon import FakeTryOnProvider
+from ai_service.eval.fake_tryon import (
+    FakeImageFetcher,
+    FakeRealtimeProvider,
+    FakeTryOnProvider,
+)
 from ai_service.main import create_app
 
 
@@ -44,6 +48,8 @@ def create_dev_app() -> FastAPI:
         embedder=embedder,
         reindex_on_start=True,
         tryon_provider=FakeTryOnProvider(),  # until a real one (M9)
+        realtime_provider=FakeRealtimeProvider(),
+        image_fetcher=FakeImageFetcher(),  # the dev MinIO has no product photos
     )
     app.include_router(build_dev_router())  # test page at /dev/chat
     return app

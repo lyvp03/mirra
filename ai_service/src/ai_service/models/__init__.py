@@ -9,6 +9,7 @@ from ai_service.models.conversation import ChatMessage, Conversation, PendingAct
 from ai_service.models.outfit_suggestion import OutfitSuggestion
 from ai_service.models.search_document import SearchDocument
 from ai_service.models.tryon import PhotoConsent, TryOnJob, TryOnJobItem, UserPhoto
+from ai_service.models.webcam import WebcamSession
 
 __all__ = [
     "AICostRecord",
@@ -21,4 +22,5 @@ __all__ = [
     "TryOnJob",
     "TryOnJobItem",
     "UserPhoto",
+    "WebcamSession",
 ]

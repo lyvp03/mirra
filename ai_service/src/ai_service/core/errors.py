@@ -55,6 +55,11 @@ ERROR_CATALOG: dict[str, tuple[int, str]] = {
     "SET_UNAVAILABLE": (409, "Set unavailable"),
     "QUOTA_EXCEEDED": (429, "Quota exceeded"),
     "INVALID_SIGNATURE": (400, "Invalid signature"),
+    # Webcam (B5 5-4).
+    "WEBCAM_DAILY_LIMIT": (429, "Webcam daily limit reached"),
+    "WEBCAM_BUDGET_EXHAUSTED": (503, "Webcam budget used up"),
+    "SESSION_NOT_OPEN": (409, "Session not open"),
+    "REALTIME_PROVIDER_ERROR": (502, "Realtime provider error"),
     # AI budget (NFR13): try-on, webcam and product drafts stop at 100 %.
     "AI_BUDGET_EXCEEDED": (503, "AI budget exceeded"),
     # Raised by core (B5 7-1) and passed on to the agent, which explains them (B7 4-6).

@@ -42,6 +42,7 @@ from ai_service.repositories.tryon import (
     TryOnJobRepository,
     UserPhotoRepository,
 )
+from ai_service.repositories.webcam import WebcamSessionRepository
 from ai_service.schemas.tryon import (
     ConsentOut,
     CreateJobCmd,
@@ -402,7 +403,7 @@ class TryOnService:
         async with self._uow_factory() as uow:
             repo = TryOnJobRepository(uow.session)
             jobs, total = await repo.history(user.id, page, HISTORY_PAGE_SIZE)
-            items = await _items_of(repo, jobs)
+            items = await _items_of(uow, jobs)
             uow.session.expunge_all()  # keep the loaded rows: leaving rolls back and expires
         return TryOnHistoryPage(
             items=await self._render(jobs, items),
@@ -417,7 +418,7 @@ class TryOnService:
             job = await repo.get_owned(id, user.id)
             if job is None:
                 raise AppError("NOT_FOUND", "Job not found")  # never reveal existence
-            items = await _items_of(repo, [job])
+            items = await _items_of(uow, [job])
             uow.session.expunge_all()  # rendered outside the transaction: it calls core
         [out] = await self._render([job], items)
         return out
@@ -502,11 +503,21 @@ def _has_result(job: TryOnJob) -> bool:
     )
 
 
-async def _items_of(repo: TryOnJobRepository, jobs: list[TryOnJob]) -> dict[UUID, list[UUID]]:
-    """Variants per job; a video shows those of the picture it was made from (B4)."""
-    sources = {j.id: j.source_job_id or j.id for j in jobs}
-    items = await repo.items(list(set(sources.values())))
-    return {job_id: items[source] for job_id, source in sources.items()}
+async def _items_of(uow: UnitOfWork, jobs: list[TryOnJob]) -> dict[UUID, list[UUID]]:
+    """Variants per job. A video shows those of the picture it was made from, and a webcam
+    snapshot those of its session (B4)."""
+    repo = TryOnJobRepository(uow.session)
+    roots = {}
+    for job in jobs:
+        source = await repo.get(job.source_job_id) if job.source_job_id else None
+        roots[job.id] = source or job
+    items = await repo.items(list({root.id for root in roots.values()}))
+    sessions = [r.webcam_session_id for r in roots.values() if r.webcam_session_id]
+    targets = await WebcamSessionRepository(uow.session).targets(sessions)
+    return {
+        job_id: targets[root.webcam_session_id] if root.webcam_session_id else items[root.id]
+        for job_id, root in roots.items()
+    }
 
 
 def _job_event(job: TryOnJobOut) -> JobEvent:

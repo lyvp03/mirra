@@ -14,6 +14,7 @@ from ai_service.adapters.gemini_embedding import GeminiEmbeddingProvider
 from ai_service.adapters.llm import GeminiLLMProvider, LLMProvider, OpenAILLMProvider
 from ai_service.adapters.object_storage import MinioStorage
 from ai_service.adapters.person_detector import MediaPipePersonDetector
+from ai_service.adapters.realtime_tryon import RealtimeTryOnProvider
 from ai_service.adapters.trace_store import LangfuseTraceStore, NullTraceStore, TraceStore
 from ai_service.adapters.tryon_provider import TryOnProvider
 from ai_service.core.config import Settings
@@ -109,6 +110,11 @@ def create_person_detector(settings: Settings) -> MediaPipePersonDetector:
 
 def create_tryon_provider(settings: Settings) -> TryOnProvider | None:
     """None until a real provider is chosen (roadmap track P, M9)."""
+    return None
+
+
+def create_realtime_provider(settings: Settings) -> RealtimeTryOnProvider | None:
+    """None until a real provider is chosen (roadmap track P)."""
     return None
 
 

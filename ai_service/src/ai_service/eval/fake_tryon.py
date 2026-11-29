@@ -11,6 +11,7 @@ from PIL import Image
 
 from ai_service.adapters.image_fetcher import ImageFetcher
 from ai_service.adapters.object_storage import ObjectStorage
+from ai_service.adapters.realtime_tryon import ProviderSession, RealtimeTryOnProvider
 from ai_service.adapters.tryon_provider import TryOnProvider
 from ai_service.core.errors import AppError
 from ai_service.domain.images import PersonBox
@@ -126,3 +127,26 @@ class FakeImageFetcher(ImageFetcher):
         if url in self.missing:
             raise AppError("NOT_FOUND", f"No image at {url}")
         return placeholder(url)
+
+
+class FakeRealtimeProvider(RealtimeTryOnProvider):
+    model_id = "fake:webcam"
+
+    def __init__(self) -> None:
+        self.created: list[dict] = []
+        self.stopped: list[str] = []
+        self.reported: int | None = None  # what `used_seconds` answers
+        self.fail_create: Exception | None = None
+
+    async def create_session(self, reference_image: bytes, max_seconds: int) -> ProviderSession:
+        if self.fail_create is not None:
+            raise self.fail_create
+        ref = f"rt-{len(self.created) + 1}-{id(self):x}"
+        self.created.append({"ref": ref, "image": reference_image, "max_seconds": max_seconds})
+        return ProviderSession(ref, {"token": f"token-{ref}", "url": "wss://realtime.example"})
+
+    async def stop_session(self, ref: str) -> None:
+        self.stopped.append(ref)
+
+    async def used_seconds(self, ref: str) -> int | None:
+        return self.reported

@@ -27,17 +27,21 @@ from ai_service.adapters.core_settings import CoreSettingsProvider
 from ai_service.adapters.embedding import EmbeddingProvider
 from ai_service.adapters.image_fetcher import HttpImageFetcher, ImageFetcher
 from ai_service.adapters.object_storage import ObjectStorage
+from ai_service.adapters.realtime_tryon import RealtimeTryOnProvider
 from ai_service.adapters.tryon_provider import TryOnProvider
 from ai_service.composition import (
     create_core,
     create_cost_recorder,
     create_embedder,
+    create_person_detector,
+    create_realtime_provider,
     create_storage,
     create_tryon_provider,
     tryon_callback_url,
 )
 from ai_service.core.checkpoint import create_checkpoint_pool, ensure_compatible_loop
 from ai_service.core.config import Settings
+from ai_service.core.cost import CostGuard
 from ai_service.core.db import create_engine, create_sessionmaker
 from ai_service.core.jobs import RedisPubSubNotifier
 from ai_service.core.logging import configure_logging
@@ -45,14 +49,18 @@ from ai_service.core.redis import create_consumer_redis, create_redis
 from ai_service.core.streams import StreamConsumer
 from ai_service.core.uow import SqlAlchemyUnitOfWork
 from ai_service.domain.chat import VN_TZ
+from ai_service.domain.images import ImageValidator
+from ai_service.repositories.ai_cost_record import SqlCostStore
 from ai_service.services.retention import RetentionService
 from ai_service.services.search_index import SearchIndexService
 from ai_service.services.tryon_results import TryOnResults
 from ai_service.services.tryon_runners import RunnerDeps, TryOnRunners, TryOnSweeper
+from ai_service.services.webcam import WebcamDeps, WebcamService
 from ai_service.workers.checkpoint_cleanup import CheckpointCleanupJob
 from ai_service.workers.index_sync import IndexSyncConsumer
 from ai_service.workers.settings_sync import SettingsConsumer
 from ai_service.workers.tryon_jobs import TryOnJobConsumer
+from ai_service.workers.webcam_sweep import WebcamSweepJob
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +87,7 @@ class WorkerServices:
     sweeper: TryOnSweeper | None = None
     sweep_seconds: int = 15
     retention: RetentionService | None = None
+    webcam_sweep: WebcamSweepJob | None = None
 
 
 @asynccontextmanager
@@ -87,6 +96,7 @@ async def worker_services(
     core: CoreApiClient,
     embedder: EmbeddingProvider,
     tryon: TryOnAdapters | None = None,
+    realtime: RealtimeTryOnProvider | None = None,
 ) -> AsyncIterator[WorkerServices]:
     ensure_compatible_loop()
     engine = create_engine(settings)
@@ -126,6 +136,23 @@ async def worker_services(
         if storage is not None:  # photos expire even without a try-on provider (UC30)
             services.retention = RetentionService(
                 uow_factory, storage, provider, bucket=settings.minio_tryon_bucket
+            )
+        if realtime is not None and storage is not None:
+            services.webcam_sweep = WebcamSweepJob(
+                WebcamService(
+                    WebcamDeps(
+                        uow_factory,
+                        core,
+                        realtime,
+                        tryon.fetcher if tryon else HttpImageFetcher(),
+                        storage,
+                        provider,
+                        costs,
+                        CostGuard(SqlCostStore(uow_factory), provider),
+                        ImageValidator(create_person_detector(settings)),
+                        bucket=settings.minio_tryon_bucket,
+                    )
+                )
             )
         if tryon is not None:
             results = TryOnResults(
@@ -179,6 +206,13 @@ def create_scheduler(services: WorkerServices) -> AsyncIOScheduler:
             id="photo-retention",
             misfire_grace_time=3600,
         )
+    if services.webcam_sweep is not None:
+        scheduler.add_job(
+            services.webcam_sweep.run,
+            IntervalTrigger(minutes=1),
+            id="webcam-sweep",
+            max_instances=1,
+        )
     if services.sweeper is not None:
         scheduler.add_job(
             services.sweeper.run,
@@ -220,8 +254,9 @@ async def execute(
     core: CoreApiClient,
     embedder: EmbeddingProvider,
     tryon: TryOnAdapters | None = None,
+    realtime: RealtimeTryOnProvider | None = None,
 ) -> None:
-    async with worker_services(settings, core, embedder, tryon) as services:
+    async with worker_services(settings, core, embedder, tryon, realtime) as services:
         if command == "reindex":
             logger.info("Reindexed %d documents", await services.search.reindex_all())
         elif command == "cleanup":
@@ -250,6 +285,7 @@ def main(
     core: CoreApiClient | None = None,
     embedder: EmbeddingProvider | None = None,
     tryon: TryOnAdapters | None = None,
+    realtime: RealtimeTryOnProvider | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(prog="ai-worker", description=__doc__)
     parser.add_argument("command", nargs="?", choices=COMMANDS, default="run")
@@ -267,6 +303,7 @@ def main(
     # psycopg cannot use Windows' ProactorEventLoop (assistant plan D2).
     loop_factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None
     with suppress(KeyboardInterrupt):
-        job = execute(command, settings, core, embedder, tryon)
+        realtime = realtime or create_realtime_provider(settings)
+        job = execute(command, settings, core, embedder, tryon, realtime)
         asyncio.run(job, loop_factory=loop_factory)
     return 0

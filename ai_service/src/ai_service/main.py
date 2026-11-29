@@ -24,8 +24,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from ai_service.adapters.core_api import CoreApiClient
 from ai_service.adapters.core_settings import CoreSettingsProvider
 from ai_service.adapters.embedding import EmbeddingProvider
+from ai_service.adapters.image_fetcher import HttpImageFetcher, ImageFetcher
 from ai_service.adapters.llm import LLMProvider
 from ai_service.adapters.object_storage import ObjectStorage
+from ai_service.adapters.realtime_tryon import RealtimeTryOnProvider
 from ai_service.adapters.tryon_provider import TryOnProvider
 from ai_service.agent.graph import AgentGraphFactory
 from ai_service.agent.guardrail import (
@@ -39,13 +41,14 @@ from ai_service.agent.guardrail import (
 from ai_service.agent.prompt_builder import PromptBuilder
 from ai_service.agent.runner import AgentRunner
 from ai_service.agent.tools.registry import ToolRegistry
-from ai_service.api import actions, chat, dev, health, outfits, tryon, webhooks
+from ai_service.api import actions, chat, dev, health, outfits, tryon, webcam, webhooks
 from ai_service.composition import (
     create_core,
     create_cost_recorder,
     create_embedder,
     create_llm_provider,
     create_person_detector,
+    create_realtime_provider,
     create_storage,
     create_trace_store,
     create_tryon_provider,
@@ -80,6 +83,7 @@ from ai_service.services.outfit import OutfitService
 from ai_service.services.search_index import SearchIndexService
 from ai_service.services.tryon import TryOnConfig, TryOnJobDeps, TryOnService
 from ai_service.services.tryon_results import TryOnResults
+from ai_service.services.webcam import WebcamDeps, WebcamService
 from ai_service.workers.settings_sync import SettingsConsumer
 
 API_PREFIX = "/ai/v1"  # B5 4-1: public prefix of ai-service
@@ -253,6 +257,37 @@ def _tryon_jobs(
     )
 
 
+def create_webcam_service(app: FastAPI, settings: Settings) -> WebcamService | None:
+    """None (routes answer FEATURE_DISABLED) without MinIO, core or a realtime provider."""
+    storage = app.state.storage or create_storage(settings)
+    core, provider = app.state.core, app.state.realtime_provider
+    if storage is None or core is None or provider is None:
+        return None
+    stack = app.state.chat_stack
+    runtime: SettingsProvider = stack.settings_provider if stack else StaticSettings()
+
+    def uow_factory() -> SqlAlchemyUnitOfWork:
+        return SqlAlchemyUnitOfWork(app.state.sessionmaker)
+
+    if app.state.image_fetcher is None:
+        app.state.image_fetcher = HttpImageFetcher()
+        app.state.owned_clients.append(app.state.image_fetcher)
+    return WebcamService(
+        WebcamDeps(
+            uow_factory,
+            core,
+            provider,
+            app.state.image_fetcher,
+            storage,
+            runtime,
+            create_cost_recorder(settings, uow_factory),
+            CostGuard(SqlCostStore(uow_factory), runtime),
+            ImageValidator(app.state.person_detector or create_person_detector(settings)),
+            bucket=settings.minio_tryon_bucket,
+        )
+    )
+
+
 def _listen_for_settings(app: FastAPI, settings: Settings) -> tuple[asyncio.Task, Redis] | None:
     """Drop the cached settings when core says they changed (B5 6-2, group `ai-service`)."""
     if app.state.chat_stack is None:
@@ -286,6 +321,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             reindex_on_start=app.state.reindex_on_start,
         )
     app.state.tryon_service = create_tryon_service(app, settings)
+    app.state.webcam_service = create_webcam_service(app, settings)
     listener = _listen_for_settings(app, settings)
     try:
         yield
@@ -313,6 +349,8 @@ def create_app(
     storage: ObjectStorage | None = None,
     person_detector: PersonDetector | None = None,
     tryon_provider: TryOnProvider | None = None,
+    realtime_provider: RealtimeTryOnProvider | None = None,
+    image_fetcher: ImageFetcher | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     configure_logging(settings.log_level)
@@ -337,6 +375,8 @@ def create_app(
     app.state.storage = storage
     app.state.person_detector = person_detector
     app.state.tryon_provider = tryon_provider or create_tryon_provider(settings)
+    app.state.realtime_provider = realtime_provider or create_realtime_provider(settings)
+    app.state.image_fetcher = image_fetcher
     app.state.jwks_provider = JwksProvider(
         settings.jwks_url,
         cache_ttl=settings.jwks_cache_ttl_seconds,
@@ -351,6 +391,7 @@ def create_app(
     app.include_router(outfits.router, prefix=API_PREFIX)
     app.include_router(tryon.router, prefix=API_PREFIX)
     app.include_router(webhooks.router, prefix=API_PREFIX)
+    app.include_router(webcam.router, prefix=API_PREFIX)
     if is_dev:
         app.include_router(dev.router, prefix=API_PREFIX)
     return app
