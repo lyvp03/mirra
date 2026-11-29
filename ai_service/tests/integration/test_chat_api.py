@@ -281,12 +281,16 @@ async def test_g1_customer_finds_a_party_dress(harness: Harness, sessionmaker) -
                 tool_calls=[
                     {
                         "name": "search_products",
-                        "args": {"query": "đầm dự tiệc", "price_max": 1_000_000},
+                        "args": {
+                            "query": "đầm dự tiệc",
+                            "category": "dam-vay-lien",
+                            "price_max": 1_000_000,
+                        },
                         "id": "call-1",
                     }
                 ],
             ),
-            AIMessage(content="Mình gợi ý Đầm midi hoa nhí, giá 459.000đ."),
+            AIMessage(content="Mình gợi ý Lily Mini Dress, giá 910.000đ."),
         ]
     )
 
@@ -302,10 +306,10 @@ async def test_g1_customer_finds_a_party_dress(harness: Harness, sessionmaker) -
     assert tool_end["tool"] == "search_products" and tool_end["ok"] is True
     card = dict(events)["card.products"]
     slugs = [item["slug"] for item in card["items"]]
-    assert "dam-midi-hoa-nhi" in slugs
+    assert "lily-mini-dress" in slugs
     assert all(item["price"] <= 1_000_000 for item in card["items"])
     text_out = "".join(data["text"] for kind, data in events if kind == "token")
-    assert text_out == "Mình gợi ý Đầm midi hoa nhí, giá 459.000đ."
+    assert text_out == "Mình gợi ý Lily Mini Dress, giá 910.000đ."
     assert events[0][1]["message_id"] == events[-1][1]["message_id"]
 
     history = await harness.client.get(
@@ -351,7 +355,7 @@ async def test_as13_history_is_checkpointed_and_tokens_are_not(
 
 async def test_page_context_reaches_the_prompt(harness: Harness) -> None:
     alice = harness.customer()
-    conversation_id = await harness.conversation(alice, product_slug="dam-midi-hoa-nhi")
+    conversation_id = await harness.conversation(alice, product_slug="lily-mini-dress")
     unknown = await harness.client.post(
         f"{BASE}/conversations", json={"context": {"product_slug": "khong-co"}}, headers=alice
     )
@@ -360,7 +364,7 @@ async def test_page_context_reaches_the_prompt(harness: Harness) -> None:
     harness.model.responses.append(AIMessage("Mẫu này có màu trắng."))
     await harness.send(conversation_id, alice, "Mẫu này có màu gì?")
     system_prompt = harness.model.calls[0]["messages"][0].content
-    assert "dam-midi-hoa-nhi" in system_prompt and "Đầm midi hoa nhí" in system_prompt
+    assert "lily-mini-dress" in system_prompt and "Lily Mini Dress" in system_prompt
 
 
 async def test_as14_llm_failure_is_an_sse_error_event(harness: Harness, sessionmaker) -> None:

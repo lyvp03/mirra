@@ -1,0 +1,215 @@
+"""FC-05..FC-09: cart, orders, admin actions, inventory, reports and internal routes."""
+
+from __future__ import annotations
+
+import pytest
+
+from ai_service.core.errors import AppError
+from ai_service.eval.fake_core_api import FakeCoreApiClient
+from tests.catalog_data import order_id, variant_id
+
+GRACE_S = variant_id("grace-top", "Trắng", "S")
+SOLD_OUT = variant_id("fleur-top", "Kem", "L")
+HIDDEN = variant_id("ingrid-blazer", "Kem", "M")
+
+
+@pytest.fixture
+def core() -> FakeCoreApiClient:
+    return FakeCoreApiClient()
+
+
+async def code_of(call) -> str:
+    with pytest.raises(AppError) as exc:
+        await call
+    return exc.value.code
+
+
+def stock(core: FakeCoreApiClient, vid: str) -> int:
+    return core.store.variants[vid][1]["stock"]
+
+
+# --------------------------------------------------------------------------- FC-05 cart
+
+
+async def test_fc05_put_sets_the_quantity(core: FakeCoreApiClient) -> None:
+    lan = core.token_for("cus_lan")
+    await core.request("PUT", f"/cart/items/{GRACE_S}", lan, {"quantity": 3})
+    cart = await core.request("PUT", f"/cart/items/{GRACE_S}", lan, {"quantity": 2})
+    [line] = [i for i in cart["items"] if i["variant_id"] == GRACE_S]
+    assert line["quantity"] == 2
+    assert cart["subtotal"] == sum(i["unit_price"] * i["quantity"] for i in cart["items"])
+
+
+async def test_fc05_carts_are_per_user_and_removable(core: FakeCoreApiClient) -> None:
+    new = core.token_for("cus_new")
+    assert (await core.request("GET", "/cart", new))["items"] == []
+    await core.request("PUT", f"/cart/items/{GRACE_S}", new, {"quantity": 1})
+    assert (await core.request("DELETE", f"/cart/items/{GRACE_S}", new))["items"] == []
+
+
+@pytest.mark.parametrize(
+    ("variant", "quantity", "code"),
+    [
+        (GRACE_S, 0, "VALIDATION_ERROR"),
+        (GRACE_S, 11, "VALIDATION_ERROR"),  # BR05
+        (SOLD_OUT, 1, "OUT_OF_STOCK"),
+        (HIDDEN, 1, "PRODUCT_UNAVAILABLE"),
+        ("00000000-0000-4000-8000-000000000000", 1, "NOT_FOUND"),
+    ],
+)
+async def test_fc05_cart_errors(core, variant, quantity, code) -> None:
+    call = core.request(
+        "PUT", f"/cart/items/{variant}", core.token_for("cus_new"), {"quantity": quantity}
+    )
+    assert await code_of(call) == code
+
+
+# --------------------------------------------------------------------------- FC-06 own orders
+
+
+async def test_fc06_own_orders_newest_first(core: FakeCoreApiClient) -> None:
+    page = await core.request("GET", "/orders?page_size=3", core.token_for("cus_lan"))
+    assert [o["code"] for o in page["items"]] == ["2611030001", "2611030002", "2611030003"]
+    assert page["total"] == 5
+    assert set(page["items"][0]) == {
+        "code", "status", "created_at", "total", "payment", "tracking_no",
+    }  # fmt: skip
+
+
+async def test_fc06_order_detail_and_ownership(core: FakeCoreApiClient) -> None:
+    lan = core.token_for("cus_lan")
+    order = await core.request("GET", "/orders/2611030005", lan)
+    goods = sum(i["unit_price"] * i["quantity"] for i in order["items"])
+    assert order["total"] == goods + order["shipping_fee"]
+    assert order["history"]
+    assert await code_of(core.request("GET", "/orders/2611030006", lan)) == "NOT_FOUND"
+
+
+# --------------------------------------------------------------------------- FC-07 admin orders
+
+
+async def admin_action(core, code: str, action: str, who: str = "staff_hoa", body=None):
+    path = f"/admin/orders/{order_id(code)}/{action}"
+    return await core.request("POST", path, core.token_for(who), body)
+
+
+async def test_fc07_filters(core: FakeCoreApiClient) -> None:
+    staff = core.token_for("staff_hoa")
+
+    async def codes(query: str) -> list[str]:
+        page = await core.request("GET", f"/admin/orders?{query}", staff)
+        return [o["code"] for o in page["items"]]
+
+    assert await codes("status=SHIPPING") == ["2611030004"]
+    assert await codes("q=0900000099") == ["2611030010", "2611030011"]
+    assert await codes("q=cus.mai%40example.com&status=RETURNED") == ["2611030009"]
+    assert await codes("from=2026-11-28&to=2026-11-28") == ["2611030010", "2611030001"]
+
+
+async def test_fc07_guest_cod_needs_the_phone_check(core: FakeCoreApiClient) -> None:
+    assert await code_of(admin_action(core, "2611030010", "confirm")) == "PHONE_CHECK_REQUIRED"
+    order = await admin_action(core, "2611030010", "confirm", body={"phone_call_checked": True})
+    assert order["status"] == "CONFIRMED" and order["phone_call_checked"] is True
+    assert order["history"][-1]["status"] == "CONFIRMED"
+
+
+async def test_fc07_delivery_path_collects_cod(core: FakeCoreApiClient) -> None:
+    await admin_action(core, "2611030002", "confirm")
+    shipped = await admin_action(core, "2611030002", "ship", body={"tracking_no": "VD1"})
+    assert (shipped["status"], shipped["tracking_no"]) == ("SHIPPING", "VD1")
+    done = await admin_action(core, "2611030002", "deliver")
+    assert (done["status"], done["payment"]["status"]) == ("DELIVERED", "PAID")
+
+
+@pytest.mark.parametrize(
+    ("code", "action", "who"),
+    [
+        ("2611030005", "ship", "staff_hoa"),  # delivered is final
+        ("2611030001", "confirm", "staff_hoa"),  # not paid yet
+        ("2611030003", "cancel", "staff_hoa"),  # confirmed: admin only
+        ("2611030004", "cancel", "staff_hoa"),
+    ],
+)
+async def test_fc07_transitions_outside_the_table_are_rejected(core, code, action, who) -> None:
+    call = admin_action(core, code, action, who, {"reason": "x"})
+    assert await code_of(call) == "INVALID_TRANSITION"
+
+
+@pytest.mark.parametrize("action", ["cancel", "delivery-failed"])
+async def test_fc07_reason_is_required(core, action) -> None:
+    code = "2611030002" if action == "cancel" else "2611030004"
+    assert await code_of(admin_action(core, code, action)) == "VALIDATION_ERROR"
+
+
+async def test_fc07_cancelling_a_paid_order_restocks_and_asks_for_a_refund(core) -> None:
+    item = core.store.orders[2]["items"][0]  # 2611030003, confirmed and paid
+    before = stock(core, item["variant_id"])
+    order = await admin_action(core, "2611030003", "cancel", "admin_minh", {"reason": "hết vải"})
+    assert order["payment"]["status"] == "REFUND_REQUIRED"
+    assert stock(core, item["variant_id"]) == before + item["quantity"]
+
+
+async def test_fc07_goods_in_transit_are_not_restocked_until_returned(core) -> None:
+    item = core.store.orders[3]["items"][0]  # 2611030004, shipping
+    before = stock(core, item["variant_id"])
+    await admin_action(core, "2611030004", "delivery-failed", body={"reason": "vắng nhà"})
+    assert stock(core, item["variant_id"]) == before
+    await admin_action(core, "2611030004", "return")
+    assert stock(core, item["variant_id"]) == before + item["quantity"]
+
+
+# --------------------------------------------------------------------------- FC-08 stock, reports
+
+
+async def test_fc08_low_stock_uses_the_threshold(core: FakeCoreApiClient) -> None:
+    page = await core.request(
+        "GET", "/admin/inventory?low_stock=true&page_size=100", core.token_for("staff_hoa")
+    )
+    stocks = [row["stock"] for row in page["items"]]
+    assert stocks == sorted(stocks) and stocks[0] == 0 and max(stocks) <= 3
+
+
+async def test_fc08_report_counts_delivered_revenue(core: FakeCoreApiClient) -> None:
+    report = await core.request(
+        "GET",
+        "/admin/reports/summary?from=2026-11-01&to=2026-11-30",
+        core.token_for("admin_minh"),
+    )
+    delivered = [o for o in core.store.orders if o["status"] == "DELIVERED"]
+    expected = sum(
+        sum(i["unit_price"] * i["quantity"] for i in o["items"]) + o["shipping_fee"]
+        for o in delivered
+    )
+    assert report["revenue"] == expected
+    assert report["orders_by_status"]["DELIVERED"] == len(delivered)
+    best = {"product_name": "Grace Top", "quantity": 5, "revenue": 5 * 370_000}
+    assert report["top_products"][0] == best
+
+
+@pytest.mark.parametrize("query", ["", "from=2026-11-30&to=2026-11-01", "from=x&to=y"])
+async def test_fc08_report_range_is_validated(core, query) -> None:
+    call = core.request("GET", f"/admin/reports/summary?{query}", core.token_for("admin_minh"))
+    assert await code_of(call) == "VALIDATION_ERROR"
+
+
+# --------------------------------------------------------------------------- FC-09 internal
+
+
+async def test_fc09_variants_carry_the_try_on_fields(core: FakeCoreApiClient) -> None:
+    bag = variant_id("birdie-bag", "Hồng", "Freesize")
+    ids = f"{GRACE_S},{bag},missing"
+    items = (await core.internal("/internal/v1/variants", {"ids": ids}))["items"]
+    top, accessory = items
+    assert set(top) == {
+        "variant_id", "product_id", "product_name", "slot", "color", "size", "effective_price",
+        "in_stock", "published", "try_on_enabled", "tryon_image_url",
+    }  # fmt: skip
+    assert top["slot"] == "TOP" and top["tryon_image_url"].endswith("1.webp")
+    assert accessory["try_on_enabled"] is False and accessory["tryon_image_url"] is None
+
+
+async def test_fc09_settings_use_the_b5_keys(core: FakeCoreApiClient) -> None:
+    settings = (await core.internal("/internal/v1/settings", {}))["settings"]
+    assert settings["tryon.daily_image_quota"] == 5
+    assert settings["webcam.budget_seconds"] == 250
+    assert settings["chat.action_ttl_minutes"] == 10

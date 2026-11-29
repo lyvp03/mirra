@@ -294,11 +294,9 @@ class ChatService:
         try:
             product = await self._core.request("GET", f"/products/{slug}", actor.access_token)
         except AppError as exc:
-            if exc.code == "NOT_FOUND":
+            if exc.code == "NOT_FOUND":  # unknown, or hidden (the public API never serves it)
                 return None
             raise
-        if not product.get("visible", True):
-            return None
         return PageContext(product_slug=product["slug"], product_name=product["name"])
 
     async def _reset_at(self, actor: ChatActor, now: datetime) -> datetime:

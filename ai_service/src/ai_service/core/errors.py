@@ -45,6 +45,12 @@ ERROR_CATALOG: dict[str, tuple[int, str]] = {
     "LLM_UNAVAILABLE": (503, "Assistant unavailable"),
     "GUARDRAIL_BLOCKED": (422, "Message blocked"),
     "AGENT_STEP_LIMIT": (500, "Assistant step limit reached"),
+    # Raised by core (B5 7-1) and passed on to the agent, which explains them (B7 4-6).
+    "OUT_OF_STOCK": (409, "Out of stock"),
+    "PRODUCT_UNAVAILABLE": (409, "Product unavailable"),
+    "INVALID_TRANSITION": (409, "Invalid order transition"),
+    "CANNOT_CANCEL": (409, "Order cannot be cancelled"),
+    "PHONE_CHECK_REQUIRED": (409, "Phone check required"),
 }
 
 # Starlette raises HTTPException for routing problems (404, 405); map statuses back to codes.

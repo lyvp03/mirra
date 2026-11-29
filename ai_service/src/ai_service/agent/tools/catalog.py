@@ -40,7 +40,7 @@ def card_item(product: dict[str, Any]) -> ProductCardItem:
         product_id=product["id"],
         slug=product["slug"],
         name=product["name"],
-        thumbnail_url=images[0] if images else "",
+        thumbnail_url=images[0]["url"] if images else "",
         price=product["price"] if sale_price is None else sale_price,
         sale_price=sale_price,
         in_stock=any(v.get("in_stock") for v in product.get("variants", [])),
@@ -77,8 +77,10 @@ class SearchProductsArgs(BaseModel):
         max_length=200,
         description='the user\'s description in their words, e.g. "đầm đi tiệc nhẹ nhàng"',
     )
-    category: str | None = Field(None, description='category code, e.g. "dam", "ao", "quan"')
-    color: str | None = Field(None, description='color in Vietnamese, e.g. "Trắng", "Đen"')
+    category: str | None = Field(
+        None, description='category slug, e.g. "dam-vay-lien", "ao-so-mi-ao-kieu", "chan-vay"'
+    )
+    color: str | None = Field(None, description='color in Vietnamese, e.g. "Kem", "Đen"')
     size: str | None = Field(None, description='size, e.g. "S", "M", "L"')
     price_min: int | None = Field(None, ge=0, description="minimum price in VND, e.g. 200000")
     price_max: int | None = Field(
@@ -122,7 +124,9 @@ class SearchProductsTool(CoreBackedTool):
             if not hits:
                 return ToolResult(content=NO_PRODUCT)
             order = [hit.source_id for hit in hits]
-            params = {"ids": ",".join(str(i) for i in order), **params}
+            # All candidates in one page: core's default page of 20 could cut off good matches.
+            page = {"ids": ",".join(str(i) for i in order), "page_size": str(SEMANTIC_CANDIDATES)}
+            params = {**page, **params}
             products = await self._get_products(params, runtime)
             rank = {source_id: n for n, source_id in enumerate(order)}
             products.sort(key=lambda p: rank.get(UUID(p["id"]), len(rank)))  # semantic order
@@ -146,7 +150,7 @@ class SearchProductsTool(CoreBackedTool):
 
 class GetProductArgs(BaseModel):
     slug: str = Field(
-        pattern=SLUG_PATTERN, max_length=200, description='product slug, e.g. "dam-midi-hoa-nhi"'
+        pattern=SLUG_PATTERN, max_length=200, description='product slug, e.g. "lily-mini-dress"'
     )
 
 

@@ -1,0 +1,144 @@
+{
+ "faqs": [
+  {
+   "id": "3abbe4df-4146-5987-b8c8-9210aeb33723",
+   "kind": "POLICY",
+   "question": "Chính sách đổi trả & hoàn tiền",
+   "answer": "Mirra hỗ trợ đổi/trả trong vòng 7 ngày kể từ khi nhận hàng, với sản phẩm còn nguyên tem mác, chưa qua sử dụng hoặc giặt, không dính bẩn hay mùi lạ. Các trường hợp được đổi/trả: giao sai mẫu, sai size, sản phẩm lỗi (đứt chỉ, rách, phai màu). Sản phẩm giảm giá sâu (từ 50%) và đồ lót không áp dụng đổi trả vì lý do vệ sinh. Cách thực hiện: liên hệ qua chat hoặc email kèm mã đơn và ảnh sản phẩm; Mirra xác nhận rồi hướng dẫn gửi trả. Phí gửi trả do khách chịu nếu đổi vì lý do cá nhân (đổi size, đổi mẫu), do Mirra chịu nếu lỗi từ shop. Hoàn tiền: với đơn đã thanh toán VietQR, tiền được hoàn về tài khoản trong 3–5 ngày làm việc sau khi Mirra nhận lại hàng và kiểm tra đạt. Đơn thanh toán khi nhận hàng (COD) chưa trả tiền thì chỉ cần từ chối nhận hoặc gửi trả.",
+   "active": true
+  },
+  {
+   "id": "7bb0c5ed-ffbd-56ac-a48b-91819005d5e1",
+   "kind": "POLICY",
+   "question": "Chính sách vận chuyển & giao hàng",
+   "answer": "Mirra giao hàng toàn quốc qua đối tác vận chuyển. Thời gian dự kiến: nội thành Hà Nội và TP.HCM 1–2 ngày, các tỉnh khác 2–5 ngày làm việc, chưa tính ngày lễ. Phí giao hàng mặc định 30.000đ; miễn phí giao hàng cho đơn từ 500.000đ (thanh tiến trình freeship hiển thị ở giỏ hàng). Sau khi đặt, đơn chuyển qua các trạng thái: chờ thanh toán → chờ xác nhận → đã xác nhận → đang giao → đã giao. Khách có thể tra cứu trạng thái đơn bằng mã đơn; khách vãng lai (không tài khoản) dùng link tra đơn gửi qua email, link có hiệu lực 7 ngày sau khi đơn hoàn tất. Nếu giao không thành công, đơn chuyển trạng thái giao thất bại và nhân viên sẽ liên hệ sắp xếp giao lại.",
+   "active": true
+  },
+  {
+   "id": "d976d9d4-3e31-5bfb-b289-7b57ce05fa06",
+   "kind": "POLICY",
+   "question": "Phương thức thanh toán",
+   "answer": "Mirra hỗ trợ hai hình thức: (1) Chuyển khoản VietQR — hệ thống tạo mã QR theo đúng số tiền và nội dung đơn; khách quét và chuyển, đơn tự động chuyển sang đã thanh toán khi nhận được tiền. Đơn chờ thanh toán sẽ tự hủy nếu quá hạn thanh toán và hoàn lại tồn kho. (2) Thanh toán khi nhận hàng (COD) — trả tiền mặt cho đơn vị giao. Mọi thanh toán online đều qua cổng an toàn; Mirra không lưu thông tin thẻ của khách. Nếu đã thanh toán VietQR nhưng đơn bị hủy hoặc giao thất bại phải hoàn kho, đơn sẽ chuyển sang trạng thái cần hoàn tiền và được xử lý hoàn trong 3–5 ngày làm việc.",
+   "active": true
+  },
+  {
+   "id": "d8c47a7b-5881-5ef1-9d7e-1a3d1ebe9dbe",
+   "kind": "POLICY",
+   "question": "Hướng dẫn chọn size",
+   "answer": "Mirra dùng bảng size nữ theo số đo cơ thể (đơn vị cm): vòng ngực (bust), vòng eo (waist), vòng mông (hip) và chiều cao. Size áo & đầm: S (ngực 82–85, eo 62–66), M (86–89, 67–71), L (90–94, 72–77), XL (95–100, 78–84). Size quần & chân váy tính theo eo và mông tương ứng. Cách đo: đo sát cơ thể, không siết chặt, mặc đồ mỏng khi đo. Nếu số đo nằm giữa hai size, nên chọn size lớn hơn để thoải mái, hoặc chọn theo phom: đồ ôm chọn lên size, đồ rộng giữ nguyên. Khách có thể hỏi trợ lý Mirra kèm chiều cao – cân nặng – số đo để được gợi ý size phù hợp cho từng sản phẩm.",
+   "active": true
+  },
+  {
+   "id": "89118214-66dd-57ff-b9d2-b83dc80f2f0e",
+   "kind": "POLICY",
+   "question": "Thử đồ ảo & quyền riêng tư ảnh",
+   "answer": "Mirra có tính năng thử đồ ảo: thử bằng ảnh tải lên hoặc thử trực tiếp qua webcam. Tính năng này dành cho khách đã đăng nhập. Khi thử bằng ảnh, khách cần đồng ý cho hệ thống xử lý ảnh; ảnh tải lên và ảnh kết quả được dùng chỉ để tạo hình thử đồ và tự động xóa sau 30 ngày theo quy định bảo vệ dữ liệu cá nhân (Luật 91/2025/QH15). Giới hạn mặc định: 5 lượt thử bằng ảnh và 2 video mỗi ngày cho mỗi khách. Thử qua webcam diễn ra trực tiếp, mỗi phiên tối đa 20 giây, 1 phiên/ngày, không ghi lại video; khách có thể chụp lại khung hình để lưu vào lịch sử. Khách có thể yêu cầu xóa ảnh và dữ liệu cá nhân bất kỳ lúc nào qua email.",
+   "active": true
+  },
+  {
+   "id": "b30bb7a1-fe19-5a4b-b448-cef1e9fa596f",
+   "kind": "POLICY",
+   "question": "Tài khoản & quản lý đơn hàng",
+   "answer": "Khách có thể mua không cần tài khoản (khách vãng lai) hoặc đăng ký tài khoản để lưu địa chỉ, xem lịch sử đơn và dùng thử đồ ảo. Khách vãng lai nhận link tra cứu đơn qua email, hiệu lực 7 ngày sau khi đơn hoàn tất. Để xóa tài khoản hoặc dữ liệu cá nhân, khách gửi yêu cầu qua email; Mirra sẽ ẩn danh hồ sơ, xóa địa chỉ, ảnh và lịch sử chat, giữ lại đơn hàng đã ẩn danh cho mục đích kế toán. Mật khẩu nhập sai quá 5 lần sẽ bị tạm khóa đăng nhập 15 phút để bảo vệ tài khoản.",
+   "active": true
+  },
+  {
+   "id": "176e0775-f24e-58d4-a1fa-6eec8bf2922f",
+   "kind": "FAQ",
+   "question": "Giao hàng mất bao lâu?",
+   "answer": "Nội thành Hà Nội/TP.HCM 1–2 ngày, tỉnh khác 2–5 ngày làm việc (chưa tính lễ).",
+   "active": true
+  },
+  {
+   "id": "03b37d14-9566-5714-9994-694bea153741",
+   "kind": "FAQ",
+   "question": "Phí ship bao nhiêu, có freeship không?",
+   "answer": "Phí 30.000đ; miễn phí cho đơn từ 500.000đ.",
+   "active": true
+  },
+  {
+   "id": "6e68c448-91a6-533f-886b-9cedbf2c5826",
+   "kind": "FAQ",
+   "question": "Mirra nhận thanh toán kiểu gì?",
+   "answer": "Chuyển khoản VietQR hoặc thanh toán khi nhận hàng (COD).",
+   "active": true
+  },
+  {
+   "id": "b781b06b-22f9-51c1-853f-97e943fdaa1c",
+   "kind": "FAQ",
+   "question": "Quét VietQR rồi mà chưa chuyển tiền thì sao?",
+   "answer": "Đơn ở trạng thái chờ thanh toán; nếu quá hạn sẽ tự hủy và hoàn lại tồn kho, bạn có thể đặt lại.",
+   "active": true
+  },
+  {
+   "id": "1607973c-d485-51c9-b99d-794f52005326",
+   "kind": "FAQ",
+   "question": "Đổi trả trong bao lâu?",
+   "answer": "Trong 7 ngày kể từ khi nhận, sản phẩm còn nguyên tem mác, chưa sử dụng.",
+   "active": true
+  },
+  {
+   "id": "d87746a0-0fe6-5844-b782-c5ba7ed73317",
+   "kind": "FAQ",
+   "question": "Đổi size có mất phí không?",
+   "answer": "Đổi vì lý do cá nhân (đổi size/mẫu) khách chịu phí gửi trả; lỗi từ shop thì Mirra chịu.",
+   "active": true
+  },
+  {
+   "id": "5c61ee1f-46e5-5549-b93d-a303c8a5b317",
+   "kind": "FAQ",
+   "question": "Bao lâu được hoàn tiền?",
+   "answer": "3–5 ngày làm việc sau khi Mirra nhận lại hàng và kiểm tra đạt (với đơn đã thanh toán).",
+   "active": true
+  },
+  {
+   "id": "70d85535-3b09-505d-ae08-81a26470b746",
+   "kind": "FAQ",
+   "question": "Số đo của em nằm giữa 2 size thì chọn cái nào?",
+   "answer": "Nên chọn size lớn hơn cho thoải mái; đồ ôm chọn lên size, đồ rộng giữ nguyên. Nhắn trợ lý kèm số đo để được gợi ý.",
+   "active": true
+  },
+  {
+   "id": "c87d516b-1fbd-5e5e-9aae-26384ec9a1b6",
+   "kind": "FAQ",
+   "question": "Ai dùng được thử đồ ảo?",
+   "answer": "Khách đã đăng nhập. Thử bằng ảnh hoặc qua webcam.",
+   "active": true
+  },
+  {
+   "id": "1d83f05e-e46b-55ae-a681-2b35fd977836",
+   "kind": "FAQ",
+   "question": "Ảnh em tải lên để thử đồ có bị lưu lại không?",
+   "answer": "Ảnh chỉ dùng để tạo hình thử đồ và tự xóa sau 30 ngày; bạn có thể yêu cầu xóa sớm.",
+   "active": true
+  },
+  {
+   "id": "1ae3ad00-75f1-542d-b3d5-b6e0f8c326dc",
+   "kind": "FAQ",
+   "question": "Một ngày thử được mấy lần?",
+   "answer": "Mặc định 5 lượt thử bằng ảnh và 2 video/ngày; webcam 1 phiên 20 giây/ngày.",
+   "active": true
+  },
+  {
+   "id": "c3ef70f5-e93f-5b5d-8cb1-b119bf24da3c",
+   "kind": "FAQ",
+   "question": "Mua không có tài khoản thì tra đơn kiểu gì?",
+   "answer": "Dùng link tra đơn gửi qua email, hiệu lực 7 ngày sau khi đơn hoàn tất.",
+   "active": true
+  },
+  {
+   "id": "f97598bb-ad12-5e7b-91b5-d8bb944ed834",
+   "kind": "FAQ",
+   "question": "Đơn của em đang ở trạng thái nào nghĩa là gì?",
+   "answer": "Các bước: chờ thanh toán → chờ xác nhận → đã xác nhận → đang giao → đã giao; ngoài ra có hủy, giao thất bại, đã trả hàng.",
+   "active": true
+  },
+  {
+   "id": "c6ca981d-89d6-58c7-a705-da3f7cc59bf3",
+   "kind": "FAQ",
+   "question": "Làm sao xóa tài khoản và dữ liệu của em?",
+   "answer": "Gửi yêu cầu qua email; Mirra ẩn danh hồ sơ, xóa địa chỉ/ảnh/lịch sử chat, giữ đơn đã ẩn danh.",
+   "active": false
+  }
+ ]
+}

@@ -19,14 +19,15 @@ from ai_service.eval.fake_embedding import FakeEmbeddingProvider
 from ai_service.models.search_document import EMBEDDING_DIMENSIONS, SearchDocument
 from ai_service.repositories.search_document import SearchDocumentRepository
 from ai_service.services.search_index import SearchIndexService
+from tests.catalog_data import FAQ_COUNT, PRODUCT_COUNT, faq_id, product_id
 
 pytestmark = pytest.mark.integration
 
 BASE = "/internal/v1/index-documents"
-DRESS_ID = UUID("0b9a3c1e-1f2a-4c5d-8e7f-000000000001")
-PANTS_ID = UUID("0b9a3c1e-1f2a-4c5d-8e7f-000000000003")
-BLAZER_ID = UUID("0b9a3c1e-1f2a-4c5d-8e7f-000000000005")  # visible = false in the fixture
-RETURNS_FAQ_ID = UUID("1f0a7d2e-0000-4000-8000-00000000f001")
+DRESS_ID = UUID(product_id("lily-mini-dress"))
+PANTS_ID = UUID(product_id("aurelia-pants"))
+BLAZER_ID = UUID(product_id("ingrid-blazer"))  # hidden in the fixture
+RETURNS_FAQ_ID = UUID(faq_id(active=True, kind="POLICY"))  # the returns policy
 
 
 class BrokenEmbedder(FakeEmbeddingProvider):
@@ -88,7 +89,7 @@ async def test_kn10_sync_new_product(service, core, embedder, sessionmaker) -> N
     )
     assert (row.source_type, row.source_id, row.visible) == ("PRODUCT", DRESS_ID, True)
     assert row.content == expected
-    assert "Đầm midi hoa nhí" in row.content
+    assert "Lily Mini Dress" in row.content
     assert row.embedding == pytest.approx(
         (await embedder.embed([expected], task=EmbeddingTask.DOCUMENT))[0], abs=1e-6
     )
@@ -127,16 +128,19 @@ async def test_kn13_hidden_product_is_kept_but_never_found(service, sessionmaker
     assert [h.source_id for h in hits] == [PANTS_ID]
 
 
-async def test_kn15_search_ranks_the_lexically_closest_product_first(service) -> None:
+async def test_kn15_search_ranks_the_lexically_closest_product_first(service, core) -> None:
     await service.reindex_all()
 
-    hits = await service.search("quần ống rộng cạp cao", SearchFilters(), k=3)
+    pants = core.store.products[str(PANTS_ID)]
+    query = f"{pants['name']} {pants['name_vi']}"
+    hits = await service.search(query, SearchFilters(), k=3)
     assert hits[0].source_id == PANTS_ID
     assert len(hits) == 3
     assert all(h.source_type is SourceType.PRODUCT for h in hits)
     assert hits[0].score > hits[1].score
 
-    faq_hits = await service.search("đổi trả hàng", SearchFilters(source_type=SourceType.FAQ), k=3)
+    policy = core.store.faqs[str(RETURNS_FAQ_ID)]["answer"][:300]
+    faq_hits = await service.search(policy, SearchFilters(source_type=SourceType.FAQ), k=3)
     assert faq_hits[0].source_id == RETURNS_FAQ_ID
     assert all(h.source_type is SourceType.FAQ for h in faq_hits)
 
@@ -150,8 +154,9 @@ async def test_kn16_reindex_all_indexes_everything_and_drops_stale_rows(
     count = await service.reindex_all()
 
     indexed = await rows(sessionmaker)
-    assert count == 12  # 6 products + 6 FAQs, hidden ones included
-    assert len(indexed) == 12
+    total = PRODUCT_COUNT + FAQ_COUNT  # hidden ones included
+    assert count == total
+    assert len(indexed) == total
     assert {stale_product, stale_faq}.isdisjoint({r.source_id for r in indexed})
     assert sum(not r.visible for r in indexed) == 2  # hidden blazer + inactive FAQ
 

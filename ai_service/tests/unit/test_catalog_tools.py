@@ -23,10 +23,12 @@ from ai_service.core.errors import AppError
 from ai_service.domain.roles import Role
 from ai_service.domain.search import SearchFilters, SearchHit, SourceType
 from ai_service.eval.fake_core_api import FakeCoreApiClient
+from tests.catalog_data import product_id
 
-DRESS = UUID("0b9a3c1e-1f2a-4c5d-8e7f-000000000001")
-PANTS = UUID("0b9a3c1e-1f2a-4c5d-8e7f-000000000003")
-SKIRT = UUID("0b9a3c1e-1f2a-4c5d-8e7f-000000000004")
+DRESS = UUID(product_id("lily-mini-dress"))
+PANTS = UUID(product_id("aurelia-pants"))
+SKIRT = UUID(product_id("florence-skirt"))  # on sale: 720000 -> 555000
+ADELE = UUID(product_id("adele-midi-dress"))  # sold out in "Trắng"
 
 
 class StubSearch:
@@ -80,32 +82,33 @@ async def test_as04_semantic_order_is_kept_after_core_filtering(core, runtime) -
     assert search.calls == [("đồ đi tiệc", SearchFilters(SourceType.PRODUCT), 30)]
     assert result.card is not None and result.card.type == "products"
     assert [item.slug for item in result.card.items] == [
-        "quan-ong-rong-cap-cao",
-        "dam-midi-hoa-nhi",
-        "chan-vay-xep-ly",
+        "aurelia-pants",
+        "lily-mini-dress",
+        "florence-skirt",
     ]
     query = last_query(core)
     assert query["in_stock"] == ["true"]
     assert query["ids"][0].split(",")[0] == str(PANTS)
     assert core.calls[-1][2] == "customer-token"  # BR17: the user's own token
-    assert "dam-midi-hoa-nhi" in result.content
-    assert "459.000" in result.content  # integer VND, formatted for Vietnamese
+    assert query["page_size"] == ["30"]  # every candidate in one page
+    assert "lily-mini-dress" in result.content
+    assert "910.000" in result.content  # integer VND, formatted for Vietnamese
 
 
 async def test_as04_filters_and_limit_are_applied(core, runtime) -> None:
     tool = SearchProductsTool(core, StubSearch([PANTS, DRESS, SKIRT]))
-    only_dresses = await tool.run(SearchProductsArgs(query="đầm", category="dam"), runtime)
-    assert [i.slug for i in only_dresses.card.items] == ["dam-midi-hoa-nhi"]
-    assert last_query(core)["category"] == ["dam"]
+    dress_args = SearchProductsArgs(query="đầm", category="dam-vay-lien")
+    only_dresses = await tool.run(dress_args, runtime)
+    assert [i.slug for i in only_dresses.card.items] == ["lily-mini-dress"]
+    assert last_query(core)["category"] == ["dam-vay-lien"]
 
     first_only = await tool.run(SearchProductsArgs(query="đồ", limit=1), runtime)
-    assert [i.slug for i in first_only.card.items] == ["quan-ong-rong-cap-cao"]
+    assert [i.slug for i in first_only.card.items] == ["aurelia-pants"]
 
 
 async def test_as04_out_of_stock_colour_is_not_returned(core, runtime) -> None:
-    # The dress in "Hồng" exists only in an out-of-stock variant.
-    tool = SearchProductsTool(core, StubSearch([DRESS]))
-    result = await tool.run(SearchProductsArgs(query="đầm hồng", color="Hồng"), runtime)
+    tool = SearchProductsTool(core, StubSearch([ADELE]))
+    result = await tool.run(SearchProductsArgs(query="đầm trắng", color="Trắng"), runtime)
     assert result.card is None
     assert "Không tìm thấy" in result.content
 
@@ -115,8 +118,8 @@ async def test_as04_without_query_lists_in_stock_products_without_search(core, r
     result = await SearchProductsTool(core, search).run(SearchProductsArgs(limit=8), runtime)
     assert search.calls == []
     slugs = [i.slug for i in result.card.items]
-    assert "ao-khoac-blazer-dang-dai" not in slugs  # hidden product
-    assert len(slugs) == 5
+    assert "ingrid-blazer" not in slugs  # hidden product
+    assert len(slugs) == 8
     assert "ids" not in last_query(core)
 
 
@@ -129,22 +132,20 @@ async def test_as04_no_semantic_hit_means_no_core_call(core, runtime) -> None:
 
 
 async def test_get_product_returns_one_card_item(core, runtime) -> None:
-    result = await GetProductTool(core).run(GetProductArgs(slug="dam-midi-hoa-nhi"), runtime)
-    assert [i.slug for i in result.card.items] == ["dam-midi-hoa-nhi"]
-    assert "Trắng" in result.content and "voan" in result.content
-
-
-BLOUSE_SLUG = "ao-so-mi-lua-tay-bong"  # list price 329000, on sale at 299000
+    result = await GetProductTool(core).run(GetProductArgs(slug="lily-mini-dress"), runtime)
+    assert [i.slug for i in result.card.items] == ["lily-mini-dress"]
+    material = core.store.slugs["lily-mini-dress"]["material"]
+    assert "Kem" in result.content and material in result.content
 
 
 async def test_card_item_has_exactly_the_b7_4_3_fields(core, runtime) -> None:
-    result = await GetProductTool(core).run(GetProductArgs(slug="dam-midi-hoa-nhi"), runtime)
+    result = await GetProductTool(core).run(GetProductArgs(slug="lily-mini-dress"), runtime)
     assert result.card.items[0].model_dump(mode="json") == {
         "product_id": str(DRESS),
-        "slug": "dam-midi-hoa-nhi",
-        "name": "Đầm midi hoa nhí",
-        "thumbnail_url": "products/dam-midi-hoa-nhi/1.jpg",
-        "price": 459_000,
+        "slug": "lily-mini-dress",
+        "name": "Lily Mini Dress",
+        "thumbnail_url": core.store.slugs["lily-mini-dress"]["images"][0]["url"],
+        "price": 910_000,
         "sale_price": None,
         "in_stock": True,
         "try_on_enabled": True,
@@ -152,16 +153,17 @@ async def test_card_item_has_exactly_the_b7_4_3_fields(core, runtime) -> None:
 
 
 async def test_sale_price_is_the_effective_price_in_card_and_content(core, runtime) -> None:
-    result = await GetProductTool(core).run(GetProductArgs(slug=BLOUSE_SLUG), runtime)
+    result = await GetProductTool(core).run(GetProductArgs(slug="florence-skirt"), runtime)
     item = result.card.items[0]
-    assert (item.price, item.sale_price) == (299_000, 299_000)  # B7 4-3: price = effective
-    assert "329.000đ, giá khuyến mãi 299.000đ" in result.content  # B7 4-4: both prices
+    assert (item.price, item.sale_price) == (555_000, 555_000)  # B7 4-3: price = effective
+    assert "720.000đ, giá khuyến mãi 555.000đ" in result.content  # B7 4-4: both prices
 
 
 async def test_price_filters_use_the_effective_price(core, runtime) -> None:
     tool = SearchProductsTool(core, StubSearch([]))
-    result = await tool.run(SearchProductsArgs(price_min=290_000, price_max=300_000), runtime)
-    assert [item.slug for item in result.card.items] == [BLOUSE_SLUG]
+    result = await tool.run(SearchProductsArgs(price_min=550_000, price_max=560_000), runtime)
+    assert "florence-skirt" in [item.slug for item in result.card.items]
+    assert all(550_000 <= item.price <= 560_000 for item in result.card.items)
 
 
 @pytest.mark.parametrize(

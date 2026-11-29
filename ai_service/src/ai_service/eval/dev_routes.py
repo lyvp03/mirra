@@ -20,13 +20,15 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from ai_service.eval.fake_store import FakeStore
 from ai_service.models.conversation import ChatMessage
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 DEV_KEYS_DIR = REPO_ROOT / ".dev-keys"
 PAGE = Path(__file__).resolve().parent / "static" / "dev_chat.html"
-# One fixed dev user per role, so a role's conversations stay together across page reloads.
-DEV_USER_NAMESPACE = uuid.UUID("6d1f3a52-9c1e-4b7a-8f4e-2a1d5c0b9e77")
+# One fixture user per role: its conversations stay together across page reloads, and the fake
+# core has a cart and orders for it.
+DEV_USERS = {"CUSTOMER": "cus_lan", "STAFF": "staff_hoa", "ADMIN": "admin_minh"}
 
 
 class TokenIn(BaseModel):
@@ -45,7 +47,7 @@ def build_dev_router(keys_dir: Path = DEV_KEYS_DIR) -> APIRouter:
         dev_keys = _dev_keys_module()
         key = dev_keys.load_private_key(keys_dir / "private.pem")
         kid = (keys_dir / "kid.txt").read_text(encoding="utf-8").strip()
-        user_id = str(uuid.uuid5(DEV_USER_NAMESPACE, body.role))
+        user_id = FakeStore().user_by_key(DEV_USERS[body.role])["id"]
         return {
             "token": dev_keys.sign_token(key, kid, sub=user_id, role=body.role),
             "user_id": user_id,

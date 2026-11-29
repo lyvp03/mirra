@@ -1,0 +1,44 @@
+{
+ "users": [
+  {
+   "key": "cus_lan",
+   "id": "42438e49-733f-5712-8bbd-dae9e8b70272",
+   "role": "CUSTOMER",
+   "full_name": "Nguyễn Thị Lan",
+   "email": "cus.lan@example.com",
+   "phone": "0900000001"
+  },
+  {
+   "key": "cus_mai",
+   "id": "fbd31035-a29f-5caa-a98c-91196f657942",
+   "role": "CUSTOMER",
+   "full_name": "Trần Thị Mai",
+   "email": "cus.mai@example.com",
+   "phone": "0900000002"
+  },
+  {
+   "key": "cus_new",
+   "id": "1d86ab18-bd32-5164-ae50-89157007edfb",
+   "role": "CUSTOMER",
+   "full_name": "Lê Thị Mới",
+   "email": "cus.new@example.com",
+   "phone": "0900000003"
+  },
+  {
+   "key": "staff_hoa",
+   "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+   "role": "STAFF",
+   "full_name": "Phạm Thị Hoa",
+   "email": "staff.hoa@example.com",
+   "phone": "0900000011"
+  },
+  {
+   "key": "admin_minh",
+   "id": "d37ac76a-2320-5c4c-8df3-fb3fdab71ed0",
+   "role": "ADMIN",
+   "full_name": "Đỗ Minh",
+   "email": "admin.minh@example.com",
+   "phone": "0900000021"
+  }
+ ]
+}

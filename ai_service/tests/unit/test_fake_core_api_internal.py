@@ -6,12 +6,13 @@ import pytest
 
 from ai_service.core.errors import AppError
 from ai_service.eval.fake_core_api import FakeCoreApiClient
+from tests.catalog_data import FAQ_COUNT, PRODUCT_COUNT, faq_id, product_id
 
 BASE = "/internal/v1/index-documents"
-DRESS_ID = "0b9a3c1e-1f2a-4c5d-8e7f-000000000001"
-BLAZER_ID = "0b9a3c1e-1f2a-4c5d-8e7f-000000000005"
-RETURNS_FAQ_ID = "1f0a7d2e-0000-4000-8000-00000000f001"
-INACTIVE_FAQ_ID = "1f0a7d2e-0000-4000-8000-00000000f006"
+DRESS_ID = product_id("lily-mini-dress")
+BLAZER_ID = product_id("ingrid-blazer")
+RETURNS_FAQ_ID = faq_id(active=True, kind="POLICY")
+INACTIVE_FAQ_ID = faq_id(active=False, kind="FAQ")
 MISSING_ID = "99999999-0000-4000-8000-000000000000"
 
 
@@ -25,9 +26,9 @@ async def test_product_index_document(core: FakeCoreApiClient) -> None:
     assert doc["source_type"] == "PRODUCT"
     assert doc["id"] == DRESS_ID
     assert doc["visible"] is True
-    assert doc["name"] == "Đầm midi hoa nhí"
-    assert doc["category"] == "dam"
-    assert doc["colors"] == ["Trắng", "Hồng"]  # distinct variant colors, first-seen order
+    assert doc["name"] == "Lily Mini Dress"
+    assert doc["category"] == "Đầm & váy liền"  # the name, it goes into the embedding text
+    assert doc["colors"] == ["Kem"]  # distinct variant colors, first-seen order
     assert set(doc) == {
         "source_type", "id", "visible", "name", "name_vi", "category", "material", "description",
         "colors",
@@ -60,8 +61,8 @@ async def test_unknown_id_is_not_found(core: FakeCoreApiClient, source_type: str
 async def test_list_ids_includes_hidden_documents(core: FakeCoreApiClient) -> None:
     products = await core.internal(f"{BASE}/PRODUCT", {})
     faqs = await core.internal(f"{BASE}/FAQ", {})
-    assert len(products["ids"]) == 6 and BLAZER_ID in products["ids"]
-    assert len(faqs["ids"]) == 6 and INACTIVE_FAQ_ID in faqs["ids"]
+    assert len(products["ids"]) == PRODUCT_COUNT and BLAZER_ID in products["ids"]
+    assert len(faqs["ids"]) == FAQ_COUNT and INACTIVE_FAQ_ID in faqs["ids"]
 
 
 @pytest.mark.parametrize("path", [f"{BASE}/product/{DRESS_ID}", f"{BASE}/OTHER", "/variants"])

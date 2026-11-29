@@ -70,7 +70,8 @@ async def test_ch02_internal_request_uses_service_key_and_params() -> None:
     ("status", "core_code", "expected"),
     [
         (404, "NOT_FOUND", "NOT_FOUND"),  # known code kept
-        (409, "OUT_OF_STOCK", "VALIDATION_ERROR"),  # core-only code: mapped by status
+        (409, "OUT_OF_STOCK", "OUT_OF_STOCK"),  # the agent explains it (B7 4-6)
+        (409, "PRICE_CHANGED", "VALIDATION_ERROR"),  # unknown to ai: mapped by status
         (422, "VALIDATION_ERROR", "VALIDATION_ERROR"),
         (401, "UNAUTHENTICATED", "UNAUTHENTICATED"),
         (403, "FORBIDDEN", "FORBIDDEN"),

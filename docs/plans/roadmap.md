@@ -49,11 +49,9 @@ Priority follows the stage column in B1: MVP = UC12, 14, 15, 16, 30, 31, 32, 33;
 - Commit the existing work as separate Conventional Commits (after the owner's OK).
 - Fix the two defects in section 1 (card contract per D1, SSE keep-alive).
 - Exit: full pytest, ruff, lint-imports green locally and in CI; clean working tree.
-- Progress 2026-11-29: both defects fixed, D5 recorded in ADR 0009; unit tests (297), ruff and lint-imports
-  green. Open: integration tests (Docker not started yet) and the commits.
-- Found while fixing the card: it and the tool content quoted the list price for products on sale. Fixed; the
-  fake core's price filters use the effective price too. B7 4-3 defines `price` as the effective price, so for a
-  product on sale `price == sale_price` and the card has no list price.
+- **Done 2026-11-29**: both defects fixed (also: card and tool content quoted the list price for products on sale),
+  D5 recorded in ADR 0009, backlog committed. B7 4-3 defines the card `price` as the effective price, so for a
+  product on sale `price == sale_price`.
 
 ### M1 — Fixtures and fake core v2 (M)
 Everything later reads this data, and core-api does not exist.
@@ -64,6 +62,8 @@ Everything later reads this data, and core-api does not exist.
   `/internal/v1/variants`, `/internal/v1/settings`; core's real error codes (out of stock, `INVALID_TRANSITION`, 403).
 - Settings keys follow B5 7-2. The zip's `settings.json` uses other names and is not copied as is (D8).
 - Exit: contract tests for each fake route; the existing tools and tests pass on the new fixtures.
+- **Done 2026-11-29** (plan `fixtures.md`). Note for core's seed: `faq.json` in the zip states a flat 30.000đ
+  shipping fee and free shipping from 500.000đ, which contradicts the distance tiers and free rules of B5 7-2.
 
 ### M2 — Confirmation and write tools, UC16 (L)
 - Graph nodes `confirm` and `run_write` (B7 3-2, 3-3); `AgentRunner.resume`; `PendingActionRepository`;

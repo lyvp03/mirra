@@ -1,0 +1,408 @@
+{
+ "orders": [
+  {
+   "id": "f1081170-62db-5c3e-9633-6de7572f77b4",
+   "code": "2611030001",
+   "user_id": "42438e49-733f-5712-8bbd-dae9e8b70272",
+   "email": "cus.lan@example.com",
+   "receiver_name": "Nguyễn Thị Lan",
+   "receiver_phone": "0900000001",
+   "status": "AWAITING_PAYMENT",
+   "payment": {
+    "method": "VIETQR",
+    "status": "UNPAID"
+   },
+   "shipping_fee": 30000,
+   "tracking_no": null,
+   "phone_call_checked": false,
+   "created_at": "2026-11-28T03:00:00Z",
+   "history": [
+    {
+     "status": "AWAITING_PAYMENT",
+     "at": "2026-11-28T03:00:00Z",
+     "reason": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "48a3b910-d163-5aba-b0c0-092cffa9b98f",
+     "product_name": "Fleur Top",
+     "color": "Kem",
+     "size": "S",
+     "unit_price": 525000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "b622a209-8705-5094-a433-7c7c0a304580",
+   "code": "2611030002",
+   "user_id": "42438e49-733f-5712-8bbd-dae9e8b70272",
+   "email": "cus.lan@example.com",
+   "receiver_name": "Nguyễn Thị Lan",
+   "receiver_phone": "0900000001",
+   "status": "AWAITING_CONFIRMATION",
+   "payment": {
+    "method": "COD",
+    "status": "UNPAID"
+   },
+   "shipping_fee": 30000,
+   "tracking_no": null,
+   "phone_call_checked": false,
+   "created_at": "2026-11-27T03:00:00Z",
+   "history": [
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "at": "2026-11-27T03:00:00Z",
+     "reason": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "43577512-0eaf-55ca-bebd-4c9667c7d675",
+     "product_name": "Aurelia Top",
+     "color": "Vàng bơ",
+     "size": "S",
+     "unit_price": 510000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "bdbd86db-7380-58fb-8ae4-bc2f1c378072",
+   "code": "2611030003",
+   "user_id": "42438e49-733f-5712-8bbd-dae9e8b70272",
+   "email": "cus.lan@example.com",
+   "receiver_name": "Nguyễn Thị Lan",
+   "receiver_phone": "0900000001",
+   "status": "CONFIRMED",
+   "payment": {
+    "method": "VIETQR",
+    "status": "PAID"
+   },
+   "shipping_fee": 30000,
+   "tracking_no": null,
+   "phone_call_checked": false,
+   "created_at": "2026-11-25T03:00:00Z",
+   "history": [
+    {
+     "status": "CONFIRMED",
+     "at": "2026-11-25T03:00:00Z",
+     "reason": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "f6d00c9e-5e8f-532d-a2c0-055e5ea1477d",
+     "product_name": "Aurelia Pants",
+     "color": "Vàng bơ",
+     "size": "S",
+     "unit_price": 640000,
+     "quantity": 1
+    },
+    {
+     "variant_id": "44b25789-7dea-5015-bb97-28071bdbe0fc",
+     "product_name": "Aurelia Top",
+     "color": "Vàng bơ",
+     "size": "M",
+     "unit_price": 510000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "e22b037b-ecc0-5789-b2c6-11c2102b308d",
+   "code": "2611030004",
+   "user_id": "42438e49-733f-5712-8bbd-dae9e8b70272",
+   "email": "cus.lan@example.com",
+   "receiver_name": "Nguyễn Thị Lan",
+   "receiver_phone": "0900000001",
+   "status": "SHIPPING",
+   "payment": {
+    "method": "COD",
+    "status": "UNPAID"
+   },
+   "shipping_fee": 30000,
+   "tracking_no": "VD0000000004",
+   "phone_call_checked": false,
+   "created_at": "2026-11-22T03:00:00Z",
+   "history": [
+    {
+     "status": "SHIPPING",
+     "at": "2026-11-22T03:00:00Z",
+     "reason": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "259274fe-2718-514f-a2f6-85e49555dc80",
+     "product_name": "Lily Mini Dress",
+     "color": "Kem",
+     "size": "M",
+     "unit_price": 910000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "c6086a93-433e-5280-9bfd-a1216d067839",
+   "code": "2611030005",
+   "user_id": "42438e49-733f-5712-8bbd-dae9e8b70272",
+   "email": "cus.lan@example.com",
+   "receiver_name": "Nguyễn Thị Lan",
+   "receiver_phone": "0900000001",
+   "status": "DELIVERED",
+   "payment": {
+    "method": "COD",
+    "status": "PAID"
+   },
+   "shipping_fee": 30000,
+   "tracking_no": "VD0000000005",
+   "phone_call_checked": false,
+   "created_at": "2026-11-10T03:00:00Z",
+   "history": [
+    {
+     "status": "DELIVERED",
+     "at": "2026-11-10T03:00:00Z",
+     "reason": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "2db26d93-987e-590d-9559-d815d466fdb7",
+     "product_name": "Grace Top",
+     "color": "Trắng",
+     "size": "S",
+     "unit_price": 370000,
+     "quantity": 2
+    }
+   ]
+  },
+  {
+   "id": "679d29ac-b330-5740-9537-6c1472d72a32",
+   "code": "2611030006",
+   "user_id": "fbd31035-a29f-5caa-a98c-91196f657942",
+   "email": "cus.mai@example.com",
+   "receiver_name": "Trần Thị Mai",
+   "receiver_phone": "0900000002",
+   "status": "DELIVERED",
+   "payment": {
+    "method": "VIETQR",
+    "status": "PAID"
+   },
+   "shipping_fee": 30000,
+   "tracking_no": "VD0000000006",
+   "phone_call_checked": false,
+   "created_at": "2026-11-12T03:00:00Z",
+   "history": [
+    {
+     "status": "DELIVERED",
+     "at": "2026-11-12T03:00:00Z",
+     "reason": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "17e40734-3f2c-5e94-8afb-43decb6cc804",
+     "product_name": "Iris Midi Dress",
+     "color": "Xanh nhạt",
+     "size": "S",
+     "unit_price": 1300000,
+     "quantity": 1
+    },
+    {
+     "variant_id": "f5ad10a1-2b73-57b1-96a3-009f704de366",
+     "product_name": "Birdie Bag",
+     "color": "Đen",
+     "size": "Freesize",
+     "unit_price": 705000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "dc91420a-74da-52f2-b9f7-d1d1eba2e6e5",
+   "code": "2611030007",
+   "user_id": "fbd31035-a29f-5caa-a98c-91196f657942",
+   "email": "cus.mai@example.com",
+   "receiver_name": "Trần Thị Mai",
+   "receiver_phone": "0900000002",
+   "status": "CANCELLED",
+   "payment": {
+    "method": "VIETQR",
+    "status": "REFUND_REQUIRED"
+   },
+   "shipping_fee": 30000,
+   "tracking_no": null,
+   "phone_call_checked": false,
+   "created_at": "2026-11-15T03:00:00Z",
+   "history": [
+    {
+     "status": "CANCELLED",
+     "at": "2026-11-15T03:00:00Z",
+     "reason": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "7ce8626d-1b97-5e25-b041-c224dc8a9dac",
+     "product_name": "Daisy Skirt",
+     "color": "Kem hoa nhí",
+     "size": "M",
+     "unit_price": 615000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "6e15c9c7-c4f8-5105-9c51-08f6eff6c2e5",
+   "code": "2611030008",
+   "user_id": "fbd31035-a29f-5caa-a98c-91196f657942",
+   "email": "cus.mai@example.com",
+   "receiver_name": "Trần Thị Mai",
+   "receiver_phone": "0900000002",
+   "status": "DELIVERY_FAILED",
+   "payment": {
+    "method": "COD",
+    "status": "UNPAID"
+   },
+   "shipping_fee": 30000,
+   "tracking_no": "VD0000000008",
+   "phone_call_checked": false,
+   "created_at": "2026-11-18T03:00:00Z",
+   "history": [
+    {
+     "status": "DELIVERY_FAILED",
+     "at": "2026-11-18T03:00:00Z",
+     "reason": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "6124e887-fba7-5396-9d2d-e423789ce297",
+     "product_name": "Mimi Tee",
+     "color": "Trắng",
+     "size": "S",
+     "unit_price": 390000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "61608959-0978-588b-b0e0-bb6fa0f1c453",
+   "code": "2611030009",
+   "user_id": "fbd31035-a29f-5caa-a98c-91196f657942",
+   "email": "cus.mai@example.com",
+   "receiver_name": "Trần Thị Mai",
+   "receiver_phone": "0900000002",
+   "status": "RETURNED",
+   "payment": {
+    "method": "VIETQR",
+    "status": "REFUND_REQUIRED"
+   },
+   "shipping_fee": 30000,
+   "tracking_no": "VD0000000009",
+   "phone_call_checked": false,
+   "created_at": "2026-11-08T03:00:00Z",
+   "history": [
+    {
+     "status": "RETURNED",
+     "at": "2026-11-08T03:00:00Z",
+     "reason": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "dbcaf1d5-70ae-53f4-b7a1-a0feb0bd65d0",
+     "product_name": "Aria Maxi Dress",
+     "color": "Vàng champagne",
+     "size": "S",
+     "unit_price": 1365000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "1a92f265-317f-5b3f-9d3b-d7f31ec4ef5a",
+   "code": "2611030010",
+   "user_id": null,
+   "email": "guest.thu@example.com",
+   "receiver_name": "Vũ Thị Thu",
+   "receiver_phone": "0900000099",
+   "status": "AWAITING_CONFIRMATION",
+   "payment": {
+    "method": "COD",
+    "status": "UNPAID"
+   },
+   "shipping_fee": 30000,
+   "tracking_no": null,
+   "phone_call_checked": false,
+   "created_at": "2026-11-28T03:00:00Z",
+   "history": [
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "at": "2026-11-28T03:00:00Z",
+     "reason": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "22027e9f-6418-5e5e-985a-225462cbacb1",
+     "product_name": "Florence Skirt",
+     "color": "Xanh navy",
+     "size": "S",
+     "unit_price": 555000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "78746121-1744-5981-b05c-7e42315dfc47",
+   "code": "2611030011",
+   "user_id": null,
+   "email": "guest.thu@example.com",
+   "receiver_name": "Vũ Thị Thu",
+   "receiver_phone": "0900000099",
+   "status": "DELIVERED",
+   "payment": {
+    "method": "COD",
+    "status": "PAID"
+   },
+   "shipping_fee": 30000,
+   "tracking_no": "VD0000000011",
+   "phone_call_checked": true,
+   "created_at": "2026-11-05T03:00:00Z",
+   "history": [
+    {
+     "status": "DELIVERED",
+     "at": "2026-11-05T03:00:00Z",
+     "reason": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "48c60171-c7be-53c0-b10a-abd8a5150674",
+     "product_name": "Grace Top",
+     "color": "Trắng",
+     "size": "M",
+     "unit_price": 370000,
+     "quantity": 3
+    }
+   ]
+  }
+ ],
+ "carts": {
+  "42438e49-733f-5712-8bbd-dae9e8b70272": [
+   {
+    "variant_id": "2db26d93-987e-590d-9559-d815d466fdb7",
+    "quantity": 1
+   }
+  ],
+  "fbd31035-a29f-5caa-a98c-91196f657942": [
+   {
+    "variant_id": "c4d402c6-f6e2-5c3d-b3d2-0b4c7fd98cd2",
+    "quantity": 10
+   }
+  ]
+ }
+}
