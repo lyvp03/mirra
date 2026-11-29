@@ -185,6 +185,17 @@ class TryOnJobRepository:
         )
         return list(rows), int(total or 0)
 
+    async def count_by_kind_status(
+        self, first: datetime, after: datetime
+    ) -> list[tuple[str, str, int]]:
+        """Jobs created in [first, after), for the usage summary (UC26)."""
+        rows = await self._session.execute(
+            select(TryOnJob.kind, TryOnJob.status, func.count())
+            .where(TryOnJob.created_at >= first, TryOnJob.created_at < after)
+            .group_by(TryOnJob.kind, TryOnJob.status)
+        )
+        return [(kind, status, count) for kind, status, count in rows]
+
     async def find_expired_media(self, before: datetime) -> list[TryOnJob]:
         """Jobs created before `before` whose result file still exists (UC30)."""
         result = await self._session.scalars(

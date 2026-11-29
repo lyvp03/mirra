@@ -59,6 +59,15 @@ class WebcamSessionRepository:
         total = await self._session.scalar(select(func.sum(WebcamSession.used_seconds)))
         return int(total or 0)
 
+    async def sum_used_between(self, first: datetime, after: datetime) -> int:
+        """Seconds used by sessions started in [first, after) (UC26)."""
+        total = await self._session.scalar(
+            select(func.sum(WebcamSession.used_seconds)).where(
+                WebcamSession.started_at >= first, WebcamSession.started_at < after
+            )
+        )
+        return int(total or 0)
+
     async def sum_open_reserved(self) -> int:
         total = await self._session.scalar(
             select(func.sum(WebcamSession.max_seconds)).where(

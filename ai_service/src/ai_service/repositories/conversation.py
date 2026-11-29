@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ai_service.domain.chat import ActionStatus, ChatActor, MessageRole
+from ai_service.domain.observability import ConversationFilter, day_range
 from ai_service.domain.roles import Role
 from ai_service.models.conversation import ChatMessage, Conversation, PendingAction
 
@@ -54,6 +56,63 @@ class ConversationRepository:
             .having(last < before)
         )
         return list(result)
+
+    async def search(
+        self, f: ConversationFilter, page: int, page_size: int
+    ) -> tuple[list[Conversation], int]:
+        """Newest first, for the admin trace viewer (UC28)."""
+        conditions = []
+        if f.user_id is not None:
+            conditions.append(Conversation.user_id == f.user_id)
+        first, after = day_range(f.start, f.end)
+        if first is not None:
+            conditions.append(Conversation.created_at >= first)
+        if after is not None:
+            conditions.append(Conversation.created_at < after)
+        if f.flagged:
+            conditions.append(
+                exists().where(
+                    ChatMessage.conversation_id == Conversation.id,
+                    ChatMessage.guardrail_flag.is_not(None),
+                )
+            )
+        total = await self._session.scalar(
+            select(func.count()).select_from(Conversation).where(*conditions)
+        )
+        found = await self._session.scalars(
+            select(Conversation)
+            .where(*conditions)
+            .order_by(Conversation.created_at.desc(), Conversation.id)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        return list(found), int(total or 0)
+
+    async def message_stats(
+        self, ids: Sequence[UUID]
+    ) -> dict[UUID, tuple[int, datetime | None, list[str]]]:
+        """(message count, last message, guardrail flags) of each conversation with messages."""
+        flags = func.array_remove(func.array_agg(ChatMessage.guardrail_flag.distinct()), None)
+        rows = await self._session.execute(
+            select(
+                ChatMessage.conversation_id,
+                func.count(),
+                func.max(ChatMessage.created_at),
+                flags,
+            )
+            .where(ChatMessage.conversation_id.in_(ids))
+            .group_by(ChatMessage.conversation_id)
+        )
+        return {id: (count, last, sorted(found)) for id, count, last, found in rows}
+
+    async def count_by_role(self, first: datetime, after: datetime) -> list[tuple[str, int]]:
+        rows = await self._session.execute(
+            select(Conversation.actor_role, func.count())
+            .where(Conversation.created_at >= first, Conversation.created_at < after)
+            .group_by(Conversation.actor_role)
+            .order_by(Conversation.actor_role)
+        )
+        return [(role, count) for role, count in rows]
 
 
 class ChatMessageRepository:
@@ -104,6 +163,14 @@ class PendingActionRepository:
 
     async def get(self, id: UUID) -> PendingAction | None:
         return await self._session.get(PendingAction, id)
+
+    async def list_for(self, conversation_id: UUID) -> list[PendingAction]:
+        result = await self._session.scalars(
+            select(PendingAction)
+            .where(PendingAction.conversation_id == conversation_id)
+            .order_by(PendingAction.created_at, PendingAction.id)
+        )
+        return list(result)
 
     async def get_pending(self, id: UUID) -> PendingAction | None:
         action = await self.get(id)

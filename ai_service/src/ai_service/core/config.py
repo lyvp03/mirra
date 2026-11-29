@@ -40,7 +40,9 @@ class Settings(BaseSettings):
 
     # core-api (BR17, B5 2-5). Empty base URL = chat disabled until core-api exists.
     core_api_base_url: str = ""
-    core_service_key: SecretStr = SecretStr("")
+    core_service_key: SecretStr = SecretStr("")  # ai_service calls core with it
+    # Core calls /internal/v1 here with this one (B5 2-5: one key per direction).
+    internal_service_key: SecretStr = SecretStr("")
     core_api_timeout_seconds: float = 5.0
 
     # Semantic search (docs/plans/knowledge.md D1, ADR 0005). Must equal the vector column size.

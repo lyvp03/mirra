@@ -28,6 +28,7 @@ from ai_service.adapters.image_fetcher import HttpImageFetcher, ImageFetcher
 from ai_service.adapters.llm import LLMProvider
 from ai_service.adapters.object_storage import ObjectStorage
 from ai_service.adapters.realtime_tryon import RealtimeTryOnProvider
+from ai_service.adapters.trace_store import TraceStore
 from ai_service.adapters.tryon_provider import TryOnProvider
 from ai_service.agent.graph import AgentGraphFactory
 from ai_service.agent.guardrail import (
@@ -43,9 +44,11 @@ from ai_service.agent.runner import AgentRunner
 from ai_service.agent.tools.registry import ToolRegistry
 from ai_service.api import (
     actions,
+    admin,
     chat,
     dev,
     health,
+    internal,
     outfits,
     product_drafts,
     tryon,
@@ -92,12 +95,15 @@ from ai_service.services.chat import ChatService
 from ai_service.services.outfit import OutfitService
 from ai_service.services.product_draft import ProductDraftService
 from ai_service.services.search_index import SearchIndexService
+from ai_service.services.trace import TraceService
 from ai_service.services.tryon import TryOnConfig, TryOnJobDeps, TryOnService
 from ai_service.services.tryon_results import TryOnResults
+from ai_service.services.usage import UsageService
 from ai_service.services.webcam import WebcamDeps, WebcamService
 from ai_service.workers.settings_sync import SettingsConsumer
 
 API_PREFIX = "/ai/v1"  # B5 4-1: public prefix of ai-service
+INTERNAL_PREFIX = "/internal/v1"  # B5 4-3: called by core only
 SETTINGS_BLOCK_MS = 5000
 
 
@@ -114,6 +120,7 @@ class ChatStack:
         embedder: EmbeddingProvider,
         *,
         reindex_on_start: bool = False,
+        trace_store: TraceStore,
     ) -> None:
         self._settings = settings
         self._sessionmaker = sessionmaker
@@ -126,7 +133,7 @@ class ChatStack:
         self._service: ChatService | None = None
         self._actions: ActionService | None = None
         self._outfits: OutfitService | None = None
-        self.trace_store = create_trace_store(settings)
+        self.trace_store = trace_store
         self.settings_provider = CoreSettingsProvider(core, redis)
         self._llm: LLMProvider | None = None
 
@@ -148,7 +155,6 @@ class ChatStack:
         return self._outfits
 
     async def aclose(self) -> None:
-        self.trace_store.shutdown()  # sends buffered traces
         if self._llm is not None:
             await self._llm.aclose()
         if self._pool is not None:
@@ -320,6 +326,20 @@ def create_product_draft_service(
     )
 
 
+def _create_reporting_services(app: FastAPI, trace_store: TraceStore) -> None:
+    """Trace viewer and usage summary (UC28, UC26): they only need the database."""
+    stack = app.state.chat_stack
+    runtime: SettingsProvider = stack.settings_provider if stack else StaticSettings()
+
+    def uow_factory() -> SqlAlchemyUnitOfWork:
+        return SqlAlchemyUnitOfWork(app.state.sessionmaker)
+
+    app.state.trace_service = TraceService(uow_factory, trace_store)
+    app.state.usage_service = UsageService(
+        uow_factory, CostGuard(SqlCostStore(uow_factory), runtime)
+    )
+
+
 def _listen_for_settings(app: FastAPI, settings: Settings) -> tuple[asyncio.Task, Redis] | None:
     """Drop the cached settings when core says they changed (B5 6-2, group `ai-service`)."""
     if app.state.chat_stack is None:
@@ -343,6 +363,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.sessionmaker = create_sessionmaker(engine)
     app.state.redis = create_redis(settings)
     app.state.chat_stack = None
+    trace_store = create_trace_store(settings)
     if app.state.core is not None and app.state.embedder is not None:
         app.state.chat_stack = ChatStack(
             settings,
@@ -351,11 +372,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             app.state.core,
             app.state.embedder,
             reindex_on_start=app.state.reindex_on_start,
+            trace_store=trace_store,
         )
     app.state.tryon_service = create_tryon_service(app, settings)
     app.state.webcam_service = create_webcam_service(app, settings)
     draft_llm = create_llm_provider(settings)  # builds no model until first used
     app.state.product_draft_service = create_product_draft_service(app, settings, draft_llm)
+    _create_reporting_services(app, trace_store)
     listener = _listen_for_settings(app, settings)
     try:
         yield
@@ -369,6 +392,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if app.state.chat_stack is not None:
             await app.state.chat_stack.aclose()
         await draft_llm.aclose()
+        trace_store.shutdown()  # sends buffered traces
         for client in app.state.owned_clients:  # clients create_app built from settings
             await client.aclose()
         await app.state.redis.aclose()
@@ -428,6 +452,8 @@ def create_app(
     app.include_router(webhooks.router, prefix=API_PREFIX)
     app.include_router(webcam.router, prefix=API_PREFIX)
     app.include_router(product_drafts.router, prefix=API_PREFIX)
+    app.include_router(admin.router, prefix=API_PREFIX)
+    app.include_router(internal.router, prefix=INTERNAL_PREFIX)
     if is_dev:
         app.include_router(dev.router, prefix=API_PREFIX)
     return app

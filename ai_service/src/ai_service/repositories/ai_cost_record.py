@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -72,6 +73,23 @@ class AICostRecordRepository:
             select(day, _COST).where(_between(start, end)).group_by(day).order_by(day)
         )
         return [DayCost(when, cost) for when, cost in rows]
+
+    async def totals_by_conversation(self, ids: Sequence[UUID]) -> dict[UUID, Decimal]:
+        rows = await self._session.execute(
+            select(AICostRecord.conversation_id, _COST)
+            .where(AICostRecord.conversation_id.in_(ids))
+            .group_by(AICostRecord.conversation_id)
+        )
+        return {id: cost for id, cost in rows}
+
+    async def sum_for_conversation(self, id: UUID) -> list[FeatureCost]:
+        rows = await self._session.execute(
+            select(AICostRecord.feature, func.sum(AICostRecord.units), _COST)
+            .where(AICostRecord.conversation_id == id)
+            .group_by(AICostRecord.feature)
+            .order_by(AICostRecord.feature)
+        )
+        return [FeatureCost(feature, int(units), cost) for feature, units, cost in rows]
 
     async def sum_since(self, start: datetime) -> Decimal:
         total = await self._session.scalar(select(_COST).where(AICostRecord.created_at >= start))

@@ -10,12 +10,14 @@ Shape of a turn, following Langfuse's tracing best practices (langfuse 5.2.0):
 - guardrail checks are `guardrail` observations; a replaced answer keeps the original text there
   (B7 6-5: the original only lives in the trace); a skipped classifier is a WARNING event.
 `start_turn` replaces B6's `callback(session_id, user_id)`: trace input/output must sit on a root
-observation, which a bare callback cannot set. `fetch_trace` (UC28) comes with the admin viewer.
+observation, which a bare callback cannot set. `fetch_trace` (UC28) reads a turn back.
 """
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import logging
 import re
 from abc import ABC, abstractmethod
 from typing import Any, Literal
@@ -25,6 +27,9 @@ from langfuse import Langfuse, is_default_export_span, propagate_attributes
 from langfuse.langchain import CallbackHandler
 
 from ai_service.domain.chat import ChatActor
+from ai_service.domain.observability import TraceDetail, TraceSpan
+
+logger = logging.getLogger(__name__)
 
 TRACE_NAME = "chat-turn"
 Level = Literal["DEBUG", "DEFAULT", "WARNING", "ERROR"]
@@ -34,6 +39,10 @@ _PHONE = re.compile(r"(?<!\d)(?:\+84|84|0)[35789](?:[\s.-]?\d){8}(?!\d)")  # Vie
 
 
 NOISY_SPANS = frozenset({"_route"})  # LangGraph conditional-edge functions
+FETCH_TIMEOUT_S = 8.0
+MAX_SPANS = 200
+MAX_IO_CHARS = 4000
+SPAN_FIELDS = "core,basic,io,model,usage,metrics"
 
 
 def export_span(span: Any) -> bool:
@@ -101,6 +110,10 @@ class TraceStore(ABC):
     def trace_url(self, trace_id: str) -> str | None: ...
 
     @abstractmethod
+    async def fetch_trace(self, trace_id: str) -> TraceDetail | None:
+        """The spans of a turn (UC28), or None when they cannot be read."""
+
+    @abstractmethod
     def shutdown(self) -> None:
         """Send what is buffered (app shutdown)."""
 
@@ -129,6 +142,9 @@ class NullTraceStore(TraceStore):
         return _NullTurn(trace_id)
 
     def trace_url(self, trace_id: str) -> str | None:
+        return None
+
+    async def fetch_trace(self, trace_id: str) -> TraceDetail | None:
         return None
 
     def shutdown(self) -> None:
@@ -225,5 +241,55 @@ class LangfuseTraceStore(TraceStore):
     def trace_url(self, trace_id: str) -> str | None:
         return self._client.get_trace_url(trace_id=trace_id)
 
+    async def fetch_trace(self, trace_id: str) -> TraceDetail | None:
+        try:
+            async with asyncio.timeout(FETCH_TIMEOUT_S):
+                page = await self._client.async_api.observations.get_many(
+                    trace_id=trace_id, fields=SPAN_FIELDS, limit=MAX_SPANS
+                )
+                if not page.data:  # unknown, or not ingested yet
+                    return None
+                # The first call asks Langfuse for the project id, with a blocking client.
+                url = await asyncio.to_thread(self.trace_url, trace_id)
+        except Exception:
+            # The admin still sees messages and actions (B2 UC28).
+            logger.warning("Cannot read trace %s from Langfuse", trace_id, exc_info=True)
+            return None
+        spans = sorted((_span(o) for o in page.data), key=lambda s: s.started_at)
+        return TraceDetail(trace_id=trace_id, url=url, spans=spans)
+
     def shutdown(self) -> None:
         self._client.shutdown()
+
+
+def _span(observation: Any) -> TraceSpan:
+    usage = observation.usage_details or {}
+    latency = observation.latency  # seconds
+    return TraceSpan(
+        id=observation.id,
+        parent_id=observation.parent_observation_id,
+        type=observation.type,
+        name=observation.name,
+        started_at=observation.start_time,
+        latency_ms=None if latency is None else round(latency * 1000),
+        model=observation.model,
+        input_tokens=_tokens(usage, "input"),
+        output_tokens=_tokens(usage, "output"),
+        cost_usd=observation.total_cost,
+        level=getattr(observation.level, "value", observation.level),  # an enum in the SDK
+        status_message=observation.status_message,
+        input=_clip(observation.input),
+        output=_clip(observation.output),
+    )
+
+
+def _tokens(usage: dict[str, int], side: str) -> int | None:
+    """Langfuse splits a side into parts ("input", "input_cache_read", ...): all of them count."""
+    parts = [n for key, n in usage.items() if key == side or key.startswith(f"{side}_")]
+    return sum(parts) if parts else None
+
+
+def _clip(value: Any) -> Any:
+    if isinstance(value, str) and len(value) > MAX_IO_CHARS:
+        return value[:MAX_IO_CHARS] + "…"
+    return value

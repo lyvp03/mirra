@@ -96,6 +96,9 @@ class RecordingStore(TraceStore):
     def trace_url(self, trace_id: str) -> str | None:
         return None
 
+    async def fetch_trace(self, trace_id):
+        return None
+
     def shutdown(self) -> None:
         pass
 
