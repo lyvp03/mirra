@@ -37,7 +37,7 @@ from ai_service.agent.guardrail import (
 from ai_service.agent.prompt_builder import PromptBuilder
 from ai_service.agent.runner import AgentRunner
 from ai_service.agent.tools.registry import ToolRegistry
-from ai_service.api import actions, chat, dev, health
+from ai_service.api import actions, chat, dev, health, outfits
 from ai_service.composition import (
     create_core,
     create_cost_recorder,
@@ -62,6 +62,7 @@ from ai_service.domain.chat import ChatLimits
 from ai_service.domain.guardrail import InputRules, OutputVerifier
 from ai_service.services.action import ActionService
 from ai_service.services.chat import ChatService
+from ai_service.services.outfit import OutfitService
 from ai_service.services.search_index import SearchIndexService
 from ai_service.workers.settings_sync import SettingsConsumer
 
@@ -93,6 +94,7 @@ class ChatStack:
         self._pool: CheckpointPool | None = None
         self._service: ChatService | None = None
         self._actions: ActionService | None = None
+        self._outfits: OutfitService | None = None
         self.trace_store = create_trace_store(settings)
         self.settings_provider = CoreSettingsProvider(core, redis)
         self._llm: LLMProvider | None = None
@@ -108,6 +110,11 @@ class ChatStack:
         await self.service()  # builds both on first use
         assert self._actions is not None
         return self._actions
+
+    async def outfits(self) -> OutfitService:
+        await self.service()
+        assert self._outfits is not None
+        return self._outfits
 
     async def aclose(self) -> None:
         self.trace_store.shutdown()  # sends buffered traces
@@ -148,9 +155,9 @@ class ChatStack:
         # alone can exceed its 1.5 s budget. It never raises (B7 6-3 lets the message pass).
         await classifier.classify("xin chào")
         self._llm = llm
-        factory = AgentGraphFactory(
-            llm, ToolRegistry(self._core, search, AccessPolicy()), prompts, checkpointer
-        )
+        self._outfits = OutfitService(search, self._core, llm, uow_factory, costs=costs)
+        registry = ToolRegistry(self._core, search, AccessPolicy(), self._outfits)
+        factory = AgentGraphFactory(llm, registry, prompts, checkpointer)
         runner = AgentRunner(
             factory,
             guardrail,
@@ -266,6 +273,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(actions.router, prefix=API_PREFIX)
+    app.include_router(outfits.router, prefix=API_PREFIX)
     if is_dev:
         app.include_router(dev.router, prefix=API_PREFIX)
     return app

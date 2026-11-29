@@ -1,15 +1,13 @@
 """Tool results and UI cards (B7 4-3). Cards travel to the browser (SSE card.*) and into
 chat_messages.cards; `content` is the text the model reads.
-
-OutfitCard joins the `Card` union in P5 (UC31).
 """
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ProductCardItem(BaseModel):  # B7 4-3
@@ -29,7 +27,30 @@ class ProductsCard(BaseModel):
     action: Literal["view", "open_tryon"] = "view"
 
 
-Card = ProductsCard
+class OutfitItem(BaseModel):  # variant level: trying on a set needs variant ids (UC32)
+    variant_id: UUID
+    product_slug: str
+    name: str
+    color: str
+    price: int
+    image_url: str
+    in_stock: bool
+    try_on_enabled: bool
+
+
+class OutfitSet(BaseModel):
+    index: int
+    reason: str
+    items: list[OutfitItem]  # 1 top + 1 bottom (BR20)
+
+
+class OutfitCard(BaseModel):
+    type: Literal["outfit"] = "outfit"
+    outfit_id: UUID  # = outfit_suggestions.id
+    sets: list[OutfitSet]  # 1-3 sets
+
+
+Card = Annotated[ProductsCard | OutfitCard, Field(discriminator="type")]
 
 
 class ToolResult(BaseModel):

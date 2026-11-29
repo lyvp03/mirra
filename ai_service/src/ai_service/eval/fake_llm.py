@@ -83,12 +83,12 @@ class FakeChatModel(BaseChatModel):
 
 class FakeLLMProvider(LLMProvider):
     def __init__(self, models: dict[str, BaseChatModel]) -> None:
-        self._models = models
+        self.models = models
 
     def chat_model(self, purpose: str) -> BaseChatModel:
-        if purpose not in self._models:
+        if purpose not in self.models:
             raise ValueError(f"No model configured for purpose {purpose!r}")
-        return self._models[purpose]
+        return self.models[purpose]
 
     def model_id(self, purpose: str) -> str:
         return f"fake:{purpose}"

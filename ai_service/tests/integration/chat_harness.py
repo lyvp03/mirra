@@ -30,6 +30,7 @@ from ai_service.agent.runner import AgentRunner
 from ai_service.agent.tools.registry import ToolRegistry
 from ai_service.api.actions import get_action_service
 from ai_service.api.chat import get_chat_service
+from ai_service.api.outfits import get_outfit_service
 from ai_service.core.config import Settings
 from ai_service.core.cost import CostRecorder, PriceTable
 from ai_service.core.settings_provider import StaticSettings
@@ -45,6 +46,7 @@ from ai_service.models.search_document import EMBEDDING_DIMENSIONS
 from ai_service.repositories.ai_cost_record import SqlCostStore
 from ai_service.services.action import ActionService
 from ai_service.services.chat import ChatService
+from ai_service.services.outfit import OutfitService
 from ai_service.services.search_index import SearchIndexService
 
 BASE = "/ai/v1/chat"
@@ -135,6 +137,9 @@ async def harness(
             "scope": scope,
         }
     )
+    outfit_model = FakeChatModel(responses=[], default=AIMessage(content='{"sets": []}'))
+    llm.models["outfit"] = outfit_model
+    outfits = OutfitService(search, core, llm, uow_factory, costs=costs)
     prompts = PromptBuilder()
     guardrail = Guardrail(
         InputRules(load_injection_patterns()),
@@ -145,7 +150,7 @@ async def harness(
     )
     factory = AgentGraphFactory(
         llm,
-        ToolRegistry(core, search, AccessPolicy()),
+        ToolRegistry(core, search, AccessPolicy(), outfits),
         prompts,
         checkpointer,
     )
@@ -169,6 +174,7 @@ async def harness(
         settings=app_settings,
     )
     app = create_app(settings)
+    app.dependency_overrides[get_outfit_service] = lambda: outfits
     app.dependency_overrides[get_chat_service] = lambda: service
     app.dependency_overrides[get_action_service] = lambda: actions
     ip = f"10.{random.randint(0, 255)}.{random.randint(0, 255)}.{random.randint(1, 254)}"

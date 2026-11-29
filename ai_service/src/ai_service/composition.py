@@ -47,6 +47,7 @@ def create_llm_provider(settings: Settings) -> LLMProvider:
                 "chat": settings.gemini_chat_model,
                 "guardrail": settings.gemini_guardrail_model,
                 "scope": settings.gemini_guardrail_model,  # ADR 0008
+                "outfit": settings.gemini_chat_model,
             },
             timeout=settings.llm_timeout_seconds,
         )
@@ -56,6 +57,7 @@ def create_llm_provider(settings: Settings) -> LLMProvider:
             "chat": settings.openai_chat_model,
             "guardrail": settings.openai_guardrail_model,
             "scope": settings.openai_guardrail_model,  # ADR 0008
+            "outfit": settings.openai_chat_model,
         },
         timeout=settings.llm_timeout_seconds,
         reasoning_effort=settings.openai_reasoning_effort,

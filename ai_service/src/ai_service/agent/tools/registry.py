@@ -11,22 +11,31 @@ from ai_service.agent.tools.catalog import (
     StartTryonTool,
 )
 from ai_service.agent.tools.orders import GetMyOrdersTool
+from ai_service.agent.tools.outfit import SuggestOutfitTool
 from ai_service.agent.tools.size import RecommendSizeTool
 from ai_service.agent.tools.staff import ListOrdersTool, LowStockTool, SalesReportTool
 from ai_service.agent.tools.writes import AddToCartTool, UpdateOrderStatusTool
 from ai_service.domain.access import AccessPolicy
+from ai_service.domain.outfit import OutfitSuggester
 from ai_service.domain.roles import Role
 from ai_service.domain.search import ProductSearch
 
 
 class ToolRegistry:
-    def __init__(self, core: CoreApiClient, search: ProductSearch, policy: AccessPolicy) -> None:
+    def __init__(
+        self,
+        core: CoreApiClient,
+        search: ProductSearch,
+        policy: AccessPolicy,
+        outfits: OutfitSuggester,
+    ) -> None:
         self._policy = policy
         self._tools: list[AgentTool] = [  # the order of B7 4-2
             SearchProductsTool(core, search),
             GetProductTool(core),
             FaqPolicyTool(search),
             RecommendSizeTool(core),
+            SuggestOutfitTool(outfits),
             StartTryonTool(core),
             GetMyOrdersTool(core),
             AddToCartTool(core),

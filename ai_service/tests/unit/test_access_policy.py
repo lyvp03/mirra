@@ -13,9 +13,16 @@ from ai_service.eval.fake_core_api import FakeCoreApiClient
 
 READ_TOOLS = ["search_products", "get_product", "faq_policy"]
 STAFF_TOOLS = [*READ_TOOLS, "list_orders", "update_order_status", "low_stock"]
-REGISTERED = {  # B7 4-2; suggest_outfit joins with UC31
+REGISTERED = {  # B7 4-2
     Role.GUEST: [*READ_TOOLS, "recommend_size"],
-    Role.CUSTOMER: [*READ_TOOLS, "recommend_size", "start_tryon", "get_my_orders", "add_to_cart"],
+    Role.CUSTOMER: [
+        *READ_TOOLS,
+        "recommend_size",
+        "suggest_outfit",
+        "start_tryon",
+        "get_my_orders",
+        "add_to_cart",
+    ],
     Role.STAFF: STAFF_TOOLS,
     Role.ADMIN: [*STAFF_TOOLS, "sales_report"],
 }
@@ -50,7 +57,9 @@ def test_as03_allowed(role: Role, tool: str, allowed: bool) -> None:
 
 @pytest.mark.parametrize("role", list(Role))
 def test_as03_registry_gives_each_role_its_implemented_tools(role: Role) -> None:
-    registry = ToolRegistry(FakeCoreApiClient(), cast(Any, object()), AccessPolicy())
+    registry = ToolRegistry(
+        FakeCoreApiClient(), cast(Any, object()), AccessPolicy(), cast(Any, object())
+    )
     tools = registry.tools_for(role)
     assert [tool.name for tool in tools] == REGISTERED[role]
     writes = [tool.name for tool in tools if tool.requires_confirmation]

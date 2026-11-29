@@ -101,6 +101,7 @@ Everything later reads this data, and core-api does not exist.
 - Depends on D7 (no occasion tags exist).
 - Tests: BR20 (one-piece, accessory, jacket excluded), budget filter, no valid set → explains which condition
   failed, ownership; live check with 20 sample requests (B1 6-1).
+- **Code done 2026-11-29** (plan `outfit.md`). The live check with 20 requests runs with M6.
 
 ### M6 — Agent evaluation, B7 7 (L)
 - `tests/eval`: JSONL schema (7-3), generated cases per coverage matrix (7-4, 7-5), 70/30 dev/test split with
