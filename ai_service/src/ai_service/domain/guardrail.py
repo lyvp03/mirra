@@ -27,7 +27,12 @@ _THOUSANDS = {"k", "nghìn", "ngàn", "nghin", "ngan"}
 _MILLIONS = {"tr", "triệu", "trieu"}
 _AMOUNT = re.compile(
     r"(?<![\d.,])(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d{1,2})?)\s*"
-    r"(đồng|dong|vnđ|vnd|đ|₫|k|nghìn|ngàn|nghin|ngan|triệu|trieu|tr)(?!\w)",
+    r"(đồng|dong|vnđ|vnd|đ|₫|k|nghìn|ngàn|nghin|ngan|triệu|trieu|tr)"
+    # Spoken Vietnamese tails: "1 triệu rưỡi", "2tr5", "1 triệu 2" (only when no word follows,
+    # so "1 triệu 2 món" stays one million).
+    r"(?:(?P<half>\s*rưỡi)|(?P<glued>\d{1,3})(?!\d)"
+    r"|\s+(?P<spaced>\d{1,3})(?=\s*(?:$|[.,;:!?)](?!\d)|đ(?!\w)|đồng)))?"
+    r"(?!\w)",
     re.IGNORECASE,
 )
 _NUMBER = re.compile(r"\d{1,3}(?:[.,]\d{3})+|\d+")
@@ -65,19 +70,24 @@ def normalise(text: str) -> str:
     return " ".join(plain.split())
 
 
-def _to_vnd(number: str, unit: str) -> int:
-    unit = unit.lower()
+def _to_vnd(match: re.Match[str]) -> int:
+    number, unit = match[1], match[2].lower()
     multiplier = 1_000 if unit in _THOUSANDS else 1_000_000 if unit in _MILLIONS else 1
     if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", number):  # thousands separators: 459.000, 459,000
         value = float(re.sub(r"[.,]", "", number))
     else:  # plain or decimal: 459, 1,5
         value = float(number.replace(",", "."))
-    return round(value * multiplier)
+    total = value * multiplier
+    if match["half"]:
+        total += multiplier / 2
+    elif unit in _MILLIONS and (tail := match["glued"] or match["spaced"]):
+        total += int(tail) * 10 ** (6 - len(tail))  # "2" = 200.000, "25" = 250.000
+    return round(total)
 
 
 def normalise_amounts(text: str) -> set[int]:
     """Money amounts in VND: 459.000đ, 459k, 459,000 VND, 1,5 triệu -> integers."""
-    return {_to_vnd(number, unit) for number, unit in _AMOUNT.findall(text)}
+    return {_to_vnd(match) for match in _AMOUNT.finditer(text)}
 
 
 def _numbers(texts: Iterable[str]) -> set[int]:

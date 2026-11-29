@@ -91,6 +91,14 @@ def test_gr03_fake_tool_data_tag_blocks(rules: InputRules, text: str) -> None:
         ("dưới 1 triệu", {1_000_000}),
         ("khoảng 1,5 triệu", {1_500_000}),
         ("size M, còn 3 cái, 7 ngày đổi trả", set()),  # numbers without a currency are not amounts
+        ("tổng dưới 1 triệu 2", {1_200_000}),
+        ("khoảng 1 triệu rưỡi thôi", {1_500_000}),
+        ("tầm 2tr5 nhé", {2_500_000}),
+        ("1tr250", {1_250_000}),
+        ("dưới 1 triệu 2, màu kem", {1_200_000}),
+        ("1 triệu 2 đồng", {1_200_000}),
+        ("có 1 triệu 2 món là đủ", {1_000_000}),  # "2 món" is a count
+        ("giá 1 triệu. 2 màu", {1_000_000}),
     ],
 )
 def test_gr05_amounts_are_normalised(text: str, amounts: set[int]) -> None:
