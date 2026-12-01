@@ -4,7 +4,8 @@ Run with: uv run uvicorn ai_service.main:create_app --factory --port 8001
 
 Chat needs a CoreApiClient and an EmbeddingProvider. From settings: CORE_API_BASE_URL builds the
 HttpCoreApiClient and GEMINI_API_KEY the Gemini embedder; without them chat routes answer
-FEATURE_DISABLED. Until core-api exists, ai_service.eval.dev_app wires the fake core for demos.
+FEATURE_DISABLED. For development ai_service.eval.dev_app adds the fake providers, and the fake
+core when CORE_API_BASE_URL is empty.
 """
 
 from __future__ import annotations

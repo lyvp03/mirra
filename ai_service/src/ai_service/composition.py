@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 
 def create_core(settings: Settings) -> HttpCoreApiClient | None:
-    """None until CORE_API_BASE_URL is set (core-api does not exist yet)."""
+    """The real core. None while CORE_API_BASE_URL is empty."""
     if not settings.core_api_base_url:
         return None
     return HttpCoreApiClient(

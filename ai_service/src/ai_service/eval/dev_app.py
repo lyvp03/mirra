@@ -1,12 +1,16 @@
-"""Dev/demo entry point: the real app with FakeCoreApiClient until core-api exists.
+"""Dev/demo entry point: the real app with fake try-on and webcam providers.
+
+Core is the real one when CORE_API_BASE_URL is set, else FakeCoreApiClient over the fixtures.
 
 Run with: uv run python -m ai_service.eval.dev_app   (port 8001; PORT=... to change)
 Test page: http://127.0.0.1:8001/dev/chat
 That picks a SelectorEventLoop on Windows, which psycopg (the LangGraph checkpointer) needs; plain
 `uvicorn ... --factory` would start Windows' ProactorEventLoop and chat would refuse to start.
 
-The chat model is real Gemini (GEMINI_API_KEY, assistant plan D1). Embeddings use Gemini too when
-the key is set, otherwise the lexical fake. The index is rebuilt from the fixtures on first chat.
+The chat model is the real one (LLM_PROVIDER, ADR 0006). Embeddings use Gemini when
+GEMINI_API_KEY is set, otherwise the lexical fake. With the fake core the search index is rebuilt
+from the fixtures on first chat; with the real core it is not (`python -m ai_service.workers
+reindex` builds it), and product photos are fetched from core's addresses.
 Lives in `eval` because runtime code must never import fakes (import-linter contract).
 """
 
@@ -22,6 +26,8 @@ from fastapi import FastAPI
 
 from ai_service.adapters.embedding import EmbeddingProvider
 from ai_service.adapters.gemini_embedding import GeminiEmbeddingProvider
+from ai_service.adapters.image_fetcher import HttpImageFetcher
+from ai_service.composition import create_core
 from ai_service.core.config import Settings
 from ai_service.eval.dev_routes import build_dev_router
 from ai_service.eval.fake_core_api import FakeCoreApiClient
@@ -43,19 +49,25 @@ def create_dev_app() -> FastAPI:
         if key
         else FakeEmbeddingProvider(settings.embedding_dimensions)
     )
+    real = create_core(settings)
+    # The fixtures' photos are in no store; core's are.
+    fetcher = HttpImageFetcher() if real else FakeImageFetcher()
     app = create_app(
         settings,
-        core=FakeCoreApiClient(),
+        core=real or FakeCoreApiClient(),
         embedder=embedder,
-        reindex_on_start=True,
+        # Rebuilding core's whole catalog would block the first chat.
+        reindex_on_start=real is None,
         tryon_provider=FakeTryOnProvider(),  # until a real one (M9)
         realtime_provider=FakeRealtimeProvider(),
-        image_fetcher=FakeImageFetcher(),  # the dev MinIO has no product photos
+        image_fetcher=fetcher,
         # The real moderation when there is a key, else every photo passes.
         image_moderator=None
         if settings.openai_api_key.get_secret_value()
         else FakeImageModerator(),
     )
+    if real is not None:
+        app.state.owned_clients += [real, fetcher]  # closed with the app
     app.include_router(build_dev_router())  # test page at /dev/chat
     return app
 

@@ -4,9 +4,10 @@ Mirra AI service (FastAPI + LangGraph, Python 3.12): shopping assistant, photo a
 semantic search, product drafts, admin traces and AI usage. Design: `docs/design/` (read-only);
 plans in `docs/plans/`; decisions that differ from the design in `docs/adr/`.
 
-core-api serves accounts only so far (`core_api/README.md`). For development a fake core
-(fixtures) stands in for its shop data, and fake providers stand in for the try-on and realtime
-services, which are not chosen yet.
+core-api serves accounts, the catalog, FAQs, settings and the internal API so far
+(`core_api/README.md`); cart, orders and the staff and admin work follow
+(`docs/plans/core-api-roadmap.md`). For development a fake core (fixtures) can stand in for it, and
+fake providers stand in for the try-on and realtime services, which are not chosen yet.
 
 ## First setup
 
@@ -33,10 +34,12 @@ refused, unless `PHOTO_MODERATION=off` (local development only; the dev app does
 
 | What | Command (from `ai_service/`) |
 | --- | --- |
-| Service with fake core and providers | `uv run python -m ai_service.eval.dev_app` |
-| Worker with fake core and providers | `uv run python -m ai_service.eval.dev_worker` |
-| Service against a real core | `uv run uvicorn ai_service.main:create_app --factory --port 8001` |
-| Worker against a real core | `uv run python -m ai_service.workers [run\|reindex\|cleanup\|purge]` |
+| Service for development (fake providers) | `uv run python -m ai_service.eval.dev_app` |
+| Worker for development (fake providers) | `uv run python -m ai_service.eval.dev_worker` |
+| Service as deployed (real core) | `uv run uvicorn ai_service.main:create_app --factory --port 8001` |
+| Worker as deployed (real core) | `uv run python -m ai_service.workers [run\|reindex\|cleanup\|purge]` |
+
+`dev_app` and `dev_worker` use the real core when `CORE_API_BASE_URL` is set, else the fake one.
 
 - Chat test page: <http://127.0.0.1:8001/dev/chat>. API documents (`ENV=dev`):
   <http://127.0.0.1:8001/ai/v1/docs>.
@@ -44,6 +47,25 @@ refused, unless `PHOTO_MODERATION=off` (local development only; the dev app does
   CUSTOMER|STAFF|ADMIN`.
 - On Windows, chat needs a selector event loop: use `dev_app`, or Docker. Plain `uvicorn` picks the
   proactor loop and chat refuses to start.
+
+### With the real core
+
+1. Start core-api, migrated and seeded (`core_api/README.md`).
+2. In `ai_service/.env` set `CORE_API_BASE_URL=http://127.0.0.1:8000` (no `/api/v1`) and
+   `CORE_SERVICE_KEY` to the value of core's `INTERNAL_SERVICE_KEY`; keep `JWKS_URL` on core.
+3. Build the search index once: `uv run python -m ai_service.workers reindex` (needs
+   `GEMINI_API_KEY`; it waits and retries when an embedding call fails, such as at the provider's
+   rate limit, and removes documents core does not list, those of the fixtures included).
+4. Start `dev_app` and, to follow core's changes, `uv run python -m ai_service.workers run`.
+
+With the real core `dev_app` does not rebuild the index on the first chat, and product photos are
+fetched from the addresses core gives. Guests' tools are all served; the tools of signed-in users
+that work on carts, orders, stock and reports answer "not found" until core has those routes.
+
+The search index is one table for all of these: the fake `dev_app`, `dev_worker` and the agent
+evaluation rewrite it from the fixtures or with the lexical fake embeddings, and `dev_worker` also
+consumes core's events. Never run `dev_worker` beside the real worker, and run `reindex` again
+after any of the three.
 
 ### Access tokens (`JWKS_URL`)
 
@@ -91,6 +113,20 @@ never call a real model.
 
 `tests/integration/test_contract.py` sends generated requests to every endpoint. For a longer,
 random run: `CONTRACT_EXAMPLES=500 uv run pytest tests/integration/test_contract.py`.
+
+### Contract with core
+
+`tests/contract/` (marker `contract`) asks the same questions of the fake core and, when
+`CONTRACT_CORE_URL` and `CONTRACT_SERVICE_KEY` are set, of a real one holding the seed data. This
+runs both against a throwaway core (from the repo root; needs `docker compose up -d`, empties
+schema `core` of `mirra_test` and Redis database 13):
+
+```bash
+uv run --offline --no-sync --project core_api python scripts/contract_core.py
+```
+
+A difference found is fixed in core, or in the fake together with the adapter. Calls core does not
+serve yet are checked against the fake only (`tests/contract/test_later_milestones.py`).
 
 ## Agent evaluation (calls real models, costs money)
 
