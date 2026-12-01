@@ -15,8 +15,8 @@ core_api/
 
 | Piece | Content (names from B6 `2`) |
 | --- | --- |
-| `core/` | `Settings`, `UnitOfWork` + `SqlAlchemyUnitOfWork` (`after_commit`, `advisory_lock`), `Repository[T]` + `Page`, `AppError` with every core code of B5 `7-1`, `CurrentUser`, `Role`, `SettingsProvider` (interface), `StreamConsumer`, logging, telemetry |
-| `adapters/` | `EventPublisher`, `JobQueue` (`RedisStreamPublisher`), `Notifier` (`RedisPubSubNotifier`), `IdempotencyStore.get(key, scope)` / `save(key, scope, response, ttl)` (`RedisIdempotencyStore`) |
+| `core/` | `Settings`, `UnitOfWork` + `SqlAlchemyUnitOfWork` (`after_commit`, `advisory_lock`), `Repository[T]` + `Page`, `AppError` with every core code of B5 `7-1`, `CurrentUser`, `SettingsProvider` (interface), `StreamConsumer`, logging, telemetry; `EventPublisher`, `JobQueue` (`RedisStreamPublisher`), `Notifier` (`RedisPubSubNotifier`), `IdempotencyStore.get(key, scope)` / `save(key, scope, response, ttl)` (`RedisIdempotencyStore`), all in `core` as B6 `2` places them |
+| `domain/` | `Role` |
 | `api/` | `/health`, problem+json handlers, general per-IP rate limit (B5 `1-5`), CORS for `http://localhost:3000` when `ENV=dev` only (B5 `1-1`), OpenAPI under `/api/v1` in dev |
 | Database | schema `core`, role `mirra_core` (`docker/postgres/init-core.sh`), Alembic with its own version table; tests use `mirra_test` |
 | Checks | ruff (C901 10), import-linter (B6 `7-3`), pytest, coverage setting |
@@ -82,3 +82,17 @@ Settings read `core_api/.env` only: the root `.env` holds the AI service's `DATA
 1. core skeleton, errors, health → 2. database and unit of work → 3. Redis pieces → 4. rate limit, CORS,
 telemetry → 5. web skeleton and tokens → 6. layout, i18n, API client → 7. containers and Caddy → 8. CI and
 `CLAUDE.md`. One Conventional Commit per step, each with its tests green.
+
+## 7. Progress
+
+2026-12-01, with Docker off:
+
+- Done and committed: core skeleton with its unit tests; the web (skeleton, tokens, layout, languages, API
+  client) with unit and browser tests; dev CORS in `ai_service`.
+- Written, not yet run (they need Docker): core database, stream and Redis classes with their integration
+  tests, migrations, `init-core.sh`, Dockerfiles, compose services, Caddy routes, CI jobs, `CLAUDE.md`.
+
+Choices made while building:
+- The Next.js template turns on `cacheComponents`; it is off, because the language cookie is read on every page.
+- pnpm refuses releases younger than a day (`minimumReleaseAgeStrict`); two very new packages are pinned one
+  or more releases back instead of being excluded.
