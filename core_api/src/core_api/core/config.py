@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     minio_secure: bool = False
     minio_public_secure: bool | None = None  # empty: as MINIO_SECURE
 
+    # What ai_service shows on /internal/v1 (B5 2-5); empty closes those routes.
+    internal_service_key: SecretStr = SecretStr("")
+
     # Access tokens (B5 2-1). Relative paths are relative to core_api/. Create dev keys
     # with scripts/dev_keys.py. After replacing the key, list the old public key as
     # previous until its tokens have expired.

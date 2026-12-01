@@ -73,6 +73,11 @@ def check_public_web_url(settings: Settings) -> None:
         raise RuntimeError("PUBLIC_WEB_URL is needed: the links in e-mails point there")
 
 
+def check_service_key(settings: Settings) -> None:
+    if settings.env == "prod" and not settings.internal_service_key.get_secret_value():
+        raise RuntimeError("INTERNAL_SERVICE_KEY is needed: ai_service calls core with it")
+
+
 def uow_factory(
     sessionmaker: async_sessionmaker[AsyncSession],
 ) -> Callable[[], SqlAlchemyUnitOfWork]:

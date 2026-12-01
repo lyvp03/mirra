@@ -312,4 +312,7 @@ def test_id09_database_errors_do_not_quote_values() -> None:
 def test_id09_production_needs_the_address_of_the_web(signer) -> None:
     with pytest.raises(RuntimeError, match="PUBLIC_WEB_URL"):
         create_app(build_settings(env="prod"), signer=signer)
-    create_app(build_settings(env="prod", public_web_url="https://mirra.example"), signer=signer)
+    ready = build_settings(
+        env="prod", public_web_url="https://mirra.example", internal_service_key="k"
+    )
+    create_app(ready, signer=signer)

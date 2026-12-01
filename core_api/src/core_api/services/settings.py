@@ -25,13 +25,13 @@ class DbSettingsProvider(SettingsProvider):
         self._registry = registry or SettingSchemaRegistry()
 
     async def get(self, key: str) -> Any:
-        return (await self._values())[key]
+        return (await self.all())[key]
 
     async def public(self) -> dict[str, Any]:
-        values = await self._values()
+        values = await self.all()
         return {key: value for key, value in values.items() if self._registry.is_public(key)}
 
-    async def _values(self) -> dict[str, Any]:
+    async def all(self) -> dict[str, Any]:
         async with self._uow_factory() as uow:
             stored = await SettingRepository(uow.session).values()
         return self._registry.defaults() | stored
@@ -43,3 +43,7 @@ class SettingsService:
 
     async def public(self) -> dict[str, Any]:
         return await self._provider.public()
+
+    async def values(self) -> dict[str, Any]:
+        """Every setting, for the services that run the shop (B5 4-2)."""
+        return await self._provider.all()

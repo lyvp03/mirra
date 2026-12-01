@@ -12,6 +12,7 @@ from redis.exceptions import RedisError
 
 from core_api.core.errors import AppError
 from core_api.core.security import CurrentUser, TokenSigner
+from core_api.core.service_key import HEADER, is_service_key
 from core_api.domain.roles import Role
 from core_api.services.auth import AuthService
 from core_api.services.catalog import CatalogService
@@ -75,6 +76,12 @@ def require_role(*roles: Role):
         return user
 
     return check
+
+
+def require_service_key(request: Request) -> None:
+    expected = request.app.state.settings.internal_service_key.get_secret_value()
+    if not is_service_key(request.headers.get(HEADER), expected):
+        raise AppError("UNAUTHENTICATED", "The service key is missing or wrong")
 
 
 def client_ip(request: Request) -> str:

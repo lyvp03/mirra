@@ -33,7 +33,9 @@ def test_cf07_another_origin_is_not_allowed() -> None:
 
 @pytest.mark.parametrize("env", ["prod", "test"])
 def test_cf07_no_cors_and_no_documents_outside_dev(env: str, signer) -> None:
-    settings = build_settings(env=env, public_web_url="https://mirra.example")
+    settings = build_settings(
+        env=env, public_web_url="https://mirra.example", internal_service_key="k"
+    )
     with TestClient(create_app(settings, signer=signer)) as client:
         preflight = client.options("/api/v1/anything", headers=PREFLIGHT)
         documents = client.get("/api/v1/openapi.json")

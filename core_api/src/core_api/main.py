@@ -14,10 +14,11 @@ from fastapi.telemetry import TelemetryConfig
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SpanExporter
 
-from core_api.api import auth, catalog, faqs, health
+from core_api.api import auth, catalog, faqs, health, internal
 from core_api.api.rate_limit import RateLimitMiddleware
 from core_api.composition import (
     check_public_web_url,
+    check_service_key,
     create_auth_service,
     create_faq_service,
     create_shop_services,
@@ -96,6 +97,7 @@ def create_app(
     app.state.settings = settings
     app.state.signer = signer or create_signer(settings)
     check_public_web_url(settings)
+    check_service_key(settings)
     install_error_handlers(app, settings.error_type_base_url)
     if settings.rate_limit_per_minute:
         app.add_middleware(
@@ -120,4 +122,5 @@ def create_app(
     app.include_router(catalog.router, prefix=API_PREFIX)
     app.include_router(faqs.public, prefix=API_PREFIX)
     app.include_router(faqs.admin, prefix=API_PREFIX)
+    app.include_router(internal.router)
     return app

@@ -12,5 +12,9 @@ class SettingsProvider(ABC):
     async def get(self, key: str) -> Any: ...
 
     @abstractmethod
+    async def all(self) -> dict[str, Any]:
+        """Every setting (`GET /internal/v1/settings`)."""
+
+    @abstractmethod
     async def public(self) -> dict[str, Any]:
         """The settings the web may read (`GET /settings/public`)."""

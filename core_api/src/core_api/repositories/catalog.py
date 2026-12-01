@@ -50,6 +50,12 @@ class ProductRepository(Repository[Product]):
     async def any_exists(self) -> bool:
         return await self._session.scalar(select(Product.id).limit(1)) is not None
 
+    async def ids(self) -> list[UUID]:
+        return list(await self._session.scalars(select(Product.id).order_by(Product.id)))
+
+    async def get_with_all(self, product_id: UUID) -> Product | None:
+        return await self._session.get(Product, product_id, options=_SHOWN)
+
     async def get_by_slug(self, slug: str) -> Product | None:
         """With everything its page shows, whatever its status."""
         query = select(Product).where(Product.slug == slug)
@@ -66,6 +72,16 @@ class ProductRepository(Repository[Product]):
 
 class VariantRepository(Repository[ProductVariant]):
     model = ProductVariant
+
+    async def get_many(self, ids: Sequence[UUID]) -> list[tuple[ProductVariant, Product]]:
+        """Each variant found, with its product, its category and its photos."""
+        query = (
+            select(ProductVariant, Product)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(ProductVariant.id.in_(ids))
+            .options(selectinload(Product.category), selectinload(Product.images))
+        )
+        return [(row[0], row[1]) for row in await self._session.execute(query)]
 
     async def base_prices(self, ids: Sequence[UUID]) -> list[tuple[UUID, UUID, int]]:
         """(variant, product, price before promotions) of the variants that have a price."""

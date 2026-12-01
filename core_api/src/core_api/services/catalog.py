@@ -4,8 +4,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
+from uuid import UUID
 
 from core_api.core.errors import AppError
 from core_api.core.repository import Page
@@ -14,13 +15,20 @@ from core_api.core.storage import ObjectStorage
 from core_api.core.uow import UnitOfWork
 from core_api.domain.catalog import (
     PRODUCTS_BUCKET,
+    ImageKind,
     ProductFilter,
     ProductStatus,
+    Slot,
     low_stock,
     size_order,
 )
 from core_api.models.catalog import Product, ProductImage, ProductVariant
-from core_api.repositories.catalog import CategoryRepository, ProductRepository
+from core_api.repositories.catalog import (
+    CategoryRepository,
+    ProductRepository,
+    VariantRepository,
+)
+from core_api.repositories.faqs import FaqRepository
 from core_api.schemas.catalog import (
     CardVariant,
     CategoryOut,
@@ -29,6 +37,13 @@ from core_api.schemas.catalog import (
     ProductCard,
     ProductDetail,
     SizeChartOut,
+)
+from core_api.schemas.internal import (
+    FaqDocument,
+    IndexDocument,
+    ProductDocument,
+    SourceType,
+    VariantInfo,
 )
 from core_api.services.pricing import PricingService
 
@@ -132,6 +147,71 @@ class CatalogService:
             ],
         )
 
+    # ------------------------------------------------------------------ for ai_service
+
+    async def get_variants(self, ids: Sequence[UUID]) -> list[VariantInfo]:
+        """In the order asked, each once; unknown variants and products without a price are
+        left out. Hidden products are told apart by `published`."""
+        wanted = list(dict.fromkeys(ids))
+        now = self._clock()
+        async with self._uow_factory() as uow:
+            found = {v.id: (v, p) for v, p in await VariantRepository(uow.session).get_many(wanted)}
+            priced = {p.id: p.price for _, p in found.values() if p.price is not None}
+            prices = await self._pricing.of_products(uow, priced, now)
+            return [
+                self._variant_info(*found[i], prices[found[i][1].id])
+                for i in wanted
+                if i in found and found[i][1].id in prices
+            ]
+
+    async def list_index_document_ids(self, source_type: SourceType) -> list[UUID]:
+        """Every product or FAQ that exists, visible or not (ADR 0004)."""
+        async with self._uow_factory() as uow:
+            if source_type == SourceType.PRODUCT:
+                return await ProductRepository(uow.session).ids()
+            return await FaqRepository(uow.session).ids()
+
+    async def get_index_document(self, source_type: SourceType, id: UUID) -> IndexDocument:
+        """What the search index holds about one product or FAQ; 404 once it is deleted."""
+        async with self._uow_factory() as uow:
+            if source_type == SourceType.PRODUCT:
+                product = await ProductRepository(uow.session).get_with_all(id)
+                if product is not None:
+                    return _product_document(product)
+            else:
+                faq = await FaqRepository(uow.session).get(id)
+                if faq is not None:
+                    return FaqDocument(
+                        id=faq.id,
+                        visible=faq.active,
+                        kind=faq.kind,
+                        question=faq.question,
+                        answer=faq.answer,
+                    )
+        raise AppError("NOT_FOUND", f"No such {source_type.value.lower()}")
+
+    def _variant_info(self, variant: ProductVariant, product: Product, price: int) -> VariantInfo:
+        slot = Slot(product.category.slot)
+        reference = None
+        if slot != Slot.ACCESSORY:  # ADR 0003: the flat lay of the colour, else its first photo
+            own = [i for i in product.images if i.color in (None, variant.color)]
+            own.sort(key=lambda i: (i.kind != ImageKind.FLAT_LAY, i.position, i.object_key))
+            if own:
+                reference = self._storage.public_url(PRODUCTS_BUCKET, own[0].object_key)
+        return VariantInfo(
+            variant_id=variant.id,
+            product_id=product.id,
+            product_name=product.name,
+            slot=slot,
+            color=variant.color,
+            size=variant.size,
+            effective_price=price,
+            in_stock=variant.stock > 0,
+            published=product.status == ProductStatus.PUBLISHED,
+            try_on_enabled=product.try_on_enabled,
+            tryon_image_url=reference,
+        )
+
 
 def _by_sku(variant: ProductVariant) -> str:
     return variant.sku
@@ -140,3 +220,16 @@ def _by_sku(variant: ProductVariant) -> str:
 def _base(product: Product) -> int:
     assert product.price is not None  # published products have one (a table constraint)
     return product.price
+
+
+def _product_document(product: Product) -> ProductDocument:
+    return ProductDocument(
+        id=product.id,
+        visible=product.status == ProductStatus.PUBLISHED,
+        name=product.name,
+        name_vi=product.name_vi,
+        category=product.category.name,
+        material=product.material,
+        description=product.description,
+        colors=list(dict.fromkeys(v.color for v in sorted(product.variants, key=_by_sku))),
+    )
