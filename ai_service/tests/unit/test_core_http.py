@@ -49,10 +49,35 @@ async def test_ch01_public_request_uses_api_prefix_and_user_token() -> None:
 
     first, second = seen
     assert str(first.url) == f"{BASE}/api/v1/products/dam?x=1"
-    assert first.headers["authorization"] == "Bearer user-token"
-    assert "x-service-key" not in first.headers  # BR17: public calls act as the user
+    assert first.headers["authorization"] == "Bearer user-token"  # BR17: acts as the user
     assert second.method == "POST" and "authorization" not in second.headers  # guest
     assert json.loads(second.content) == {"variant_id": "v", "quantity": 1}
+
+
+async def test_ch08_public_requests_carry_the_service_key_too() -> None:
+    # ADR 0018: core does not count them against the public rate limit; who the request acts
+    # for is still the user's token alone.
+    client, seen = make_client(ok({}))
+    await client.request("GET", "/products", "user-token")
+    await client.request("GET", "/products", None)
+
+    signed_in, guest = seen
+    assert [r.headers["x-service-key"] for r in seen] == [SERVICE_KEY, SERVICE_KEY]
+    assert signed_in.headers["authorization"] == "Bearer user-token"
+    assert "authorization" not in guest.headers
+    assert all(SERVICE_KEY not in str(r.url) for r in seen)
+
+
+async def test_ch09_without_a_configured_key_public_requests_send_none() -> None:
+    seen: list[httpx.Request] = []
+
+    def record(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={})
+
+    client = HttpCoreApiClient(BASE, "", transport=httpx.MockTransport(record))
+    await client.request("GET", "/products", None)
+    assert "x-service-key" not in seen[0].headers
 
 
 async def test_ch02_internal_request_uses_service_key_and_params() -> None:

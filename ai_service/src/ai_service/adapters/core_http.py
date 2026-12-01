@@ -1,6 +1,9 @@
 """HttpCoreApiClient: the real CoreApiClient over HTTP (B3 2-3, BR17, B5 2-5, 3, 4-2).
 
 - `request`: public API under /api/v1, with the end user's own access token (none for a guest).
+  The service key goes along too, so core does not count these calls, which all come from one
+  address, against its public rate limit (ADR 0018). It grants nothing else: the token alone
+  says who the request acts for.
 - `internal`: /internal/v1 endpoints with the service key in `X-Service-Key`, never a user token.
 Errors keep their meaning for the agent (B7 3-5): a core problem+json 4xx becomes AppError with
 the same code when ai knows it, else the closest generic code by status, the core code kept in
@@ -55,7 +58,9 @@ class HttpCoreApiClient(CoreApiClient):
     async def request(
         self, method: str, path: str, token: str | None, json: dict[str, Any] | None = None
     ) -> dict[str, Any]:
-        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        headers = {"X-Service-Key": self._service_key} if self._service_key else {}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
         return await self._send(method, f"{PUBLIC_PREFIX}{path}", headers=headers, json=json)
 
     async def internal(self, path: str, params: dict[str, Any]) -> dict[str, Any]:
