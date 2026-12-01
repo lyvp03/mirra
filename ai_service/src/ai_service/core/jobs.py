@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 from abc import ABC, abstractmethod
@@ -81,18 +82,22 @@ class RedisPubSubNotifier(Notifier):
         try:
             await pubsub.subscribe(channel)
             yield {}
-            idle = 0.0
+            loop = asyncio.get_running_loop()
+            quiet_since = loop.time()
             while True:
-                wait = min(POLL_SECONDS, self._tick)
-                message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=wait)
-                if message is not None:
-                    idle = 0.0
-                    yield json.loads(message["data"])
-                    continue
-                idle += wait
-                if idle >= self._tick:
-                    idle = 0.0
+                # Idleness is measured on the clock: get_message also answers None at once, for
+                # the subscribe confirmation.
+                remaining = quiet_since + self._tick - loop.time()
+                if remaining <= 0:
                     yield {}
+                    quiet_since = loop.time()
+                    continue
+                message = await pubsub.get_message(
+                    ignore_subscribe_messages=True, timeout=min(POLL_SECONDS, remaining)
+                )
+                if message is not None:
+                    yield json.loads(message["data"])
+                    quiet_since = loop.time()
         finally:
             await pubsub.aclose()
 
