@@ -6,8 +6,10 @@ import asyncio
 import uuid
 
 import pytest
+from redis.exceptions import ConnectionError as RedisConnectionError
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from tests.integration.accounts import AUTH, Shop
 from tests.integration.gadgets import Gadget, gadgets  # noqa: F401 - fixture
 
 from core_api.core.uow import SqlAlchemyUnitOfWork
@@ -39,6 +41,35 @@ async def test_cf03_after_commit_runs_only_after_a_successful_commit(sessionmake
         assert events == []
         await uow.commit()
     assert events == ["first:1", "second:1"]
+
+
+async def test_cf03_a_lost_event_does_not_fail_the_commit(sessionmaker, caplog) -> None:
+    events: list[str] = []
+
+    async def unreachable() -> None:
+        raise RedisConnectionError("token=SECRET")
+
+    async def callback() -> None:
+        events.append("ran")
+
+    async with SqlAlchemyUnitOfWork(sessionmaker) as uow:
+        uow.session.add(new_doc())
+        uow.after_commit(unreachable)
+        uow.after_commit(callback)
+        await uow.commit()
+
+    assert (await count(sessionmaker), events) == (1, ["ran"])
+    assert "ConnectionError" in caplog.text and "SECRET" not in caplog.text
+
+
+async def test_cf03_a_bug_in_a_callback_still_fails(sessionmaker) -> None:
+    async def broken() -> None:
+        raise ValueError("bug")
+
+    with pytest.raises(ValueError):
+        async with SqlAlchemyUnitOfWork(sessionmaker) as uow:
+            uow.after_commit(broken)
+            await uow.commit()
 
 
 async def test_cf03_exit_without_commit_rolls_back_and_skips_callbacks(sessionmaker) -> None:
@@ -105,3 +136,17 @@ async def test_cf03_advisory_lock_serialises_transactions_until_commit(sessionma
     release.set()
     await asyncio.gather(holding, waiting)
     assert order == ["holder-commit", "waiter-locked"]
+
+
+async def test_cf03_a_lost_mail_does_not_fail_the_request(shop: Shop, monkeypatch) -> None:
+    async def lost(*_args, **_kwargs):
+        raise RedisConnectionError("redis is away")
+
+    monkeypatch.setattr(shop.app.state.auth_service._deps.emails, "enqueue", lost)
+
+    registered = await shop.register()
+    known = await shop.client.post(f"{AUTH}/password/forgot", json={"email": "lan@example.com"})
+    unknown = await shop.client.post(f"{AUTH}/password/forgot", json={"email": "x@example.com"})
+
+    assert registered.status_code == 201, registered.text
+    assert (known.status_code, unknown.status_code) == (202, 202)  # B5 3-1

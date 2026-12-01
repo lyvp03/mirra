@@ -2,20 +2,25 @@
 
 Leaving the `async with` block without `commit()` rolls back. `after_commit` callbacks (publishing
 events, invalidating caches) run only after a successful commit, in registration order; a rollback
-drops them.
+drops them. A callback that cannot reach Redis is logged and skipped: the data is committed, and
+losing the event is accepted (B5 6-2).
 """
 
 from __future__ import annotations
 
+import logging
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
 from types import TracebackType
 from typing import Self
 
+from redis.exceptions import RedisError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 AfterCommit = Callable[[], Awaitable[None]]
+
+logger = logging.getLogger(__name__)
 
 
 class UnitOfWork(ABC):
@@ -51,7 +56,11 @@ class UnitOfWork(ABC):
     async def _run_after_commit(self) -> None:
         callbacks, self._after_commit = self._after_commit, []
         for callback in callbacks:
-            await callback()
+            try:
+                await callback()
+            except (RedisError, OSError) as exc:
+                # Only the type: the text of the error could quote what was being sent.
+                logger.error("Lost an event after commit: %s", type(exc).__name__)
 
 
 class SqlAlchemyUnitOfWork(UnitOfWork):
