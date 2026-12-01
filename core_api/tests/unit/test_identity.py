@@ -4,6 +4,7 @@ mail adapters and how they are chosen."""
 from __future__ import annotations
 
 import asyncio
+import ssl
 import threading
 import time
 from dataclasses import dataclass
@@ -231,7 +232,9 @@ async def test_id09_smtp_logs_in_over_tls(monkeypatch) -> None:
         def __exit__(self, *_):
             return None
 
-        def starttls(self) -> None:
+        def starttls(self, *, context=None) -> None:
+            checked = context is not None and context.check_hostname
+            assert checked and context.verify_mode == ssl.CERT_REQUIRED
             steps.append("tls")
 
         def login(self, user, password) -> None:

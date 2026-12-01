@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import re
 import smtplib
+import ssl
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -94,7 +95,8 @@ class SmtpEmailSender(EmailSender):
     def _deliver(self, message: EmailMessage) -> None:
         with smtplib.SMTP(self._host, self._port, timeout=SMTP_TIMEOUT_SECONDS) as smtp:
             if self._starttls:
-                smtp.starttls()
+                # The default context checks the certificate; smtplib on its own does not.
+                smtp.starttls(context=ssl.create_default_context())
             if self._user:
                 smtp.login(self._user, self._password)
             smtp.send_message(message)
