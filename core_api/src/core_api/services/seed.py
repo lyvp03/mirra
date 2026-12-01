@@ -1,9 +1,9 @@
 """SeedService (B4 8-3; plan C2 section 2): the catalog and the default settings.
 
-Safe to run again: rows are never updated or removed, and products are loaded only into a
-catalog without any, so what staff edit or delete stays that way. Missing categories, size
+Safe to run again: rows are never updated or removed, and products and FAQs are loaded only
+into an empty table, so what staff edit or delete stays that way. Missing categories, size
 charts and settings are added. Photos are uploaded first, then every row is written in one
-transaction.
+transaction; what was added is announced after it (B5 6-2).
 """
 
 from __future__ import annotations
@@ -14,9 +14,18 @@ from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID
 
+from core_api.core.jobs import EventPublisher
 from core_api.core.storage import ObjectStorage
 from core_api.core.uow import UnitOfWork
 from core_api.domain.catalog import PRODUCTS_BUCKET, ImageKind, ProductStatus, Slot
+from core_api.domain.events import (
+    CATALOG_STREAM,
+    FAQ_CHANGED,
+    PRODUCT_CHANGED,
+    SETTINGS_STREAM,
+    SETTINGS_UPDATED,
+    Change,
+)
 from core_api.domain.seed import (
     CATALOG_DATE,
     PROMOTION_END,
@@ -35,12 +44,14 @@ from core_api.models.catalog import (
     Promotion,
     SizeChart,
 )
+from core_api.models.faqs import Faq
 from core_api.models.settings import Setting, SettingHistory
 from core_api.repositories.catalog import (
     CategoryRepository,
     ProductRepository,
     SizeChartRepository,
 )
+from core_api.repositories.faqs import FaqRepository
 from core_api.repositories.settings import SettingHistoryRepository, SettingRepository
 
 logger = logging.getLogger(__name__)
@@ -56,6 +67,7 @@ class SeedReport:
     categories: int = 0
     size_charts: int = 0
     products: int = 0
+    faqs: int = 0
     settings: int = 0
 
 
@@ -64,10 +76,12 @@ class SeedService:
         self,
         uow_factory: Callable[[], UnitOfWork],
         storage: ObjectStorage,
+        events: EventPublisher,
         registry: SettingSchemaRegistry | None = None,
     ) -> None:
         self._uow_factory = uow_factory
         self._storage = storage
+        self._events = events
         self._registry = registry or SettingSchemaRegistry()
 
     async def seed(self, catalog: SeedCatalog) -> SeedReport:
@@ -81,6 +95,7 @@ class SeedService:
             categories = await self._categories(uow, catalog, report)
             charts = await self._size_charts(uow, catalog, report)
             await self._products(uow, catalog, categories, charts, report)
+            await self._faqs(uow, catalog, report)
             await self._settings(uow, report)
             await uow.commit()
         logger.info("Seed added %s", report)
@@ -170,7 +185,25 @@ class SeedService:
                     )
                 )
             report.products += 1
+            data = {"product_id": str(product_id), "change": Change.CREATED.value}
+            self._announce(uow, CATALOG_STREAM, PRODUCT_CHANGED, data)
         await uow.session.flush()
+
+    async def _faqs(self, uow: UnitOfWork, catalog: SeedCatalog, report: SeedReport) -> None:
+        repo = FaqRepository(uow.session)
+        if await repo.any_exists():
+            return
+        for item in catalog.faqs:
+            faq_id = seed_id("faq", item.key)
+            await repo.add(
+                Faq(id=faq_id, kind=item.kind, question=item.question, answer=item.answer)
+            )
+            report.faqs += 1
+            data = {"faq_id": str(faq_id), "change": Change.CREATED.value}
+            self._announce(uow, CATALOG_STREAM, FAQ_CHANGED, data)
+
+    def _announce(self, uow: UnitOfWork, stream: str, type: str, data: dict[str, str]) -> None:
+        uow.after_commit(lambda: self._events.publish(stream, type, data))
 
     async def _settings(self, uow: UnitOfWork, report: SeedReport) -> None:
         settings = SettingRepository(uow.session)
@@ -181,6 +214,7 @@ class SeedService:
                 await settings.add(Setting(key=key, value=value))
                 await history.add(SettingHistory(setting_key=key, new_value=value))
                 report.settings += 1
+                self._announce(uow, SETTINGS_STREAM, SETTINGS_UPDATED, {"key": key})
 
 
 def _variants(item: SeedProduct) -> list[ProductVariant]:

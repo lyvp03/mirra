@@ -15,14 +15,17 @@ from typing import Annotated, Any
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from core_api.domain.catalog import Slot
+from core_api.domain.events import FaqKind
 from core_api.domain.seed import (
     WEIGHT_GRAM,
     SeedCatalog,
     SeedCategory,
+    SeedFaq,
     SeedImage,
     SeedProduct,
     SeedSizeChart,
     SeedVariant,
+    correct_shipping,
 )
 
 ROOT = "mirra-data/"
@@ -86,6 +89,23 @@ class _Product(BaseModel):
     images: Annotated[list[_Image], Field(min_length=1)]
 
 
+class _Policy(BaseModel):
+    slug: _text(50)
+    title: _text(300)
+    content: _text(5000)
+
+
+class _Question(BaseModel):
+    id: _text(50)
+    question: _text(300)
+    answer: _text(5000)
+
+
+class _Faq(BaseModel):
+    policy_docs: list[_Policy]
+    faqs: list[_Question]
+
+
 class _Categories(BaseModel):
     categories: list[_Category]
 
@@ -118,6 +138,7 @@ def _read(archive: zipfile.ZipFile) -> SeedCatalog:
     keys, photos = _photos(archive, (i.file for p in products for i in p.images))
     for product in products:
         _unique(f"photo of {product.slug}", (keys[i.file] for i in product.images))
+    faqs = _faqs(_json(archive, "faq.json", _Faq))
     return SeedCatalog(
         categories=tuple(
             SeedCategory(c.slug, c.name, c.slot)
@@ -128,7 +149,18 @@ def _read(archive: zipfile.ZipFile) -> SeedCatalog:
         ),
         products=tuple(_product(p, keys) for p in products),
         photos=photos,
+        faqs=faqs,
     )
+
+
+def _faqs(raw: _Faq) -> tuple[SeedFaq, ...]:
+    faqs = [SeedFaq(p.slug, FaqKind.POLICY, p.title, p.content) for p in raw.policy_docs]
+    faqs += [SeedFaq(q.id, FaqKind.FAQ, q.question, q.answer) for q in raw.faqs]
+    _unique("FAQ", (faq.key for faq in faqs))
+    try:
+        return tuple(correct_shipping(faqs))
+    except ValueError as exc:
+        raise SeedError(f"faq.json: {exc}") from exc
 
 
 def _member(archive: zipfile.ZipFile, name: str) -> bytes:

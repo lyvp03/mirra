@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from itertools import zip_longest
 from typing import Any
 
 from core_api.domain.catalog import Slot
+from core_api.domain.events import FaqKind
 
 # The namespace of scripts/build_fixtures.py: core and ai_service's fake give a product one id.
 NAMESPACE = uuid.UUID("b7e0c1d2-5a4f-4e8b-9c3d-1f2a6b8d0e11")
@@ -82,11 +83,44 @@ class SeedProduct:
 
 
 @dataclass(frozen=True)
+class SeedFaq:
+    key: str  # the policy's slug or the question's id in the archive
+    kind: FaqKind
+    question: str
+    answer: str
+
+
+# The archive states a flat shipping fee, against B5 7-2 (shipping.tiers, weight_surcharge,
+# free_rules): B5 wins (roadmap D8). scripts/build_fixtures.py applies the same correction.
+_SHIPPING_FEES = (
+    "Phí giao hàng tính theo khoảng cách từ kho đến địa chỉ nhận: đến 10 km 18.000đ, đến 30 km "
+    "25.000đ, đến 150 km 30.000đ, đến 500 km 35.000đ, xa hơn 40.000đ; đơn trên 1 kg cộng 5.000đ "
+    "cho mỗi 500 g tiếp theo. Miễn phí giao hàng cho đơn từ 499.000đ trong phạm vi 30 km, hoặc "
+    "từ 799.000đ trên toàn quốc"
+)
+_WRONG_SHIPPING = (
+    "Phí giao hàng mặc định 30.000đ; miễn phí giao hàng cho đơn từ 500.000đ",
+    "Phí 30.000đ; miễn phí cho đơn từ 500.000đ",
+)
+
+
+def correct_shipping(faqs: list[SeedFaq]) -> list[SeedFaq]:
+    """Each wrong sentence must be found exactly once: otherwise the data changed and the
+    correction has to be looked at again."""
+    for wrong in _WRONG_SHIPPING:
+        if sum(faq.answer.count(wrong) for faq in faqs) != 1:
+            raise ValueError(f"Check the shipping correction, not found once: {wrong!r}")
+        faqs = [replace(f, answer=f.answer.replace(wrong, _SHIPPING_FEES)) for f in faqs]
+    return faqs
+
+
+@dataclass(frozen=True)
 class SeedCatalog:
     categories: tuple[SeedCategory, ...]  # in menu order
     size_charts: tuple[SeedSizeChart, ...]
     products: tuple[SeedProduct, ...]
     photos: Mapping[str, bytes]  # object key -> content, one per distinct photo
+    faqs: tuple[SeedFaq, ...] = ()
 
 
 def newest_first(catalog: SeedCatalog) -> list[SeedProduct]:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from tests.seed_archives import REAL_SEED, Data, webp, write_archive
 
@@ -128,3 +130,45 @@ def test_cat03_ids_match_the_fake_core() -> None:
 
 def test_cat03_the_seed_command_stops_at_a_bad_archive(tmp_path, caplog) -> None:
     assert main(["seed", "--zip", str(tmp_path / "none.zip")]) == 2
+
+
+def test_aoc03_faqs_are_read_with_the_shipping_rules_of_b5(tmp_path) -> None:
+    catalog = read(tmp_path)
+
+    policy, question = catalog.faqs
+    assert (policy.key, policy.kind, policy.question) == (
+        "giao-hang",
+        "POLICY",
+        "Chính sách giao hàng",
+    )
+    assert (question.key, question.kind) == ("faq-ship", "FAQ")
+    for text in (policy.answer, question.answer):
+        assert "18.000đ" in text and "799.000đ" in text and "500.000đ" not in text
+    assert policy.answer.endswith("Giao 2-4 ngày.")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda d: d["faq"]["faqs"][0].update(answer="Phí 35.000đ."),
+        lambda d: d["faq"]["faqs"][0].update(answer=d["faq"]["faqs"][0]["answer"] * 2),
+        lambda d: d["faq"]["faqs"][0].update(question=""),
+        lambda d: d["faq"]["faqs"][0].update(question="q" * 301),
+        lambda d: d["faq"]["faqs"][0].update(id="giao-hang"),
+    ],
+    ids=["sentence gone", "sentence twice", "no question", "long question", "repeated key"],
+)
+def test_aoc03_a_changed_faq_file_stops_the_seed(tmp_path, change) -> None:
+    with pytest.raises(SeedError):
+        read(tmp_path, change)
+
+
+def test_aoc03_the_real_faqs_equal_the_fake_cores(tmp_path) -> None:
+    catalog = SeedArchive(REAL_SEED).read()
+    fixtures = REAL_SEED.parents[2] / "src" / "ai_service" / "eval" / "fixtures" / "faqs.json"
+    fake = json.loads(fixtures.read_text(encoding="utf-8"))["faqs"]
+
+    assert len(catalog.faqs) == 20
+    assert [(str(seed_id("faq", f.key)), f.kind, f.question, f.answer) for f in catalog.faqs] == [
+        (f["id"], f["kind"], f["question"], f["answer"]) for f in fake
+    ]

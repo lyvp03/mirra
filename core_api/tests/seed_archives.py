@@ -85,6 +85,23 @@ def sample() -> Data:
                 "images": [_image("images/daisy-skirt/kem-1.webp", "Kem", primary=True)],
             },
         ],
+        "faq": {
+            "policy_docs": [
+                {
+                    "slug": "giao-hang",
+                    "title": "Chính sách giao hàng",
+                    "content": "Phí giao hàng mặc định 30.000đ; miễn phí giao hàng cho đơn từ "
+                    "500.000đ. Giao 2-4 ngày.",
+                }
+            ],
+            "faqs": [
+                {
+                    "id": "faq-ship",
+                    "question": "Phí ship bao nhiêu?",
+                    "answer": "Phí 30.000đ; miễn phí cho đơn từ 500.000đ.",
+                }
+            ],
+        },
         "files": {
             "images/daisy-top/kem-1.webp": webp("set"),
             "images/daisy-top/kem-2.webp": webp("back"),
@@ -103,6 +120,7 @@ def write_archive(path: Path, change: Callable[[Data], None] | None = None) -> P
         for name in ("categories", "size_charts"):
             archive.writestr(f"mirra-data/{name}.json", json.dumps({name: data[name]}))
         archive.writestr("mirra-data/catalog.json", json.dumps({"products": data["products"]}))
+        archive.writestr("mirra-data/faq.json", json.dumps(data["faq"]))
         for file, content in data["files"].items():
             archive.writestr(f"mirra-data/{file}", content)
     path.write_bytes(buffer.getvalue())

@@ -20,8 +20,9 @@ from core_api.adapters.seed_archive import SeedArchive
 from core_api.composition import SERVICE_DIR, create_email_sender, create_storage, uow_factory
 from core_api.core.config import Settings
 from core_api.core.db import create_engine, create_sessionmaker
+from core_api.core.jobs import RedisStreamPublisher
 from core_api.core.logging import configure_logging
-from core_api.core.redis import create_consumer_redis
+from core_api.core.redis import create_consumer_redis, create_redis
 from core_api.core.telemetry import instrument_engine, setup_telemetry, shutdown_telemetry
 from core_api.services.bootstrap import create_first_admin
 from core_api.services.seed import SeedService
@@ -77,10 +78,13 @@ async def seed(settings: Settings, archive: Path) -> None:
     catalog = SeedArchive(archive).read()  # all checked before anything is touched
     engine = create_engine(settings)
     instrument_engine(engine)
+    redis = create_redis(settings)
     try:
         factory = uow_factory(create_sessionmaker(engine))
-        await SeedService(factory, create_storage(settings)).seed(catalog)
+        service = SeedService(factory, create_storage(settings), RedisStreamPublisher(redis))
+        await service.seed(catalog)
     finally:
+        await redis.aclose()
         await engine.dispose()
 
 

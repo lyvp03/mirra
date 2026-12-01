@@ -11,7 +11,7 @@ import httpx
 import pytest
 from sqlalchemy import text
 from tests.conftest import build_settings
-from tests.integration.test_seed import TABLES, MemoryStorage
+from tests.integration.test_seed import TABLES, Announcements, MemoryStorage
 
 from core_api.core.uow import SqlAlchemyUnitOfWork
 from core_api.domain.catalog import Slot
@@ -129,7 +129,9 @@ async def shop(sessionmaker) -> AsyncIterator[Shop]:
             await session.commit()
 
     await clear()
-    service = SeedService(lambda: SqlAlchemyUnitOfWork(sessionmaker), MemoryStorage())
+    service = SeedService(
+        lambda: SqlAlchemyUnitOfWork(sessionmaker), MemoryStorage(), Announcements()
+    )
     await service.seed(shop_catalog())
     app = create_app(build_settings())
     async with app.router.lifespan_context(app):
