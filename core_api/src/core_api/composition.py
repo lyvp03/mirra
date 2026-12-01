@@ -47,6 +47,12 @@ def create_signer(settings: Settings) -> TokenSigner | None:
     return Rs256Signer(key.read_bytes(), previous)
 
 
+def check_public_web_url(settings: Settings) -> None:
+    """The default points at a developer's machine; in production the links must be real."""
+    if settings.env == "prod" and "public_web_url" not in settings.model_fields_set:
+        raise RuntimeError("PUBLIC_WEB_URL is needed: the links in e-mails point there")
+
+
 def uow_factory(
     sessionmaker: async_sessionmaker[AsyncSession],
 ) -> Callable[[], SqlAlchemyUnitOfWork]:

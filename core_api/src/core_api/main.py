@@ -16,7 +16,12 @@ from opentelemetry.sdk.trace.export import SpanExporter
 
 from core_api.api import auth, health
 from core_api.api.rate_limit import RateLimitMiddleware
-from core_api.composition import create_auth_service, create_signer, uow_factory
+from core_api.composition import (
+    check_public_web_url,
+    create_auth_service,
+    create_signer,
+    uow_factory,
+)
 from core_api.core.config import Settings
 from core_api.core.db import create_engine, create_sessionmaker
 from core_api.core.errors import install_error_handlers
@@ -84,6 +89,7 @@ def create_app(
     )
     app.state.settings = settings
     app.state.signer = signer or create_signer(settings)
+    check_public_web_url(settings)
     install_error_handlers(app, settings.error_type_base_url)
     if settings.rate_limit_per_minute:
         app.add_middleware(
