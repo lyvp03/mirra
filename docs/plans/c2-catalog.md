@@ -181,3 +181,15 @@ Resolved as follows (owner, 2026-12-01):
 - Deployment (C11): production must refuse the development storage password; `ai_service` needs the separate HTTPS
   flag for the public storage address that core now has.
 
+## 10. Progress
+
+2026-12-01: built and committed on the owner's machine (not pushed, so CI has not run).
+
+- core_api: tables, price rule, settings schemas, MinIO storage, seed, catalog and public settings API; findings of an
+  adversarial review fixed. 309 tests at the end of the milestone.
+- web: S01–S04b, desktop and 390 px; 196 unit and 58 browser tests (stub core).
+- ai_service: fixtures show the right photos; the fake core lists, filters and searches like core; outfit candidates
+  keep the search order.
+- E2E: a browser journey against core, the seeded database and MinIO passed 16 of 16 steps (desktop and mobile).
+- Open: object storage image (D1), so the exit criterion "CI green" is not met; containers not built (plan C0).
+
