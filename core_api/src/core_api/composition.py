@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from redis.asyncio import Redis
@@ -20,7 +20,9 @@ from core_api.adapters.passwords import Argon2Hasher
 from core_api.core.config import Settings
 from core_api.core.jobs import RedisStreamPublisher
 from core_api.core.security import Rs256Signer, TokenSigner
+from core_api.core.storage import MinioStorage
 from core_api.core.uow import SqlAlchemyUnitOfWork
+from core_api.domain.catalog import PRODUCTS_BUCKET
 from core_api.services.auth import AuthDeps, AuthService
 
 logger = logging.getLogger(__name__)
@@ -45,6 +47,19 @@ def create_signer(settings: Settings) -> TokenSigner | None:
         return None
     previous = [_path(p).read_bytes() for p in settings.jwt_previous_public_key_paths]
     return Rs256Signer(key.read_bytes(), previous)
+
+
+def create_storage(
+    settings: Settings, public_buckets: Iterable[str] = (PRODUCTS_BUCKET,)
+) -> MinioStorage:
+    return MinioStorage(
+        settings.minio_endpoint,
+        settings.minio_access_key,
+        settings.minio_secret_key.get_secret_value(),
+        secure=settings.minio_secure,
+        public_endpoint=settings.minio_public_endpoint,
+        public_buckets=public_buckets,
+    )
 
 
 def check_public_web_url(settings: Settings) -> None:

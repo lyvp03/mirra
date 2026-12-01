@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     error_type_base_url: str = "https://mirra.example/errors"
     # The web in development (B5 1-1); production serves everything from one domain.
     web_origin: str = "http://localhost:3000"
+    # Object storage (B3 5-2). Product photos live in the public bucket `products`.
+    minio_endpoint: str = "127.0.0.1:9000"
+    minio_public_endpoint: str = ""  # what browsers use, when it differs from the endpoint
+    minio_access_key: str = "mirra_minio"
+    minio_secret_key: SecretStr = SecretStr("mirra_minio_dev")
+    minio_secure: bool = False
+
     # Access tokens (B5 2-1). Relative paths are relative to core_api/. Create dev keys
     # with scripts/dev_keys.py. After replacing the key, list the old public key as
     # previous until its tokens have expired.

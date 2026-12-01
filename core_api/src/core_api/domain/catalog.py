@@ -7,6 +7,7 @@ from enum import StrEnum
 from uuid import UUID
 
 MAX_IDS = 30  # B5 3-2
+PRODUCTS_BUCKET = "products"  # read by anyone (B5 1-2)
 
 
 class Slot(StrEnum):
