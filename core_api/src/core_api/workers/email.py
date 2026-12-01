@@ -59,8 +59,12 @@ class EmailConsumer(StreamConsumer):
         logger.error("Dead-lettered %s %s: %s", self.stream, message_id, type(error).__name__)
 
     async def _ack(self, message_id: str) -> None:
-        await super()._ack(message_id)
-        await self._redis.xdel(self.stream, message_id)
+        # One transaction: a crash cannot leave an acknowledged mail, and its token, behind.
+        async with self._redis.pipeline(transaction=True) as pipeline:
+            pipeline.xack(self.stream, self.group, message_id)
+            pipeline.xdel(self.stream, message_id)
+            await pipeline.execute()
+        self._last_errors.pop(message_id, None)
 
 
 def _without_params(data: str) -> str:
