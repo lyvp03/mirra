@@ -25,6 +25,7 @@ from core_api.adapters.email import (
 )
 from core_api.adapters.passwords import HASH_THREADS, Argon2Hasher
 from core_api.composition import create_email_sender, create_signer
+from core_api.core.db import create_engine
 from core_api.core.errors import AppError
 from core_api.core.security import Rs256Signer, key_id
 from core_api.domain.accounts import EmailTemplate, PasswordPolicy, TokenKind, normalise_email
@@ -301,3 +302,8 @@ async def test_id08_only_a_few_passwords_are_hashed_at_once() -> None:
     await asyncio.gather(*(hasher.verify("p", "h") for _ in range(16)))
 
     assert 1 <= peak <= HASH_THREADS
+
+
+def test_id09_database_errors_do_not_quote_values() -> None:
+    engine = create_engine(build_settings())
+    assert engine.sync_engine.hide_parameters
