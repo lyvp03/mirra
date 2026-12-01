@@ -10,6 +10,7 @@ inventory and administration. Design: `docs/design/` (read-only); plans in `docs
 # from the repo root
 docker compose up -d
 cp core_api/.env.example core_api/.env
+uv run --project core_api python scripts/dev_keys.py     # signing key for access tokens
 
 # from core_api/
 uv sync
@@ -28,8 +29,14 @@ docker compose exec postgres bash /docker-entrypoint-initdb.d/20-init-core.sh
 | What | Command (from `core_api/`) |
 | --- | --- |
 | Service | `uv run uvicorn core_api.main:create_app --factory --reload --port 8000` |
+| Worker (e-mails) | `uv run python -m core_api.workers` |
+| First Admin (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) | `uv run python -m core_api.workers create-admin` |
 
 API documents (`ENV=dev`): <http://127.0.0.1:8000/api/v1/docs>.
+
+Without `SMTP_HOST` (dev) every e-mail is written to `core_api/.outbox/`; open the file to
+follow its link. ai_service verifies core's tokens: set its
+`JWKS_URL=http://127.0.0.1:8000/api/v1/.well-known/jwks.json`.
 
 ## Checks
 

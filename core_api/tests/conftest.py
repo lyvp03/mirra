@@ -8,10 +8,13 @@ import sys
 from collections.abc import Iterator
 
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core_api.core.config import Settings
+from core_api.core.security import Rs256Signer
 from core_api.main import create_app
 
 TEST_DATABASE_URL = os.environ.get(
@@ -29,9 +32,30 @@ def build_settings(**overrides) -> Settings:
         "error_type_base_url": "https://mirra.example/errors",
         "rate_limit_per_minute": 0,  # tests share one IP; the limit tests turn it on
         "otel_exporter_otlp_endpoint": "",
+        "auth_rate_limit_per_minute": 0,
+        "jwt_private_key_path": "no-key",  # tests pass a signer or a temporary key
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)
+
+
+@pytest.fixture(scope="session")
+def signing_key_pem() -> bytes:
+    return new_key_pem()
+
+
+def new_key_pem() -> bytes:
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    return key.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    )
+
+
+@pytest.fixture
+def signer(signing_key_pem: bytes) -> Rs256Signer:
+    return Rs256Signer(signing_key_pem)
 
 
 @pytest.fixture

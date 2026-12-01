@@ -1,0 +1,88 @@
+"""Builds adapters and services from the settings, for the app and the worker."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from pathlib import Path
+
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from core_api.adapters.email import (
+    EmailSender,
+    OutboxEmailSender,
+    RedisEmailQueue,
+    SmtpEmailSender,
+)
+from core_api.adapters.login_throttle import RedisLoginThrottle
+from core_api.adapters.passwords import Argon2Hasher
+from core_api.core.config import Settings
+from core_api.core.jobs import RedisStreamPublisher
+from core_api.core.security import Rs256Signer, TokenSigner
+from core_api.core.uow import SqlAlchemyUnitOfWork
+from core_api.services.auth import AuthDeps, AuthService
+
+logger = logging.getLogger(__name__)
+
+SERVICE_DIR = Path(__file__).resolve().parents[2]  # core_api/, also inside the image
+
+
+def _path(value: str) -> Path:
+    """Relative paths are relative to core_api/."""
+    path = Path(value)
+    return path if path.is_absolute() else SERVICE_DIR / path
+
+
+def create_signer(settings: Settings) -> TokenSigner | None:
+    """None (accounts are switched off) when there is no key, except in production, where
+    starting without one is a mistake."""
+    key = _path(settings.jwt_private_key_path)
+    if not key.is_file():
+        if settings.env == "prod":
+            raise RuntimeError(f"No signing key at {key} (JWT_PRIVATE_KEY_PATH)")
+        logger.warning("No signing key at %s; create one with scripts/dev_keys.py", key)
+        return None
+    previous = [_path(p).read_bytes() for p in settings.jwt_previous_public_key_paths]
+    return Rs256Signer(key.read_bytes(), previous)
+
+
+def uow_factory(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> Callable[[], SqlAlchemyUnitOfWork]:
+    return lambda: SqlAlchemyUnitOfWork(sessionmaker)
+
+
+def create_auth_service(
+    settings: Settings,
+    sessionmaker: async_sessionmaker[AsyncSession],
+    redis: Redis,
+    signer: TokenSigner,
+) -> AuthService:
+    return AuthService(
+        AuthDeps(
+            uow_factory=uow_factory(sessionmaker),
+            hasher=Argon2Hasher(),
+            throttle=RedisLoginThrottle(redis),
+            signer=signer,
+            emails=RedisEmailQueue(RedisStreamPublisher(redis)),
+            web_url=settings.public_web_url,
+        )
+    )
+
+
+def create_email_sender(settings: Settings) -> EmailSender:
+    if settings.smtp_host:
+        return SmtpEmailSender(
+            settings.smtp_host,
+            settings.smtp_port,
+            settings.smtp_from,
+            user=settings.smtp_user,
+            password=settings.smtp_password.get_secret_value(),
+            starttls=settings.smtp_starttls,
+        )
+    if settings.env == "prod":
+        raise RuntimeError("SMTP_HOST is needed to send e-mail")
+    directory = _path(settings.email_outbox_dir)
+    logger.warning("No SMTP configured: e-mails are written to %s", directory)
+    return OutboxEmailSender(directory)

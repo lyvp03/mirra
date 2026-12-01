@@ -1,0 +1,56 @@
+"""UserRepository and AuthTokenRepository (B6 3-1). They never commit."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import func, select, update
+
+from core_api.core.repository import Repository
+from core_api.domain.accounts import TokenKind
+from core_api.models.identity import AuthToken, User
+
+
+class UserRepository(Repository[User]):
+    model = User
+
+    async def get_by_email(self, email: str) -> User | None:
+        return await self._session.scalar(select(User).where(User.email == email))
+
+
+class AuthTokenRepository(Repository[AuthToken]):
+    """Also the TokenStore of OneTimeTokenService."""
+
+    model = AuthToken
+
+    async def add_token(
+        self, user_id: UUID, kind: TokenKind, token_hash: str, expires_at: datetime
+    ) -> None:
+        await self.add(
+            AuthToken(user_id=user_id, kind=kind, token_hash=token_hash, expires_at=expires_at)
+        )
+
+    async def get_by_hash(self, token_hash: str) -> AuthToken | None:
+        """Locks the row: of two requests with one token, the second sees it used."""
+        return await self._session.scalar(
+            select(AuthToken)
+            .where(AuthToken.token_hash == token_hash)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
+    async def revoke(self, token: AuthToken, now: datetime) -> None:
+        """Used and expired: replaying it later does not count as reuse (plan C1 2.3)."""
+        token.used_at = token.used_at or now
+        token.expires_at = min(token.expires_at, now)
+
+    async def revoke_all_refresh(self, user_id: UUID, now: datetime) -> None:
+        await self._session.execute(
+            update(AuthToken)
+            .where(AuthToken.user_id == user_id, AuthToken.kind == TokenKind.REFRESH)
+            .values(
+                used_at=func.coalesce(AuthToken.used_at, now),
+                expires_at=func.least(AuthToken.expires_at, now),
+            )
+        )

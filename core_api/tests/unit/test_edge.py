@@ -32,8 +32,8 @@ def test_cf07_another_origin_is_not_allowed() -> None:
 
 
 @pytest.mark.parametrize("env", ["prod", "test"])
-def test_cf07_no_cors_and_no_documents_outside_dev(env: str) -> None:
-    with TestClient(create_app(build_settings(env=env))) as client:
+def test_cf07_no_cors_and_no_documents_outside_dev(env: str, signer) -> None:
+    with TestClient(create_app(build_settings(env=env), signer=signer)) as client:
         preflight = client.options("/api/v1/anything", headers=PREFLIGHT)
         documents = client.get("/api/v1/openapi.json")
 

@@ -1,0 +1,90 @@
+"""Dependencies shared by routes: the signed-in user, the services, the sign-in rate limit."""
+
+from __future__ import annotations
+
+import logging
+import time
+from typing import Annotated
+
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from redis.exceptions import RedisError
+
+from core_api.core.errors import AppError
+from core_api.core.security import CurrentUser, TokenSigner
+from core_api.domain.roles import Role
+from core_api.services.auth import AuthService
+from core_api.services.profile import ProfileService
+
+logger = logging.getLogger(__name__)
+_bearer = HTTPBearer(auto_error=False)
+_WINDOW_SECONDS = 60
+_clock = time.time  # replaced in tests
+
+
+def get_signer(request: Request) -> TokenSigner:
+    signer = request.app.state.signer
+    if signer is None:
+        raise AppError("FEATURE_DISABLED", "No signing key is configured (JWT_PRIVATE_KEY_PATH)")
+    return signer
+
+
+def get_auth_service(request: Request) -> AuthService:
+    get_signer(request)  # without a key there are no sessions
+    return request.app.state.auth_service
+
+
+def get_profile_service(request: Request) -> ProfileService:
+    return request.app.state.profile_service
+
+
+async def get_current_user(
+    signer: Annotated[TokenSigner, Depends(get_signer)],
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> CurrentUser:
+    if credentials is None:
+        raise AppError(
+            "UNAUTHENTICATED", "Missing bearer token", headers={"WWW-Authenticate": "Bearer"}
+        )
+    return signer.verify_access(credentials.credentials)
+
+
+UserDep = Annotated[CurrentUser, Depends(get_current_user)]
+AuthDep = Annotated[AuthService, Depends(get_auth_service)]
+
+
+def require_role(*roles: Role):
+    async def check(user: UserDep) -> CurrentUser:
+        if user.role not in roles:
+            raise AppError("FORBIDDEN", "Not allowed for this role")
+        return user
+
+    return check
+
+
+def client_ip(request: Request) -> str:
+    # Behind the reverse proxy, uvicorn puts the real address here (--proxy-headers).
+    return request.client.host if request.client else "unknown"
+
+
+async def limit_sign_in(request: Request) -> None:
+    """Stricter per-IP limit on the endpoints that guess or send mail (B5 1-5)."""
+    limit = request.app.state.settings.auth_rate_limit_per_minute
+    if not limit:
+        return
+    now = _clock()
+    key = f"core:rate:auth:{client_ip(request)}:{int(now // _WINDOW_SECONDS)}"
+    try:
+        async with request.app.state.redis.pipeline(transaction=True) as pipeline:
+            pipeline.incr(key)
+            pipeline.expire(key, _WINDOW_SECONDS)
+            count, _ = await pipeline.execute()
+    except (RedisError, OSError):
+        # The sign-in throttle also needs Redis, so passwords cannot be guessed meanwhile.
+        logger.warning("Sign-in rate limit unavailable, request allowed", exc_info=True)
+        return
+    if count > limit:
+        retry_after = _WINDOW_SECONDS - int(now % _WINDOW_SECONDS)
+        raise AppError(
+            "RATE_LIMITED", "Too many requests", headers={"Retry-After": str(retry_after)}
+        )

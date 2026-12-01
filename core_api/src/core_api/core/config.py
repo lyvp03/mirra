@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +28,30 @@ class Settings(BaseSettings):
     error_type_base_url: str = "https://mirra.example/errors"
     # The web in development (B5 1-1); production serves everything from one domain.
     web_origin: str = "http://localhost:3000"
+    # Access tokens (B5 2-1). Relative paths are relative to core_api/. Create dev keys
+    # with scripts/dev_keys.py. After replacing the key, list the old public key as
+    # previous until its tokens have expired.
+    jwt_private_key_path: str = "../.dev-keys/private.pem"
+    jwt_previous_public_key_paths: list[str] = []
+    # Where links in e-mails point.
+    public_web_url: str = "http://localhost:3000"
+    # Per client IP on sign-in, registration and password mails (B5 1-5); 0 = off.
+    auth_rate_limit_per_minute: int = Field(default=20, ge=0)
+
+    # E-mail (core-worker). No SMTP host in dev: mails are written to the outbox folder.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from: str = "Mirra <no-reply@mirra.example>"
+    smtp_starttls: bool = True
+    email_outbox_dir: str = ".outbox"
+
+    # The first Admin: `python -m core_api.workers create-admin` (B4 8-3).
+    admin_email: str = ""
+    admin_password: SecretStr = SecretStr("")
+    admin_full_name: str = "Quản trị Mirra"
+
     # General limit per client IP on /api/v1 (B5 1-5); 0 turns it off.
     rate_limit_per_minute: int = Field(default=300, ge=0)
 

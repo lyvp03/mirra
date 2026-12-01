@@ -14,6 +14,7 @@ from opentelemetry.trace import SpanKind
 from sqlalchemy import text
 from tests.conftest import build_settings
 
+from core_api.api.rate_limit import RateLimitMiddleware
 from core_api.core import telemetry
 from core_api.core.db import create_engine
 from core_api.core.jobs import RedisStreamPublisher
@@ -32,6 +33,9 @@ async def test_cf07_requests_over_the_limit_are_refused_readably(redis) -> None:
         await redis.delete(key)
     app = create_app(build_settings(rate_limit_per_minute=2))
     app.state.redis = redis
+    for installed in app.user_middleware:
+        if installed.cls is RateLimitMiddleware:
+            installed.kwargs["clock"] = lambda: 6000.0  # all requests in one minute
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         allowed = [await client.get("/api/v1/none", headers={"Origin": WEB}) for _ in range(2)]

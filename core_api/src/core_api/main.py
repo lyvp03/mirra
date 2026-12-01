@@ -14,14 +14,17 @@ from fastapi.telemetry import TelemetryConfig
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SpanExporter
 
-from core_api.api import health
+from core_api.api import auth, health
 from core_api.api.rate_limit import RateLimitMiddleware
+from core_api.composition import create_auth_service, create_signer, uow_factory
 from core_api.core.config import Settings
 from core_api.core.db import create_engine, create_sessionmaker
 from core_api.core.errors import install_error_handlers
 from core_api.core.logging import configure_logging
 from core_api.core.redis import create_redis
+from core_api.core.security import TokenSigner
 from core_api.core.telemetry import instrument_engine, setup_telemetry, shutdown_telemetry
+from core_api.services.profile import ProfileService
 
 API_PREFIX = "/api/v1"  # B5 1-1: the public prefix of core-api
 
@@ -34,6 +37,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.engine = engine
     app.state.sessionmaker = create_sessionmaker(engine)
     app.state.redis = create_redis(settings)
+    app.state.profile_service = ProfileService(uow_factory(app.state.sessionmaker))
+    if app.state.signer is not None:
+        app.state.auth_service = create_auth_service(
+            settings, app.state.sessionmaker, app.state.redis, app.state.signer
+        )
     try:
         yield
     finally:
@@ -56,7 +64,10 @@ def _telemetry_config(provider: TracerProvider | None) -> TelemetryConfig:
 
 
 def create_app(
-    settings: Settings | None = None, *, span_exporter: SpanExporter | None = None
+    settings: Settings | None = None,
+    *,
+    span_exporter: SpanExporter | None = None,
+    signer: TokenSigner | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     configure_logging(settings.log_level)
@@ -72,6 +83,7 @@ def create_app(
         redoc_url=None,
     )
     app.state.settings = settings
+    app.state.signer = signer or create_signer(settings)
     install_error_handlers(app, settings.error_type_base_url)
     if settings.rate_limit_per_minute:
         app.add_middleware(
@@ -91,4 +103,6 @@ def create_app(
             expose_headers=["Retry-After"],
         )
     app.include_router(health.router)
+    app.include_router(auth.router, prefix=API_PREFIX)
+    app.include_router(auth.public, prefix=API_PREFIX)
     return app
