@@ -14,11 +14,12 @@ from fastapi.telemetry import TelemetryConfig
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SpanExporter
 
-from core_api.api import auth, catalog, health
+from core_api.api import auth, catalog, faqs, health
 from core_api.api.rate_limit import RateLimitMiddleware
 from core_api.composition import (
     check_public_web_url,
     create_auth_service,
+    create_faq_service,
     create_shop_services,
     create_signer,
     uow_factory,
@@ -47,6 +48,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.catalog_service, app.state.settings_service = create_shop_services(
         settings, app.state.sessionmaker
     )
+    app.state.faq_service = create_faq_service(app.state.sessionmaker, app.state.redis)
     if app.state.signer is not None:
         app.state.auth_service = create_auth_service(
             settings, app.state.sessionmaker, app.state.redis, app.state.signer
@@ -116,4 +118,6 @@ def create_app(
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(auth.public, prefix=API_PREFIX)
     app.include_router(catalog.router, prefix=API_PREFIX)
+    app.include_router(faqs.public, prefix=API_PREFIX)
+    app.include_router(faqs.admin, prefix=API_PREFIX)
     return app

@@ -25,6 +25,7 @@ from core_api.core.uow import SqlAlchemyUnitOfWork
 from core_api.domain.catalog import PRODUCTS_BUCKET
 from core_api.services.auth import AuthDeps, AuthService
 from core_api.services.catalog import CatalogService
+from core_api.services.faqs import FaqService
 from core_api.services.pricing import PricingService
 from core_api.services.settings import DbSettingsProvider, SettingsService
 
@@ -85,6 +86,10 @@ def create_shop_services(
     provider = DbSettingsProvider(factory)
     catalog = CatalogService(factory, PricingService(factory), create_storage(settings), provider)
     return catalog, SettingsService(provider)
+
+
+def create_faq_service(sessionmaker: async_sessionmaker[AsyncSession], redis: Redis) -> FaqService:
+    return FaqService(uow_factory(sessionmaker), RedisStreamPublisher(redis))
 
 
 def create_auth_service(

@@ -15,6 +15,7 @@ from core_api.core.security import CurrentUser, TokenSigner
 from core_api.domain.roles import Role
 from core_api.services.auth import AuthService
 from core_api.services.catalog import CatalogService
+from core_api.services.faqs import FaqService
 from core_api.services.profile import ProfileService
 from core_api.services.settings import SettingsService
 
@@ -42,6 +43,10 @@ def get_profile_service(request: Request) -> ProfileService:
 
 def get_catalog_service(request: Request) -> CatalogService:
     return request.app.state.catalog_service
+
+
+def get_faq_service(request: Request) -> FaqService:
+    return request.app.state.faq_service
 
 
 def get_settings_service(request: Request) -> SettingsService:
