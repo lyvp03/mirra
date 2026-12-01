@@ -62,8 +62,8 @@ def search(products: list[dict[str, Any]], params: dict[str, str]) -> list[dict[
         and _price_within(p, low, high)
         and (not on_sale or effective_price(p) < p["price"])
         and (not try_on or p["try_on_enabled"])
-        and _one_variant(p, params.get("color"), params.get("size"), in_stock)
-        and _has_words(p, words)
+        and _one_variant(p, _composed(params.get("color")), _composed(params.get("size")), in_stock)
+        and (words is None or _has_words(p, words))
     ]
     if sort != _NEWEST:
         sign = -1 if sort.startswith("-") else 1
@@ -95,15 +95,24 @@ def _one_variant(
     )
 
 
-def _query_words(q: str) -> list[str]:
+def _composed(value: str | None) -> str | None:
+    return unicodedata.normalize("NFC", value) if value else None
+
+
+def _query_words(q: str) -> list[str] | None:
+    """None for a blank search; an empty list (no letter or digit) finds nothing."""
     if len(q) > MAX_QUERY_CHARS:
         raise invalid("q", f"at most {MAX_QUERY_CHARS} characters")
+    if not q.strip():
+        return None
     words = _WORD.findall(unicodedata.normalize("NFC", q))[:MAX_SEARCH_WORDS]
     return [_unaccent(word) for word in words]
 
 
 def _has_words(product: dict[str, Any], words: list[str]) -> bool:
     """Every word starts a word of the names or the description, case and accents ignored."""
+    if not words:
+        return False
     named = " ".join(product[key] or "" for key in ("name", "name_vi", "description"))
     found = _WORD.findall(_unaccent(named))
     return all(any(other.startswith(word) for other in found) for word in words)

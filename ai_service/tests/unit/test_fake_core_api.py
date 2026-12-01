@@ -4,6 +4,7 @@ ADR 0016)."""
 
 from __future__ import annotations
 
+import unicodedata
 from urllib.parse import quote
 
 import pytest
@@ -238,7 +239,8 @@ async def test_fc14_q_matches_word_prefixes_without_accents(core, q, slug) -> No
 async def test_fc14_every_word_of_q_must_match(core: FakeCoreApiClient) -> None:
     assert await slugs_of(core, "q=mary+tweed") == []
     assert await slugs_of(core, "q=ary") == []  # not inside a word
-    assert await slugs_of(core, f"q={quote(' !? ')}") == await slugs_of(core)
+    assert await slugs_of(core, f"q={quote('   ')}") == await slugs_of(core)
+    assert await slugs_of(core, f"q={quote(' !? ')}") == []  # nothing to search for
 
 
 async def test_fc15_an_empty_ids_list_matches_nothing(core: FakeCoreApiClient) -> None:
@@ -276,3 +278,10 @@ async def test_fc15_bad_input_is_a_validation_error(core, query) -> None:
 @pytest.mark.parametrize("slug", ["UPPER", "a%20b", "-x"])
 async def test_fc15_a_malformed_slug_is_not_found(core, slug) -> None:
     assert await code_of(core.request("GET", f"/products/{slug}", None)) == "NOT_FOUND"
+
+
+async def test_fc14_colours_typed_with_separate_accents(core: FakeCoreApiClient) -> None:
+    composed = await slugs_of(core, f"color={quote('Đỏ')}")
+    separate = await slugs_of(core, f"color={quote(unicodedata.normalize('NFD', 'Đỏ'))}")
+
+    assert composed and separate == composed
