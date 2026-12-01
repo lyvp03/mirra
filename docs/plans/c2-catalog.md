@@ -169,3 +169,15 @@ Resolved as follows (owner, 2026-12-01):
 | Mockups: "14 ngày", size XS, other measurements, six colour families, model height | 7 days (owner); real data wins |
 | 22 of the 75 shared photos pair different first names, against "a set shares its name" | seed as is |
 | B3 `5-3` first-deploy seed omits products; B4 `8-3` includes them | one command seeds catalog and settings |
+
+## 9. Left for later milestones (from the review of the backend, 2026-12-01)
+
+- C4, C5: `PricingService.effective_prices` prices hidden products too and opens its own unit of work. Cart and order
+  code checks the status and prices inside its own transaction (`of_products`).
+- C8: 75 object keys are shared by two products: deleting an image removes the object only when no other row uses it.
+  `products.updated_at` is not set on update yet. Text typed by staff is stored in NFC. New uploads get random keys.
+- Search reads every published product; with a much larger catalog or long descriptions it needs a stored text search
+  vector with a GIN index.
+- Deployment (C11): production must refuse the development storage password; `ai_service` needs the separate HTTPS
+  flag for the public storage address that core now has.
+
