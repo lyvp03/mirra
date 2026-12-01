@@ -1129,19 +1129,19 @@
    ],
    "images": [
     {
-     "url": "http://127.0.0.1:9000/products/fleur-top/kem-1.webp",
+     "url": "http://127.0.0.1:9000/products/florence-skirt/xanh-navy-1.webp",
      "color": "Xanh navy",
      "kind": "MODEL",
      "position": 0
     },
     {
-     "url": "http://127.0.0.1:9000/products/daisy-top/kem-hoa-nhi-1.webp",
+     "url": "http://127.0.0.1:9000/products/florence-skirt/hong-1.webp",
      "color": "Hồng",
      "kind": "MODEL",
      "position": 0
     },
     {
-     "url": "http://127.0.0.1:9000/products/cherie-top/kem-1.webp",
+     "url": "http://127.0.0.1:9000/products/florence-skirt/be-1.webp",
      "color": "Be",
      "kind": "MODEL",
      "position": 0
@@ -1765,7 +1765,7 @@
    ],
    "images": [
     {
-     "url": "http://127.0.0.1:9000/products/diane-pants/kem-1.webp",
+     "url": "http://127.0.0.1:9000/products/ines-skirt/kem-1.webp",
      "color": "Kem",
      "kind": "MODEL",
      "position": 0
@@ -2016,31 +2016,31 @@
    ],
    "images": [
     {
-     "url": "http://127.0.0.1:9000/products/hazel-polo/kem-1.webp",
+     "url": "http://127.0.0.1:9000/products/clara-flats/bac-1.webp",
      "color": "Bạc",
      "kind": "MODEL",
      "position": 0
     },
     {
-     "url": "http://127.0.0.1:9000/products/tilly-top/xanh-ke-caro-1.webp",
+     "url": "http://127.0.0.1:9000/products/clara-flats/nau-1.webp",
      "color": "Nâu",
      "kind": "MODEL",
      "position": 0
     },
     {
-     "url": "http://127.0.0.1:9000/products/isadora-top/kem-1.webp",
+     "url": "http://127.0.0.1:9000/products/clara-flats/kem-1.webp",
      "color": "Kem",
      "kind": "MODEL",
      "position": 0
     },
     {
-     "url": "http://127.0.0.1:9000/products/audrey-vest/trang-1.webp",
+     "url": "http://127.0.0.1:9000/products/clara-flats/den-ren-1.webp",
      "color": "Đen ren",
      "kind": "MODEL",
      "position": 0
     },
     {
-     "url": "http://127.0.0.1:9000/products/odette-vest/nau-reu-1.webp",
+     "url": "http://127.0.0.1:9000/products/clara-flats/kem-ren-1.webp",
      "color": "Kem ren",
      "kind": "MODEL",
      "position": 0
@@ -2093,19 +2093,19 @@
    ],
    "images": [
     {
-     "url": "http://127.0.0.1:9000/products/daisy-top/kem-hoa-nhi-1.webp",
+     "url": "http://127.0.0.1:9000/products/birdie-bag/den-1.webp",
      "color": "Đen",
      "kind": "MODEL",
      "position": 0
     },
     {
-     "url": "http://127.0.0.1:9000/products/marisol-top/be-1.webp",
+     "url": "http://127.0.0.1:9000/products/birdie-bag/trang-1.webp",
      "color": "Trắng",
      "kind": "MODEL",
      "position": 0
     },
     {
-     "url": "http://127.0.0.1:9000/products/valentina-top/xanh-reu-1.webp",
+     "url": "http://127.0.0.1:9000/products/birdie-bag/hong-1.webp",
      "color": "Hồng",
      "kind": "MODEL",
      "position": 0

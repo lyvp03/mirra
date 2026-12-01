@@ -5,12 +5,14 @@ from __future__ import annotations
 
 import json
 import sys
+import zipfile
 
 import pytest
 
 from ai_service.eval.fake_store import FIXTURES_DIR, FakeStore
 from tests.conftest import REPO_ROOT
 
+SEED_ZIP = REPO_ROOT / "ai_service" / "data" / "seed" / "mirra-data.zip"
 ORDER_STATUSES = {
     "AWAITING_PAYMENT", "AWAITING_CONFIRMATION", "CONFIRMED", "SHIPPING", "DELIVERED",
     "CANCELLED", "DELIVERY_FAILED", "RETURNED",
@@ -50,6 +52,18 @@ def test_fx02_a_matching_set_shares_its_photo(store: FakeStore) -> None:
         return {i["url"] for i in store.slugs[slug]["images"]}
 
     assert urls("daisy-top") & urls("daisy-skirt")
+
+
+def test_fx02_every_image_shows_its_own_products_photo(store: FakeStore) -> None:
+    # Different photos of the seed share a source file name, so names do not identify them.
+    with zipfile.ZipFile(SEED_ZIP) as archive:
+        catalog = json.loads(archive.read("mirra-data/catalog.json").decode("utf-8"))
+        own = {p["slug"]: [i["file"] for i in p["images"]] for p in catalog["products"]}
+        for slug, product in store.slugs.items():
+            shown = ["images/" + i["url"].split("/products/", 1)[1] for i in product["images"]]
+            for key, file in zip(shown, own[slug], strict=True):
+                photo = archive.read(f"mirra-data/{file}")
+                assert archive.read(f"mirra-data/{key}") == photo, f"{slug} shows {key}"
 
 
 def test_fx02_orders_cover_every_status_and_reference_real_rows(store: FakeStore) -> None:

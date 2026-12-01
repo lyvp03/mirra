@@ -7,6 +7,7 @@ Output is deterministic: ids are UUIDv5 of slugs, SKUs and keys.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import uuid
@@ -114,12 +115,16 @@ def _read(archive: zipfile.ZipFile, name: str) -> Any:
     return json.loads(archive.read(f"mirra-data/{name}").decode("utf-8"))
 
 
-def _shared_images(products: list[dict[str, Any]]) -> dict[str, str]:
-    """Source photo -> one object key, so products sharing a photo share its URL (ADR 0003)."""
+def _shared_images(archive: zipfile.ZipFile, products: list[dict[str, Any]]) -> dict[str, str]:
+    """Image file -> object key: one key per distinct photo, so products sharing a photo share
+    its URL (ADR 0003). The content decides: different photos have the same `source` name."""
+    by_content: dict[str, str] = {}
     keys: dict[str, str] = {}
     for product in products:
         for image in product["images"]:
-            keys.setdefault(image["source"], image["file"].removeprefix("images/"))
+            file = image["file"]
+            digest = hashlib.sha256(archive.read(f"mirra-data/{file}")).hexdigest()
+            keys[file] = by_content.setdefault(digest, file.removeprefix("images/"))
     return keys
 
 
@@ -131,7 +136,7 @@ def _images(product: dict[str, Any], keys: dict[str, str]) -> list[dict[str, Any
         position[color] = position.get(color, -1) + 1
         images.append(
             {
-                "url": f"{MEDIA_URL}/{keys[image['source']]}",
+                "url": f"{MEDIA_URL}/{keys[image['file']]}",
                 "color": color,
                 "kind": "MODEL",
                 "position": position[color],
@@ -188,7 +193,7 @@ def build_catalog(archive: zipfile.ZipFile) -> dict[str, Any]:
     by_slug = {p["slug"]: p for p in raw_products}
     categories = _read(archive, "categories.json")["categories"]
     slots = {c["slug"]: c["slot"] for c in categories}
-    keys = _shared_images(raw_products)
+    keys = _shared_images(archive, raw_products)
     charts = _read(archive, "size_charts.json")["size_charts"]
     return {
         "categories": [
