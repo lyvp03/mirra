@@ -1,4 +1,4 @@
-# Plan: catalog and seed (roadmap C2, UC05, rev 1, 2026-12-01, draft: waits for D1–D4 in section 8)
+# Plan: catalog and seed (roadmap C2, UC05, rev 2, 2026-12-01, approved; D1 of section 8 is still open)
 
 Design: B1 `UC05`, `6-2`, `6-3`; B2 `UC05`; B4 `categories-size-charts`, `products`, `product-variants`,
 `product-images`, `promotions`, `settings`, `8-1`, `8-3`; B5 `1-1`..`1-3`, `3-1` (`/settings/public`), `3-2`, `7-2`; B6
@@ -66,12 +66,12 @@ a detail contains. B5 gives **no response bodies**: field names marked "fake" ar
 - `ProductCard` (fake): `id, slug, name, name_vi, category` (slug)`, description, material, price` (base)`, sale_price`
   (null without a promotion)`, try_on_enabled, rating_avg` (null)`, rating_count` (0)`, variants[{id, color, color_hex,
   size, in_stock, effective_price}], images[{url, color, kind, position}]`.
-- `ProductDetail` = card + `size_chart {name, measurements}` or null; with D3, variants add `low_stock`.
+- `ProductDetail` = card + `size_chart {name, measurements}` or null; its variants add `low_stock` (ADR 0016).
 - The fake lists `size_chart` in list items too. Nothing in `ai_service` is expected to read it there: B6 separates card
   and detail, so the fake drops it (checked by the `ai_service` tests).
 - Order: colours by SKU, then `position`, so `images[0]` is the primary photo (`ai_service` uses it as the thumbnail);
   variants by colour, then size (S–XL, 35–39).
-- Query: `q, category, color, size, price_min, price_max, in_stock, ids, sort, page, page_size`. `color`, `size` and
+- Query: `q, category, color, size, price_min, price_max, in_stock, on_sale, try_on, ids, sort, page, page_size`. `color`, `size` and
   `in_stock` must hold for the **same** variant; colour matches the exact name, case ignored. `ids` ≤ 30, unknown or
   hidden ones skipped. `sort` = `price`, `-price`, `-created_at` (default), ties by id; anything else, a bad page or too
   many ids: `VALIDATION_ERROR`. Unknown category: empty list.
@@ -145,14 +145,14 @@ home. Each with its tests green.
 
 ## 8. Ambiguities and decisions
 
-| ID | Owner must decide (most urgent first) | Proposal |
+| ID | Question | State |
 | --- | --- | --- |
-| D1 | Object storage replacement (section 6) | GHCR copy of the cached image; ADR |
-| D2 | S01/S02/S02b and the header show "Sale", "Đang giảm giá", "Có thử đồ AI" and "Áo" (three categories); B5 `3-2` has no such parameters | add `on_sale`, `try_on`, comma-separated `category`; ADR. If refused: leave those out |
-| D3 | B8 S04 shows "only n left" at stock ≤ 3; B5 and the fake give `in_stock` only | `low_stock: n` or null, n only at or below the threshold; ADR |
-| D4 | B5 `7-2` gives no warehouse coordinates (used from C5) | owner gives the point; else seed an approximate centre of Hoàng Mai (20.975, 105.864), editable in C9 |
+| D1 | Object storage replacement (section 6) | **open**; proposal: GHCR copy of the cached image, with an ADR |
+| D2 | "Sale", "Đang giảm giá", "Có thử đồ AI" and "Áo" (three categories) need parameters B5 `3-2` lacks | accepted: `on_sale`, `try_on`, comma-separated `category` (ADR 0016) |
+| D3 | B8 S04 shows "only n left" at stock ≤ 3; B5 and the fake give `in_stock` only | accepted: `low_stock` on the variants of a detail (ADR 0016) |
+| D4 | B5 `7-2` gives no warehouse coordinates (used from C5) | accepted for now: an approximate centre of Hoàng Mai (20.975, 105.864), editable in C9 |
 
-Proceeding as proposed unless the owner objects:
+Resolved as follows (owner, 2026-12-01):
 
 | Found | Resolution |
 | --- | --- |
