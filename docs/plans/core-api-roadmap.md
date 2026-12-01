@@ -80,6 +80,7 @@ Track P (provider benchmark, ai_service): start now, independent of core.
 - `/me`, addresses, `provinces` and `wards` (decision D3), `cart_items`, cart merge.
 - web: S05, S06, S15, S16.
 - Exit: the confirmation card in chat adds to the real cart (UC16).
+- Chat opens to signed-in users here, with the confirmation card (owner, 2026-12-01; until then guests only).
 
 ### C5 — Checkout and orders, cash on delivery (L): UC07, UC09, UC10, UC29
 - Quote, distance-tier shipping fee, `StockPolicy` with row locks, order codes, idempotent order placement,
@@ -110,7 +111,7 @@ Track P (provider benchmark, ai_service): start now, independent of core.
 - Exit: a changed setting takes effect in both services without a restart.
 
 ### C10 — AI screens (M): UC12–UC14, UC28, UC30–UC33
-- web only: S20–S23 (consent, photo try-on and video, webcam, history), chat for signed-in users, A12.
+- web only: S20–S23 (consent, photo try-on and video, webcam, history), A12.
 - The consent text must say that photos are sent to OpenAI for moderation (ADR 0014); bump `tryon.terms_version`.
 - Exit: the whole try-on flow on the web with the fake providers, real ones once track P is done.
 

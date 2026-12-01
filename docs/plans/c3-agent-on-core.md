@@ -1,4 +1,4 @@
-# Plan: the assistant on the real core (roadmap C3, UC21, UC15, rev 1, 2026-12-01, draft; section 8 is open)
+# Plan: the assistant on the real core (roadmap C3, UC21, UC15, rev 2, 2026-12-01, approved; D5–D7 of section 8 stay open)
 
 Design: B1 `UC21`; B2 `UC21`; B4 `faqs`, `1-2`; B5 `1-5`, `2-3`..`2-5`, `3-3`, `4-2`, `6-2`, `6-4`, `7-2`; B6 `2`,
 `3-2`, `4-4`; B7 `4-2`, `4-4`, `4-5`; B8 S24, S25; ADRs 0002, 0004, 0016. Class and method names follow B6.
@@ -130,7 +130,8 @@ compose and docs → public FAQs (D2) → web chat → web FAQ page → progress
 
 ## 8. Conflicts, gaps and decisions
 
-For the owner, most urgent first:
+Decided by the owner on 2026-12-01: D1–D4 as proposed (ADR 0017 for D1, D2 and the shapes below, ADR 0018 for D4).
+D5–D7:
 
 | ID | Question | Proposal |
 | --- | --- | --- |
