@@ -23,6 +23,7 @@ DESCRIPTION_CHARS = 200
 SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
 NO_PRODUCT = "Không tìm thấy sản phẩm phù hợp còn hàng."
 NO_FAQ = "Không tìm thấy thông tin phù hợp trong chính sách của cửa hàng."
+NO_NUL = r"^[^\x00]*$"  # core refuses a NUL character: Postgres cannot store it
 
 
 def vnd(amount: int) -> str:
@@ -78,11 +79,19 @@ class SearchProductsArgs(BaseModel):
         max_length=200,
         description='the user\'s description in their words, e.g. "đầm đi tiệc nhẹ nhàng"',
     )
+    # Lengths of core's GET /products, which answers 422 beyond them (core_api api/catalog.py).
     category: str | None = Field(
-        None, description='category slug, e.g. "dam-vay-lien", "ao-so-mi-ao-kieu", "chan-vay"'
+        None,
+        max_length=500,
+        pattern=NO_NUL,
+        description='category slug, e.g. "dam-vay-lien", "ao-so-mi-ao-kieu", "chan-vay"',
     )
-    color: str | None = Field(None, description='color in Vietnamese, e.g. "Kem", "Đen"')
-    size: str | None = Field(None, description='size, e.g. "S", "M", "L"')
+    color: str | None = Field(
+        None, max_length=50, pattern=NO_NUL, description='color in Vietnamese, e.g. "Kem", "Đen"'
+    )
+    size: str | None = Field(
+        None, max_length=10, pattern=NO_NUL, description='size, e.g. "S", "M", "L"'
+    )
     price_min: int | None = Field(None, ge=0, description="minimum price in VND, e.g. 200000")
     price_max: int | None = Field(
         None, ge=0, description='maximum price in VND, "dưới 1 triệu" = 1000000'

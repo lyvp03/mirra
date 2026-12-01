@@ -75,6 +75,20 @@ def test_as04_search_args_are_validated(kwargs) -> None:
         SearchProductsArgs(**kwargs)
 
 
+@pytest.mark.parametrize(("name", "longest"), [("category", 500), ("color", 50), ("size", 10)])
+def test_as04_filters_are_bounded_as_core_bounds_them(name: str, longest: int) -> None:
+    # core answers 422 beyond these, and to a NUL character (core_api api/catalog.py).
+    assert getattr(SearchProductsArgs(**{name: "a" * longest}), name) == "a" * longest
+    for refused in ("a" * (longest + 1), "a\x00b", "\x00"):
+        with pytest.raises(ValidationError):
+            SearchProductsArgs(**{name: refused})
+
+
+def test_as04_category_keeps_no_shape_rule() -> None:
+    # Several slugs at once (ADR 0016); core checks no pattern, an unknown slug finds nothing.
+    assert SearchProductsArgs(category="quan,chan-vay", color="Đen\nTrắng", size="Freesize")
+
+
 async def test_as04_semantic_order_is_kept_after_core_filtering(core, runtime) -> None:
     search = StubSearch([PANTS, uuid4(), DRESS, SKIRT])  # one id core does not know
     tool = SearchProductsTool(core, search)
