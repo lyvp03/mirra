@@ -263,6 +263,12 @@ def test_id09_the_sender_follows_the_settings() -> None:
     "address",
     [
         "a1,victim@real.vn",
+        "a..b@x.vn",
+        ".a@x.vn",
+        "a.@x.vn",
+        "a@x..vn",
+        "a@.x.vn",
+        "a@x.vn.",
         "x<victim@real.vn>",
         "g:victim@real.vn;.x",
         '"a"@x.vn',

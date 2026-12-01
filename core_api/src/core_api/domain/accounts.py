@@ -12,9 +12,9 @@ MAX_PASSWORD_LENGTH = 128  # keeps hashing cheap (plan C1 2.5)
 MAX_EMAIL_LENGTH = 255  # B4 users.email
 # One plain address; the mail it receives proves it exists. Refused: characters that make a mail
 # library read a list, a display name or a group, so a mail goes to exactly the stored address;
-# and control characters (Postgres cannot store NUL).
-_PART = r'[^@\s,;:<>()\[\]\\"\x00-\x1f\x7f]+'
-EMAIL_PATTERN = rf"^{_PART}@{_PART}\.{_PART}$"
+# control characters (Postgres cannot store NUL); and dots that join nothing.
+_ATOM = r'[^@.\s,;:<>()\[\]\\"\x00-\x1f\x7f]+'
+EMAIL_PATTERN = rf"^{_ATOM}(\.{_ATOM})*@{_ATOM}(\.{_ATOM})+$"
 
 
 class UserStatus(StrEnum):
