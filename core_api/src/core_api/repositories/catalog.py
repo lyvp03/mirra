@@ -2,16 +2,34 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
+from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, Select, func, select
+from sqlalchemy.orm import selectinload
 
-from core_api.core.repository import Repository
-from core_api.models.catalog import Category, Product, SizeChart
+from core_api.core.repository import Page, Repository
+from core_api.domain.catalog import ProductFilter, ProductSort, ProductStatus
+from core_api.models.catalog import Category, Product, ProductVariant, Promotion, SizeChart
+
+MAX_SEARCH_WORDS = 10
+_WORD = re.compile(r"[^\W_]+")
+_SHOWN = (
+    selectinload(Product.category),
+    selectinload(Product.variants),
+    selectinload(Product.images),
+)
 
 
 class CategoryRepository(Repository[Category]):
     model = Category
+
+    async def in_menu_order(self) -> list[Category]:
+        query = select(Category).order_by(Category.created_at, Category.slug)
+        return list(await self._session.scalars(query))
 
     async def ids_by_slug(self) -> dict[str, UUID]:
         rows = await self._session.execute(select(Category.slug, Category.id))
@@ -33,3 +51,109 @@ class ProductRepository(Repository[Product]):
         """Every slug and id in use, to tell whether a product exists already."""
         rows = (await self._session.execute(select(Product.slug, Product.id))).all()
         return {value for row in rows for value in row}
+
+    async def get_by_slug(self, slug: str) -> Product | None:
+        """With everything its page shows, whatever its status."""
+        query = select(Product).where(Product.slug == slug)
+        return await self._session.scalar(query.options(*_SHOWN, selectinload(Product.size_chart)))
+
+    async def search(self, f: ProductFilter, page: int, at: datetime) -> Page[Product]:
+        """Published products matching `f`; prices are those at `at`."""
+        price = _effective_price(at)
+        query = select(Product).where(Product.status == ProductStatus.PUBLISHED)
+        for condition in (*_product_conditions(f, price), *_word_conditions(f.q)):
+            query = query.where(condition)
+        return await self.page(_ordered(query, f.sort, price).options(*_SHOWN), page, f.page_size)
+
+
+class VariantRepository(Repository[ProductVariant]):
+    model = ProductVariant
+
+    async def base_prices(self, ids: Sequence[UUID]) -> list[tuple[UUID, UUID, int]]:
+        """(variant, product, price before promotions) of the variants that have a price."""
+        query = (
+            select(ProductVariant.id, Product.id, Product.price)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(ProductVariant.id.in_(ids), Product.price.is_not(None))
+        )
+        return [tuple(row) for row in await self._session.execute(query)]
+
+
+class PromotionRepository(Repository[Promotion]):
+    model = Promotion
+
+    async def active_for(self, product_ids: Sequence[UUID], at: datetime) -> list[Promotion]:
+        query = select(Promotion).where(Promotion.product_id.in_(product_ids), *_active(at))
+        return list(await self._session.scalars(query))
+
+
+def _active(at: datetime) -> tuple[ColumnElement[bool], ...]:
+    return Promotion.starts_at <= at, Promotion.ends_at > at
+
+
+def _effective_price(at: datetime) -> ColumnElement[int]:
+    """PriceCalculator.effective_price in SQL, to filter and sort by it (plan C2 rule 2)."""
+    lowest = (
+        select(func.min(Promotion.sale_price))
+        .where(Promotion.product_id == Product.id, *_active(at))
+        .correlate(Product)
+        .scalar_subquery()
+    )
+    return func.least(Product.price, func.coalesce(lowest, Product.price))
+
+
+def _product_conditions(f: ProductFilter, price: ColumnElement[int]) -> list[ColumnElement[bool]]:
+    conditions: list[ColumnElement[bool]] = []
+    if f.categories:
+        wanted = select(Category.id).where(Category.slug.in_(f.categories))
+        conditions.append(Product.category_id.in_(wanted))
+    if f.color is not None or f.size is not None or f.in_stock:
+        conditions.append(_one_variant(f))
+    if f.price_min is not None:
+        conditions.append(price >= f.price_min)
+    if f.price_max is not None:
+        conditions.append(price <= f.price_max)
+    if f.on_sale:
+        conditions.append(price < Product.price)
+    if f.try_on:
+        conditions.append(Product.try_on_enabled)
+    if f.ids is not None:
+        conditions.append(Product.id.in_(f.ids))
+    return conditions
+
+
+def _one_variant(f: ProductFilter) -> ColumnElement[bool]:
+    """Colour, size and stock must hold for the same variant."""
+    query = select(ProductVariant.id).where(ProductVariant.product_id == Product.id)
+    if f.color is not None:
+        query = query.where(func.lower(ProductVariant.color) == func.lower(f.color))
+    if f.size is not None:
+        query = query.where(func.lower(ProductVariant.size) == func.lower(f.size))
+    if f.in_stock:
+        query = query.where(ProductVariant.stock > 0)
+    return query.correlate(Product).exists()
+
+
+def _word_conditions(q: str) -> list[ColumnElement[bool]]:
+    """Every word starts a word of the names or the description, accents ignored (UC05; plan C2
+    rule 3). Only letters and digits reach the query, each as a quoted lexeme."""
+    words = _WORD.findall(unicodedata.normalize("NFC", q))[:MAX_SEARCH_WORDS]
+    named = func.concat_ws(" ", Product.name, Product.name_vi, Product.description)
+    searched = func.to_tsvector("simple", func.core.unaccent(named))
+    return [
+        searched.op("@@")(
+            func.to_tsquery("simple", func.quote_literal(func.core.unaccent(word)).concat(":*"))
+        )
+        for word in words
+    ]
+
+
+def _ordered(
+    query: Select[tuple[Product]], sort: ProductSort, price: ColumnElement[int]
+) -> Select[tuple[Product]]:
+    first = {
+        ProductSort.CHEAPEST: price.asc(),
+        ProductSort.DEAREST: price.desc(),
+        ProductSort.NEWEST: Product.created_at.desc(),
+    }[sort]
+    return query.order_by(first, Product.id)

@@ -24,6 +24,9 @@ from core_api.core.storage import MinioStorage
 from core_api.core.uow import SqlAlchemyUnitOfWork
 from core_api.domain.catalog import PRODUCTS_BUCKET
 from core_api.services.auth import AuthDeps, AuthService
+from core_api.services.catalog import CatalogService
+from core_api.services.pricing import PricingService
+from core_api.services.settings import DbSettingsProvider, SettingsService
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +75,15 @@ def uow_factory(
     sessionmaker: async_sessionmaker[AsyncSession],
 ) -> Callable[[], SqlAlchemyUnitOfWork]:
     return lambda: SqlAlchemyUnitOfWork(sessionmaker)
+
+
+def create_shop_services(
+    settings: Settings, sessionmaker: async_sessionmaker[AsyncSession]
+) -> tuple[CatalogService, SettingsService]:
+    factory = uow_factory(sessionmaker)
+    provider = DbSettingsProvider(factory)
+    catalog = CatalogService(factory, PricingService(factory), create_storage(settings), provider)
+    return catalog, SettingsService(provider)
 
 
 def create_auth_service(

@@ -14,7 +14,9 @@ from core_api.core.errors import AppError
 from core_api.core.security import CurrentUser, TokenSigner
 from core_api.domain.roles import Role
 from core_api.services.auth import AuthService
+from core_api.services.catalog import CatalogService
 from core_api.services.profile import ProfileService
+from core_api.services.settings import SettingsService
 
 logger = logging.getLogger(__name__)
 _bearer = HTTPBearer(auto_error=False)
@@ -36,6 +38,14 @@ def get_auth_service(request: Request) -> AuthService:
 
 def get_profile_service(request: Request) -> ProfileService:
     return request.app.state.profile_service
+
+
+def get_catalog_service(request: Request) -> CatalogService:
+    return request.app.state.catalog_service
+
+
+def get_settings_service(request: Request) -> SettingsService:
+    return request.app.state.settings_service
 
 
 async def get_current_user(
