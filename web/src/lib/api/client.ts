@@ -1,0 +1,55 @@
+import type { z } from "zod";
+
+import { ApiError, NETWORK_ERROR, problemSchema } from "./errors";
+
+export type RequestOptions<T> = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  headers?: Record<string, string>;
+  /** Checks the answer, so a changed contract fails here and not deep in a component. */
+  schema?: z.ZodType<T>;
+  signal?: AbortSignal;
+};
+
+export type ApiClient = {
+  request<T = unknown>(path: string, options?: RequestOptions<T>): Promise<T>;
+};
+
+export function createApiClient(baseUrl: string, fetcher: typeof fetch = fetch): ApiClient {
+  return {
+    async request<T>(path: string, options: RequestOptions<T> = {}): Promise<T> {
+      const { method = "GET", body, headers = {}, schema, signal } = options;
+      const isForm = body instanceof FormData; // the browser sets its content type
+      let response: Response;
+      try {
+        response = await fetcher(`${baseUrl}${path}`, {
+          method,
+          signal,
+          credentials: "include", // the refresh cookie (B5 2-1)
+          headers: {
+            Accept: "application/json",
+            ...(body === undefined || isForm ? {} : { "Content-Type": "application/json" }),
+            ...headers,
+          },
+          body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+        });
+      } catch (cause) {
+        if (signal?.aborted) throw cause;
+        throw new ApiError(NETWORK_ERROR, 0);
+      }
+      if (!response.ok) throw await toApiError(response);
+      if (response.status === 204) return undefined as T;
+      const data: unknown = await response.json();
+      return schema ? schema.parse(data) : (data as T);
+    },
+  };
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  // A proxy or a crash may answer with something that is not a problem document.
+  const body: unknown = await response.json().catch(() => null);
+  const problem = problemSchema.safeParse(body);
+  if (!problem.success) return new ApiError("INTERNAL_ERROR", response.status);
+  const { code, errors } = problem.data;
+  return new ApiError(code, response.status, errors, problem.data);
+}

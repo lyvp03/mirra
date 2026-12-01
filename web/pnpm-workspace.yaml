@@ -1,0 +1,10 @@
+# Dependencies that may not run install scripts: the platform binaries they need are
+# installed as packages.
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
+  sharp: false
+  unrs-resolver: false
+# Never install a release younger than this (supply-chain protection).
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true

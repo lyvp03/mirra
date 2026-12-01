@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/* Design tokens of B8 (docs/design/08-ui-design/ui-standardization.md). */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-background: #ffffff;
+  --color-surface: #f6f6f6; /* order summary, admin table header */
+  --color-image: #efedee; /* behind 4:5 product photos */
+  --color-foreground: #111111;
+  --color-muted: #66646a;
+  --color-border: #e4e2e5; /* derived: B8 names no line color */
+  --color-ai: #d7a5da; /* promo bar, Mirra AI fill */
+  --color-ai-light: #f4e6f5; /* background of anything the AI made */
+  --color-ai-dark: #7d3d82;
+  --color-wine: #840725; /* logo, focus ring, links */
+  --color-sale: #b3261e;
+  --color-badge: #0b1324;
+  --color-success: #1b6b3a;
+  --color-warning: #8a4b00;
+  --color-info: #1f4fa8;
+  --color-danger: #b3261e;
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-logo: var(--font-dancing), cursive;
+
+  --text-*: initial;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 0.875rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-section: 1.5rem;
+  --text-section--line-height: 2rem;
+  --text-title-mobile: 1.5rem;
+  --text-title-mobile--line-height: 2rem;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.25rem;
+  --text-hero-mobile: 2rem;
+  --text-hero-mobile--line-height: 2.375rem;
+  --text-hero: 3rem;
+  --text-hero--line-height: 3.375rem;
+
+  /* Mirra is square: only badges and the AI chat are rounded. */
+  --radius-*: initial;
+  --radius-badge: 0.25rem;
+  --radius-chat: 1rem;
+
+  --aspect-product: 4 / 5;
+}
+
+@layer base {
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  /* Headings are medium, never bold (B8). */
+  h1,
+  h2,
+  h3 {
+    font-weight: 500;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-wine);
+    outline-offset: 2px;
+  }
+}
+
+/* B8 grid: at most 1440 px, 16 px sides on mobile and 36 px from 768 px. */
+@utility container-page {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+
+  @media (width >= 48rem) {
+    padding-inline: 2.25rem;
+  }
+}
