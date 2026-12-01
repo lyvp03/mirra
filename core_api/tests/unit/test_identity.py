@@ -3,6 +3,9 @@ mail adapters and how they are chosen."""
 
 from __future__ import annotations
 
+import asyncio
+import threading
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
@@ -18,7 +21,7 @@ from core_api.adapters.email import (
     SmtpEmailSender,
     TemplateRenderer,
 )
-from core_api.adapters.passwords import Argon2Hasher
+from core_api.adapters.passwords import HASH_THREADS, Argon2Hasher
 from core_api.composition import create_email_sender, create_signer
 from core_api.core.errors import AppError
 from core_api.core.security import Rs256Signer, key_id
@@ -248,3 +251,25 @@ def test_id09_the_sender_follows_the_settings() -> None:
     assert isinstance(create_email_sender(build_settings()), OutboxEmailSender)
     with pytest.raises(RuntimeError, match="SMTP_HOST"):
         create_email_sender(build_settings(env="prod"))
+
+
+async def test_id08_only_a_few_passwords_are_hashed_at_once() -> None:
+    lock, running, peak = threading.Lock(), 0, 0
+
+    class Slow:
+        def verify(self, _hashed: str, _password: str) -> bool:
+            nonlocal running, peak
+            with lock:
+                running += 1
+                peak = max(peak, running)
+            time.sleep(0.02)
+            with lock:
+                running -= 1
+            return True
+
+    hasher = Argon2Hasher()
+    hasher._argon2 = Slow()
+
+    await asyncio.gather(*(hasher.verify("p", "h") for _ in range(16)))
+
+    assert 1 <= peak <= HASH_THREADS

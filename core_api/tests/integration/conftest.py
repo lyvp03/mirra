@@ -12,6 +12,7 @@ from alembic.config import Config
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from tests.conftest import TEST_DATABASE_URL, TEST_REDIS_URL, build_settings
+from tests.integration.accounts import shop  # noqa: F401 - fixture
 
 from core_api.core.db import create_engine, create_sessionmaker
 

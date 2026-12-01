@@ -107,18 +107,17 @@ class AuthService:
         email = normalise_email(email)
         await self._deps.throttle.check(email, ip)
         async with self._deps.uow_factory() as uow:
-            user = await UserRepository(uow.session).get_by_email(email)
-            stored = user.password_hash if user else None
-            # An unknown address costs the same hashing time as a wrong password.
-            matches = await self._deps.hasher.verify(password, stored or await self._decoy())
-            if user is None or stored is None or not matches:
-                await self._deps.throttle.record_failure(email, ip)
-                remaining = await self._deps.throttle.attempts_remaining(email)
-                raise AppError(
-                    "INVALID_CREDENTIALS",
-                    "Wrong e-mail or password",
-                    extensions={"attempts_remaining": remaining},
-                )
+            found = await UserRepository(uow.session).get_by_email(email)
+            user_id, stored = (found.id, found.password_hash) if found else (None, None)
+        # No connection is held while hashing, which is slow on purpose. An unknown address
+        # costs the same time as a wrong password.
+        matches = await self._deps.hasher.verify(password, stored or await self._decoy())
+        if user_id is None or stored is None or not matches:
+            raise await self._wrong_password(email, ip)
+        async with self._deps.uow_factory() as uow:
+            user = await UserRepository(uow.session).lock(user_id)
+            if user is None or user.password_hash != stored:  # changed while it was checked
+                raise await self._wrong_password(email, ip)
             await self._deps.throttle.reset(email)
             if user.status != UserStatus.ACTIVE:
                 raise AppError("ACCOUNT_LOCKED", "The account is locked")
@@ -130,16 +129,16 @@ class AuthService:
         """A new access token and a new refresh token for a used one (B5 2-1)."""
         async with self._deps.uow_factory() as uow:
             repo = AuthTokenRepository(uow.session)
+            user = await self._lock_owner(uow, raw_refresh)
             try:
-                token = await self._tokens(repo).consume(raw_refresh, TokenKind.REFRESH)
+                await self._tokens(repo).consume(raw_refresh, TokenKind.REFRESH)
             except TokenRejected as exc:
                 if exc.reason is TokenRejection.USED:  # stolen or replayed: end every session
                     assert exc.user_id is not None
                     await repo.revoke_all_refresh(exc.user_id, self._clock())
                     await uow.commit()
                 raise AppError("UNAUTHENTICATED", f"Refresh token {exc.reason}") from exc
-            user = await UserRepository(uow.session).get(token.user_id)
-            assert user is not None  # foreign key
+            assert user is not None  # a token that was consumed has an owner
             if user.status != UserStatus.ACTIVE:
                 await repo.revoke_all_refresh(user.id, self._clock())
                 await uow.commit()
@@ -150,11 +149,19 @@ class AuthService:
 
     async def logout(self, raw_refresh: str) -> None:
         async with self._deps.uow_factory() as uow:
+            if await self._lock_owner(uow, raw_refresh) is None:
+                return
             repo = AuthTokenRepository(uow.session)
             token = await repo.get_by_hash(hash_token(raw_refresh))
-            if token is not None and token.kind == TokenKind.REFRESH:
-                await repo.revoke(token, self._clock())
-                await uow.commit()
+            if token is None or token.kind != TokenKind.REFRESH:
+                return
+            now = self._clock()
+            if token.used_at is not None and token.expires_at > now:
+                # Rotated: someone else holds its successor, which is reuse (B5 2-1).
+                await repo.revoke_all_refresh(token.user_id, now)
+            else:
+                await repo.revoke(token, now)
+            await uow.commit()
 
     # ------------------------------------------------------------------ UC03, UC25
 
@@ -171,7 +178,7 @@ class AuthService:
         async with self._deps.uow_factory() as uow:
             user = await self._consume_link(uow, token, TokenKind.RESET_PASSWORD)
             user.password_hash = password_hash
-            await AuthTokenRepository(uow.session).revoke_all_refresh(user.id, self._clock())
+            await self._end_sessions_and_links(uow, user)
             email = user.email
             await uow.commit()
         await self._deps.throttle.reset(email)
@@ -185,7 +192,7 @@ class AuthService:
             if user.status == UserStatus.INVITED:
                 user.status = UserStatus.ACTIVE
             user.email_verified_at = user.email_verified_at or self._clock()
-            await AuthTokenRepository(uow.session).revoke_all_refresh(user.id, self._clock())
+            await self._end_sessions_and_links(uow, user)
             await uow.commit()
 
     # ------------------------------------------------------------------ helpers
@@ -202,6 +209,25 @@ class AuthService:
         if self._decoy_hash is None:
             self._decoy_hash = await self._deps.hasher.hash("no account has this password")
         return self._decoy_hash
+
+    async def _wrong_password(self, email: str, ip: str) -> AppError:
+        await self._deps.throttle.record_failure(email, ip)
+        remaining = await self._deps.throttle.attempts_remaining(email)
+        return AppError(
+            "INVALID_CREDENTIALS",
+            "Wrong e-mail or password",
+            extensions={"attempts_remaining": remaining},
+        )
+
+    async def _lock_owner(self, uow: UnitOfWork, raw: str) -> User | None:
+        """The account a token belongs to, locked; None for an unknown token."""
+        owner = await AuthTokenRepository(uow.session).owner_of(hash_token(raw))
+        return None if owner is None else await UserRepository(uow.session).lock(owner)
+
+    async def _end_sessions_and_links(self, uow: UnitOfWork, user: User) -> None:
+        repo = AuthTokenRepository(uow.session)
+        await repo.revoke_all_refresh(user.id, self._clock())
+        await repo.revoke_password_links(user.id, self._clock())
 
     async def _open_session(self, uow: UnitOfWork, user: User) -> TokenPair:
         tokens = self._tokens(AuthTokenRepository(uow.session))
@@ -224,12 +250,12 @@ class AuthService:
         uow.after_commit(lambda: self._deps.emails.enqueue(template, to, params))
 
     async def _consume_link(self, uow: UnitOfWork, raw: str, kind: TokenKind) -> User:
+        user = await self._lock_owner(uow, raw)
         try:
-            token = await self._tokens(AuthTokenRepository(uow.session)).consume(raw, kind)
+            await self._tokens(AuthTokenRepository(uow.session)).consume(raw, kind)
         except TokenRejected as exc:
             raise AppError("TOKEN_INVALID_OR_EXPIRED", f"Link {exc.reason}") from exc
-        user = await UserRepository(uow.session).get(token.user_id)
-        assert user is not None  # foreign key
+        assert user is not None  # a token that was consumed has an owner
         return user
 
 

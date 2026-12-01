@@ -18,6 +18,14 @@ class UserRepository(Repository[User]):
     async def get_by_email(self, email: str) -> User | None:
         return await self._session.scalar(select(User).where(User.email == email))
 
+    async def lock(self, user_id: UUID) -> User | None:
+        """Re-read the account and lock it until the transaction ends. Whatever issues or ends
+        its sessions and links takes this lock before any token row, so they run one at a time:
+        ending all sessions cannot miss one that is being opened (plan C1 2.9)."""
+        return await self._session.get(
+            User, user_id, populate_existing=True, with_for_update={"key_share": True}
+        )  # FOR NO KEY UPDATE: rows that only reference the user stay free
+
 
 class AuthTokenRepository(Repository[AuthToken]):
     """Also the TokenStore of OneTimeTokenService."""
@@ -29,6 +37,12 @@ class AuthTokenRepository(Repository[AuthToken]):
     ) -> None:
         await self.add(
             AuthToken(user_id=user_id, kind=kind, token_hash=token_hash, expires_at=expires_at)
+        )
+
+    async def owner_of(self, token_hash: str) -> UUID | None:
+        """Without locking: the owner is locked first."""
+        return await self._session.scalar(
+            select(AuthToken.user_id).where(AuthToken.token_hash == token_hash)
         )
 
     async def get_by_hash(self, token_hash: str) -> AuthToken | None:
@@ -46,9 +60,18 @@ class AuthTokenRepository(Repository[AuthToken]):
         token.expires_at = min(token.expires_at, now)
 
     async def revoke_all_refresh(self, user_id: UUID, now: datetime) -> None:
+        await self._revoke_kinds(user_id, (TokenKind.REFRESH,), now)
+
+    async def revoke_password_links(self, user_id: UUID, now: datetime) -> None:
+        """Once a password is chosen, no older link may choose another."""
+        await self._revoke_kinds(user_id, (TokenKind.RESET_PASSWORD, TokenKind.SET_PASSWORD), now)
+
+    async def _revoke_kinds(
+        self, user_id: UUID, kinds: tuple[TokenKind, ...], now: datetime
+    ) -> None:
         await self._session.execute(
             update(AuthToken)
-            .where(AuthToken.user_id == user_id, AuthToken.kind == TokenKind.REFRESH)
+            .where(AuthToken.user_id == user_id, AuthToken.kind.in_(kinds))
             .values(
                 used_at=func.coalesce(AuthToken.used_at, now),
                 expires_at=func.least(AuthToken.expires_at, now),

@@ -2,7 +2,8 @@
 minutes. Counters live in Redis (B4 4.1).
 
 Counted per e-mail, existing or not, so answers reveal no account (plan C1 2.1). Attempts still
-being checked count too, so parallel requests cannot guess more than the limit.
+being checked count too, so parallel requests cannot guess more than the limit. Each step is one
+Redis script, so no counter is left without an expiry.
 """
 
 from __future__ import annotations
@@ -18,7 +19,33 @@ from core_api.core.errors import AppError
 
 MAX_FAILURES = 5
 WINDOW_SECONDS = 15 * 60
-PENDING_SECONDS = 30  # an attempt that never reported back is forgotten after this
+PENDING_SECONDS = 60  # an attempt that never reported back is forgotten after this
+
+# KEYS: failures, pending. ARGV: MAX_FAILURES, PENDING_SECONDS.
+# A refused attempt changes nothing, so asking again cannot extend a lock.
+_START = """
+local failures = tonumber(redis.call('GET', KEYS[1]) or '0')
+local pending = tonumber(redis.call('GET', KEYS[2]) or '0')
+if failures + pending >= tonumber(ARGV[1]) then
+  return {0, failures, redis.call('TTL', KEYS[1])}
+end
+redis.call('INCR', KEYS[2])
+redis.call('EXPIRE', KEYS[2], ARGV[2])
+return {1, failures, 0}
+"""
+
+# KEYS: failures, pending. ARGV: MAX_FAILURES, WINDOW_SECONDS.
+# The window starts at the first failure; the fifth one starts the 15 minute lock.
+_FAIL = """
+if redis.call('EXISTS', KEYS[2]) == 1 and redis.call('DECR', KEYS[2]) <= 0 then
+  redis.call('DEL', KEYS[2])
+end
+local failures = redis.call('INCR', KEYS[1])
+if failures == 1 or failures == tonumber(ARGV[1]) or redis.call('TTL', KEYS[1]) < 0 then
+  redis.call('EXPIRE', KEYS[1], ARGV[2])
+end
+return failures
+"""
 
 
 class LoginThrottle(ABC):
@@ -44,17 +71,12 @@ class RedisLoginThrottle(LoginThrottle):
         self._clock = clock
 
     async def check(self, email: str, ip: str) -> None:
-        failures_key, pending_key = _keys(email)
-        async with self._redis.pipeline(transaction=True) as pipeline:
-            pipeline.incr(pending_key)
-            pipeline.expire(pending_key, PENDING_SECONDS)
-            pipeline.get(failures_key)
-            pipeline.ttl(failures_key)
-            pending, _, failures, ttl = await pipeline.execute()
-        if int(failures or 0) + pending <= MAX_FAILURES:
+        admitted, failures, ttl = await self._redis.eval(
+            _START, 2, *_keys(email), MAX_FAILURES, PENDING_SECONDS
+        )
+        if admitted:
             return
-        await self._redis.decr(pending_key)
-        wait = ttl if int(failures or 0) >= MAX_FAILURES else PENDING_SECONDS
+        wait = ttl if failures >= MAX_FAILURES else PENDING_SECONDS
         until = self._clock() + timedelta(seconds=max(wait, 1))
         raise AppError(
             "LOGIN_TEMPORARILY_LOCKED",
@@ -64,14 +86,7 @@ class RedisLoginThrottle(LoginThrottle):
         )
 
     async def record_failure(self, email: str, ip: str) -> None:
-        failures_key, pending_key = _keys(email)
-        async with self._redis.pipeline(transaction=True) as pipeline:
-            pipeline.decr(pending_key)
-            pipeline.incr(failures_key)
-            _, failures = await pipeline.execute()
-        # The window starts at the first failure; the fifth one starts the 15 minute lock.
-        if failures == 1 or failures == MAX_FAILURES:
-            await self._redis.expire(failures_key, WINDOW_SECONDS)
+        await self._redis.eval(_FAIL, 2, *_keys(email), MAX_FAILURES, WINDOW_SECONDS)
 
     async def attempts_remaining(self, email: str) -> int:
         failures = await self._redis.get(_keys(email)[0])

@@ -8,6 +8,8 @@ import uuid
 
 import pytest
 
+from core_api.adapters.login_throttle import MAX_FAILURES, RedisLoginThrottle
+from core_api.core.errors import AppError
 from core_api.core.jobs import RedisIdempotencyStore, RedisPubSubNotifier, RedisStreamPublisher
 
 pytestmark = pytest.mark.integration
@@ -64,3 +66,54 @@ async def test_cf05_the_first_idle_tick_waits_its_full_time(redis) -> None:
         assert await anext(updates) == {}
     assert loop.time() - started >= 0.35
     await updates.aclose()
+
+
+# --------------------------------------------------------------------------- ID-04 throttle
+
+
+@pytest.fixture
+async def throttle(redis):
+    async def clear() -> None:
+        async for key in redis.scan_iter("core:login:*"):
+            await redis.delete(key)
+
+    await clear()
+    yield RedisLoginThrottle(redis)
+    await clear()
+
+
+async def only_key(redis, kind: str) -> str:
+    [key] = [key async for key in redis.scan_iter(f"core:login:{kind}:*")]
+    return key
+
+
+async def test_id04_a_refused_attempt_does_not_keep_the_address_locked(redis, throttle) -> None:
+    for _ in range(MAX_FAILURES):  # attempts that never report back
+        await throttle.check("lan@x.vn", "ip")
+    pending = await only_key(redis, "pending")
+    await redis.pexpire(pending, 5000)
+
+    with pytest.raises(AppError):
+        await throttle.check("lan@x.vn", "ip")
+
+    assert 0 < await redis.pttl(pending) <= 5000
+
+
+async def test_id04_a_late_failure_leaves_no_negative_count(redis, throttle) -> None:
+    await throttle.check("lan@x.vn", "ip")
+    await redis.delete(await only_key(redis, "pending"))  # forgotten while still hashing
+
+    await throttle.record_failure("lan@x.vn", "ip")
+
+    assert [key async for key in redis.scan_iter("core:login:pending:*")] == []
+    assert await redis.ttl(await only_key(redis, "failures")) > 0
+
+
+async def test_id04_a_count_without_an_expiry_gets_one(redis, throttle) -> None:
+    await throttle.record_failure("lan@x.vn", "ip")
+    failures = await only_key(redis, "failures")
+    await redis.persist(failures)
+
+    await throttle.record_failure("lan@x.vn", "ip")
+
+    assert 0 < await redis.ttl(failures) <= 900
