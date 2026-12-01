@@ -61,6 +61,7 @@ def create_storage(
         settings.minio_secret_key.get_secret_value(),
         secure=settings.minio_secure,
         public_endpoint=settings.minio_public_endpoint,
+        public_secure=settings.minio_public_secure,
         public_buckets=public_buckets,
     )
 

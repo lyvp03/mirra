@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     minio_access_key: str = "mirra_minio"
     minio_secret_key: SecretStr = SecretStr("mirra_minio_dev")
     minio_secure: bool = False
+    minio_public_secure: bool | None = None  # empty: as MINIO_SECURE
 
     # Access tokens (B5 2-1). Relative paths are relative to core_api/. Create dev keys
     # with scripts/dev_keys.py. After replacing the key, list the old public key as

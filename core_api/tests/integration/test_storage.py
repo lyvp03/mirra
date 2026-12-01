@@ -86,3 +86,16 @@ def test_cat05_browsers_may_use_another_address() -> None:
     url = create_storage(settings).public_url("products", "a/b.webp")
 
     assert url == "https://media.example/products/a/b.webp"
+
+
+def test_cat05_the_public_address_may_be_the_only_secure_one() -> None:
+    settings = build_settings(
+        minio_endpoint="minio:9000",
+        minio_public_endpoint="media.example",
+        minio_public_secure=True,
+    )
+
+    storage = create_storage(settings)
+
+    assert storage.public_url("products", "a.webp") == "https://media.example/products/a.webp"
+    assert not storage.uses_tls  # uploads stay inside the network
