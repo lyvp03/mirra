@@ -11,14 +11,14 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from ai_service.adapters.embedding import EmbeddingTask
+from ai_service.adapters.embedding import EmbeddingError, EmbeddingTask
 from ai_service.core.uow import UnitOfWork
 from ai_service.domain.search import SearchFilters, SourceType, build_content
 from ai_service.eval.fake_core_api import FakeCoreApiClient
 from ai_service.eval.fake_embedding import FakeEmbeddingProvider
 from ai_service.models.search_document import EMBEDDING_DIMENSIONS, SearchDocument
 from ai_service.repositories.search_document import SearchDocumentRepository
-from ai_service.services.search_index import SearchIndexService
+from ai_service.services.search_index import REINDEX_RETRY_DELAYS, SearchIndexService
 from tests.catalog_data import FAQ_COUNT, PRODUCT_COUNT, faq_id, product_id
 
 pytestmark = pytest.mark.integration
@@ -196,3 +196,91 @@ async def test_kn28_documents_and_queries_are_embedded_with_their_task(
         EmbeddingTask.QUERY,
     ]
     assert embedder.calls[-1][0] == ["đầm hoa"]  # the stripped query, alone
+
+
+class FlakyEmbedder(FakeEmbeddingProvider):
+    """Fails the first `failures` calls as a rate-limited provider does."""
+
+    def __init__(self, failures: int) -> None:
+        super().__init__(EMBEDDING_DIMENSIONS)
+        self.failures = failures
+        self.attempts = 0
+
+    async def embed(self, texts: list[str], *, task: EmbeddingTask) -> list[list[float]]:
+        self.attempts += 1
+        if self.attempts <= self.failures:
+            raise EmbeddingError("Gemini returned 429: quota exceeded")
+        return await super().embed(texts, task=task)
+
+
+class EveryOtherCall(FlakyEmbedder):
+    async def embed(self, texts: list[str], *, task: EmbeddingTask) -> list[list[float]]:
+        self.attempts += 1
+        if self.attempts % 2:
+            raise EmbeddingError("429")
+        return await FakeEmbeddingProvider.embed(self, texts, task=task)
+
+
+def retrying(core, embedder, uow_factory) -> tuple[SearchIndexService, list[float]]:
+    waited: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        waited.append(seconds)
+
+    service = SearchIndexService(core, embedder, uow_factory, EMBEDDING_DIMENSIONS, sleep=sleep)
+    return service, waited
+
+
+def test_aoc22_the_waits_are_bounded_and_outlast_a_per_minute_quota() -> None:
+    assert list(REINDEX_RETRY_DELAYS) == sorted(REINDEX_RETRY_DELAYS)
+    assert 60 <= sum(REINDEX_RETRY_DELAYS) <= 300
+
+
+async def test_aoc22_reindex_waits_and_retries_an_embedding_error(
+    core, uow_factory, sessionmaker
+) -> None:
+    service, waited = retrying(core, FlakyEmbedder(failures=2), uow_factory)
+
+    assert await service.reindex_all() == PRODUCT_COUNT + FAQ_COUNT
+
+    assert waited == list(REINDEX_RETRY_DELAYS[:2])
+    assert len(await rows(sessionmaker)) == PRODUCT_COUNT + FAQ_COUNT
+
+
+async def test_aoc22_every_document_gets_its_own_retries(core, uow_factory, sessionmaker) -> None:
+    service, waited = retrying(core, EveryOtherCall(failures=0), uow_factory)
+
+    total = PRODUCT_COUNT + FAQ_COUNT
+    assert await service.reindex_all() == total
+    assert waited == [REINDEX_RETRY_DELAYS[0]] * total
+
+
+async def test_aoc22_reindex_fails_when_the_error_stays(core, uow_factory, sessionmaker) -> None:
+    embedder = FlakyEmbedder(failures=10_000)
+    service, waited = retrying(core, embedder, uow_factory)
+
+    with pytest.raises(EmbeddingError, match="quota"):
+        await service.reindex_all()
+
+    assert waited == list(REINDEX_RETRY_DELAYS)
+    assert embedder.attempts == len(REINDEX_RETRY_DELAYS) + 1  # one document, then give up
+    assert await rows(sessionmaker) == []
+
+
+async def test_aoc22_only_embedding_errors_are_retried(core, uow_factory, sessionmaker) -> None:
+    service, waited = retrying(core, BrokenEmbedder(EMBEDDING_DIMENSIONS), uow_factory)
+
+    with pytest.raises(RuntimeError, match="embedding provider down"):
+        await service.reindex_all()
+
+    assert waited == []
+
+
+async def test_aoc22_one_sync_fails_at_once(core, uow_factory, sessionmaker) -> None:
+    embedder = FlakyEmbedder(failures=1)
+    service, waited = retrying(core, embedder, uow_factory)
+
+    with pytest.raises(EmbeddingError):  # the stream message is retried instead (B5 6-2)
+        await service.sync(SourceType.PRODUCT, DRESS_ID)
+
+    assert (embedder.attempts, waited) == (1, [])

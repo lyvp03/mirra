@@ -2,18 +2,21 @@
 
 Events carry only IDs (B5 6-2), so `sync` always re-reads the document from core: it is idempotent
 and the order of events does not matter. A 404 from core means the document was deleted.
+A failed `sync` of an event is retried by its stream; `reindex_all` has no stream behind it and
+waits and retries by itself.
 """
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from math import ceil
 from uuid import UUID
 
 from ai_service.adapters.core_api import CoreApiClient
-from ai_service.adapters.embedding import EmbeddingProvider, EmbeddingTask
+from ai_service.adapters.embedding import EmbeddingError, EmbeddingProvider, EmbeddingTask
 from ai_service.core.cost import CostRecorder, Feature
 from ai_service.core.errors import AppError
 from ai_service.core.uow import UnitOfWork
@@ -25,6 +28,9 @@ logger = logging.getLogger(__name__)
 
 INDEX_DOCUMENTS_PATH = "/internal/v1/index-documents"  # B5 4-2, ADR 0004
 MAX_K = 50
+# Waits of `reindex_all` between tries of one document, in seconds: together longer than the
+# one-minute window of a provider's rate limit.
+REINDEX_RETRY_DELAYS = (5.0, 15.0, 30.0, 60.0)
 
 
 class SearchIndexService:
@@ -35,6 +41,7 @@ class SearchIndexService:
         uow_factory: Callable[[], UnitOfWork],
         dimensions: int,
         costs: CostRecorder | None = None,
+        sleep: Callable[[float], Awaitable[object]] = asyncio.sleep,
     ) -> None:
         if embedder.dimensions != dimensions:
             raise ValueError(
@@ -45,6 +52,7 @@ class SearchIndexService:
         self._embedder = embedder
         self._uow_factory = uow_factory
         self._costs = costs
+        self._sleep = sleep
 
     async def sync(self, source_type: SourceType, id: UUID) -> None:
         async with self._uow_factory() as uow:
@@ -85,20 +93,35 @@ class SearchIndexService:
 
         Indexed documents core no longer lists are re-synced too, not deleted blindly: core then
         answers 404 and `sync` removes them, while one created after the listing is kept.
+
+        An EmbeddingError (typically a rate limit) is retried after the REINDEX_RETRY_DELAYS;
+        when it stays, the rebuild fails and what was synced so far is kept.
         """
         synced = 0
         for source_type in SourceType:
             listed = await self._core.internal(f"{INDEX_DOCUMENTS_PATH}/{source_type}", {})
             ids = {UUID(raw) for raw in listed["ids"]}
             for id in sorted(ids):
-                await self.sync(source_type, id)
+                await self._sync_with_retry(source_type, id)
             synced += len(ids)
             async with self._uow_factory() as uow:
                 stale = await SearchDocumentRepository(uow.session).ids(source_type) - ids
             for id in sorted(stale):
-                await self.sync(source_type, id)
+                await self._sync_with_retry(source_type, id)
             logger.info("Reindexed %d %s documents, %d stale", len(ids), source_type, len(stale))
         return synced
+
+    async def _sync_with_retry(self, source_type: SourceType, id: UUID) -> None:
+        for delay in REINDEX_RETRY_DELAYS:
+            try:
+                await self.sync(source_type, id)
+                return
+            except EmbeddingError as exc:
+                logger.warning(
+                    "Embedding %s %s failed, next try in %.0f s: %s", source_type, id, delay, exc
+                )
+                await self._sleep(delay)
+        await self.sync(source_type, id)  # the last try: its error ends the rebuild
 
     async def search(self, query: str, filters: SearchFilters, k: int) -> list[SearchHit]:
         if not 1 <= k <= MAX_K:
