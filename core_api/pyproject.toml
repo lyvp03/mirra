@@ -1,0 +1,139 @@
+[project]
+name = "core-api"
+version = "0.1.0"
+description = "Mirra core-api: accounts, catalog, cart, orders, payments, inventory and administration (FastAPI)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi>=0.162.5",
+    "httpx>=0.28.1",
+    "opentelemetry-exporter-otlp-proto-grpc>=1.45",
+    "opentelemetry-instrumentation-httpx>=0.66b2",
+    "opentelemetry-instrumentation-redis>=0.66b2",
+    "opentelemetry-instrumentation-sqlalchemy>=0.66b2",
+    "opentelemetry-sdk>=1.45",
+    "pydantic>=2.14.3",
+    "pydantic-settings>=2.16.2",
+    "redis>=8.1.0",
+    "sqlalchemy[asyncio]>=2.1.8",
+    "uvicorn>=0.54.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.19,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "import-linter>=2.16",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.4.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.4",
+]
+
+# --------------------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "C90", "SIM", "RUF", "ASYNC"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10  # B6 7-3: C901 threshold 10
+
+# --------------------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: needs real Postgres and Redis (docker compose up -d)",
+]
+addopts = "-ra --strict-markers"
+
+# --------------------------------------------------------------------------- coverage (B9)
+[tool.coverage.run]
+source = ["core_api.domain", "core_api.services"]
+# SQLAlchemy's async engine runs on greenlets: without this, lines after a query look unrun.
+concurrency = ["greenlet", "thread"]
+
+[tool.coverage.report]
+fail_under = 70
+show_missing = true
+skip_covered = true
+
+# --------------------------------------------------------------------------- import-linter
+# Contracts from B3 2-2 and B6 7-3. Contracts between components are added with the services.
+[tool.importlinter]
+root_package = "core_api"
+# Needed for forbidden contracts on third-party packages (fastapi, sqlalchemy, ...).
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers: api | workers -> services -> repositories -> models"
+type = "layers"
+containers = ["core_api"]
+# "api | workers": independent siblings at the top; neither imports the other.
+layers = ["api | workers", "services", "repositories", "models"]
+
+[[tool.importlinter.contracts]]
+name = "domain is pure: no I/O, no framework (B3 1-4, B6 7-3)"
+type = "forbidden"
+source_modules = ["core_api.domain"]
+forbidden_modules = [
+    "core_api.adapters",
+    "core_api.api",
+    "core_api.core",
+    "core_api.models",
+    "core_api.repositories",
+    "core_api.services",
+    "core_api.workers",
+    "fastapi",
+    "sqlalchemy",
+    "redis",
+    "httpx",
+]
+
+[[tool.importlinter.contracts]]
+name = "core is the base layer: it never imports upper packages"
+type = "forbidden"
+source_modules = ["core_api.core"]
+forbidden_modules = [
+    "core_api.api",
+    "core_api.adapters",
+    "core_api.models",
+    "core_api.repositories",
+    "core_api.services",
+    "core_api.workers",
+]
+
+[[tool.importlinter.contracts]]
+name = "schemas are plain DTOs"
+type = "forbidden"
+source_modules = ["core_api.schemas"]
+forbidden_modules = [
+    "core_api.adapters",
+    "core_api.api",
+    "core_api.models",
+    "core_api.repositories",
+    "core_api.services",
+    "core_api.workers",
+]
+
+[[tool.importlinter.contracts]]
+name = "adapters only depend on core and domain"
+type = "forbidden"
+source_modules = ["core_api.adapters"]
+forbidden_modules = [
+    "core_api.api",
+    "core_api.models",
+    "core_api.repositories",
+    "core_api.services",
+    "core_api.workers",
+]

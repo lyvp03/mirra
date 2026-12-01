@@ -1,0 +1,94 @@
+"""The core-api application (B3 2-2).
+
+Run with: uv run uvicorn core_api.main:create_app --factory --port 8000
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.telemetry import TelemetryConfig
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SpanExporter
+
+from core_api.api import health
+from core_api.api.rate_limit import RateLimitMiddleware
+from core_api.core.config import Settings
+from core_api.core.db import create_engine, create_sessionmaker
+from core_api.core.errors import install_error_handlers
+from core_api.core.logging import configure_logging
+from core_api.core.redis import create_redis
+from core_api.core.telemetry import instrument_engine, setup_telemetry, shutdown_telemetry
+
+API_PREFIX = "/api/v1"  # B5 1-1: the public prefix of core-api
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings: Settings = app.state.settings
+    engine = create_engine(settings)
+    instrument_engine(engine)
+    app.state.engine = engine
+    app.state.sessionmaker = create_sessionmaker(engine)
+    app.state.redis = create_redis(settings)
+    try:
+        yield
+    finally:
+        await app.state.redis.aclose()
+        await engine.dispose()
+        shutdown_telemetry()  # sends buffered spans
+
+
+def _telemetry_config(provider: TracerProvider | None) -> TelemetryConfig:
+    """FastAPI's request spans, into our provider only (core.telemetry)."""
+    if provider is None:
+        return {"tracing": False, "metrics": False, "logs": False}
+    return {
+        "tracer_provider": provider,
+        "metrics": False,
+        "logs": False,
+        "operation_spans": False,
+        "exclude": lambda scope: scope.get("path") == "/health",
+    }
+
+
+def create_app(
+    settings: Settings | None = None, *, span_exporter: SpanExporter | None = None
+) -> FastAPI:
+    settings = settings or Settings()
+    configure_logging(settings.log_level)
+    is_dev = settings.env == "dev"
+
+    tracing = setup_telemetry(settings, "core-api", span_exporter)
+    app = FastAPI(
+        title="Mirra core-api",
+        telemetry=_telemetry_config(tracing),
+        lifespan=lifespan,
+        docs_url=f"{API_PREFIX}/docs" if is_dev else None,
+        openapi_url=f"{API_PREFIX}/openapi.json" if is_dev else None,
+        redoc_url=None,
+    )
+    app.state.settings = settings
+    install_error_handlers(app, settings.error_type_base_url)
+    if settings.rate_limit_per_minute:
+        app.add_middleware(
+            RateLimitMiddleware,
+            prefix=API_PREFIX,
+            per_minute=settings.rate_limit_per_minute,
+            error_type_base_url=settings.error_type_base_url,
+        )
+    if is_dev:
+        # Added last, so it wraps the limiter: the browser can read a 429 too.
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=[settings.web_origin],
+            allow_credentials=True,  # the refresh cookie (B5 2-1)
+            allow_methods=["*"],
+            allow_headers=["*"],
+            expose_headers=["Retry-After"],
+        )
+    app.include_router(health.router)
+    return app
