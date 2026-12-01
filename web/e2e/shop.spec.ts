@@ -3,30 +3,46 @@ import { expect, test } from "@playwright/test";
 
 import en from "../messages/en.json";
 import vi from "../messages/vi.json";
+import { collectErrors, mockCore, sidewaysOverflow } from "./core-mock";
 
-test("the home page opens in Vietnamese without errors or sideways scrolling", async ({ page }) => {
-  const problems: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") problems.push(message.text());
-  });
-  page.on("pageerror", (error) => problems.push(error.message));
+test.beforeEach(async ({ page }) => {
+  await mockCore(page); // a guest
+});
+
+test("the home page opens in Vietnamese without errors or sideways scrolling", async ({
+  page,
+  isMobile,
+}) => {
+  const problems = collectErrors(page);
 
   await page.goto("/");
 
   await expect(page.locator("html")).toHaveAttribute("lang", "vi");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(vi.home.title);
-  await expect(page.getByText(vi.shop.promo)).toBeVisible();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  await expect(page.getByRole("link", { name: vi.account.signIn })).toBeVisible();
+  const { short, ...items } = vi.shop.promo;
+  for (const item of Object.values(items)) {
+    await expect(page.getByText(item, { exact: true })).toBeVisible({ visible: !isMobile });
+  }
+  await expect(page.getByText(short)).toBeVisible({ visible: isMobile });
+  await expect(page.getByRole("contentinfo")).toContainText(vi.shop.warehouse);
+  expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
   expect(problems).toEqual([]);
 });
 
-test("the chosen language is kept", async ({ page }) => {
+test("the logo uses the bold script font", async ({ page }) => {
   await page.goto("/");
 
-  await page.getByRole("button", { name: "English" }).click();
+  const logo = page.getByRole("banner").getByRole("link", { name: "Mirra" });
+
+  await expect(logo).toHaveCSS("font-weight", "700");
+  await expect(logo).toHaveCSS("font-family", /Dancing/);
+});
+
+test("the language chosen in the footer is kept", async ({ page }) => {
+  await page.goto("/");
+
+  await page.getByRole("contentinfo").getByRole("button", { name: "English" }).click();
 
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByText(en.home.intro)).toBeVisible();

@@ -1,5 +1,8 @@
-import { createApiClient } from "./client";
+import { createSession } from "@/lib/auth/session";
 
+import { createApiClient, type ApiClient } from "./client";
+
+export type { ApiClient } from "./client";
 export { ApiError, errorMessage } from "./errors";
 
 // In production web and both APIs share one domain (B5 1-1). In development they are separate
@@ -14,11 +17,23 @@ function baseUrl(browser: string | undefined, server: string | undefined, port: 
   return browser ?? (isDev ? local : prefix);
 }
 
-export const coreApi = createApiClient(
+const core = createApiClient(
   baseUrl(process.env.NEXT_PUBLIC_CORE_API_URL, process.env.CORE_API_INTERNAL_URL, 8000,
     "/api/v1"),
 );
 
-export const aiApi = createApiClient(
+const ai = createApiClient(
   baseUrl(process.env.NEXT_PUBLIC_AI_API_URL, process.env.AI_API_INTERNAL_URL, 8001, "/ai/v1"),
 );
+
+/** The session of this browser tab. */
+export const session = createSession(core);
+
+// Both clients carry the access token and refresh it the same way (B3 2-4). Server rendering
+// reads public data only (B5 2-1) and never has a session.
+function withSession(client: ApiClient): ApiClient {
+  return isServer ? client : session.authorize(client);
+}
+
+export const coreApi = withSession(core);
+export const aiApi = withSession(ai);

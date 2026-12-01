@@ -1,7 +1,17 @@
 {
   "shop": {
-    "promo": "Miễn phí giao hàng cho đơn từ 499.000đ trong phạm vi 30 km",
-    "tagline": "Thời trang nữ, thử đồ cùng Mirra AI."
+    "tagline": "Thời trang nữ, thử đồ cùng Mirra AI.",
+    "slogan": "Mặc đẹp theo cách của bạn — Mirra chọn đồ, phối đồ và cho bạn thử trước khi mua.",
+    "contact": "Liên hệ",
+    "warehouse": "Kho: Hoàng Mai, Hà Nội",
+    "copyright": "© 2026 Mirra · Đồ án tốt nghiệp HUST",
+    "promo": {
+      "delivery": "Giao nhanh nội thành Hà Nội",
+      "freeShipping": "Freeship đơn từ 499K trong 30 km",
+      "returns": "Đổi hàng trong 7 ngày",
+      "tryOn": "Thử đồ AI miễn phí cho thành viên",
+      "short": "Freeship từ 499K · Đổi hàng 7 ngày"
+    }
   },
   "home": {
     "title": "Mirra",
@@ -17,6 +27,103 @@
     "text": "Đường dẫn không tồn tại hoặc đã hết hạn.",
     "home": "Về trang chủ"
   },
+  "account": {
+    "signIn": "Đăng nhập",
+    "signOut": "Đăng xuất",
+    "signOutFailed": "Chưa đăng xuất được."
+  },
+  "verifyBanner": {
+    "label": "Xác thực email",
+    "text": "Email của bạn chưa được xác thực. Thử đồ AI mở sau khi xác thực."
+  },
+  "resend": {
+    "action": "Gửi lại email",
+    "sent": "Đã gửi lại email. Bạn kiểm tra hộp thư, kể cả thư mục Spam.",
+    "verified": "Email đã được xác thực."
+  },
+  "auth": {
+    "fields": {
+      "fullName": "Họ và tên",
+      "email": "Email",
+      "phone": "Số điện thoại",
+      "optional": "Không bắt buộc.",
+      "password": "Mật khẩu",
+      "confirmPassword": "Nhập lại mật khẩu",
+      "newPassword": "Mật khẩu mới",
+      "confirmNewPassword": "Nhập lại mật khẩu mới",
+      "passwordHelp": "Ít nhất 8 ký tự."
+    },
+    "validation": {
+      "fullNameRequired": "Bạn nhập họ và tên.",
+      "fullNameTooLong": "Họ và tên tối đa 100 ký tự.",
+      "fullNameInvalid": "Họ và tên chưa hợp lệ.",
+      "emailRequired": "Bạn nhập email.",
+      "emailInvalid": "Email chưa đúng định dạng.",
+      "phoneInvalid": "Số điện thoại gồm 9 đến 14 chữ số viết liền, có thể bắt đầu bằng dấu +.",
+      "passwordRequired": "Bạn nhập mật khẩu.",
+      "passwordTooShort": "Mật khẩu cần ít nhất 8 ký tự.",
+      "passwordTooLong": "Mật khẩu tối đa 128 ký tự.",
+      "passwordInvalid": "Mật khẩu chưa hợp lệ.",
+      "passwordMismatch": "Hai mật khẩu chưa khớp",
+      "termsRequired": "Bạn cần đồng ý điều khoản để đăng ký."
+    }
+  },
+  "login": {
+    "title": "Đăng nhập",
+    "subtitle": "Đăng nhập để thử đồ AI, lưu địa chỉ và xem lịch sử đơn hàng.",
+    "forgot": "Quên mật khẩu?",
+    "submit": "Đăng nhập",
+    "noAccount": "Chưa có tài khoản? <register>Đăng ký</register>",
+    "wrongPassword": "{count, plural, =0 {Email hoặc mật khẩu không đúng. Đăng nhập tạm khóa 15 phút.} other {Email hoặc mật khẩu không đúng. Còn # lần thử trước khi tạm khóa.}}",
+    "locked": "Bạn đã nhập sai mật khẩu 5 lần. Tài khoản tạm khóa đến {time}, hoặc <reset>đặt lại mật khẩu</reset> ngay."
+  },
+  "register": {
+    "title": "Tạo tài khoản",
+    "subtitle": "Thành viên được thử đồ AI 5 ảnh mỗi ngày và lưu lịch sử phối đồ.",
+    "terms": "Tôi đồng ý với điều khoản sử dụng và chính sách bảo mật của Mirra",
+    "submit": "Đăng ký",
+    "note": "Mirra sẽ gửi link xác thực tới email của bạn. Link có hiệu lực 24 giờ.",
+    "haveAccount": "Đã có tài khoản? <login>Đăng nhập</login>",
+    "emailTaken": "Email này đã có tài khoản. <login>Đăng nhập</login>, <reset>đặt lại mật khẩu</reset> hoặc dùng email khác."
+  },
+  "checkInbox": {
+    "title": "Kiểm tra hộp thư của bạn",
+    "sent": "Mirra đã gửi link xác thực tới <b>{email}</b>. Link có hiệu lực 24 giờ.",
+    "note": "Bạn vẫn mua hàng được ngay. Thử đồ AI mở sau khi xác thực.",
+    "signInToResend": "Đăng nhập để gửi lại email xác thực."
+  },
+  "verifyEmail": {
+    "metaTitle": "Xác thực email",
+    "checking": "Đang xác thực email…",
+    "successTitle": "Email đã được xác thực",
+    "successText": "Tài khoản của bạn đã sẵn sàng. Giờ bạn có thể thử đồ AI với 5 ảnh mỗi ngày.",
+    "invalidTitle": "Link xác thực đã hết hạn",
+    "invalidText": "Link chỉ dùng được trong 24 giờ và một lần. Bấm \"Gửi lại\" để nhận link mới.",
+    "invalidGuestText": "Link chỉ dùng được trong 24 giờ và một lần. Đăng nhập để nhận link mới.",
+    "alreadyVerified": "Link chỉ dùng được trong 24 giờ và một lần. Email của bạn đã được xác thực, bạn không cần làm gì thêm.",
+    "resend": "Gửi lại link xác thực",
+    "errorTitle": "Chưa xác thực được email",
+    "retry": "Thử lại",
+    "signIn": "Đăng nhập",
+    "home": "Về trang chủ"
+  },
+  "resetPassword": {
+    "metaTitle": "Đặt lại mật khẩu",
+    "forgotTitle": "Quên mật khẩu",
+    "forgotText": "Nhập email đăng ký, Mirra gửi link đặt lại mật khẩu. Link chỉ dùng được một lần.",
+    "forgotSubmit": "Gửi link đặt lại",
+    "forgotSent": "Nếu email có tài khoản, link đặt lại đã được gửi. Kiểm tra cả thư mục Spam.",
+    "back": "← Quay lại đăng nhập",
+    "newTitle": "Đặt mật khẩu mới",
+    "submit": "Lưu mật khẩu",
+    "note": "Lưu xong, mọi phiên đăng nhập cũ trên thiết bị khác bị đăng xuất.",
+    "doneTitle": "Đã lưu mật khẩu mới",
+    "doneText": "Bạn đăng nhập bằng mật khẩu mới.",
+    "signIn": "Đăng nhập",
+    "invalidTitle": "Link đặt lại không dùng được",
+    "invalidText": "Link chỉ dùng được trong 30 phút và một lần.",
+    "requestNew": "Gửi link mới"
+  },
   "errors": {
     "NETWORK_ERROR": "Không kết nối được máy chủ. Bạn kiểm tra mạng rồi thử lại.",
     "INTERNAL_ERROR": "Đã có lỗi xảy ra. Bạn thử lại sau.",
@@ -31,7 +138,7 @@
     "UNSUPPORTED_FILE_TYPE": "Chỉ nhận ảnh JPG, PNG hoặc WebP.",
     "AUTH_UNAVAILABLE": "Chưa xác thực được phiên đăng nhập. Bạn thử lại sau.",
     "EMAIL_TAKEN": "Email này đã được dùng.",
-    "WEAK_PASSWORD": "Mật khẩu chưa đủ mạnh.",
+    "WEAK_PASSWORD": "Mật khẩu chưa đủ mạnh. Dùng ít nhất 8 ký tự.",
     "INVALID_CREDENTIALS": "Email hoặc mật khẩu không đúng.",
     "LOGIN_TEMPORARILY_LOCKED": "Đăng nhập tạm khóa do nhập sai nhiều lần. Bạn thử lại sau.",
     "ACCOUNT_LOCKED": "Tài khoản đang bị khóa.",

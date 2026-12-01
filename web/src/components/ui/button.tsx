@@ -16,16 +16,17 @@ const buttonVariants = cva(
         link: "text-wine underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-11 px-6 text-small",
-        sm: "h-8 px-3 text-caption",
+        default: "h-11 px-6 text-body",
+        sm: "h-9 px-4 text-small",
         icon: "size-11",
+        inline: "text-small", // a link within a sentence
       },
     },
     defaultVariants: { variant: "default", size: "default" },
   },
 );
 
-type ButtonProps = ComponentProps<"button"> &
+export type ButtonProps = ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & { asChild?: boolean };
 
 export function Button({ className, variant, size, asChild, type, ...props }: ButtonProps) {

@@ -1,7 +1,17 @@
 {
   "shop": {
-    "promo": "Free delivery on orders from 499,000đ within 30 km",
-    "tagline": "Women's fashion, with try-on by Mirra AI."
+    "tagline": "Women's fashion, with try-on by Mirra AI.",
+    "slogan": "Dress well, your way. Mirra picks, styles and lets you try on before you buy.",
+    "contact": "Contact",
+    "warehouse": "Warehouse: Hoang Mai, Hanoi",
+    "copyright": "© 2026 Mirra · HUST graduation project",
+    "promo": {
+      "delivery": "Fast delivery within Hanoi",
+      "freeShipping": "Free delivery from 499K within 30 km",
+      "returns": "Returns within 7 days",
+      "tryOn": "Free AI try-on for members",
+      "short": "Free delivery from 499K · 7-day returns"
+    }
   },
   "home": {
     "title": "Mirra",
@@ -17,6 +27,103 @@
     "text": "The address does not exist or has expired.",
     "home": "Back to the home page"
   },
+  "account": {
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "signOutFailed": "You are still signed in."
+  },
+  "verifyBanner": {
+    "label": "E-mail verification",
+    "text": "Your e-mail is not verified yet. AI try-on opens once it is."
+  },
+  "resend": {
+    "action": "Send the e-mail again",
+    "sent": "E-mail sent. Check your inbox and the spam folder.",
+    "verified": "Your e-mail is verified."
+  },
+  "auth": {
+    "fields": {
+      "fullName": "Full name",
+      "email": "E-mail",
+      "phone": "Phone number",
+      "optional": "Optional.",
+      "password": "Password",
+      "confirmPassword": "Repeat the password",
+      "newPassword": "New password",
+      "confirmNewPassword": "Repeat the new password",
+      "passwordHelp": "At least 8 characters."
+    },
+    "validation": {
+      "fullNameRequired": "Enter your full name.",
+      "fullNameTooLong": "A name has 100 characters at most.",
+      "fullNameInvalid": "This name is not valid.",
+      "emailRequired": "Enter your e-mail.",
+      "emailInvalid": "This does not look like an e-mail address.",
+      "phoneInvalid": "A phone number is 9 to 14 digits without spaces, optionally starting with +.",
+      "passwordRequired": "Enter your password.",
+      "passwordTooShort": "A password needs at least 8 characters.",
+      "passwordTooLong": "A password has 128 characters at most.",
+      "passwordInvalid": "This password is not valid.",
+      "passwordMismatch": "The two passwords differ",
+      "termsRequired": "Accept the terms to register."
+    }
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Sign in to try on with AI, save addresses and see your orders.",
+    "forgot": "Forgot your password?",
+    "submit": "Sign in",
+    "noAccount": "No account yet? <register>Register</register>",
+    "wrongPassword": "{count, plural, =0 {Wrong e-mail or password. Sign-in is locked for 15 minutes.} one {Wrong e-mail or password. # attempt left before a temporary lock.} other {Wrong e-mail or password. # attempts left before a temporary lock.}}",
+    "locked": "The password was wrong 5 times. Sign-in is locked until {time}, or <reset>reset your password</reset> now."
+  },
+  "register": {
+    "title": "Create an account",
+    "subtitle": "Members get 5 AI try-on photos a day and keep their outfit history.",
+    "terms": "I accept Mirra's terms of use and privacy policy",
+    "submit": "Register",
+    "note": "Mirra will send a verification link to your e-mail. It works for 24 hours.",
+    "haveAccount": "Already have an account? <login>Sign in</login>",
+    "emailTaken": "This e-mail already has an account. <login>Sign in</login>, <reset>reset the password</reset> or use another e-mail."
+  },
+  "checkInbox": {
+    "title": "Check your inbox",
+    "sent": "Mirra sent a verification link to <b>{email}</b>. It works for 24 hours.",
+    "note": "You can shop right away. AI try-on opens once your e-mail is verified.",
+    "signInToResend": "Sign in to send the verification e-mail again."
+  },
+  "verifyEmail": {
+    "metaTitle": "E-mail verification",
+    "checking": "Verifying your e-mail…",
+    "successTitle": "Your e-mail is verified",
+    "successText": "Your account is ready. You can now try on with AI, 5 photos a day.",
+    "invalidTitle": "The verification link has expired",
+    "invalidText": "A link works once, for 24 hours. Choose \"Send again\" to get a new one.",
+    "invalidGuestText": "A link works once, for 24 hours. Sign in to get a new one.",
+    "alreadyVerified": "A link works once, for 24 hours. Your e-mail is already verified, there is nothing left to do.",
+    "resend": "Send again",
+    "errorTitle": "Your e-mail is not verified yet",
+    "retry": "Try again",
+    "signIn": "Sign in",
+    "home": "Back to the home page"
+  },
+  "resetPassword": {
+    "metaTitle": "Reset password",
+    "forgotTitle": "Forgot your password",
+    "forgotText": "Enter your e-mail and Mirra sends a link to reset the password. The link works once.",
+    "forgotSubmit": "Send the link",
+    "forgotSent": "If the e-mail has an account, the link has been sent. Check the spam folder too.",
+    "back": "← Back to sign in",
+    "newTitle": "Set a new password",
+    "submit": "Save the password",
+    "note": "Once saved, earlier sessions on other devices are signed out.",
+    "doneTitle": "New password saved",
+    "doneText": "Sign in with your new password.",
+    "signIn": "Sign in",
+    "invalidTitle": "This reset link cannot be used",
+    "invalidText": "A link works once, for 30 minutes.",
+    "requestNew": "Send a new link"
+  },
   "errors": {
     "NETWORK_ERROR": "Cannot reach the server. Check your connection and try again.",
     "INTERNAL_ERROR": "Something went wrong. Please try again later.",
@@ -31,7 +138,7 @@
     "UNSUPPORTED_FILE_TYPE": "Only JPG, PNG or WebP images are accepted.",
     "AUTH_UNAVAILABLE": "Sign-in cannot be checked right now. Please try again later.",
     "EMAIL_TAKEN": "This e-mail is already in use.",
-    "WEAK_PASSWORD": "The password is too weak.",
+    "WEAK_PASSWORD": "The password is too weak. Use at least 8 characters.",
     "INVALID_CREDENTIALS": "Wrong e-mail or password.",
     "LOGIN_TEMPORARILY_LOCKED": "Sign-in is locked after too many attempts. Please try again later.",
     "ACCOUNT_LOCKED": "This account is locked.",

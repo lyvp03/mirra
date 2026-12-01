@@ -20,6 +20,9 @@
   --color-warning: #8a4b00;
   --color-info: #1f4fa8;
   --color-danger: #b3261e;
+  --color-success-soft: #e3f2e8; /* behind a status icon or message */
+  --color-info-soft: #e5ecf8;
+  --color-danger-soft: #fbe6e4;
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-logo: var(--font-dancing), cursive;
@@ -35,6 +38,12 @@
   --text-body--line-height: 1.5rem;
   --text-section: 1.5rem;
   --text-section--line-height: 2rem;
+  --text-subtitle: 1.125rem; /* title of a status box */
+  --text-subtitle--line-height: 1.625rem;
+  --text-logo-mobile: 1.75rem;
+  --text-logo-mobile--line-height: 2.25rem;
+  --text-logo: 2.125rem;
+  --text-logo--line-height: 2.5rem;
   --text-title-mobile: 1.5rem;
   --text-title-mobile--line-height: 2rem;
   --text-title: 1.75rem;
@@ -48,6 +57,8 @@
   --radius-*: initial;
   --radius-badge: 0.25rem;
   --radius-chat: 1rem;
+
+  --shadow-float: 0 4px 16px rgb(17 17 17 / 16%); /* menus */
 
   --aspect-product: 4 / 5;
 }

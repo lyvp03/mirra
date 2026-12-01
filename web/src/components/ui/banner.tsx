@@ -1,0 +1,20 @@
+import type { ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
+
+const TONES = {
+  danger: "bg-danger-soft text-danger",
+  info: "bg-info-soft text-info",
+};
+
+/** A message about what just happened; a danger one is announced at once. */
+export function Banner({ tone, children }: { tone: keyof typeof TONES; children: ReactNode }) {
+  return (
+    <div
+      role={tone === "danger" ? "alert" : "status"}
+      className={cn("px-4 py-3 text-small", TONES[tone])}
+    >
+      {children}
+    </div>
+  );
+}

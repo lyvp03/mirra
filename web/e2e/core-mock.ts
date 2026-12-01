@@ -1,0 +1,88 @@
+// The core API as the browser tests see it. The production build calls it at /api/v1.
+import type { BrowserContext, Page, Route } from "@playwright/test";
+
+export const USER = {
+  id: "5f0c1f0e-0000-4000-8000-000000000001",
+  email: "thuha.ng@gmail.com",
+  full_name: "Nguyễn Thu Hà",
+  phone: null as string | null,
+  role: "CUSTOMER",
+  email_verified: false,
+};
+
+type Answer = { status: number; body?: unknown };
+type Handler = (body: unknown) => Answer | Promise<Answer>;
+
+export const problem = (status: number, code: string, extra: object = {}): Answer => ({
+  status,
+  body: { code, status, ...extra },
+});
+
+/**
+ * A guest until `signedIn` is set (as a successful login does). Change `routes` to script an
+ * endpoint; `unexpected` collects requests nobody answers.
+ */
+export async function mockCore(target: Page | BrowserContext, signedIn = false) {
+  let issued = 0;
+  const core = {
+    signedIn,
+    user: { ...USER },
+    calls: [] as { route: string; token: string | null; body: unknown }[],
+    unexpected: [] as string[],
+    routes: {} as Record<string, Handler>,
+    count: (route: string) => core.calls.filter((call) => call.route === route).length,
+  };
+  const token = (): Answer => ({
+    status: 200,
+    body: { access_token: `access-${++issued}`, token_type: "Bearer", expires_in: 900 },
+  });
+  core.routes = {
+    "POST /auth/refresh": () => (core.signedIn ? token() : problem(401, "UNAUTHENTICATED")),
+    "GET /me": () => ({ status: 200, body: core.user }),
+    "POST /auth/login": () => {
+      core.signedIn = true;
+      return token();
+    },
+    "POST /auth/logout": () => {
+      core.signedIn = false;
+      return { status: 204 };
+    },
+  };
+
+  await target.route("**/api/v1/**", async (route: Route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace("/api/v1", "");
+    const name = `${request.method()} ${path}`;
+    const body: unknown = request.postDataJSON();
+    const bearer = (await request.headerValue("authorization"))?.replace("Bearer ", "") ?? null;
+    core.calls.push({ route: name, token: bearer, body });
+    const handler = core.routes[name];
+    if (!handler) core.unexpected.push(name);
+    const answer = handler ? await handler(body) : problem(404, "NOT_FOUND");
+    await route.fulfill({
+      status: answer.status,
+      contentType: answer.status < 400 ? "application/json" : "application/problem+json",
+      body: answer.status === 204 ? "" : JSON.stringify(answer.body ?? null),
+    });
+  });
+  return core;
+}
+
+/** Console and page errors, except the browser's own note about a guest's refused refresh. */
+export function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const refusedRefresh =
+      message.location().url.endsWith("/api/v1/auth/refresh") && message.text().includes("401");
+    if (!refusedRefresh) errors.push(message.text());
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+  return errors;
+}
+
+export function sidewaysOverflow(page: Page): Promise<number> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+}
