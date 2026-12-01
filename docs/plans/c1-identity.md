@@ -79,3 +79,15 @@ e-mail" (S13), guest order lookup (S11, arrives in C5). The promo bar says 7 day
 | ID-09 | e-mail consumer, templates, dev outbox, admin command |
 | WID-01..04 | web: session and refresh, forms and errors, screens in the browser (API mocked) |
 | E2E | real services on one machine: register, open the mailed link, sign in; `ai_service` accepts the token (consent, quota) |
+
+## 6. Progress
+
+2026-12-01: done and committed on the owner's machine (not pushed, so CI has not run).
+
+- core_api: 136 tests (unit and integration), including the behaviour of section 2, items 9–13.
+- web: S11–S14, session in memory with one refresh across tabs; 124 unit and 36 browser tests (API mocked).
+- E2E: `scripts/e2e_identity.py` passes 58 of 58 checks (core API, core worker, AI service). A one-off run in a
+  real browser against the real core API also passed: register, mailed link, reload in two tabs, sign out,
+  password reset.
+- Not checked: the compose services of core and web (images are not built yet, plan C0).
+
