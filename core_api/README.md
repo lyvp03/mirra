@@ -33,8 +33,9 @@ docker compose exec postgres bash /docker-entrypoint-initdb.d/20-init-core.sh
 | First Admin (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) | `uv run python -m core_api.workers create-admin` |
 | Catalog and default settings | `uv run python -m core_api.workers seed` |
 
-`seed` reads `ai_service/data/seed/mirra-data.zip` (or `--zip PATH`), uploads the product photos to the bucket
-`products` and adds the rows that are missing. It never changes or removes a row, so it is safe to run again.
+`seed` reads `ai_service/data/seed/mirra-data.zip` (or `--zip PATH`) and uploads the product photos to the bucket
+`products`. It never changes or removes a row, so it is safe to run again: products are loaded only into a catalog
+without any; missing categories, size charts and settings are added.
 
 API documents (`ENV=dev`): <http://127.0.0.1:8000/api/v1/docs>.
 

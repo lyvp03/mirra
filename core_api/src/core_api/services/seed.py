@@ -1,8 +1,9 @@
 """SeedService (B4 8-3; plan C2 section 2): the catalog and the default settings.
 
-Safe to run again: a row is added when its natural key is missing and is never updated or
-removed, so edits made since survive. Photos are uploaded first, then every row is written in
-one transaction.
+Safe to run again: rows are never updated or removed, and products are loaded only into a
+catalog without any, so what staff edit or delete stays that way. Missing categories, size
+charts and settings are added. Photos are uploaded first, then every row is written in one
+transaction.
 """
 
 from __future__ import annotations
@@ -90,9 +91,12 @@ class SeedService:
     ) -> dict[str, UUID]:
         repo = CategoryRepository(uow.session)
         ids = await repo.ids_by_slug()
+        known = set(ids.values())
         for order, item in enumerate(catalog.categories):
             if item.slug not in ids:
                 ids[item.slug] = seed_id("category", item.slug)
+                if ids[item.slug] in known:  # seeded before and renamed since
+                    continue
                 await repo.add(
                     Category(
                         id=ids[item.slug],
@@ -109,20 +113,17 @@ class SeedService:
     async def _size_charts(
         self, uow: UnitOfWork, catalog: SeedCatalog, report: SeedReport
     ) -> dict[str, UUID]:
-        """Archive key -> id; a chart is recognised by its name."""
+        """Archive key -> id; a chart is recognised by its name or by the seed's id."""
         repo = SizeChartRepository(uow.session)
         existing = await repo.ids_by_name()
+        known = set(existing.values())
         ids: dict[str, UUID] = {}
         for item in catalog.size_charts:
-            if item.name not in existing:
-                existing[item.name] = seed_id("size_chart", item.key)
-                await repo.add(
-                    SizeChart(
-                        id=existing[item.name], name=item.name, measurements=item.measurements
-                    )
-                )
+            own = seed_id("size_chart", item.key)
+            ids[item.key] = existing.get(item.name, own)
+            if item.name not in existing and own not in known:
+                await repo.add(SizeChart(id=own, name=item.name, measurements=item.measurements))
                 report.size_charts += 1
-            ids[item.key] = existing[item.name]
         return ids
 
     async def _products(
@@ -133,12 +134,12 @@ class SeedService:
         charts: dict[str, UUID],
         report: SeedReport,
     ) -> None:
-        taken = await ProductRepository(uow.session).slugs_and_ids()
+        if await ProductRepository(uow.session).any_exists():
+            logger.info("The catalog has products already; none are added")
+            return
         slots = {c.slug: c.slot for c in catalog.categories}
         for age, item in enumerate(newest_first(catalog)):
             product_id = seed_id("product", item.slug)
-            if item.slug in taken or product_id in taken:  # perhaps renamed since
-                continue
             uow.session.add(
                 Product(
                     id=product_id,

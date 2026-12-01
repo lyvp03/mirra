@@ -21,7 +21,8 @@ Rules:
 1. Effective price = the lowest active `sale_price` (`starts_at <= at < ends_at`), never above `price`.
 2. Price filters and `sort=price` page over the effective price, so `ProductRepository.search` needs the same rule in
    SQL. A parity test holds the SQL and `PriceCalculator` together; shown prices come from `PricingService` only.
-3. `q`: every word must match `name`, `name_vi` or `description`, case and accents ignored, word prefixes allowed
+3. `q`: every word must match `name`, `name_vi` or `description`, case and accents ignored, word prefixes allowed; a
+   non-blank `q` without a letter or digit finds nothing
    (PostgreSQL full text, `simple` configuration). No new index for 193 products.
 4. `DbSettingsProvider` keeps no long-lived cache until C9 adds updates and their invalidation.
 5. Not in C2: `PublishPolicy`, `FileValidator`, admin writes (C8); catalog events and `/internal` (C3); reviews (C9).
@@ -29,9 +30,10 @@ Rules:
 ## 2. Seed
 
 `uv run python -m core_api.workers seed`: validate everything first, upload the images, then write all rows in one
-transaction. Safe to run twice: rows are inserted when their natural key is missing and are never updated or deleted, so
-later staff and Admin edits survive. An existing product is skipped with all its children. Images are uploaded on every
-run (same key, same bytes). The bucket `products` is created with anonymous read.
+transaction. Safe to run twice: rows are never updated or deleted. Products (with their variants, images and
+promotions) are loaded only into a catalog without any, so a product staff delete does not come back at the next
+start; missing categories, size charts and settings are added (changed after the review, 2026-12-01). Images are
+uploaded on every run (same key, same bytes). The bucket `products` is created with anonymous read.
 
 | Table | Rows (checked in the zip) | Natural key | Rules |
 | --- | --- | --- | --- |

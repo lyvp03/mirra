@@ -47,10 +47,8 @@ class SizeChartRepository(Repository[SizeChart]):
 class ProductRepository(Repository[Product]):
     model = Product
 
-    async def slugs_and_ids(self) -> set[str | UUID]:
-        """Every slug and id in use, to tell whether a product exists already."""
-        rows = (await self._session.execute(select(Product.slug, Product.id))).all()
-        return {value for row in rows for value in row}
+    async def any_exists(self) -> bool:
+        return await self._session.scalar(select(Product.id).limit(1)) is not None
 
     async def get_by_slug(self, slug: str) -> Product | None:
         """With everything its page shows, whatever its status."""

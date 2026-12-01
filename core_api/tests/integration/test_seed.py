@@ -6,7 +6,6 @@ from collections.abc import AsyncIterator
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError
 from tests.seed_archives import REAL_SEED, write_archive
 
 from core_api.adapters.seed_archive import SeedArchive
@@ -171,27 +170,42 @@ async def test_cat04_without_the_store_nothing_is_written(database: Database, ar
     assert set((await database.counts()).values()) == {0}
 
 
-async def test_cat04_a_failure_rolls_everything_back(database: Database, archive) -> None:
-    # Another product already uses one of the SKUs, so the last rows cannot be written.
-    await database.sql(
-        "INSERT INTO core.categories (id, name, slug, slot) "
-        "VALUES ('11111111-1111-1111-1111-111111111111', 'Khác', 'khac', 'TOP')"
-    )
-    await database.sql(
-        "INSERT INTO core.products (id, category_id, name, slug, description) VALUES "
-        "('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', "
-        "'Mine', 'mine', 'x')"
-    )
-    await database.sql(
-        "INSERT INTO core.product_variants (product_id, sku, color, size, weight_gram, stock) "
-        "VALUES ('22222222-2222-2222-2222-222222222222', 'SKIRT-0-S', 'Kem', 'S', 1, 1)"
-    )
-    before = await database.counts()
+async def test_cat04_a_failure_rolls_everything_back(
+    database: Database, archive, monkeypatch
+) -> None:
+    async def broken(*_args):
+        raise RuntimeError("after the products were written")
 
-    with pytest.raises(IntegrityError):
+    monkeypatch.setattr(database.service, "_settings", broken)
+
+    with pytest.raises(RuntimeError):
         await database.service.seed(archive)
 
+    assert set((await database.counts()).values()) == {0}
+
+
+async def test_cat04_a_deleted_product_stays_deleted(database: Database, archive) -> None:
+    await database.service.seed(archive)
+    await database.sql("DELETE FROM core.products WHERE slug = 'daisy-top'")
+
+    report = await database.service.seed(archive)
+
+    assert report.products == 0
+    assert await database.sql("SELECT slug FROM core.products") == [("daisy-skirt",)]
+
+
+async def test_cat04_renamed_categories_and_charts_do_not_stop_a_rerun(
+    database: Database, archive
+) -> None:
+    await database.service.seed(archive)
+    await database.sql("UPDATE core.size_charts SET name = 'Renamed'")
+    await database.sql("UPDATE core.categories SET slug = 'vay' WHERE slug = 'chan-vay'")
+    before = await database.counts()
+
+    report = await database.service.seed(archive)
+
     assert await database.counts() == before
+    assert (report.categories, report.size_charts) == (0, 0)
 
 
 async def test_cat04_the_real_catalog(database: Database) -> None:
