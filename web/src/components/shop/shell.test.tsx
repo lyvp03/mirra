@@ -1,7 +1,9 @@
-// WF-03 and WID-03: the shop frame, the language switch, the account entry and the banner.
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+// WF-03, WID-03 and WCAT-01: the shop frame, its menu and promo bar, the language switch, the
+// account entry and the banner.
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CATEGORIES } from "@/test/catalog";
 import { CUSTOMER, fakeCore, GUEST_ROUTES, json, problem, signedInRoutes } from "@/test/core";
 import { renderApp } from "@/test/render";
 
@@ -13,7 +15,10 @@ import { ShopFrame } from "./shop-frame";
 const setLocale = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/i18n/actions", () => ({ setLocale }));
 const path = vi.hoisted(() => ({ current: "/" }));
-vi.mock("next/navigation", () => ({ usePathname: () => path.current }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => path.current,
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 beforeEach(() => {
   path.current = "/";
@@ -32,9 +37,12 @@ describe("shop frame", () => {
     renderApp(frame, fakeCore(GUEST_ROUTES), locale);
 
     expect(screen.getByRole("link", { name: "Mirra" })).toHaveAttribute("href", "/");
-    for (const item of Object.values(messages.shop.promo)) {
+    const { delivery, returns, tryOn } = messages.shop.promo;
+    for (const item of [delivery, returns, tryOn]) {
       expect(screen.getByText(item)).toBeInTheDocument();
     }
+    // Without the settings the bar announces the default threshold.
+    expect(screen.getByText(/499K.*30 km/)).toBeInTheDocument();
     for (const line of [
       messages.shop.slogan,
       messages.shop.tagline,
@@ -43,6 +51,71 @@ describe("shop frame", () => {
     ]) {
       expect(screen.getByText(line)).toBeInTheDocument();
     }
+  });
+
+  it("announces the free-shipping threshold of the settings", () => {
+    renderApp(
+      <ShopFrame
+        settings={{ freeRules: [{ minSubtotal: 650_000, maxKm: null }], tryOnEnabled: false }}
+      >
+        content
+      </ShopFrame>,
+      fakeCore(GUEST_ROUTES),
+    );
+
+    expect(screen.getByText("Freeship đơn từ 650K")).toBeInTheDocument();
+    expect(screen.getByText("Freeship từ 650K · Đổi hàng 7 ngày")).toBeInTheDocument();
+    expect(screen.queryByText(viMessages.shop.promo.tryOn)).not.toBeInTheDocument();
+  });
+
+  it("announces no free shipping when no rule gives any", () => {
+    renderApp(
+      <ShopFrame settings={{ freeRules: [], tryOnEnabled: true }}>content</ShopFrame>,
+      fakeCore(GUEST_ROUTES),
+    );
+
+    expect(screen.queryByText(/Freeship/)).not.toBeInTheDocument();
+  });
+
+  it("lists the categories in the header, with the tops as one entry", async () => {
+    renderApp(<ShopFrame categories={CATEGORIES}>content</ShopFrame>, fakeCore(GUEST_ROUTES));
+    const menu = within(screen.getByRole("navigation", { name: "Danh mục" }));
+
+    expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Mới",
+      "Áo",
+      "Quần",
+      "Chân váy",
+      "Đầm & váy liền",
+      "Jumpsuit",
+      "Áo khoác",
+      "Giày dép",
+      "Túi xách",
+      "Sale",
+    ]);
+    expect(menu.getByRole("link", { name: "Áo" })).toHaveAttribute(
+      "href",
+      "/products?category=ao-so-mi-ao-kieu,ao-thun-croptop,ao-len-cardigan",
+    );
+    expect(menu.getByRole("link", { name: "Sale" })).toHaveAttribute(
+      "href",
+      "/products?on_sale=true",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Mở menu danh mục" }));
+    const drawer = within(screen.getByRole("dialog", { name: "Danh mục" }));
+    const tee = drawer.getByRole("link", { name: "Áo thun & croptop" });
+    expect(tee).toHaveAttribute("href", "/products?category=ao-thun-croptop");
+
+    tee.addEventListener("click", (event) => event.preventDefault()); // jsdom cannot navigate
+    fireEvent.click(tee);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    // Going back changes the page under an open drawer, so it closes too.
+    fireEvent.click(screen.getByRole("button", { name: "Mở menu danh mục" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.popState(window);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("promises returns within 7 days", () => {
@@ -57,7 +130,7 @@ describe("shop frame", () => {
 
     const targets = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
 
-    expect(targets).toEqual(["/", "/login"]);
+    expect(targets).toEqual(["/", "/products", "/products?on_sale=true", "/login"]);
   });
 
   it("marks the current language and switches to the other, in the footer", async () => {

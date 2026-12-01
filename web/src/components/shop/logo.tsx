@@ -1,9 +1,9 @@
-import Link from "next/link";
+import { CatalogLink } from "./catalog-link";
 
 export function Logo() {
   return (
-    <Link href="/" className="font-logo text-logo-mobile font-bold text-wine md:text-logo">
+    <CatalogLink href="/" className="font-logo text-logo-mobile font-bold text-wine md:text-logo">
       Mirra
-    </Link>
+    </CatalogLink>
   );
 }

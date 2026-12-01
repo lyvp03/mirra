@@ -14,6 +14,9 @@ pnpm test           # unit and component tests (Vitest)
 pnpm build && pnpm e2e   # browser tests (Playwright); once: pnpm exec playwright install chromium
 ```
 
+The browser tests need no API: `e2e/stub-core.mjs` stands in for core-api during server
+rendering (port `E2E_PORT` + 100, or `E2E_STUB_PORT`), and the browser's own calls are mocked.
+
 The APIs run separately: `core_api` on port 8000, `ai_service` on 8001 (see their README files).
 
 - Texts live in `messages/vi.json` and `messages/en.json`; both need every key.

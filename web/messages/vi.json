@@ -7,15 +7,178 @@
     "copyright": "© 2026 Mirra · Đồ án tốt nghiệp HUST",
     "promo": {
       "delivery": "Giao nhanh nội thành Hà Nội",
-      "freeShipping": "Freeship đơn từ 499K trong 30 km",
+      "freeShipping": "Freeship đơn từ {amount} trong {km} km",
+      "freeShippingAnywhere": "Freeship đơn từ {amount}",
       "returns": "Đổi hàng trong 7 ngày",
       "tryOn": "Thử đồ AI miễn phí cho thành viên",
-      "short": "Freeship từ 499K · Đổi hàng 7 ngày"
+      "short": "Freeship từ {amount} · Đổi hàng 7 ngày"
+    },
+    "nav": {
+      "label": "Danh mục",
+      "open": "Mở menu danh mục",
+      "new": "Mới",
+      "tops": "Áo",
+      "sale": "Sale"
     }
   },
   "home": {
-    "title": "Mirra",
-    "intro": "Cửa hàng đang được hoàn thiện. Danh mục sản phẩm sẽ sớm có mặt."
+    "hero": {
+      "eyebrow": "Bộ sưu tập Thu Đông 2026",
+      "title": "Dịu dàng mùa lạnh",
+      "text": "Len mỏng, dạ nhẹ và những chiếc đầm dài cho ngày se lạnh.",
+      "action": "Khám phá ngay"
+    },
+    "new": "Mới",
+    "tops": "Áo",
+    "open": "Xem",
+    "openOf": "Xem {name}",
+    "empty": "Cửa hàng chưa có sản phẩm nào."
+  },
+  "catalog": {
+    "brand": "Mirra",
+    "newBadge": "Mới",
+    "tryOnBadge": "Thử đồ AI",
+    "discount": "-{percent}%",
+    "salePrice": "Giá khuyến mãi",
+    "originalPrice": "Giá gốc",
+    "home": "Trang chủ",
+    "breadcrumb": "Đường dẫn",
+    "viewAll": "Xem tất cả",
+    "viewAllOf": "Xem tất cả: {title}",
+    "retry": "Thử lại",
+    "errorTitle": "Chưa tải được trang này",
+    "loading": "Đang tải sản phẩm…"
+  },
+  "list": {
+    "all": "Tất cả sản phẩm",
+    "tops": "Áo",
+    "sale": "Sale",
+    "results": "Kết quả cho \"{q}\"",
+    "count": "{count} sản phẩm",
+    "toolbar": "Lọc và sắp xếp",
+    "color": "Màu sắc",
+    "colorChosen": "Màu: {color}",
+    "size": "Size",
+    "sizeChosen": "Size: {size}",
+    "price": "Khoảng giá",
+    "inStock": "Còn hàng",
+    "onSale": "Đang giảm giá",
+    "tryOn": "Có thử đồ AI",
+    "allFilters": "Tất cả bộ lọc",
+    "filter": "Lọc",
+    "filterCount": "Lọc ({count})",
+    "columns": "Số cột",
+    "columnCount": "{count} cột",
+    "sortLabel": "Sắp xếp:",
+    "sortOptions": {
+      "newest": "Mới nhất",
+      "cheapest": "Giá thấp đến cao",
+      "dearest": "Giá cao đến thấp"
+    },
+    "applied": "Đang lọc:",
+    "remove": "Bỏ lọc {name}",
+    "clearAll": "Xóa tất cả",
+    "priceBetween": "Giá {min} – {max}",
+    "priceFrom": "Giá từ {min}",
+    "priceTo": "Giá đến {max}",
+    "seen": "Đã xem {shown} / {total} sản phẩm",
+    "more": "Xem thêm sản phẩm",
+    "empty": {
+      "title": "Không tìm thấy sản phẩm",
+      "search": "Không tìm thấy sản phẩm cho \"{q}\". Thử từ khóa ngắn hơn hoặc xem theo danh mục.",
+      "filtered": "Không có sản phẩm nào khớp bộ lọc. Bạn thử bỏ bớt bộ lọc.",
+      "category": "Danh mục này chưa có sản phẩm.",
+      "catalog": "Cửa hàng chưa có sản phẩm nào.",
+      "clear": "Bỏ bộ lọc",
+      "viewAll": "Xem tất cả sản phẩm"
+    }
+  },
+  "filters": {
+    "title": "Bộ lọc",
+    "sort": "Sắp xếp",
+    "category": "Danh mục",
+    "price": "Khoảng giá",
+    "priceMin": "Giá thấp nhất",
+    "priceMax": "Giá cao nhất",
+    "priceOpen": "{price}+",
+    "size": "Size",
+    "anySize": "Mọi size",
+    "color": "Màu sắc",
+    "anyColor": "Mọi màu",
+    "other": "Khác",
+    "clear": "Xóa lọc",
+    "apply": "Xem kết quả"
+  },
+  "colors": {
+    "cream": "Kem",
+    "black": "Đen",
+    "white": "Trắng",
+    "navy": "Xanh navy",
+    "lightBlue": "Xanh nhạt",
+    "pink": "Hồng",
+    "brown": "Nâu",
+    "beige": "Be"
+  },
+  "drawer": {
+    "close": "Đóng"
+  },
+  "search": {
+    "open": "Tìm sản phẩm",
+    "title": "Tìm kiếm",
+    "field": "Từ khóa tìm kiếm",
+    "placeholder": "Tìm sản phẩm",
+    "clear": "Xóa",
+    "close": "Đóng tìm kiếm",
+    "recent": "Tìm gần đây",
+    "clearRecent": "Xóa lịch sử tìm",
+    "categories": "Danh mục",
+    "hint": "Nhập ít nhất 2 ký tự để xem kết quả.",
+    "searching": "Đang tìm…",
+    "results": "{count} kết quả cho \"{q}\"",
+    "viewAll": "Xem tất cả kết quả",
+    "none": "Không tìm thấy sản phẩm. Thử từ khóa ngắn hơn hoặc xem theo danh mục."
+  },
+  "product": {
+    "photos": "Ảnh sản phẩm",
+    "photoAlt": "{name}, ảnh {number} / {total}",
+    "showPhoto": "Xem ảnh {number}",
+    "noPhoto": "Chưa có ảnh",
+    "colorChosen": "Màu sắc: {color}",
+    "size": "Kích thước",
+    "soldOut": "hết hàng",
+    "lowStock": "Chỉ còn {count} sản phẩm size {size} màu {color}",
+    "allSoldOut": "Sản phẩm tạm hết hàng.",
+    "about": "Thông tin sản phẩm",
+    "material": "Chất liệu: {material}",
+    "shipping": "Vận chuyển và đổi trả",
+    "delivery": "Giao nhanh nội thành Hà Nội",
+    "freeWithin": "Freeship đơn từ {amount} trong {km} km",
+    "freeAnywhere": "Freeship đơn từ {amount} trên mọi khoảng cách",
+    "returns": "Đổi hàng trong 7 ngày",
+    "related": "Có thể bạn sẽ thích"
+  },
+  "sizeGuide": {
+    "open": "Hướng dẫn chọn size",
+    "title": "Hướng dẫn chọn size",
+    "size": "Size",
+    "measures": {
+      "bust": "Ngực",
+      "waist": "Eo",
+      "hip": "Mông",
+      "height": "Chiều cao",
+      "foot_length": "Dài bàn chân",
+      "weight_kg": "Cân nặng"
+    },
+    "unitsClothes": "Số đo tính bằng cm, cân nặng bằng kg. Nếu số đo nằm giữa hai size, chọn size lớn hơn với dáng ôm, size nhỏ hơn với dáng suông.",
+    "unitsShoes": "Số đo tính bằng cm.",
+    "howTo": "Cách đo",
+    "how": {
+      "bust": "Ngực: vòng qua điểm cao nhất.",
+      "waist": "Eo: vòng nhỏ nhất trên rốn.",
+      "hip": "Mông: vòng qua điểm nở nhất.",
+      "foot_length": "Bàn chân: từ gót đến đầu ngón dài nhất."
+    },
+    "done": "Đóng bảng size"
   },
   "language": {
     "label": "Ngôn ngữ",

@@ -11,7 +11,7 @@ export const USER = {
 };
 
 type Answer = { status: number; body?: unknown };
-type Handler = (body: unknown) => Answer | Promise<Answer>;
+type Handler = (body: unknown, url?: URL) => Answer | Promise<Answer>;
 
 export const problem = (status: number, code: string, extra: object = {}): Answer => ({
   status,
@@ -51,14 +51,15 @@ export async function mockCore(target: Page | BrowserContext, signedIn = false) 
 
   await target.route("**/api/v1/**", async (route: Route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname.replace("/api/v1", "");
+    const url = new URL(request.url());
+    const path = url.pathname.replace("/api/v1", "");
     const name = `${request.method()} ${path}`;
     const body: unknown = request.postDataJSON();
     const bearer = (await request.headerValue("authorization"))?.replace("Bearer ", "") ?? null;
     core.calls.push({ route: name, token: bearer, body });
     const handler = core.routes[name];
     if (!handler) core.unexpected.push(name);
-    const answer = handler ? await handler(body) : problem(404, "NOT_FOUND");
+    const answer = handler ? await handler(body, url) : problem(404, "NOT_FOUND");
     await route.fulfill({
       status: answer.status,
       contentType: answer.status < 400 ? "application/json" : "application/problem+json",

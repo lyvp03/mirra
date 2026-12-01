@@ -1,0 +1,64 @@
+import { useLocale, useTranslations } from "next-intl";
+
+import { Badge } from "@/components/ui/badge";
+import { discountPercent, productName } from "@/lib/catalog/format";
+import type { ProductCardData } from "@/lib/catalog/schemas";
+
+import { CatalogLink } from "./catalog-link";
+import { Price } from "./price";
+import { ProductPhoto } from "./product-photo";
+
+export type ProductCardProps = {
+  product: ProductCardData;
+  /** False while try-on is switched off (`tryon.enabled`). */
+  showTryOn?: boolean;
+  /** Set for the newest products, which say so. */
+  isNew?: boolean;
+  /** The heading level under the section the card is in. */
+  heading?: "h2" | "h3";
+  eager?: boolean;
+};
+
+export function ProductCard({
+  product,
+  showTryOn = true,
+  isNew = false,
+  heading: Heading = "h2",
+  eager,
+}: ProductCardProps) {
+  const t = useTranslations("catalog");
+  const locale = useLocale();
+  const photo = product.images[0];
+  const discount = discountPercent(product.price, product.sale_price);
+  return (
+    <article className="group relative flex h-full flex-col">
+      <div className="relative aspect-product overflow-hidden bg-image">
+        {/* The name under the photo says what it is. */}
+        {photo ? <ProductPhoto src={photo.url} alt="" eager={eager} /> : null}
+      </div>
+      <div className="flex flex-col gap-0.5 px-2.5 pt-2.5">
+        <p className="text-caption text-muted">{t("brand")}</p>
+        <Heading className="text-small font-normal">
+          {/* The link covers the whole card. */}
+          <CatalogLink
+            href={`/products/${product.slug}`}
+            className="underline-offset-4 outline-none group-hover:underline after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-wine"
+          >
+            {productName(product, locale)}
+          </CatalogLink>
+        </Heading>
+        <Price price={product.price} salePrice={product.sale_price} />
+      </div>
+      {/* After the text, so a screen reader hears the name first. */}
+      <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1">
+        {discount ? <Badge>{t("discount", { percent: discount })}</Badge> : null}
+        {isNew && !discount ? <Badge>{t("newBadge")}</Badge> : null}
+        {showTryOn && product.try_on_enabled ? (
+          <Badge tone="ai" className="ml-auto">
+            {t("tryOnBadge")}
+          </Badge>
+        ) : null}
+      </div>
+    </article>
+  );
+}

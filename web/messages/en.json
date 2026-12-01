@@ -7,15 +7,178 @@
     "copyright": "© 2026 Mirra · HUST graduation project",
     "promo": {
       "delivery": "Fast delivery within Hanoi",
-      "freeShipping": "Free delivery from 499K within 30 km",
+      "freeShipping": "Free delivery from {amount} within {km} km",
+      "freeShippingAnywhere": "Free delivery from {amount}",
       "returns": "Returns within 7 days",
       "tryOn": "Free AI try-on for members",
-      "short": "Free delivery from 499K · 7-day returns"
+      "short": "Free delivery from {amount} · 7-day returns"
+    },
+    "nav": {
+      "label": "Categories",
+      "open": "Open the category menu",
+      "new": "New",
+      "tops": "Tops",
+      "sale": "Sale"
     }
   },
   "home": {
-    "title": "Mirra",
-    "intro": "The shop is being built. The catalog is coming soon."
+    "hero": {
+      "eyebrow": "Autumn–Winter 2026 collection",
+      "title": "Softness for cold days",
+      "text": "Fine knits, light wool and long dresses for chilly days.",
+      "action": "Explore now"
+    },
+    "new": "New",
+    "tops": "Tops",
+    "open": "View",
+    "openOf": "View {name}",
+    "empty": "The shop has no products yet."
+  },
+  "catalog": {
+    "brand": "Mirra",
+    "newBadge": "New",
+    "tryOnBadge": "AI try-on",
+    "discount": "-{percent}%",
+    "salePrice": "Sale price",
+    "originalPrice": "Original price",
+    "home": "Home",
+    "breadcrumb": "Breadcrumb",
+    "viewAll": "View all",
+    "viewAllOf": "View all: {title}",
+    "retry": "Try again",
+    "errorTitle": "This page could not be loaded",
+    "loading": "Loading products…"
+  },
+  "list": {
+    "all": "All products",
+    "tops": "Tops",
+    "sale": "Sale",
+    "results": "Results for \"{q}\"",
+    "count": "{count, plural, one {# product} other {# products}}",
+    "toolbar": "Filter and sort",
+    "color": "Colour",
+    "colorChosen": "Colour: {color}",
+    "size": "Size",
+    "sizeChosen": "Size: {size}",
+    "price": "Price",
+    "inStock": "In stock",
+    "onSale": "On sale",
+    "tryOn": "AI try-on available",
+    "allFilters": "All filters",
+    "filter": "Filter",
+    "filterCount": "Filter ({count})",
+    "columns": "Columns",
+    "columnCount": "{count} columns",
+    "sortLabel": "Sort:",
+    "sortOptions": {
+      "newest": "Newest",
+      "cheapest": "Price: low to high",
+      "dearest": "Price: high to low"
+    },
+    "applied": "Filtering by:",
+    "remove": "Remove filter {name}",
+    "clearAll": "Clear all",
+    "priceBetween": "Price {min} – {max}",
+    "priceFrom": "Price from {min}",
+    "priceTo": "Price up to {max}",
+    "seen": "Showing {shown} of {total} products",
+    "more": "Show more products",
+    "empty": {
+      "title": "No products found",
+      "search": "Nothing matches \"{q}\". Try a shorter word or browse a category.",
+      "filtered": "No product matches these filters. Try removing some.",
+      "category": "This category has no products yet.",
+      "catalog": "The shop has no products yet.",
+      "clear": "Remove filters",
+      "viewAll": "View all products"
+    }
+  },
+  "filters": {
+    "title": "Filters",
+    "sort": "Sort",
+    "category": "Category",
+    "price": "Price",
+    "priceMin": "Lowest price",
+    "priceMax": "Highest price",
+    "priceOpen": "{price}+",
+    "size": "Size",
+    "anySize": "Any size",
+    "color": "Colour",
+    "anyColor": "Any colour",
+    "other": "More",
+    "clear": "Clear filters",
+    "apply": "Show results"
+  },
+  "colors": {
+    "cream": "Cream",
+    "black": "Black",
+    "white": "White",
+    "navy": "Navy",
+    "lightBlue": "Light blue",
+    "pink": "Pink",
+    "brown": "Brown",
+    "beige": "Beige"
+  },
+  "drawer": {
+    "close": "Close"
+  },
+  "search": {
+    "open": "Search products",
+    "title": "Search",
+    "field": "Search words",
+    "placeholder": "Search products",
+    "clear": "Clear",
+    "close": "Close search",
+    "recent": "Recent searches",
+    "clearRecent": "Clear recent searches",
+    "categories": "Categories",
+    "hint": "Type at least 2 characters to see results.",
+    "searching": "Searching…",
+    "results": "{count, plural, one {# result} other {# results}} for \"{q}\"",
+    "viewAll": "View all results",
+    "none": "No products found. Try a shorter word or browse a category."
+  },
+  "product": {
+    "photos": "Product photos",
+    "photoAlt": "{name}, photo {number} of {total}",
+    "showPhoto": "Show photo {number}",
+    "noPhoto": "No photo yet",
+    "colorChosen": "Colour: {color}",
+    "size": "Size",
+    "soldOut": "sold out",
+    "lowStock": "Only {count} left in size {size}, colour {color}",
+    "allSoldOut": "This product is sold out for now.",
+    "about": "Product details",
+    "material": "Material: {material}",
+    "shipping": "Delivery and returns",
+    "delivery": "Fast delivery within Hanoi",
+    "freeWithin": "Free delivery from {amount} within {km} km",
+    "freeAnywhere": "Free delivery from {amount} at any distance",
+    "returns": "Returns within 7 days",
+    "related": "You may also like"
+  },
+  "sizeGuide": {
+    "open": "Size guide",
+    "title": "Size guide",
+    "size": "Size",
+    "measures": {
+      "bust": "Bust",
+      "waist": "Waist",
+      "hip": "Hips",
+      "height": "Height",
+      "foot_length": "Foot length",
+      "weight_kg": "Weight"
+    },
+    "unitsClothes": "Measurements are in cm, weight in kg. Between two sizes, take the larger for a fitted cut and the smaller for a loose one.",
+    "unitsShoes": "Measurements are in cm.",
+    "howTo": "How to measure",
+    "how": {
+      "bust": "Bust: around the fullest point.",
+      "waist": "Waist: the narrowest part above the navel.",
+      "hip": "Hips: around the widest point.",
+      "foot_length": "Foot: from the heel to the tip of the longest toe."
+    },
+    "done": "Close the size guide"
   },
   "language": {
     "label": "Language",

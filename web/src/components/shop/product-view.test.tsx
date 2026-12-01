@@ -1,0 +1,156 @@
+// WCAT-03: colours, sizes, the low-stock line and the size chart of a product.
+import { fireEvent, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { productBySlug } from "@/test/catalog";
+import { fakeCore, GUEST_ROUTES } from "@/test/core";
+import { renderApp } from "@/test/render";
+
+import { ProductView } from "./product-view";
+
+const FREE_RULES = [
+  { minSubtotal: 499_000, maxKm: 30 },
+  { minSubtotal: 799_000, maxKm: null },
+];
+
+function show(slug: string) {
+  return renderApp(
+    <ProductView
+      product={productBySlug(slug)}
+      breadcrumb={<nav aria-label="crumbs" />}
+      freeRules={FREE_RULES}
+    />,
+    fakeCore(GUEST_ROUTES),
+  );
+}
+
+const colors = () => within(screen.getByRole("group", { name: /^Màu sắc:/ }));
+const sizes = () => within(screen.getByRole("group", { name: "Kích thước" }));
+const size = (name: RegExp | string) => sizes().getByRole("radio", { name });
+const photos = () =>
+  within(screen.getByRole("list", { name: "Ảnh sản phẩm" }))
+    .getAllByRole("img")
+    .map((photo) => photo.getAttribute("src")!.replace("http://media.test/", ""));
+const stockLine = () => screen.getByRole("status");
+
+describe("product page", () => {
+  it("opens on the colour of the first photo, with that colour's photos", () => {
+    show("linh-lan-dress");
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Đầm Ngắn Linh Lan");
+    expect(screen.getByText("995.000đ")).toBeInTheDocument();
+    expect(colors().getByRole("radio", { name: "Kem" })).toBeChecked();
+    expect(screen.getByRole("group", { name: "Màu sắc: Kem" })).toBeInTheDocument();
+    expect(photos()).toEqual(["linh-lan-dress/0-0.svg", "linh-lan-dress/0-1.svg"]);
+    expect(sizes().getAllByRole("radio").filter((radio) => (radio as HTMLInputElement).checked))
+      .toHaveLength(0);
+    expect(stockLine()).toBeEmptyDOMElement();
+  });
+
+  it("shows the photos of the chosen colour", () => {
+    show("linh-lan-dress");
+
+    fireEvent.click(colors().getByRole("radio", { name: "Đen" }));
+
+    expect(photos()).toEqual(["linh-lan-dress/1-0.svg"]);
+    expect(screen.getByRole("group", { name: "Màu sắc: Đen" })).toBeInTheDocument();
+  });
+
+  it("strikes through and locks a sold-out size", () => {
+    show("linh-lan-dress");
+
+    expect(size("L, hết hàng")).toBeDisabled();
+    expect(size("L, hết hàng").closest("label")).toHaveClass("has-disabled:line-through");
+    expect(size("S")).toBeEnabled();
+
+    fireEvent.click(colors().getByRole("radio", { name: "Đen" }));
+    expect(size("M, hết hàng")).toBeDisabled();
+    expect(size("L")).toBeEnabled();
+  });
+
+  it("says how few are left of a chosen size, only when few", () => {
+    show("linh-lan-dress");
+
+    fireEvent.click(size("S"));
+    expect(stockLine()).toHaveTextContent("Chỉ còn 2 sản phẩm size S màu Kem");
+
+    fireEvent.click(size("M"));
+    expect(stockLine()).toBeEmptyDOMElement();
+  });
+
+  it("keeps the size across colours while that colour has it", () => {
+    show("linh-lan-dress");
+    fireEvent.click(size("M"));
+
+    fireEvent.click(colors().getByRole("radio", { name: "Đen" }));
+    expect(size("M, hết hàng")).not.toBeChecked();
+
+    fireEvent.click(colors().getByRole("radio", { name: "Kem" }));
+    expect(size("M")).toBeChecked();
+  });
+
+  it("keeps a sold-out colour viewable and says so", () => {
+    show("linh-lan-dress");
+
+    const navy = colors().getByRole("radio", { name: "Xanh navy, hết hàng" });
+    expect(navy).toBeEnabled();
+    fireEvent.click(navy);
+
+    expect(photos()).toEqual(["linh-lan-dress/2-0.svg"]);
+    expect(sizes().getAllByRole("radio").every((radio) => (radio as HTMLInputElement).disabled))
+      .toBe(true);
+  });
+
+  it("chooses the only size by itself, and offers no chart to a bag", () => {
+    show("kep-bag");
+
+    expect(size("Freesize")).toBeChecked();
+    expect(
+      screen.queryByRole("button", { name: "Hướng dẫn chọn size" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("describes the product, its delivery and returns", () => {
+    show("may-silk-dress");
+
+    expect(screen.getByText("Chất liệu: Lụa pha")).toBeInTheDocument();
+    expect(screen.getByText(/chất vải mềm/)).toBeVisible();
+    expect(screen.getByText("-31%")).toBeInTheDocument();
+    expect(screen.getByText("Đổi hàng trong 7 ngày")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Vận chuyển và đổi trả" }));
+    expect(
+      screen.getByText("Freeship đơn từ 799.000đ trên mọi khoảng cách"),
+    ).toBeVisible();
+    expect(screen.getAllByText("Freeship đơn từ 499.000đ trong 30 km")).toHaveLength(2);
+  });
+
+  it("offers nothing of the later milestones", () => {
+    show("linh-lan-dress");
+
+    for (const later of [/giỏ/i, /mua ngay/i, /thử đồ/i, /webcam/i, /Mirra/, /đánh giá/i]) {
+      expect(screen.queryByRole("button", { name: later })).not.toBeInTheDocument();
+    }
+  });
+
+  it("opens the product's size chart in a drawer", () => {
+    show("linh-lan-dress");
+
+    fireEvent.click(screen.getByRole("button", { name: "Hướng dẫn chọn size" }));
+
+    const dialog = within(screen.getByRole("dialog", { name: "Hướng dẫn chọn size" }));
+    expect(dialog.getByRole("table", { name: "Áo & đầm nữ" })).toBeInTheDocument();
+    expect(
+      dialog.getAllByRole("columnheader").map((cell) => cell.textContent),
+    ).toEqual(["Size", "S", "M", "L"]);
+    expect(dialog.getAllByRole("rowheader").map((cell) => cell.textContent)).toEqual([
+      "Ngực",
+      "Eo",
+      "Mông",
+      "Chiều cao",
+      "Cân nặng",
+    ]);
+    expect(dialog.getByRole("row", { name: /^Eo/ })).toHaveTextContent("62-66");
+    expect(dialog.getByText("Eo: vòng nhỏ nhất trên rốn.")).toBeInTheDocument();
+  });
+});
