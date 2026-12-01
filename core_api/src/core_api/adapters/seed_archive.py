@@ -116,6 +116,8 @@ def _read(archive: zipfile.ZipFile) -> SeedCatalog:
     products = _json(archive, "catalog.json", _Catalog).products
     _check_references(categories, charts, products)
     keys, photos = _photos(archive, (i.file for p in products for i in p.images))
+    for product in products:
+        _unique(f"photo of {product.slug}", (keys[i.file] for i in product.images))
     return SeedCatalog(
         categories=tuple(
             SeedCategory(c.slug, c.name, c.slot)
@@ -134,20 +136,36 @@ def _member(archive: zipfile.ZipFile, name: str) -> bytes:
         info = archive.getinfo(ROOT + name)
     except KeyError as exc:
         raise SeedError(f"{name} is not in the archive") from exc
-    if info.file_size > MAX_MEMBER_BYTES:  # checked before unpacking
+    # The size the archive states may be false: read no more than the limit either way.
+    with archive.open(info) as member:
+        content = member.read(MAX_MEMBER_BYTES + 1)
+    if len(content) > MAX_MEMBER_BYTES:
         raise SeedError(f"{name} is larger than {MAX_MEMBER_BYTES} bytes")
-    return archive.read(info)
+    return content
 
 
 def _json[M: BaseModel](archive: zipfile.ZipFile, name: str, model: type[M]) -> M:
     try:
-        return model.model_validate(json.loads(_member(archive, name)))
+        data = json.loads(_member(archive, name))
+        if _has_nul(data):
+            raise SeedError(f"{name} holds a NUL character, which the database cannot store")
+        return model.model_validate(data)
     except ValidationError as exc:
         first = exc.errors()[0]
         where = ".".join(str(part) for part in first["loc"])
         raise SeedError(f"{name}: {where}: {first['msg']}") from exc
+    except SeedError:
+        raise
     except (ValueError, UnicodeDecodeError) as exc:
         raise SeedError(f"{name} is not JSON: {exc}") from exc
+
+
+def _has_nul(value: Any) -> bool:
+    if isinstance(value, str):
+        return "\x00" in value
+    if isinstance(value, dict):
+        return any(_has_nul(part) for pair in value.items() for part in pair)
+    return isinstance(value, list) and any(_has_nul(part) for part in value)
 
 
 def _unique(what: str, values: Iterable[object]) -> None:

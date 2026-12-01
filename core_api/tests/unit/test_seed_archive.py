@@ -86,6 +86,12 @@ BROKEN = {
     "colour without variant": lambda d: product(d)["images"][0].update(color="Xanh"),
     "path outside": lambda d: product(d)["images"][0].update(file="../secret.webp"),
     "unknown slot": lambda d: d["categories"][0].update(slot="HAT"),
+    "one photo twice": lambda d: product(d)["images"].append(product(d)["images"][0]),
+    "two copies of a photo": lambda d: d["files"].update(
+        {"images/daisy-top/kem-2.webp": webp("set")}
+    ),
+    "nul in a text": lambda d: product(d).update(description="a\x00b"),
+    "nul in a measure": lambda d: d["size_charts"][0]["rows"][0].update(bust="\x00"),
     "category without weight": lambda d: d["categories"][0].update(slug="mu"),
 }
 
