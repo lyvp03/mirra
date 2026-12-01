@@ -61,9 +61,8 @@ class FakeStore:
 
     # ------------------------------------------------------------------ catalog views
 
-    def product_view(self, product: dict[str, Any]) -> dict[str, Any]:
-        """The public product body: stock is only `in_stock` (B5 3-2)."""
-        chart = product["size_chart"]
+    def product_card(self, product: dict[str, Any]) -> dict[str, Any]:
+        """A list item: stock is only `in_stock` (B5 3-2), and there is no size chart."""
         price = effective_price(product)
         hidden_fields = {"variants", "size_chart", "status"}
         return {
@@ -78,6 +77,21 @@ class FakeStore:
                     "effective_price": price,
                 }
                 for v in product["variants"]
+            ],
+        }
+
+    def product_detail(self, product: dict[str, Any]) -> dict[str, Any]:
+        """A product page: the card plus its size chart and, per variant, `low_stock`: the
+        stock when it is 1 to the threshold, else None (ADR 0016)."""
+        card = self.product_card(product)
+        threshold = SETTINGS["inventory.low_stock_threshold"]
+        stocks = (v["stock"] for v in product["variants"])
+        chart = product["size_chart"]
+        return {
+            **card,
+            "variants": [
+                {**shown, "low_stock": stock if 0 < stock <= threshold else None}
+                for shown, stock in zip(card["variants"], stocks, strict=True)
             ],
             "size_chart": self.size_charts[chart] if chart else None,
         }

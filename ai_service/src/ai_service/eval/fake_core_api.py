@@ -1,6 +1,7 @@
 """In-memory CoreApiClient over the fixtures in `eval/fixtures` (docs/plans/fixtures.md).
 
-This module only routes: state and views are in `fake_store`, cart and orders in `fake_orders`.
+This module only routes: state and views are in `fake_store`, the product list's filters in
+`fake_catalog`, cart and orders in `fake_orders`.
 It enforces who may call what, like core does (layer 0, B7 6-2). Anything it does not know raises
 NotImplementedError naming the call, so a missing fake is obvious in tests.
 
@@ -21,8 +22,9 @@ import jwt
 
 from ai_service.adapters.core_api import CoreApiClient
 from ai_service.core.errors import AppError, FieldError
+from ai_service.eval import fake_catalog as catalog
 from ai_service.eval import fake_orders as orders
-from ai_service.eval.fake_store import FIXTURES_DIR, SETTINGS, FakeStore, effective_price
+from ai_service.eval.fake_store import FIXTURES_DIR, SETTINGS, FakeStore
 
 MAX_IDS = 30
 DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE = 20, 100  # B5 1-3
@@ -69,6 +71,8 @@ class FakeCoreApiClient(CoreApiClient):
             if route_method == method and match:
                 user = self._authorize(access, token)
                 params = {key: values[0] for key, values in parse_qs(url.query).items()}
+                if "ids" in parse_qs(url.query, keep_blank_values=True):
+                    params.setdefault("ids", "")  # an empty list matches nothing, as in core
                 return handler(self, Call(match.groupdict(), params, user, json or {}))
         raise NotImplementedError(f"FakeCoreApiClient does not implement {method} {path} yet")
 
@@ -123,22 +127,19 @@ class FakeCoreApiClient(CoreApiClient):
 
     def _products(self, call: Call) -> dict[str, Any]:
         if "ids" in call.params:
-            found = (self.store.products.get(i) for i in _ids(call.params["ids"]))
+            wanted = dict.fromkeys(_ids(call.params["ids"]))  # each product once, in this order
+            found = (self.store.products.get(i) for i in wanted)
             products = [p for p in found if p is not None]  # unknown ids skipped
         else:
             products = list(self.store.products.values())
-        items = [
-            self.store.product_view(p)
-            for p in products
-            if p["status"] == "PUBLISHED" and _matches(p, call.params)
-        ]
+        items = [self.store.product_card(p) for p in catalog.search(products, call.params)]
         return _page(items, call.params)
 
     def _product(self, call: Call) -> dict[str, Any]:
         product = self.store.slugs.get(call.args["slug"])
         if product is None or product["status"] != "PUBLISHED":
             raise AppError("NOT_FOUND", f"Product {call.args['slug']!r} not found")
-        return self.store.product_view(product)
+        return self.store.product_detail(product)
 
     # ------------------------------------------------------------------ customer
 
@@ -188,7 +189,7 @@ def _route(method: str, pattern: str, access: str, handler: Handler):
     return method, re.compile(pattern), access, handler
 
 
-_SLUG = r"(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)"
+_SLUG = r"(?P<slug>[^/]+)"  # core answers NOT_FOUND to a malformed slug too
 _CART_ITEM = rf"/cart/items/{_ID}"
 _ACTIONS = "|".join(orders.TRANSITIONS)
 _F = FakeCoreApiClient
@@ -217,10 +218,8 @@ def _ids(raw: str) -> list[str]:
 
 
 def _page(items: list[dict[str, Any]], params: dict[str, str]) -> dict[str, Any]:
-    page = int(params.get("page", 1))
-    size = int(params.get("page_size", DEFAULT_PAGE_SIZE))
-    if page < 1 or not 1 <= size <= MAX_PAGE_SIZE:
-        raise AppError("VALIDATION_ERROR", errors=[FieldError("page_size", "out of range")])
+    page = catalog.number(params, "page", 1) or 1  # 0 is refused, so `or` means "not given"
+    size = catalog.number(params, "page_size", 1, MAX_PAGE_SIZE) or DEFAULT_PAGE_SIZE
     start = (page - 1) * size
     return {
         "items": items[start : start + size],
@@ -228,19 +227,3 @@ def _page(items: list[dict[str, Any]], params: dict[str, str]) -> dict[str, Any]
         "page_size": size,
         "total": len(items),
     }
-
-
-def _matches(product: dict[str, Any], params: dict[str, str]) -> bool:
-    if "category" in params and product["category"] != params["category"]:
-        return False
-    price = effective_price(product)
-    if "price_min" in params and price < int(params["price_min"]):
-        return False
-    if "price_max" in params and price > int(params["price_max"]):
-        return False
-    return any(
-        ("color" not in params or v["color"].casefold() == params["color"].casefold())
-        and ("size" not in params or v["size"].casefold() == params["size"].casefold())
-        and (params.get("in_stock") != "true" or v["stock"] > 0)
-        for v in product["variants"]
-    )

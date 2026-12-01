@@ -1,12 +1,17 @@
-"""FC-01..FC-04: routing, auth and catalog routes of FakeCoreApiClient (docs/plans/fixtures.md)."""
+"""FC-01..FC-04, FC-10..FC-15: routing, auth and catalog routes of FakeCoreApiClient
+(docs/plans/fixtures.md). The catalog behaves as core's does (docs/plans/c2-catalog.md section 3,
+ADR 0016)."""
 
 from __future__ import annotations
+
+from urllib.parse import quote
 
 import pytest
 
 from ai_service.adapters.core_api import CoreApiClient
 from ai_service.core.errors import AppError
 from ai_service.eval.fake_core_api import FakeCoreApiClient
+from ai_service.eval.fake_store import SETTINGS
 from tests.catalog_data import VISIBLE_COUNT, product_id, user_id
 
 DRESS = product_id("lily-mini-dress")
@@ -66,7 +71,7 @@ async def test_fc03_product_by_slug_is_the_public_view(core: FakeCoreApiClient) 
     assert isinstance(product["price"], int)  # money is integer VND
     assert "status" not in product
     assert set(product["variants"][0]) == {
-        "id", "color", "color_hex", "size", "in_stock", "effective_price",
+        "id", "color", "color_hex", "size", "in_stock", "effective_price", "low_stock",
     }  # fmt: skip
     assert product["size_chart"]["measurements"]["rows"]
     assert product["images"][0]["url"].startswith("http")
@@ -119,3 +124,155 @@ async def test_fc04_filters(core: FakeCoreApiClient) -> None:
     assert effective and max(effective) <= 400_000
     # The filters compare the effective price, not the list price.
     assert any(p["price"] > 400_000 for p in cheap["items"])
+
+
+async def listed(core: FakeCoreApiClient, query: str = "") -> list[dict]:
+    page = await core.request("GET", f"/products?page_size=100&{query}", None)
+    return page["items"]
+
+
+async def slugs_of(core: FakeCoreApiClient, query: str = "") -> list[str]:
+    return [p["slug"] for p in await listed(core, query)]
+
+
+def published(core: FakeCoreApiClient) -> list[dict]:
+    return [p for p in core.store.products.values() if p["status"] == "PUBLISHED"]
+
+
+async def test_fc10_list_items_have_no_size_chart_and_no_low_stock(core) -> None:
+    for item in await listed(core):
+        assert "size_chart" not in item and "status" not in item
+        for variant in item["variants"]:
+            assert set(variant) == {
+                "id", "color", "color_hex", "size", "in_stock", "effective_price",
+            }  # fmt: skip
+
+
+async def test_fc10_a_product_page_without_a_chart_says_null(core: FakeCoreApiClient) -> None:
+    bag = await core.request("GET", "/products/birdie-bag", None)
+    assert bag["size_chart"] is None
+
+
+@pytest.mark.parametrize("slug", ["aurelia-top", "daisy-top", "adele-midi-dress"])
+async def test_fc11_low_stock_is_the_stock_from_1_to_the_threshold(core, slug) -> None:
+    stocks = [v["stock"] for v in core.store.slugs[slug]["variants"]]
+    product = await core.request("GET", f"/products/{slug}", None)
+    expected = [stock if 1 <= stock <= 3 else None for stock in stocks]
+    assert [v["low_stock"] for v in product["variants"]] == expected
+    assert not any("stock" in v for v in product["variants"])
+
+
+async def test_fc11_low_stock_follows_the_setting(core, monkeypatch) -> None:
+    monkeypatch.setitem(SETTINGS, "inventory.low_stock_threshold", 0)
+    product = await core.request("GET", "/products/aurelia-top", None)
+    assert {v["low_stock"] for v in product["variants"]} == {None}
+
+
+async def test_fc12_on_sale_keeps_products_a_promotion_makes_cheaper(core) -> None:
+    expected = [
+        p["slug"]
+        for p in published(core)
+        if p["sale_price"] is not None and p["sale_price"] < p["price"]
+    ]
+    assert "florence-skirt" in expected
+    assert await slugs_of(core, "on_sale=true") == expected
+    assert await slugs_of(core, "on_sale=false") == await slugs_of(core)
+
+
+async def test_fc12_try_on_keeps_products_with_try_on_enabled(core) -> None:
+    found = await slugs_of(core, "try_on=true")
+    assert found == [p["slug"] for p in published(core) if p["try_on_enabled"]]
+    assert "ophelia-blouse" not in found and "birdie-bag" not in found
+    assert await slugs_of(core, "try_on=false") == await slugs_of(core)
+
+
+@pytest.mark.parametrize("category", ["quan,chan-vay", "quan,,chan-vay,", "chan-vay,quan,mu"])
+async def test_fc12_category_takes_several_slugs(core, category) -> None:
+    assert set(await slugs_of(core, f"category={category}")) == {
+        "aurelia-pants", "blair-shorts", "florence-skirt", "daisy-skirt",
+    }  # fmt: skip
+
+
+async def test_fc12_unknown_category_is_empty_and_no_slug_is_no_filter(core) -> None:
+    assert await slugs_of(core, "category=mu") == []
+    assert await slugs_of(core, "category=,") == await slugs_of(core)
+
+
+async def test_fc12_colour_and_stock_hold_for_one_variant(core: FakeCoreApiClient) -> None:
+    # Adele is sold out in "Trắng" but not in its other colour.
+    assert "adele-midi-dress" in await slugs_of(core, "color=Trắng")
+    assert "adele-midi-dress" in await slugs_of(core, "in_stock=true")
+    assert "adele-midi-dress" not in await slugs_of(core, "color=Trắng&in_stock=1")
+
+
+@pytest.mark.parametrize("sort", ["price", "-price"])
+async def test_fc13_sort_by_effective_price_with_ties_by_id(core, sort) -> None:
+    sign = -1 if sort == "-price" else 1
+    expected = sorted(
+        published(core), key=lambda p: (sign * (p["sale_price"] or p["price"]), p["id"])
+    )
+    assert await slugs_of(core, f"sort={sort}") == [p["slug"] for p in expected]
+
+
+async def test_fc13_newest_keeps_the_given_order(core: FakeCoreApiClient) -> None:
+    # The fixtures have no creation dates.
+    assert await slugs_of(core, "sort=-created_at") == await slugs_of(core)
+    page = await listed(core, f"ids={TOP},{DRESS}&sort=-created_at")
+    assert [p["id"] for p in page] == [TOP, DRESS]
+
+
+@pytest.mark.parametrize(
+    ("q", "slug"),
+    [
+        ("mary jane", "clara-flats"),
+        ("MAR jan", "clara-flats"),  # word prefixes, case ignored
+        ("giay bup be", "clara-flats"),  # accents ignored, the Vietnamese name
+        ("dam tre vai", "aria-maxi-dress"),  # "đ" matches "d"
+        ("Đầm trễ", "aria-maxi-dress"),
+    ],
+)
+async def test_fc14_q_matches_word_prefixes_without_accents(core, q, slug) -> None:
+    assert slug in await slugs_of(core, f"q={quote(q)}")
+
+
+async def test_fc14_every_word_of_q_must_match(core: FakeCoreApiClient) -> None:
+    assert await slugs_of(core, "q=mary+tweed") == []
+    assert await slugs_of(core, "q=ary") == []  # not inside a word
+    assert await slugs_of(core, f"q={quote(' !? ')}") == await slugs_of(core)
+
+
+async def test_fc15_an_empty_ids_list_matches_nothing(core: FakeCoreApiClient) -> None:
+    assert await slugs_of(core, "ids=") == []
+
+
+async def test_fc15_a_repeated_id_is_listed_once(core: FakeCoreApiClient) -> None:
+    page = await listed(core, f"ids={TOP},{DRESS},{TOP}")
+    assert [p["id"] for p in page] == [TOP, DRESS]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "in_stock=perhaps",
+        "on_sale=2",
+        "try_on=x",
+        "price_min=abc",
+        "price_min=-1",
+        "price_max=2000000001",
+        "page=abc",
+        "page=0",
+        "page=10001",
+        "page_size=x",
+        "page_size=0",
+        "sort=name",
+        "q=" + "a" * 101,
+    ],
+)
+async def test_fc15_bad_input_is_a_validation_error(core, query) -> None:
+    call = core.request("GET", f"/products?{query}", None)
+    assert await code_of(call) == "VALIDATION_ERROR"
+
+
+@pytest.mark.parametrize("slug", ["UPPER", "a%20b", "-x"])
+async def test_fc15_a_malformed_slug_is_not_found(core, slug) -> None:
+    assert await code_of(core.request("GET", f"/products/{slug}", None)) == "NOT_FOUND"
