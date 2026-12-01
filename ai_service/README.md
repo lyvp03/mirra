@@ -4,8 +4,9 @@ Mirra AI service (FastAPI + LangGraph, Python 3.12): shopping assistant, photo a
 semantic search, product drafts, admin traces and AI usage. Design: `docs/design/` (read-only);
 plans in `docs/plans/`; decisions that differ from the design in `docs/adr/`.
 
-core-api does not exist yet. For development a fake core (fixtures) stands in for it, and fake
-providers stand in for the try-on and realtime services, which are not chosen yet.
+core-api serves accounts only so far (`core_api/README.md`). For development a fake core
+(fixtures) stands in for its shop data, and fake providers stand in for the try-on and realtime
+services, which are not chosen yet.
 
 ## First setup
 
@@ -13,7 +14,7 @@ providers stand in for the try-on and realtime services, which are not chosen ye
 # from the repo root
 docker compose up -d                        # Postgres + pgvector, Redis, MinIO, Jaeger
 cp ai_service/.env.example ai_service/.env  # then fill the keys you have
-uv run --project ai_service python scripts/dev_keys.py       # prints JWKS_URL for .env
+uv run --project ai_service python scripts/dev_keys.py       # signing key (see "Access tokens")
 uv run --project ai_service python scripts/fetch_models.py   # pose model for the photo check
 
 # from ai_service/
@@ -39,9 +40,26 @@ refused, unless `PHOTO_MODERATION=off` (local development only; the dev app does
 
 - Chat test page: <http://127.0.0.1:8001/dev/chat>. API documents (`ENV=dev`):
   <http://127.0.0.1:8001/ai/v1/docs>.
-- Test token: `uv run python ../scripts/dev_keys.py token --role CUSTOMER|STAFF|ADMIN`.
+- Test token (file `JWKS_URL` only): `uv run python ../scripts/dev_keys.py token --role
+  CUSTOMER|STAFF|ADMIN`.
 - On Windows, chat needs a selector event loop: use `dev_app`, or Docker. Plain `uvicorn` picks the
   proactor loop and chat refuses to start.
+
+### Access tokens (`JWKS_URL`)
+
+core-api signs the access tokens (RS256); ai_service only verifies them, with the keys it reads
+from `JWKS_URL`.
+
+| `JWKS_URL` | Accepted tokens | When |
+| --- | --- | --- |
+| `http://127.0.0.1:8000/api/v1/.well-known/jwks.json` (`.env.example`) | those core-api issues to real accounts | core-api runs on port 8000 |
+| `file:///<repo>/.dev-keys/jwks.json` (printed by `scripts/dev_keys.py`) | those of `scripts/dev_keys.py` and of the chat test page | without core-api |
+
+The two do not mix, although both use `.dev-keys/private.pem` by default: core-api names the key by
+its thumbprint, the dev file by `dev-...`, so tokens of one kind are refused (`UNAUTHENTICATED`)
+under the other setting. Restart ai_service after changing `JWKS_URL`. With the core-api URL, as
+long as no keys have been loaded and core-api is down, requests with a token fail with
+`AUTH_UNAVAILABLE`.
 
 ### In containers
 
@@ -54,6 +72,9 @@ This builds `mirra/ai:dev`, migrates the database, then starts `ai-service` (por
 `ai-worker` and Caddy, which serves `/ai` on <http://127.0.0.1:8080> without buffering server-sent
 events (`docker/caddy/Caddyfile`). Both read `ai_service/.env` for secrets; compose sets the addresses. They run the real
 application, so without `CORE_API_BASE_URL` chat and jobs are off and the worker exits.
+In containers `JWKS_URL` is compose's `AI_JWKS_URL` (shell or root `.env`), by default the dev key
+file; for tokens of the core-api container set
+`AI_JWKS_URL=http://core-api:8000/api/v1/.well-known/jwks.json`.
 
 ## Checks
 
