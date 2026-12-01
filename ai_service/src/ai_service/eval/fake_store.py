@@ -31,6 +31,20 @@ SETTINGS: dict[str, Any] = {  # keys and defaults of B5 7-2
     "inventory.low_stock_threshold": LOW_STOCK_THRESHOLD,
     "order.payment_timeout_minutes": 15,
     "order.guest_link_days": 7,
+    "shipping.warehouse_location": {"lat": 20.975, "lng": 105.864},
+    "shipping.road_factor": 1.3,
+    "shipping.tiers": [
+        {"max_km": 10, "fee": 18_000},
+        {"max_km": 30, "fee": 25_000},
+        {"max_km": 150, "fee": 30_000},
+        {"max_km": 500, "fee": 35_000},
+        {"max_km": None, "fee": 40_000},
+    ],
+    "shipping.weight_surcharge": {"free_grams": 1000, "step_grams": 500, "fee_per_step": 5000},
+    "shipping.free_rules": [
+        {"min_subtotal": 499_000, "max_km": 30},
+        {"min_subtotal": 799_000, "max_km": None},
+    ],
 }
 
 

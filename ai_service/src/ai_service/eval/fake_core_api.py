@@ -11,12 +11,14 @@ verification, which is acceptable only because this package is test-only.
 
 from __future__ import annotations
 
+import copy
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
+from uuid import UUID
 
 import jwt
 
@@ -79,10 +81,11 @@ class FakeCoreApiClient(CoreApiClient):
     async def internal(self, path: str, params: dict[str, Any]) -> dict[str, Any]:
         self.calls.append(("INTERNAL", path, None))
         if path == "/internal/v1/settings":
-            return {"settings": dict(SETTINGS)}
+            return {"settings": copy.deepcopy(SETTINGS)}
         if path == "/internal/v1/variants":
             ids = _ids(str(params.get("ids", "")))
-            found = (self.store.variant_info(i) for i in ids)
+            wanted = dict.fromkeys(_uuid(i) for i in ids)  # each variant once, in this order
+            found = (self.store.variant_info(i) for i in wanted)
             return {"items": [info for info in found if info is not None]}
         match = _INDEX_DOCUMENTS.fullmatch(path)
         if match is None:
@@ -215,6 +218,14 @@ def _ids(raw: str) -> list[str]:
     if len(ids) > MAX_IDS:
         raise AppError("VALIDATION_ERROR", errors=[FieldError("ids", f"at most {MAX_IDS} ids")])
     return ids
+
+
+def _uuid(raw: str) -> str:
+    """The id as the fixtures write it; core refuses what is not one."""
+    try:
+        return str(UUID(raw.strip()))
+    except ValueError:
+        raise catalog.invalid("ids", "not a UUID") from None
 
 
 def _page(items: list[dict[str, Any]], params: dict[str, str]) -> dict[str, Any]:

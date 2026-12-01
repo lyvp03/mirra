@@ -69,3 +69,35 @@ async def test_list_ids_includes_hidden_documents(core: FakeCoreApiClient) -> No
 async def test_other_internal_paths_are_not_implemented(core: FakeCoreApiClient, path) -> None:
     with pytest.raises(NotImplementedError, match="internal"):
         await core.internal(path, {})
+
+
+# The shipping settings of B5 7-2, as core's registry has them (core_api domain/settings.py).
+SHIPPING_DEFAULTS = {
+    "shipping.warehouse_location": {"lat": 20.975, "lng": 105.864},
+    "shipping.road_factor": 1.3,
+    "shipping.tiers": [
+        {"max_km": 10, "fee": 18_000},
+        {"max_km": 30, "fee": 25_000},
+        {"max_km": 150, "fee": 30_000},
+        {"max_km": 500, "fee": 35_000},
+        {"max_km": None, "fee": 40_000},
+    ],
+    "shipping.weight_surcharge": {"free_grams": 1000, "step_grams": 500, "fee_per_step": 5000},
+    "shipping.free_rules": [
+        {"min_subtotal": 499_000, "max_km": 30},
+        {"min_subtotal": 799_000, "max_km": None},
+    ],
+}
+
+
+async def test_settings_hold_all_23_keys(core: FakeCoreApiClient) -> None:
+    settings = (await core.internal("/internal/v1/settings", {}))["settings"]
+    assert len(settings) == 23
+    assert {k: v for k, v in settings.items() if k.startswith("shipping.")} == SHIPPING_DEFAULTS
+
+
+async def test_changing_an_answer_does_not_change_the_settings(core: FakeCoreApiClient) -> None:
+    first = (await core.internal("/internal/v1/settings", {}))["settings"]
+    first["shipping.tiers"][0]["fee"] = 0
+    again = (await core.internal("/internal/v1/settings", {}))["settings"]
+    assert again["shipping.tiers"][0]["fee"] == 18_000

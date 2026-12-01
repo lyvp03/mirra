@@ -9,6 +9,7 @@ from ai_service.eval.fake_core_api import FakeCoreApiClient
 from tests.catalog_data import order_id, variant_id
 
 GRACE_S = variant_id("grace-top", "Trắng", "S")
+UNKNOWN_VARIANT = "99999999-0000-4000-8000-000000000000"
 SOLD_OUT = variant_id("fleur-top", "Kem", "L")
 HIDDEN = variant_id("ingrid-blazer", "Kem", "M")
 
@@ -197,7 +198,7 @@ async def test_fc08_report_range_is_validated(core, query) -> None:
 
 async def test_fc09_variants_carry_the_try_on_fields(core: FakeCoreApiClient) -> None:
     bag = variant_id("birdie-bag", "Hồng", "Freesize")
-    ids = f"{GRACE_S},{bag},missing"
+    ids = f"{GRACE_S},{bag},{UNKNOWN_VARIANT}"
     items = (await core.internal("/internal/v1/variants", {"ids": ids}))["items"]
     top, accessory = items
     assert set(top) == {
@@ -206,6 +207,23 @@ async def test_fc09_variants_carry_the_try_on_fields(core: FakeCoreApiClient) ->
     }  # fmt: skip
     assert top["slot"] == "TOP" and top["tryon_image_url"].endswith("1.webp")
     assert accessory["try_on_enabled"] is False and accessory["tryon_image_url"] is None
+
+
+async def test_fc09_variants_answer_each_id_once_in_request_order(core) -> None:
+    bag = variant_id("birdie-bag", "Hồng", "Freesize")
+    ids = f"{bag},{GRACE_S},{bag},{GRACE_S.upper()}"
+    items = (await core.internal("/internal/v1/variants", {"ids": ids}))["items"]
+    assert [i["variant_id"] for i in items] == [bag, GRACE_S]
+
+
+@pytest.mark.parametrize(
+    "ids",
+    ["missing", f"{GRACE_S},123", ",".join([GRACE_S] * 31)],
+    ids=["not-a-uuid", "one-bad-among-good", "31-ids"],
+)
+async def test_fc09_variants_refuse_bad_ids(core: FakeCoreApiClient, ids: str) -> None:
+    call = core.internal("/internal/v1/variants", {"ids": ids})
+    assert await code_of(call) == "VALIDATION_ERROR"
 
 
 async def test_fc09_settings_use_the_b5_keys(core: FakeCoreApiClient) -> None:

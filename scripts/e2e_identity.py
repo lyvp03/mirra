@@ -160,7 +160,7 @@ def ai_env() -> dict[str, str]:
         JWKS_URL=JWKS_URL,
         JWT_ISSUER="mirra-core",
         JWT_AUDIENCE="mirra-ai",
-        CORE_API_BASE_URL="",
+        CORE_API_BASE_URL="",  # the dev app then serves the fake core, whatever .env says
         MINIO_ENDPOINT="127.0.0.1:9000",
         MINIO_PUBLIC_ENDPOINT="",
         MINIO_ACCESS_KEY="mirra_minio",
@@ -287,7 +287,7 @@ def migrate(report: Report, name: str, service_dir: Path, env: dict[str, str]) -
 
 
 def run_command(
-    service_dir: Path, args: list[str], env: dict[str, str]
+    service_dir: Path, args: list[str], env: dict[str, str], timeout: float = 120
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [str(interpreter(service_dir)), *args],
@@ -297,7 +297,7 @@ def run_command(
         stderr=subprocess.STDOUT,
         encoding="utf-8",
         errors="replace",
-        timeout=120,
+        timeout=timeout,
         check=False,
     )
 
