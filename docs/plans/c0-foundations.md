@@ -85,12 +85,18 @@ telemetry → 5. web skeleton and tokens → 6. layout, i18n, API client → 7. 
 
 ## 7. Progress
 
-2026-12-01, with Docker off:
+2026-12-01:
 
-- Done and committed: core skeleton with its unit tests; the web (skeleton, tokens, layout, languages, API
-  client) with unit and browser tests; dev CORS in `ai_service`.
-- Written, not yet run (they need Docker): core database, stream and Redis classes with their integration
-  tests, migrations, `init-core.sh`, Dockerfiles, compose services, Caddy routes, CI jobs, `CLAUDE.md`.
+- Done and committed: core skeleton, database, stream and Redis classes (45 tests, also on a new Postgres); the
+  web (unit and browser tests); dev CORS in `ai_service`; CI jobs for core and web (their commands pass locally).
+  A fix found on the way: both services sent an idle notification before the tick had passed.
+- Checked, not committed: Caddy routes `/`, `/api` and `/ai` and closes `/internal` (14 of 14 checks, services
+  running on the host).
+- Written, not checked: Dockerfiles and the compose app services. Building the images downloads a few hundred
+  MB, postponed until there is a fast connection.
+- Open for the exit criterion: the image build, and a green CI (`ai_service` job: object store, roadmap section 7).
+
+The mockups are available on the owner's machine (section 4, point 2 no longer holds).
 
 Choices made while building:
 - The Next.js template turns on `cacheComponents`; it is off, because the language cookie is read on every page.
