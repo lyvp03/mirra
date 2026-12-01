@@ -1,13 +1,21 @@
 # Mirra
 
 Graduation thesis (ĐATN): women's fashion web shop + virtual try-on + AI agent.
-Current phase: `ai_service` only. `core_api` and `web` do not exist yet.
+Current phase: `core_api` and `web`, built together milestone by milestone
+(`docs/plans/core-api-roadmap.md`). `ai_service` is complete apart from the items that
+roadmap lists to come back to.
 
 ## Design docs (READ-ONLY)
 - Design docs live in `docs/design/` (written in Vietnamese). Never edit them.
 - Read `docs/design/INDEX.md` first, open only the small files you need, never read the whole directory.
 - If the code must deviate from the design: STOP, ask the user, then record the decision in `docs/adr/`.
 - Per-UC implementation plans live in `docs/plans/`.
+
+## Services
+- `core_api/`: FastAPI, schema `core`; rules in `core_api/CLAUDE.md`.
+- `web/`: Next.js, pnpm; rules in `web/CLAUDE.md`.
+- The contract between the two APIs is B5; `ai_service/.../eval/fake_core_api.py` is what
+  `ai_service` expects from core.
 
 ## ai_service
 - FastAPI + LangGraph, Python 3.12.
@@ -19,7 +27,8 @@ Current phase: `ai_service` only. `core_api` and `web` do not exist yet.
 
 ## Commands
 - Dev infrastructure (postgres + pgvector, redis, minio): `docker compose up -d`
-- Inside `ai_service/`:
+- Inside `web/`: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build && pnpm e2e`
+- Inside `ai_service/` and `core_api/`:
   - `uv run pytest -x`
   - `uv run ruff check --fix`
   - `uv run lint-imports`
