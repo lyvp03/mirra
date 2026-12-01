@@ -34,6 +34,21 @@ Design: B1 `UC01`–`UC03`, `6-2`; B2 `UC01`–`UC03`; B4 `users`, `auth-tokens`
    the screen offers to sign in.
 8. No SMTP configured: in dev the mails are written to `core_api/.outbox/`; elsewhere the worker refuses to start.
 
+Added after the security review of the first implementation:
+
+9. Whatever issues or ends sessions or links locks the account row first, then token rows. So ending all sessions
+   (reuse, reset) cannot miss one being opened, and a sign-in checked against a password that has since changed is
+   refused. No database connection is held while hashing; hashing runs on four threads of its own.
+10. Signing out with a rotated, unexpired refresh token is reuse too: someone else holds its successor.
+11. Choosing a password ends every other reset and set-password link of the account.
+12. A mail or event that cannot be queued after the commit does not fail the request (B5 `6-2`); the user asks for
+    the mail again. `/password/forgot` therefore stays 202.
+13. An address must be one plain address (no lists, display names or control characters). SMTP checks the server
+    certificate. Production refuses to start without `PUBLIC_WEB_URL`.
+
+Known and accepted for now: asking for a mail is limited per IP only; `/password/forgot` takes a little longer for
+an existing address; requests have no body size limit (to set at the proxy before deployment).
+
 ## 3. web
 
 `(auth)/login`, `register`, `verify-email`, `reset-password` (S11–S14); session kept in memory and restored by
