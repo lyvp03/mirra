@@ -103,4 +103,5 @@ async def test_rl03_the_app_installs_it_when_configured() -> None:
     on = create_app(build_settings(rate_limit_per_minute=5))
     off = create_app(build_settings())
     names = [[m.cls.__name__ for m in app.user_middleware] for app in (on, off)]
-    assert names == [["RateLimitMiddleware"], []]
+    # Outermost first: CORS (dev) wraps the limiter, so the browser can read a 429.
+    assert names == [["CORSMiddleware", "RateLimitMiddleware"], ["CORSMiddleware"]]

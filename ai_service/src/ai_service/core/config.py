@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     core_service_key: SecretStr = SecretStr("")  # ai_service calls core with it
     # Core calls /internal/v1 here with this one (B5 2-5: one key per direction).
     internal_service_key: SecretStr = SecretStr("")
+    # The web in development (B5 1-1); production serves everything from one domain.
+    web_origin: str = "http://localhost:3000"
     # General limit per client IP on /ai/v1 (B5 1-5); 0 turns it off.
     rate_limit_per_minute: int = Field(default=120, ge=0)
     # OpenTelemetry (B5 6-4), standard variable names. No endpoint = no tracing.

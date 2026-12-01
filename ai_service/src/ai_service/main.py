@@ -17,6 +17,7 @@ from contextlib import asynccontextmanager, suppress
 from datetime import timedelta
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.telemetry import TelemetryConfig
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from opentelemetry.sdk.trace import TracerProvider
@@ -484,6 +485,16 @@ def create_app(
             prefix=API_PREFIX,
             per_minute=settings.rate_limit_per_minute,
             error_type_base_url=settings.error_type_base_url,
+        )
+    if is_dev:
+        # Added last, so it wraps the limiter: the browser can read a 429 too.
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=[settings.web_origin],
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+            expose_headers=["Retry-After"],
         )
 
     app.include_router(health.router)
