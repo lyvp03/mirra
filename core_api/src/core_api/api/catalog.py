@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from typing import Annotated
 from uuid import UUID
 
@@ -18,8 +19,6 @@ router = APIRouter(tags=["catalog"])
 Catalog = Annotated[CatalogService, Depends(get_catalog_service)]
 
 _NO_NUL = r"^[^\x00]*$"  # Postgres cannot store it
-_SLUGS = r"^[a-z0-9,-]*$"
-_SLUG = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 _MAX_PRICE = 2_000_000_000  # the column is a 32-bit integer
 Price = Annotated[int | None, Query(ge=0, le=_MAX_PRICE)]
 Name = Annotated[str | None, Query(max_length=50, pattern=_NO_NUL)]
@@ -32,7 +31,7 @@ async def categories(catalog: Catalog) -> CategoryList:
 
 def product_filter(
     q: Annotated[str, Query(max_length=100, pattern=_NO_NUL)] = "",
-    category: Annotated[str, Query(max_length=500, pattern=_SLUGS)] = "",
+    category: Annotated[str, Query(max_length=500, pattern=_NO_NUL)] = "",
     color: Name = None,
     size: Annotated[str | None, Query(max_length=10, pattern=_NO_NUL)] = None,
     price_min: Price = None,
@@ -47,8 +46,8 @@ def product_filter(
     return ProductFilter(
         q=q,
         categories=tuple(slug for slug in category.split(",") if slug),
-        color=color or None,
-        size=size or None,
+        color=_composed(color),
+        size=_composed(size),
         price_min=price_min,
         price_max=price_max,
         in_stock=in_stock,
@@ -58,6 +57,11 @@ def product_filter(
         sort=sort,
         page_size=page_size,
     )
+
+
+def _composed(value: str | None) -> str | None:
+    """As the catalog stores text, also when typed with separate accents."""
+    return unicodedata.normalize("NFC", value) if value else None
 
 
 def _ids(raw: str) -> tuple[UUID, ...]:
@@ -83,7 +87,9 @@ async def products(
 
 
 @router.get("/products/{slug}")
-async def product(catalog: Catalog, slug: Annotated[str, Path(max_length=220)]) -> ProductDetail:
+async def product(
+    catalog: Catalog, slug: Annotated[str, Path(max_length=220, pattern=_NO_NUL)]
+) -> ProductDetail:
     return await catalog.get_product(slug)
 
 

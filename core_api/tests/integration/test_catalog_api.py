@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -236,6 +237,8 @@ async def test_cat08_a_hidden_or_unknown_product_is_not_found(shop: Shop, slug: 
         ({"category": "quan"}, ["mia-pants"]),
         ({"category": "quan,tui-xach"}, ["mia-pants", "nora-bag"]),
         ({"category": "mu"}, []),
+        ({"category": "Đầm"}, []),
+        ({"category": "a b,quan"}, ["mia-pants"]),
         ({"color": "ĐEN"}, ["lily-top", "mia-pants"]),
         ({"size": "m"}, ["lily-top"]),
         ({"in_stock": "true"}, ["lily-top", "nora-bag"]),
@@ -254,7 +257,10 @@ async def test_cat08_a_hidden_or_unknown_product_is_not_found(shop: Shop, slug: 
         ({"q": "mo ta"}, ["lily-top", "mia-pants", "nora-bag"]),
         ({"q": "ao quan"}, []),
         ({"q": "secret"}, []),
-        ({"q": " !? "}, ["lily-top", "mia-pants", "nora-bag"]),
+        ({"q": "   "}, ["lily-top", "mia-pants", "nora-bag"]),
+        ({"q": " !? "}, []),
+        ({"q": "___"}, []),
+        ({"q": "lua lua lụa"}, ["lily-top"]),
         ({"q": "o'neil:* & | !( _"}, []),
         ({"sort": "price"}, ["lily-top", "mia-pants", "nora-bag"]),
         ({"sort": "-price"}, ["nora-bag", "mia-pants", "lily-top"]),
@@ -297,7 +303,8 @@ async def test_cat06_by_ids(shop: Shop) -> None:
         {"q": "a" * 101},
         {"q": "a\x00b"},
         {"color": "a\x00b"},
-        {"category": "a b"},
+        {"category": "a\x00b"},
+        {"category": "a" * 501},
         {"size": "X" * 11},
         {"in_stock": "perhaps"},
     ],
@@ -370,3 +377,27 @@ async def test_cat09_before_the_seed_the_defaults_apply(shop: Shop) -> None:
     settings = (await shop.get("/settings/public")).json()["settings"]
 
     assert (len(settings), settings["tryon.daily_image_quota"]) == (12, 5)
+
+
+async def test_cat06_words_joined_by_punctuation_are_found(shop: Shop) -> None:
+    await shop.sql(
+        "UPDATE core.products SET description = 'Cotton/spandex, mềm mại.Thoáng' "
+        "WHERE slug = 'nora-bag'"
+    )
+
+    assert await shop.slugs(q="spandex") == ["nora-bag"]
+    assert await shop.slugs(q="thoang") == ["nora-bag"]
+
+
+@pytest.mark.parametrize("color", ["Nâu", "NÂU"])
+async def test_cat06_colours_typed_with_separate_accents(shop: Shop, color: str) -> None:
+    decomposed = unicodedata.normalize("NFD", color)
+    assert decomposed != color
+
+    assert await shop.slugs(color=decomposed) == ["nora-bag"]
+
+
+async def test_cat08_a_slug_the_database_cannot_hold_is_refused(shop: Shop) -> None:
+    response = await shop.client.get(f"{API}/products/abc%00def")
+
+    assert (response.status_code, response.json()["code"]) == (422, "VALIDATION_ERROR")

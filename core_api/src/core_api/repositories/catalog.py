@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, func, select
+from sqlalchemy import ColumnElement, Select, false, func, select
 from sqlalchemy.orm import selectinload
 
 from core_api.core.repository import Page, Repository
@@ -134,16 +134,21 @@ def _one_variant(f: ProductFilter) -> ColumnElement[bool]:
 
 def _word_conditions(q: str) -> list[ColumnElement[bool]]:
     """Every word starts a word of the names or the description, accents ignored (UC05; plan C2
-    rule 3). Only letters and digits reach the query, each as a quoted lexeme."""
-    words = _WORD.findall(unicodedata.normalize("NFC", q))[:MAX_SEARCH_WORDS]
+    rule 3). A search without a letter or digit finds nothing; a blank one is no search.
+    Only letters and digits reach the query, each as a quoted lexeme."""
+    if not q.strip():
+        return []
+    found = _WORD.findall(unicodedata.normalize("NFC", q).lower())
+    words = list(dict.fromkeys(found))[:MAX_SEARCH_WORDS]
+    if not words:
+        return [false()]
     named = func.concat_ws(" ", Product.name, Product.name_vi, Product.description)
-    searched = func.to_tsvector("simple", func.core.unaccent(named))
-    return [
-        searched.op("@@")(
-            func.to_tsquery("simple", func.quote_literal(func.core.unaccent(word)).concat(":*"))
-        )
-        for word in words
-    ]
+    # Punctuation becomes spaces: the parser would keep "cotton/spandex" as one word.
+    spaced = func.regexp_replace(named, "[[:punct:]]+", " ", "g")
+    lexemes = [func.quote_literal(func.core.unaccent(word)).concat(":*") for word in words]
+    # One vector and one query per row, however many words were typed.
+    wanted = func.to_tsquery("simple", func.concat_ws(" & ", *lexemes))
+    return [func.to_tsvector("simple", func.core.unaccent(spaced)).op("@@")(wanted)]
 
 
 def _ordered(
