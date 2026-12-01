@@ -136,7 +136,10 @@ class OutfitService:
         query = f"{SLOT_VI[slot]} {request.occasion or ''} phối cùng {description}"
         hits = await self._search.search(query, SearchFilters(SourceType.PRODUCT), MAX_CANDIDATES)
         ids = [str(h.source_id) for h in hits]
-        found = await self._partners(await self._listed({"ids": ",".join(ids)}, token), slot)
+        listed = await self._listed({"ids": ",".join(ids)}, token)
+        rank = {product_id: n for n, product_id in enumerate(ids)}
+        listed.sort(key=lambda p: rank.get(p["id"], len(rank)))  # core answers in its own order
+        found = await self._partners(listed, slot)
         if len(found) < ENOUGH_CANDIDATES:  # the search may be full of other slots
             seen = {c.info.product_id for c in found}
             found += [
@@ -170,11 +173,14 @@ class OutfitService:
             variant = next((v for v in product["variants"] if v["in_stock"]), None)
             if variant:
                 chosen[variant["id"]] = product
-        infos = await self._variants(list(chosen))
+        infos = {str(info.variant_id): info for info in await self._variants(list(chosen))}
         return [
-            _Candidate(info, chosen[str(info.variant_id)])
-            for info in infos
-            if info.slot == slot and info.can_try_on and info.in_stock
+            _Candidate(info, product)  # in the order of `products`
+            for variant_id, product in chosen.items()
+            if (info := infos.get(variant_id))
+            and info.slot == slot
+            and info.can_try_on
+            and info.in_stock
         ]
 
     async def _variants(self, ids: list[str]) -> list[VariantInfo]:

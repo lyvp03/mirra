@@ -7,6 +7,7 @@ import uuid
 
 import pytest
 from langchain_core.messages import AIMessage
+from sqlalchemy import text
 
 from ai_service.domain.outfit import OutfitRequest
 from ai_service.eval.fake_core_api import FakeCoreApiClient
@@ -39,6 +40,20 @@ class Studio:
         return self.core.store.categories[self.core.store.slugs[slug]["category"]]["slot"]
 
 
+async def new_conversation(sessionmaker) -> uuid.UUID:
+    conversation = uuid.uuid4()
+    async with sessionmaker() as session:
+        await session.execute(
+            text(
+                "INSERT INTO ai.conversations (id, user_id, actor_role) "
+                "VALUES (:i, gen_random_uuid(), 'CUSTOMER')"
+            ),
+            {"i": conversation},
+        )
+        await session.commit()
+    return conversation
+
+
 @pytest.fixture
 async def studio(uow_factory, sessionmaker) -> Studio:
     core = FakeCoreApiClient()
@@ -48,18 +63,7 @@ async def studio(uow_factory, sessionmaker) -> Studio:
     await search.reindex_all()
     model = FakeChatModel(responses=[], default=pick(1, 2))
     service = OutfitService(search, core, FakeLLMProvider({"outfit": model}), uow_factory)
-    conversation = uuid.uuid4()
-    async with sessionmaker() as session:
-        from sqlalchemy import text
-
-        await session.execute(
-            text(
-                "INSERT INTO ai.conversations (id, user_id, actor_role) "
-                "VALUES (:i, gen_random_uuid(), 'CUSTOMER')"
-            ),
-            {"i": conversation},
-        )
-        await session.commit()
+    conversation = await new_conversation(sessionmaker)
     return Studio(service, model, core, conversation)
 
 
@@ -119,6 +123,46 @@ async def test_of06_no_set_in_budget_names_the_condition(studio: Studio) -> None
 
 
 # --------------------------------------------------------------------------- OF-04, OF-05
+
+
+class OtherOrderCore(FakeCoreApiClient):
+    """Real core answers `ids` in its own order (newest first), not in the order asked. Each
+    answer here has an order of its own, unrelated to the request."""
+
+    async def internal(self, path, params):
+        body = await super().internal(path, params)
+        if "ids" not in params:
+            return body
+        return {**body, "items": sorted(body["items"], key=lambda i: i["variant_id"])}
+
+    async def request(self, method, path, token, json=None):
+        body = await super().request(method, path, token, json)
+        if "ids=" not in path:
+            return body
+        return {**body, "items": sorted(body["items"], key=lambda i: i["slug"])}
+
+
+async def test_of04_candidates_follow_the_search_whatever_order_core_answers(
+    studio: Studio, uow_factory, sessionmaker
+) -> None:
+    search = SearchIndexService(
+        studio.core,
+        FakeEmbeddingProvider(EMBEDDING_DIMENSIONS),
+        uow_factory,
+        EMBEDDING_DIMENSIONS,
+    )
+    model = FakeChatModel(responses=[], default=pick(1, 2))
+    other = OutfitService(search, OtherOrderCore(), FakeLLMProvider({"outfit": model}), uow_factory)
+    fresh = await new_conversation(sessionmaker)  # nothing proposed in it yet
+
+    await studio.ask()
+    await other.propose(OutfitRequest(fresh, "aurelia-top", "Đỏ"), None)
+
+    # The same numbered candidates, in the order of the search, reach the model.
+    def asked(fake: FakeChatModel) -> str:
+        return fake.calls[0]["messages"][-1].content
+
+    assert asked(model) == asked(studio.model)
 
 
 async def test_of04_only_listed_numbers_are_accepted(studio: Studio) -> None:
