@@ -47,6 +47,28 @@ async def test_cf07_requests_over_the_limit_are_refused_readably(redis) -> None:
     assert refused.headers["access-control-allow-origin"] == WEB
 
 
+async def test_aoc09_the_ai_service_is_not_counted(redis) -> None:
+    async for key in redis.scan_iter("core:rate:*"):
+        await redis.delete(key)
+    app = create_app(build_settings(rate_limit_per_minute=1, internal_service_key="s3cret"))
+    app.state.redis = redis
+    for installed in app.user_middleware:
+        if installed.cls is RateLimitMiddleware:
+            installed.kwargs["clock"] = lambda: 12000.0
+    transport = httpx.ASGITransport(app=app)
+
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        service = [
+            await client.get("/api/v1/none", headers={"X-Service-Key": "s3cret"}) for _ in range(5)
+        ]
+        wrong = [
+            await client.get("/api/v1/none", headers={"X-Service-Key": "guess"}) for _ in range(2)
+        ]
+
+    assert [r.status_code for r in service] == [404] * 5
+    assert [r.status_code for r in wrong] == [404, 429]
+
+
 @pytest.fixture
 def exporter() -> Iterator[InMemorySpanExporter]:
     yield InMemorySpanExporter()

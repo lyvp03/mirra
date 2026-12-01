@@ -105,6 +105,7 @@ def create_app(
             prefix=API_PREFIX,
             per_minute=settings.rate_limit_per_minute,
             error_type_base_url=settings.error_type_base_url,
+            service_key=settings.internal_service_key.get_secret_value(),
         )
     if is_dev:
         # Added last, so it wraps the limiter: the browser can read a 429 too.

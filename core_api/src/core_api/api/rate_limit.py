@@ -11,9 +11,11 @@ import time
 from collections.abc import Callable
 
 from redis.exceptions import RedisError
+from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from core_api.core.errors import problem_response
+from core_api.core.service_key import HEADER, is_service_key
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +30,7 @@ class RateLimitMiddleware:
         prefix: str,
         per_minute: int,
         error_type_base_url: str,
+        service_key: str = "",
         clock: Callable[[], float] = time.time,
     ) -> None:
         self.app = app
@@ -35,12 +38,15 @@ class RateLimitMiddleware:
         self._limit = per_minute
         self._base_url = error_type_base_url
         self._clock = clock
+        self._service_key = service_key
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if (
             scope["type"] != "http"
             or scope["method"] == "OPTIONS"
             or not scope["path"].startswith(self._prefix)
+            # ai_service calls for every visitor who chats, from one address (ADR 0018).
+            or is_service_key(Headers(scope=scope).get(HEADER), self._service_key)
         ):
             await self.app(scope, receive, send)
             return
