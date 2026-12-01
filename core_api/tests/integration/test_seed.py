@@ -1,0 +1,217 @@
+"""CAT-04: the seed on the real database, with a store kept in memory."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+from tests.seed_archives import REAL_SEED, write_archive
+
+from core_api.adapters.seed_archive import SeedArchive
+from core_api.core.storage import ObjectStorage
+from core_api.core.uow import SqlAlchemyUnitOfWork
+from core_api.services.seed import SeedService
+
+pytestmark = pytest.mark.integration
+
+TABLES = (
+    "categories",
+    "size_charts",
+    "products",
+    "product_variants",
+    "product_images",
+    "promotions",
+    "settings",
+    "setting_history",
+)
+
+
+class MemoryStorage(ObjectStorage):
+    def __init__(self) -> None:
+        self.objects: dict[tuple[str, str], tuple[bytes, str]] = {}
+        self.fail = False
+
+    async def put(self, bucket: str, key: str, data: bytes, content_type: str) -> None:
+        if self.fail:
+            raise OSError("the store is away")
+        self.objects[(bucket, key)] = (data, content_type)
+
+    async def delete(self, bucket: str, key: str) -> None:
+        self.objects.pop((bucket, key), None)
+
+    def public_url(self, bucket: str, key: str) -> str:
+        return f"http://media.test/{bucket}/{key}"
+
+    async def signed_url(self, bucket: str, key: str, ttl: int) -> str:
+        return self.public_url(bucket, key)
+
+
+class Database:
+    def __init__(self, sessionmaker) -> None:
+        self.sessionmaker = sessionmaker
+        self.storage = MemoryStorage()
+        self.service = SeedService(lambda: SqlAlchemyUnitOfWork(sessionmaker), self.storage)
+
+    async def sql(self, statement: str) -> list[tuple]:
+        async with self.sessionmaker() as session:
+            result = await session.execute(text(statement))
+            rows = result.fetchall() if result.returns_rows else []
+            await session.commit()
+        return [tuple(row) for row in rows]
+
+    async def counts(self) -> dict[str, int]:
+        return {t: (await self.sql(f"SELECT count(*) FROM core.{t}"))[0][0] for t in TABLES}
+
+
+@pytest.fixture
+async def database(sessionmaker) -> AsyncIterator[Database]:
+    database = Database(sessionmaker)
+    empty = "TRUNCATE " + ", ".join(f"core.{t}" for t in TABLES) + " CASCADE"
+    await database.sql(empty)
+    yield database
+    await database.sql(empty)
+
+
+@pytest.fixture
+def archive(tmp_path):
+    return SeedArchive(write_archive(tmp_path / "seed.zip")).read()
+
+
+async def test_cat04_a_catalog_is_written(database: Database, archive) -> None:
+    report = await database.service.seed(archive)
+
+    assert await database.counts() == {
+        "categories": 2,
+        "size_charts": 1,
+        "products": 2,
+        "product_variants": 5,
+        "product_images": 4,
+        "promotions": 1,
+        "settings": 23,
+        "setting_history": 23,
+    }
+    assert (report.products, report.settings, report.photos) == (2, 23, 3)
+    assert set(database.storage.objects) == {("products", key) for key in archive.photos}
+    assert {kind for _, kind in database.storage.objects.values()} == {"image/webp"}
+
+
+async def test_cat04_prices_status_and_try_on(database: Database, archive) -> None:
+    await database.service.seed(archive)
+
+    rows = await database.sql(
+        "SELECT p.slug, p.price, s.sale_price, p.status, p.try_on_enabled, "
+        "p.size_chart_id IS NOT NULL, v.weight_gram "
+        "FROM core.products p "
+        "LEFT JOIN core.promotions s ON s.product_id = p.id "
+        "JOIN LATERAL (SELECT weight_gram FROM core.product_variants "
+        "WHERE product_id = p.id LIMIT 1) v ON true ORDER BY p.slug"
+    )
+
+    assert rows == [
+        ("daisy-skirt", 350_000, None, "PUBLISHED", True, False, 300),
+        ("daisy-top", 400_000, 300_000, "PUBLISHED", True, True, 180),
+    ]
+
+
+async def test_cat04_images_keep_their_order_and_share_keys(database: Database, archive) -> None:
+    await database.service.seed(archive)
+
+    rows = await database.sql(
+        "SELECT p.slug, i.color, i.position, i.object_key, i.kind FROM core.product_images i "
+        "JOIN core.products p ON p.id = i.product_id ORDER BY p.slug, i.color, i.position"
+    )
+
+    assert rows == [
+        ("daisy-skirt", "Kem", 0, "daisy-top/kem-1.webp", "MODEL"),
+        ("daisy-top", "Đen", 0, "daisy-top/den-1.webp", "MODEL"),
+        ("daisy-top", "Kem", 0, "daisy-top/kem-1.webp", "MODEL"),
+        ("daisy-top", "Kem", 1, "daisy-top/kem-2.webp", "MODEL"),
+    ]
+
+
+async def test_cat04_running_again_adds_nothing(database: Database, archive) -> None:
+    await database.service.seed(archive)
+    before = await database.counts()
+
+    report = await database.service.seed(archive)
+
+    assert await database.counts() == before
+    assert (report.categories, report.products, report.settings) == (0, 0, 0)
+
+
+async def test_cat04_edits_made_since_survive(database: Database, archive) -> None:
+    await database.service.seed(archive)
+    await database.sql(
+        "UPDATE core.products SET name = 'Edited', slug = 'renamed', price = 1 "
+        "WHERE slug = 'daisy-top'"
+    )
+    await database.sql("UPDATE core.settings SET value = '9' WHERE key = 'tryon.daily_image_quota'")
+    await database.sql("UPDATE core.categories SET name = 'Renamed' WHERE slug = 'chan-vay'")
+
+    await database.service.seed(archive)
+
+    assert await database.sql("SELECT name, price FROM core.products WHERE slug = 'renamed'") == [
+        ("Edited", 1)
+    ]
+    assert (await database.counts())["products"] == 2  # not added again under the old slug
+    assert await database.sql(
+        "SELECT value FROM core.settings WHERE key = 'tryon.daily_image_quota'"
+    ) == [(9,)]
+    assert ("Renamed",) in await database.sql("SELECT name FROM core.categories")
+
+
+async def test_cat04_without_the_store_nothing_is_written(database: Database, archive) -> None:
+    database.storage.fail = True
+
+    with pytest.raises(OSError):
+        await database.service.seed(archive)
+
+    assert set((await database.counts()).values()) == {0}
+
+
+async def test_cat04_a_failure_rolls_everything_back(database: Database, archive) -> None:
+    # Another product already uses one of the SKUs, so the last rows cannot be written.
+    await database.sql(
+        "INSERT INTO core.categories (id, name, slug, slot) "
+        "VALUES ('11111111-1111-1111-1111-111111111111', 'Khác', 'khac', 'TOP')"
+    )
+    await database.sql(
+        "INSERT INTO core.products (id, category_id, name, slug, description) VALUES "
+        "('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', "
+        "'Mine', 'mine', 'x')"
+    )
+    await database.sql(
+        "INSERT INTO core.product_variants (product_id, sku, color, size, weight_gram, stock) "
+        "VALUES ('22222222-2222-2222-2222-222222222222', 'SKIRT-0-S', 'Kem', 'S', 1, 1)"
+    )
+    before = await database.counts()
+
+    with pytest.raises(IntegrityError):
+        await database.service.seed(archive)
+
+    assert await database.counts() == before
+
+
+async def test_cat04_the_real_catalog(database: Database) -> None:
+    report = await database.service.seed(SeedArchive(REAL_SEED).read())
+
+    assert await database.counts() == {
+        "categories": 10,
+        "size_charts": 3,
+        "products": 193,
+        "product_variants": 1008,
+        "product_images": 339,
+        "promotions": 50,
+        "settings": 23,
+        "setting_history": 23,
+    }
+    assert report.photos == 264
+    [(try_on,)] = await database.sql("SELECT count(*) FROM core.products WHERE try_on_enabled")
+    assert try_on == 182  # all but shoes and bags
+    [(kinds,)] = await database.sql(
+        "SELECT count(DISTINCT category_id) FROM "
+        "(SELECT category_id FROM core.products ORDER BY created_at DESC LIMIT 9) newest"
+    )
+    assert kinds == 9  # one of each category that has products

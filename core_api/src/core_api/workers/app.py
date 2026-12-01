@@ -1,5 +1,6 @@
 """core-worker (B3 5-2). Commands: `run` (default) sends e-mails; `create-admin` creates the
-first Admin from ADMIN_EMAIL and ADMIN_PASSWORD (B4 8-3). Scheduled jobs arrive with orders.
+first Admin from ADMIN_EMAIL and ADMIN_PASSWORD; `seed [--zip PATH]` loads the catalog and the
+default settings (B4 8-3). Scheduled jobs arrive with orders.
 """
 
 from __future__ import annotations
@@ -11,22 +12,27 @@ import os
 import signal
 import socket
 from contextlib import suppress
+from pathlib import Path
 
 from core_api.adapters.email import TemplateRenderer
 from core_api.adapters.passwords import Argon2Hasher
-from core_api.composition import create_email_sender, uow_factory
+from core_api.adapters.seed_archive import SeedArchive
+from core_api.composition import SERVICE_DIR, create_email_sender, create_storage, uow_factory
 from core_api.core.config import Settings
 from core_api.core.db import create_engine, create_sessionmaker
 from core_api.core.logging import configure_logging
 from core_api.core.redis import create_consumer_redis
 from core_api.core.telemetry import instrument_engine, setup_telemetry, shutdown_telemetry
 from core_api.services.bootstrap import create_first_admin
+from core_api.services.seed import SeedService
 from core_api.workers.email import EmailConsumer
 
 logger = logging.getLogger(__name__)
 
 BLOCK_MS = 5000
-COMMANDS = ("run", "create-admin")
+COMMANDS = ("run", "create-admin", "seed")
+# The archive lives with ai_service, which builds its fixtures from it.
+DEFAULT_SEED = SERVICE_DIR.parent / "ai_service" / "data" / "seed" / "mirra-data.zip"
 
 
 async def run_worker(settings: Settings) -> None:
@@ -67,15 +73,33 @@ async def create_admin(settings: Settings) -> None:
         await engine.dispose()
 
 
+async def seed(settings: Settings, archive: Path) -> None:
+    catalog = SeedArchive(archive).read()  # all checked before anything is touched
+    engine = create_engine(settings)
+    instrument_engine(engine)
+    try:
+        factory = uow_factory(create_sessionmaker(engine))
+        await SeedService(factory, create_storage(settings)).seed(catalog)
+    finally:
+        await engine.dispose()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="core-worker", description=__doc__)
     parser.add_argument("command", nargs="?", choices=COMMANDS, default="run")
-    command = parser.parse_args(argv).command
+    parser.add_argument("--zip", type=Path, default=DEFAULT_SEED, help="archive to seed")
+    args = parser.parse_args(argv)
     settings = Settings()
     configure_logging(settings.log_level)
     try:
         with suppress(KeyboardInterrupt):
-            asyncio.run(run_worker(settings) if command == "run" else create_admin(settings))
+            match args.command:
+                case "run":
+                    asyncio.run(run_worker(settings))
+                case "create-admin":
+                    asyncio.run(create_admin(settings))
+                case "seed":
+                    asyncio.run(seed(settings, args.zip))
     except (RuntimeError, ValueError) as exc:  # missing or wrong configuration
         logger.error("%s", exc)
         return 2

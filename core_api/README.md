@@ -31,6 +31,10 @@ docker compose exec postgres bash /docker-entrypoint-initdb.d/20-init-core.sh
 | Service | `uv run uvicorn core_api.main:create_app --factory --reload --port 8000` |
 | Worker (e-mails) | `uv run python -m core_api.workers` |
 | First Admin (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) | `uv run python -m core_api.workers create-admin` |
+| Catalog and default settings | `uv run python -m core_api.workers seed` |
+
+`seed` reads `ai_service/data/seed/mirra-data.zip` (or `--zip PATH`), uploads the product photos to the bucket
+`products` and adds the rows that are missing. It never changes or removes a row, so it is safe to run again.
 
 API documents (`ENV=dev`): <http://127.0.0.1:8000/api/v1/docs>.
 
@@ -47,4 +51,5 @@ uv run pytest -x                      # everything; needs docker compose up -d
 uv run pytest -m "not integration"    # unit tests only
 ```
 
-Integration tests use the database `mirra_test` and Redis database 14, never the dev data.
+Integration tests use the database `mirra_test` and Redis database 14, never the dev data. The storage tests
+create and remove their own buckets (`test-...`) in the local MinIO.
