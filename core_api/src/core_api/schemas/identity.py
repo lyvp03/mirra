@@ -7,15 +7,14 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from core_api.domain.accounts import MAX_PASSWORD_LENGTH
+from core_api.domain.accounts import EMAIL_PATTERN, MAX_EMAIL_LENGTH, MAX_PASSWORD_LENGTH
 from core_api.domain.roles import Role
 
-# A shape check only; the verification mail proves the address. No NUL: Postgres cannot store it.
-EMAIL_PATTERN = r"^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$"
 PHONE_PATTERN = r"^\+?\d{9,14}$"
 
 Email = Annotated[
-    str, StringConstraints(strip_whitespace=True, max_length=255, pattern=EMAIL_PATTERN)
+    str,
+    StringConstraints(strip_whitespace=True, max_length=MAX_EMAIL_LENGTH, pattern=EMAIL_PATTERN),
 ]
 Password = Annotated[str, StringConstraints(max_length=MAX_PASSWORD_LENGTH, pattern=r"^[^\x00]*$")]
 FullName = Annotated[

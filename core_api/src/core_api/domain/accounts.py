@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 from enum import StrEnum
 
 MIN_PASSWORD_LENGTH = 8  # B1 6-2
 MAX_PASSWORD_LENGTH = 128  # keeps hashing cheap (plan C1 2.5)
+
+MAX_EMAIL_LENGTH = 255  # B4 users.email
+# One plain address; the mail it receives proves it exists. Refused: characters that make a mail
+# library read a list, a display name or a group, so a mail goes to exactly the stored address;
+# and control characters (Postgres cannot store NUL).
+_PART = r'[^@\s,;:<>()\[\]\\"\x00-\x1f\x7f]+'
+EMAIL_PATTERN = rf"^{_PART}@{_PART}\.{_PART}$"
 
 
 class UserStatus(StrEnum):
@@ -49,3 +57,7 @@ class PasswordPolicy:
 def normalise_email(email: str) -> str:
     """E-mails are stored in lower case (B4)."""
     return email.strip().lower()
+
+
+def is_email(email: str) -> bool:
+    return len(email) <= MAX_EMAIL_LENGTH and re.fullmatch(EMAIL_PATTERN, email) is not None

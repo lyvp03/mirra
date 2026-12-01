@@ -8,7 +8,13 @@ from datetime import UTC, datetime
 
 from core_api.adapters.passwords import PasswordHasher
 from core_api.core.uow import UnitOfWork
-from core_api.domain.accounts import PasswordPolicy, UserStatus, normalise_email
+from core_api.domain.accounts import (
+    MAX_PASSWORD_LENGTH,
+    PasswordPolicy,
+    UserStatus,
+    is_email,
+    normalise_email,
+)
 from core_api.domain.roles import Role
 from core_api.models.identity import User
 from core_api.repositories.identity import UserRepository
@@ -25,8 +31,10 @@ async def create_first_admin(
 ) -> bool:
     """True when the account was created; an existing account is never changed."""
     email = normalise_email(email)
-    if "@" not in email or not PasswordPolicy().is_strong_enough(password):
-        raise ValueError("ADMIN_EMAIL and an ADMIN_PASSWORD of at least 8 characters are needed")
+    # The same rules as signing in, or the account could never be used.
+    usable = PasswordPolicy().is_strong_enough(password) and len(password) <= MAX_PASSWORD_LENGTH
+    if not is_email(email) or not usable:
+        raise ValueError("ADMIN_EMAIL and an ADMIN_PASSWORD of 8 to 128 characters are needed")
     async with uow_factory() as uow:
         users = UserRepository(uow.session)
         existing = await users.get_by_email(email)

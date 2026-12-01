@@ -13,6 +13,7 @@ from uuid import UUID, uuid4
 import jwt
 import pytest
 from cryptography.hazmat.primitives import serialization
+from pydantic import ValidationError
 from tests.conftest import build_settings, new_key_pem
 
 from core_api.adapters import email as email_module
@@ -29,6 +30,7 @@ from core_api.domain.accounts import EmailTemplate, PasswordPolicy, TokenKind, n
 from core_api.domain.roles import Role
 from core_api.domain.tokens import OneTimeTokenService, TokenRejected, TokenRejection, hash_token
 from core_api.main import create_app
+from core_api.schemas.identity import EmailIn
 
 NOW = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
 
@@ -251,6 +253,29 @@ def test_id09_the_sender_follows_the_settings() -> None:
     assert isinstance(create_email_sender(build_settings()), OutboxEmailSender)
     with pytest.raises(RuntimeError, match="SMTP_HOST"):
         create_email_sender(build_settings(env="prod"))
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "a1,victim@real.vn",
+        "x<victim@real.vn>",
+        "g:victim@real.vn;.x",
+        '"a"@x.vn',
+        "a(b)@x.vn",
+        "a[b]@x.vn",
+        "a\\b@x.vn",
+        "a\x01@x.vn",
+    ],
+)
+def test_id02_one_address_means_one_mailbox(address: str) -> None:
+    with pytest.raises(ValidationError):
+        EmailIn(email=address)
+
+
+@pytest.mark.parametrize("address", ["lan.nguyen+shop@mail.example.vn", "o'brien@x.vn"])
+def test_id02_ordinary_addresses_are_accepted(address: str) -> None:
+    assert EmailIn(email=address).email == address
 
 
 async def test_id08_only_a_few_passwords_are_hashed_at_once() -> None:

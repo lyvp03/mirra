@@ -151,7 +151,15 @@ async def test_id09_the_first_admin_is_created_once(sessionmaker) -> None:
     assert await hasher.verify("mat-khau-admin", row[4])
 
 
-@pytest.mark.parametrize(("email", "password"), [("", "mat-khau-admin"), ("a@x.vn", "short")])
+@pytest.mark.parametrize(
+    ("email", "password"),
+    [
+        ("", "mat-khau-admin"),
+        ("a@x.vn", "short"),
+        ("a@x.vn", "x" * 129),  # signing in refuses it
+        ("a,b@x.vn", "mat-khau-admin"),
+    ],
+)
 async def test_id09_the_admin_needs_an_email_and_a_password(email: str, password: str) -> None:
     with pytest.raises(ValueError, match="ADMIN_EMAIL"):
         await create_first_admin(None, Argon2Hasher(), email, password, "Quản trị")
