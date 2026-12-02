@@ -116,6 +116,13 @@ class SearchProductsArgs(BaseModel):
     price_max: int | None = Field(
         None, ge=0, description='maximum price in VND, "dưới 1 triệu" = 1000000'
     )
+    # Core's filters of ADR 0016; ADR 0020 hands them to the model.
+    on_sale: bool = Field(
+        False, description='only products on promotion now, e.g. "đang giảm giá", "đang sale"'
+    )
+    try_on: bool = Field(
+        False, description='only products that can be tried on with AI, e.g. "thử đồ được"'
+    )
     limit: int = Field(5, ge=1, le=8, description="number of products to return, 1-8")
 
     def core_filters(self) -> dict[str, str]:
@@ -125,6 +132,8 @@ class SearchProductsArgs(BaseModel):
             "size": self.size,
             "price_min": self.price_min,
             "price_max": self.price_max,
+            "on_sale": "true" if self.on_sale else None,
+            "try_on": "true" if self.try_on else None,
         }
         return {key: str(value) for key, value in filters.items() if value is not None}
 

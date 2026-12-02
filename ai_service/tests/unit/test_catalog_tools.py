@@ -121,6 +121,22 @@ async def test_as04_filters_and_limit_are_applied(core, runtime) -> None:
     assert [i.slug for i in first_only.card.items] == ["aurelia-pants"]
 
 
+async def test_as04_on_sale_and_try_on_go_to_core(core, runtime) -> None:
+    # ADR 0020: "đang giảm giá" is not guessed from words; core filters it.
+    tool = SearchProductsTool(core, StubSearch([PANTS, DRESS, SKIRT]))
+
+    on_sale = await tool.run(SearchProductsArgs(query="đồ giảm giá", on_sale=True), runtime)
+
+    assert [i.slug for i in on_sale.card.items] == ["florence-skirt"]
+    assert last_query(core)["on_sale"] == ["true"]
+    assert all(i.sale_price is not None for i in on_sale.card.items)
+
+    await tool.run(SearchProductsArgs(query="đồ", try_on=True), runtime)
+    assert last_query(core)["try_on"] == ["true"]
+    await tool.run(SearchProductsArgs(query="đồ"), runtime)
+    assert "on_sale" not in last_query(core) and "try_on" not in last_query(core)
+
+
 async def test_as04_out_of_stock_colour_is_not_returned(core, runtime) -> None:
     tool = SearchProductsTool(core, StubSearch([ADELE]))
     result = await tool.run(SearchProductsArgs(query="đầm trắng", color="Trắng"), runtime)
