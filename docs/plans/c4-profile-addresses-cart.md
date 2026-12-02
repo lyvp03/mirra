@@ -174,3 +174,17 @@ Resolved by this plan (one ADR for the shapes):
 | `open_tryon` and the try-on button have no screen before C10 | link to the product page |
 | S15 promises account deletion "qua chat Mirra"; no tool does it | keep the e-mail route only in the text |
 | Exit needs the chat keys (as C3 D5) and CI is still red (C2 D1) | owner runs the demo; contract tests on the owner's machine |
+
+## 10. Progress
+
+2026-12-02: built and committed on the owner's machine (not pushed, so CI has not run).
+
+- core_api: tables, the approved provinces and wards (ADR 0022), profile and password change, address book, cart
+  and merge. 539 tests. Contract run against the real core: 190 cases, 92 of them on the real core, all green.
+- ai_service: fake cart as core, `action.result.ok`, customer-only chat, contract cases for the cart. 947 tests.
+- web: S04 add to cart, S05, S06, S15, S16, customer chat with confirmation and outfit cards, `?next=` on sign-in,
+  refresh only on UNAUTHENTICATED. 458 unit and 130 browser tests.
+- Open: a click test of the new flows against the real services is running; CI red (C2 D1).
+- Known gap, for C5 to look at: the merge saves its idempotent answer before the commit under the user lock; a
+  process dying between the two would make a retry with the same key answer without merging.
+
