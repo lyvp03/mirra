@@ -83,6 +83,15 @@ def test_base_prompt_is_the_b7_text() -> None:
     assert "Never ask for passwords, OTP codes or payment card numbers." in text
 
 
+def test_every_role_is_told_to_answer_in_plain_text() -> None:
+    # The chat shows the answer as plain text, so Markdown marks would show as they are.
+    builder = PromptBuilder()
+    for role in Role:
+        text = builder.system_prompt(role, None, NOW, tools_exhausted=False)
+        assert "Write plain text, never Markdown" in text
+        assert "own line" in text  # line breaks stay allowed
+
+
 def test_role_parts_are_the_b7_text() -> None:
     builder = PromptBuilder()
 
