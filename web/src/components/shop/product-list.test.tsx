@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_FILTERS, type CatalogFilters } from "@/lib/catalog/filters";
 import { CATEGORIES } from "@/test/catalog";
 import { fakeAi, newChat } from "@/test/chat";
-import { fakeCore, GUEST_ROUTES, signedInRoutes } from "@/test/core";
+import { CUSTOMER, fakeCore, GUEST_ROUTES, signedInRoutes } from "@/test/core";
 import { renderApp } from "@/test/render";
 
 import { Breadcrumb } from "./breadcrumb";
@@ -345,8 +345,8 @@ describe("empty list", () => {
     expect(chat.getState().open).toBe(true);
   });
 
-  it("does not, for a signed-in user", async () => {
-    const core = fakeCore(signedInRoutes());
+  it("does not, for Staff, who have no chat yet (C7)", async () => {
+    const core = fakeCore(signedInRoutes({ ...CUSTOMER, role: "STAFF" }));
     renderApp(
       <ProductList filters={NO_FILTERS} categories={CATEGORIES} total={0} shown={0} showTryOn>
         <p>grid</p>

@@ -6,6 +6,7 @@ import { Dialog } from "radix-ui";
 import { useRef, type ReactNode } from "react";
 
 import { useCloseOnBack } from "@/lib/use-close-on-back";
+import { cn } from "@/lib/utils";
 
 import { Button } from "./button";
 
@@ -22,10 +23,12 @@ type DrawerProps = {
    * else, so the focus is not returned to the opener.
    */
   afterClose?: () => boolean;
+  /** The edge it comes from. */
+  side?: "left" | "right";
   children: ReactNode;
 };
 
-/** A panel from the left edge. It traps the focus and gives it back when it closes. */
+/** A panel from an edge, the left one by default. It traps the focus and gives it back. */
 export function Drawer({
   open,
   onOpenChange,
@@ -33,6 +36,7 @@ export function Drawer({
   footer,
   initialFocus,
   afterClose,
+  side = "left",
   children,
 }: DrawerProps) {
   const t = useTranslations("drawer");
@@ -60,7 +64,10 @@ export function Drawer({
             event.preventDefault();
             if (!afterClose?.()) opener.current?.focus();
           }}
-          className="fixed inset-y-0 left-0 z-30 flex w-full max-w-110 flex-col bg-background shadow-float"
+          className={cn(
+            "fixed inset-y-0 z-30 flex w-full max-w-110 flex-col bg-background shadow-float",
+            side === "left" ? "left-0" : "right-0",
+          )}
         >
           <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border pr-2.5 pl-6">
             <Dialog.Title className="text-section">{title}</Dialog.Title>

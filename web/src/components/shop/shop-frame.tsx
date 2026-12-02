@@ -27,7 +27,11 @@ export function ShopFrame({
     <div className="flex min-h-dvh flex-col">
       <BesideChat>
         <PromoBar settings={settings} />
-        <Header categories={categories} showTryOn={settings.tryOnEnabled} />
+        <Header
+          categories={categories}
+          showTryOn={settings.tryOnEnabled}
+          freeRules={settings.freeRules}
+        />
         <VerifyEmailBanner />
         <main className="container-page flex-1">{children}</main>
         <Footer />

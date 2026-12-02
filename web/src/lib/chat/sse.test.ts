@@ -106,18 +106,27 @@ describe("readEvent", () => {
       code: "LLM_UNAVAILABLE",
     });
     expect(read("message.end", { message_id: "m" })).toEqual({ type: "end" });
-    expect(read("action.pending", {})).toEqual({ type: "end" });
   });
 
-  it("leaves out what the guest chat does not show", () => {
+  it("reads the events of a signed-in Customer's answer", () => {
+    const action = { action_id: "a", tool: "add_to_cart", summary: "s", expires_at: "2026-12-02" };
+    expect(read("action.pending", action)).toEqual({ type: "action.pending", action });
+    const result = { action_id: "a", status: "CONFIRMED", ok: true, summary: "s" };
+    expect(read("action.result", result)).toEqual({ type: "action.result", result });
+    const outfit = { type: "outfit", outfit_id: "o", sets: [] };
+    expect(read("card.outfit", outfit)).toEqual({ type: "card.outfit", card: outfit });
+  });
+
+  it("leaves out what the chat does not show", () => {
     expect(read("message.start", { message_id: "m" })).toBeNull();
-    expect(read("card.outfit", { type: "outfit", sets: [] })).toBeNull();
-    expect(read("action.result", {})).toBeNull();
+    expect(read("something.new", {})).toBeNull();
   });
 
   it("refuses data that does not fit its event", () => {
     expect(() => read("token", { words: "a" })).toThrow();
     expect(() => readEvent({ event: "token", data: "not json" })).toThrow();
     expect(() => read("card.products", { type: "products", items: [{ slug: 1 }] })).toThrow();
+    expect(() => read("action.pending", {})).toThrow();
+    expect(() => read("action.result", { action_id: "a", status: "DONE", ok: true, summary: "" })).toThrow();
   });
 });

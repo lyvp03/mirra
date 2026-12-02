@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { faqListSchema } from "@/lib/faqs/schemas";
 import { fakeAi, newChat } from "@/test/chat";
 import { FAQS } from "@/test/catalog-data.mjs";
-import { fakeCore, GUEST_ROUTES, signedInRoutes } from "@/test/core";
+import { CUSTOMER, fakeCore, GUEST_ROUTES, signedInRoutes } from "@/test/core";
 import { renderApp } from "@/test/render";
 
 import en from "../../../messages/en.json";
@@ -110,8 +110,8 @@ describe("FaqList", () => {
     expect(chat.getState().open).toBe(true);
   });
 
-  it("does not, for a signed-in user, who has no chat yet", async () => {
-    const core = fakeCore(signedInRoutes());
+  it("does not, for Staff, who have no chat yet (C7)", async () => {
+    const core = fakeCore(signedInRoutes({ ...CUSTOMER, role: "STAFF" }));
     renderApp(<FaqList items={items} />, core);
     await vi.waitFor(() => expect(core.count("GET /me")).toBe(1));
 

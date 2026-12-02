@@ -127,7 +127,10 @@ export function memoryStorage(initial: SavedChat | null = null) {
 
 export type FakeAi = ReturnType<typeof fakeAi>;
 
-type Mocked = { [Route in keyof ChatApi]: Mock<ChatApi[Route]> };
+type Routes = Required<ChatApi>;
+type GuestRoute = "createSession" | "createConversation" | "listMessages" | "send";
+type Mocked = { [Route in GuestRoute]: Mock<Routes[Route]> };
+type UserMocked = { [Route in keyof Routes]: Mock<Routes[Route]> };
 
 /** Every route works unless a test replaces it. */
 export function fakeAi(routes: Partial<Mocked> = {}): Mocked {
@@ -144,6 +147,72 @@ export function fakeAi(routes: Partial<Mocked> = {}): Mocked {
   };
   return api;
 }
+
+/** ai-service as a signed-in Customer sees it: no conversation yet, unless a test says so. */
+export function fakeUserAi(routes: Partial<UserMocked> = {}): UserMocked {
+  return {
+    ...fakeAi({ createSession: vi.fn(async () => CUSTOMER_ID) }),
+    latestConversation: vi.fn<Routes["latestConversation"]>(async () => null),
+    decide: vi.fn<Routes["decide"]>(async () => answer(says("Xong"))),
+    ...routes,
+  };
+}
+
+export const CUSTOMER_ID = "5f0c1f0e-0000-4000-8000-000000000001";
+export const ACTION = MESSAGE(7);
+
+/** `action.pending` as ai-service sends it, waiting `minutes` from now. */
+export const pending = (minutes = 10, extra: object = {}): Frame => [
+  "action.pending",
+  {
+    action_id: ACTION,
+    tool: "add_to_cart",
+    summary: "Thêm Linh Lan Dress (Kem, S) x1 vào giỏ",
+    expires_at: new Date(Date.now() + minutes * 60_000).toISOString(),
+    ...extra,
+  },
+];
+
+/** `action.result` as ai-service sends it (ADR 0021). */
+export const result = (status: string, ok: boolean, summary = "Thêm Linh Lan Dress vào giỏ"): Frame => [
+  "action.result",
+  { action_id: ACTION, status, ok, summary },
+];
+
+export const outfitCard = (...sets: object[]): Frame => [
+  "card.outfit",
+  {
+    type: "outfit",
+    outfit_id: MESSAGE(8),
+    sets: sets.map((set, index) => ({
+      index: index + 1,
+      reason: "Hợp đi làm",
+      items: [
+        {
+          variant_id: "variant-top",
+          product_slug: "suong-blouse",
+          name: "Suong Blouse",
+          color: "Kem",
+          price: 445_000,
+          image_url: "http://media.test/suong-blouse/0-0.svg",
+          in_stock: true,
+          try_on_enabled: true,
+        },
+        {
+          variant_id: "variant-bottom",
+          product_slug: "mai-pleated-skirt",
+          name: "Mai Pleated Skirt",
+          color: "Đen",
+          price: 595_000,
+          image_url: "http://media.test/mai-pleated-skirt/0-0.svg",
+          in_stock: true,
+          try_on_enabled: false,
+        },
+      ],
+      ...set,
+    })),
+  },
+];
 
 export function newChat(api: ChatApi, storage = memoryStorage(), options: ChatOptions = {}) {
   return { chat: createChat(api, storage, options), storage };

@@ -22,13 +22,13 @@ function signIn(email = CUSTOMER.email, password = "matkhau12") {
   fireEvent.click(screen.getByRole("button", { name: "Đăng nhập" }));
 }
 
-function form(login: () => Response) {
+function form(login: () => Response, next?: string) {
   const core = fakeCore({
     ...GUEST_ROUTES,
     "POST /auth/login": login,
     "GET /me": () => json(200, CUSTOMER),
   });
-  renderApp(<LoginForm />, core);
+  renderApp(<LoginForm next={next} />, core);
   return core;
 }
 
@@ -87,6 +87,14 @@ describe("LoginForm", () => {
       email: CUSTOMER.email,
       password: "matkhau12",
     });
+  });
+
+  it("goes back to the page that sent the user to sign in", async () => {
+    form(() => tokenAnswer("t"), "/account/addresses");
+
+    signIn();
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account/addresses"));
   });
 
   it.each([

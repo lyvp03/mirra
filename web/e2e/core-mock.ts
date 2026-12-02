@@ -47,6 +47,11 @@ export async function mockCore(target: Page | BrowserContext, signedIn = false) 
       core.signedIn = false;
       return { status: 204 };
     },
+    // The header reads the cart of a signed-in Customer (C4); an empty one unless a test says.
+    "GET /cart": () =>
+      core.signedIn
+        ? { status: 200, body: { items: [], subtotal: 0 } }
+        : problem(401, "UNAUTHENTICATED"),
   };
 
   await target.route("**/api/v1/**", async (route: Route) => {
@@ -69,14 +74,19 @@ export async function mockCore(target: Page | BrowserContext, signedIn = false) 
   return core;
 }
 
-/** Console and page errors, except the browser's own note about a guest's refused refresh. */
-export function collectErrors(page: Page): string[] {
+/**
+ * Console and page errors, except the browser's own note about a guest's refused refresh, and
+ * about the refusals a test scripts on purpose (`refused`: paths of core-api, like `/me/password`).
+ */
+export function collectErrors(page: Page, refused: string[] = []): string[] {
   const errors: string[] = [];
+  const expected = ["/auth/refresh", ...refused].map((path) => `/api/v1${path}`);
   page.on("console", (message) => {
     if (message.type() !== "error") return;
-    const refusedRefresh =
-      message.location().url.endsWith("/api/v1/auth/refresh") && message.text().includes("401");
-    if (!refusedRefresh) errors.push(message.text());
+    const url = message.location().url;
+    const scripted =
+      expected.some((path) => url.endsWith(path)) && /status of 4\d\d/.test(message.text());
+    if (!scripted) errors.push(message.text());
   });
   page.on("pageerror", (error) => errors.push(error.message));
   return errors;

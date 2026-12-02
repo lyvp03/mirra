@@ -66,8 +66,8 @@ describe("who sees the chat", () => {
     expect(api.createSession).not.toHaveBeenCalled();
   });
 
-  it("does not show it to a signed-in user, whose own chat comes later", async () => {
-    const core = fakeCore(signedInRoutes());
+  it("does not show it to Staff, whose own chat comes later (C7)", async () => {
+    const core = fakeCore(signedInRoutes({ ...CUSTOMER, role: "STAFF" }));
     const { chat } = newChat(fakeAi());
     renderApp(<ChatWidget />, core, "vi", chat);
 
@@ -560,14 +560,14 @@ describe("a product", () => {
     expect(within(log()).queryByText(/Đã mở cuộc trò chuyện mới/)).not.toBeInTheDocument();
   });
 
-  it("offers no size question to a signed-in user", () => {
+  it("offers no size question to Staff, who have no chat yet", () => {
     renderApp(
       <ProductView
         product={productBySlug("linh-lan-dress")}
         breadcrumb={<nav aria-label="crumbs" />}
         freeRules={[]}
       />,
-      fakeCore(signedInRoutes()),
+      fakeCore(signedInRoutes({ ...CUSTOMER, role: "STAFF" })),
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Hướng dẫn chọn size" }));

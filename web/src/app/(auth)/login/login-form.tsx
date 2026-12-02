@@ -22,7 +22,8 @@ import {
 import { useShowProblem } from "@/lib/show-element";
 import { useHydrated } from "@/lib/use-hydrated";
 
-export function LoginForm() {
+/** @param next Where to go once signed in: a path of this site, checked by `safeNext`. */
+export function LoginForm({ next = "/" }: { next?: string }) {
   const t = useTranslations("login");
   const fields = useTranslations("auth.fields");
   const validation = useTranslations("auth.validation");
@@ -39,10 +40,10 @@ export function LoginForm() {
       session.login(input.email, input.password),
   });
 
-  // Signed in just now or already: every role goes to the shop until the admin area exists.
+  // Signed in just now or already: back to the page that asked, or to the shop.
   useEffect(() => {
-    if (status === "signedIn") router.replace("/");
-  }, [status, router]);
+    if (status === "signedIn") router.replace(next);
+  }, [status, router, next]);
 
   const form = useRef<HTMLFormElement>(null);
   useShowProblem(form, invalid, login.error);

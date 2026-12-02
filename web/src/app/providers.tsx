@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
 import { AuthProvider } from "@/lib/auth/context";
+import { CartProvider } from "@/lib/cart/context";
 import { ChatProvider } from "@/lib/chat/context";
 import { createQueryClient } from "@/lib/query-client";
 
@@ -13,7 +14,9 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <ChatProvider>{children}</ChatProvider>
+        <CartProvider>
+          <ChatProvider>{children}</ChatProvider>
+        </CartProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

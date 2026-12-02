@@ -1,4 +1,5 @@
-// ai-service as the browser tests see it: the guest chat routes (B5 4-1), scripted by a test.
+// ai-service as the browser tests see it: the chat routes (B5 4-1) of a guest and of a signed-in
+// Customer, scripted by a test.
 import type { BrowserContext, Page, Route } from "@playwright/test";
 
 type Answer = {
@@ -8,7 +9,12 @@ type Answer = {
   events?: [string, unknown][];
   headers?: Record<string, string>;
 };
-type Handler = (body: unknown, session: string | null) => Answer | Promise<Answer>;
+type Handler = (
+  body: unknown,
+  session: string | null,
+  /** The access token of a signed-in caller. */
+  token: string | null,
+) => Answer | Promise<Answer>;
 
 export const problem = (status: number, code: string, extra: object = {}): Answer => ({
   status,
@@ -21,13 +27,14 @@ export const says = (...words: string[]): [string, unknown][] => [
   ["message.end", { message_id: "m-1" }],
 ];
 
-const CONVERSATION = "00000000-0000-4000-8000-000000000001";
+export const CONVERSATION = "00000000-0000-4000-8000-000000000001";
+export const ACTION = "00000000-0000-4000-8000-000000000077";
 
 /** On a context it serves every tab of it, which is how two tabs of one browser are tested. */
 export async function mockAi(page: Page | BrowserContext) {
   let sessions = 0;
   const ai = {
-    calls: [] as { route: string; session: string | null; body: unknown }[],
+    calls: [] as { route: string; session: string | null; token: string | null; body: unknown }[],
     unexpected: [] as string[],
     history: [] as { id: string; role: string; content: string; cards: unknown[] | null }[],
     count: (route: string) => ai.calls.filter((call) => call.route === route).length,
@@ -49,6 +56,22 @@ export async function mockAi(page: Page | BrowserContext) {
         },
       };
     },
+    // A signed-in Customer without a conversation yet.
+    "GET /chat/conversations": () => ({ status: 200, body: [] }),
+    [`POST /chat/actions/${ACTION}/confirm`]: () => ({
+      status: 200,
+      events: [
+        ["action.result", { action_id: ACTION, status: "CONFIRMED", ok: true, summary: "Đã thêm" }],
+        ...says("Mirra đã thêm vào giỏ."),
+      ],
+    }),
+    [`POST /chat/actions/${ACTION}/reject`]: () => ({
+      status: 200,
+      events: [
+        ["action.result", { action_id: ACTION, status: "REJECTED", ok: false, summary: "Hủy" }],
+        ...says("Mirra không thêm nữa."),
+      ],
+    }),
     [`GET /chat/conversations/${CONVERSATION}/messages`]: () => ({
       status: 200,
       body: ai.history,
@@ -65,10 +88,11 @@ export async function mockAi(page: Page | BrowserContext) {
     const name = `${request.method()} ${path}`;
     const body: unknown = request.method() === "POST" ? request.postDataJSON() : undefined;
     const session = (await request.headerValue("x-guest-session")) ?? null;
-    ai.calls.push({ route: name, session, body });
+    const token = (await request.headerValue("authorization"))?.replace("Bearer ", "") ?? null;
+    ai.calls.push({ route: name, session, token, body });
     const handler = ai.routes[name];
     if (!handler) ai.unexpected.push(name);
-    const answer = handler ? await handler(body, session) : problem(404, "NOT_FOUND");
+    const answer = handler ? await handler(body, session, token) : problem(404, "NOT_FOUND");
     if (answer.events) {
       const text = answer.events
         .map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)

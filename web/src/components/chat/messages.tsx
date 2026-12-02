@@ -6,10 +6,19 @@ import type { ReactNode } from "react";
 import { ApiError, errorMessage } from "@/lib/api";
 import { INTERRUPTED, type AssistantEntry, type Entry } from "@/lib/chat/store";
 
+import { OutfitCardView } from "./outfit-card";
 import { ProductsCardView } from "./products-card";
 
 const BUBBLE = "max-w-[82%] rounded-chat px-3 py-2 text-small wrap-anywhere whitespace-pre-wrap";
-const TOOLS = ["search_products", "get_product", "faq_policy", "recommend_size"] as const;
+const TOOLS = [
+  "search_products",
+  "get_product",
+  "faq_policy",
+  "recommend_size",
+  "add_to_cart",
+  "suggest_outfit",
+  "get_my_orders",
+] as const;
 
 export function AssistantBubble({ children }: { children: ReactNode }) {
   const t = useTranslations("chat");
@@ -34,9 +43,13 @@ export function Message({ entry, onLeave }: { entry: Entry; onLeave: () => void 
   return (
     <>
       {entry.text ? <AssistantBubble>{entry.text}</AssistantBubble> : null}
-      {entry.cards.map((card, index) => (
-        <ProductsCardView key={index} card={card} onLeave={onLeave} />
-      ))}
+      {entry.cards.map((card, index) =>
+        card.type === "outfit" ? (
+          <OutfitCardView key={index} card={card} onLeave={onLeave} />
+        ) : (
+          <ProductsCardView key={index} card={card} onLeave={onLeave} />
+        ),
+      )}
       {entry.pending ? <Working entry={entry} /> : null}
       {entry.error ? <Failure code={entry.error} /> : null}
     </>

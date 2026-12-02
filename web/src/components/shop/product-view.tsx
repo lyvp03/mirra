@@ -4,6 +4,7 @@ import { RotateCcw, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
+import { AddToCart } from "@/components/cart/add-to-cart";
 import { Accordion } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { compareSizes, discountPercent, formatVnd, sameColor } from "@/lib/catalog/format";
@@ -150,6 +151,13 @@ export function ProductView({
                 : null}
           </p>
         </div>
+
+        {soldOut ? null : (
+          <AddToCart
+            product={{ slug: product.slug, name }}
+            variant={variant ? { id: variant.id, color, size: variant.size } : null}
+          />
+        )}
 
         <ul className="grid gap-2 text-small page-xl:grid-cols-2">
           {freeShipping[0] ? (

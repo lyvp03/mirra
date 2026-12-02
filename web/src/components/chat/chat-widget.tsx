@@ -15,9 +15,12 @@ import { useRoomyScreen, useWideScreen } from "@/lib/use-wide-screen";
 
 import { ChatPanel } from "./chat-panel";
 
-/** The floating button of Mirra AI and the chat it opens (S24); for guests only until C4. */
+/**
+ * The floating button of Mirra AI and the chat it opens (S24): for guests and signed-in
+ * Customers; Staff and Admin get theirs in C7.
+ */
 export function ChatWidget() {
-  return useChatAvailable() ? <GuestChat /> : null;
+  return useChatAvailable() ? <ChatDialog /> : null;
 }
 
 /**
@@ -25,7 +28,7 @@ export function ChatWidget() {
  * (BesideChat). Narrower, it covers the page: a modal sheet over the dimmed page from the
  * desktop width, the whole screen on a phone; it leaves when a link leads elsewhere.
  */
-function GuestChat() {
+function ChatDialog() {
   const t = useTranslations("chat");
   const chat = useChat();
   const { open, status } = useChatState();

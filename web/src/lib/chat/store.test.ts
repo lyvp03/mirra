@@ -246,7 +246,11 @@ describe("a message", () => {
     expect(seen).toContain("search_products");
     const { text, cards, pending, tool, error } = reply(chat);
     expect(text).toBe("Mirra gợi ý hai mẫu 🌸");
-    expect(cards[0].items.map((item) => item.slug)).toEqual(["may-silk-dress", "linh-lan-dress"]);
+    const [card] = cards;
+    expect(card.type === "products" && card.items.map((item) => item.slug)).toEqual([
+      "may-silk-dress",
+      "linh-lan-dress",
+    ]);
     expect({ pending, tool, error }).toEqual({ pending: false, tool: null, error: null });
     expect(chat.getState().busy).toBe(false);
   });
@@ -493,7 +497,7 @@ describe("a lost stream", () => {
 });
 
 describe("history", () => {
-  it("shows the product cards of saved answers and skips what it does not show", async () => {
+  it("shows the cards of saved answers and skips what it does not show", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const api = fakeAi();
     api.listMessages.mockResolvedValue([
@@ -503,7 +507,8 @@ describe("history", () => {
         role: "ASSISTANT",
         content: "Đây nhé",
         cards: [
-          { type: "outfit", sets: [] },
+          { type: "outfit", outfit_id: MESSAGE(3), sets: [] },
+          { type: "unknown" },
           { type: "products", items: [{ slug: 1 }] },
           { type: "products", action: "view", items: [] },
         ],

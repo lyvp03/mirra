@@ -1,17 +1,21 @@
+import { CartButton } from "@/components/cart/cart-button";
 import type { Category } from "@/lib/catalog/schemas";
+import type { FreeRule } from "@/lib/catalog/settings";
 
 import { AccountMenu } from "./account-menu";
 import { CategoryBar, CategoryDrawer } from "./category-nav";
 import { Logo } from "./logo";
 import { Search } from "./search";
 
-// The cart joins the header with its screens (roadmap C4).
 export function Header({
   categories,
   showTryOn,
+  freeRules = null,
 }: {
   categories: Category[];
   showTryOn: boolean;
+  /** For the mini-cart's free-delivery line; `null`: unknown. */
+  freeRules?: FreeRule[] | null;
 }) {
   return (
     <header className="border-b border-border">
@@ -22,6 +26,7 @@ export function Header({
         <div className="-mr-2 flex items-center justify-end">
           <Search categories={categories} showTryOn={showTryOn} />
           <AccountMenu />
+          <CartButton freeRules={freeRules} />
         </div>
       </div>
     </header>

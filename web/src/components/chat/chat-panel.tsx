@@ -10,8 +10,16 @@ import { Button } from "@/components/ui/button";
 import { ApiError, errorMessage } from "@/lib/api";
 import { useChat, useChatState } from "@/lib/chat/context";
 import { productHref } from "@/lib/chat/links";
-import { hasSaid, MESSAGE_LIMIT, type Block } from "@/lib/chat/store";
+import {
+  hasSaid,
+  isShown,
+  MESSAGE_LIMIT,
+  type ActionCard,
+  type Block,
+  type Entry,
+} from "@/lib/chat/store";
 
+import { ActionCardView } from "./action-card";
 import { AssistantBubble, Message } from "./messages";
 
 /** The questions offered while nothing has been said, on a product or in general. */
@@ -34,8 +42,19 @@ export function ChatPanel({
   const errors = useTranslations("errors");
   const chat = useChat();
   const state = useChatState();
-  const { status, topic, messages, busy, block, error, draft, askingSize, renewed, elsewhere } =
-    state;
+  const {
+    status,
+    topic,
+    messages,
+    actions,
+    busy,
+    block,
+    error,
+    draft,
+    askingSize,
+    renewed,
+    elsewhere,
+  } = state;
   const input = useRef<HTMLInputElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -49,7 +68,7 @@ export function ChatPanel({
   useLayoutEffect(() => {
     const box = transcript.current;
     if (box && following.current) box.scrollTop = box.scrollHeight;
-  }, [messages, askingSize, status]);
+  }, [messages, actions, askingSize, status]);
 
   // The input may be locked at the moment of the press; it gets the focus once it is free.
   useEffect(() => {
@@ -139,9 +158,22 @@ export function ChatPanel({
             {topic?.name ? t("renewedAbout", { product: topic.name }) : t("renewed")}
           </p>
         ) : null}
-        {messages.map((entry) => (
-          <Message key={entry.id} entry={entry} onLeave={onLeave} />
-        ))}
+        {arranged(messages, actions).map((item) =>
+          item.kind === "entry" ? (
+            <Message key={item.entry.id} entry={item.entry} onLeave={onLeave} />
+          ) : (
+            <ActionCardView
+              key={item.action.id}
+              action={item.action}
+              disabled={!ready || busy || elsewhere}
+              onDecide={(decision) => {
+                following.current = true;
+                void chat.decide(item.action.id, decision);
+              }}
+              onLeave={onLeave}
+            />
+          ),
+        )}
         {askingSize ? <AssistantBubble>{t("sizeHint")}</AssistantBubble> : null}
         {status === "connecting" ? (
           <p role="status" className="text-caption text-muted">
@@ -216,6 +248,35 @@ export function ChatPanel({
       </div>
     </>
   );
+}
+
+type Line = { kind: "entry"; entry: Entry } | { kind: "action"; action: ActionCard };
+
+/**
+ * The entries with the confirmation cards among them: a card stands after the shown entries
+ * that came before it; one whose place is gone ends the list.
+ */
+function arranged(messages: Entry[], actions: ActionCard[]): Line[] {
+  const lines: Line[] = [];
+  const placed = new Set<string>();
+  const cardsAt = (count: number) => {
+    for (const action of actions) {
+      if (action.at === count && !placed.has(action.id)) {
+        placed.add(action.id);
+        lines.push({ kind: "action", action });
+      }
+    }
+  };
+  let shown = 0;
+  cardsAt(0);
+  for (const entry of messages) {
+    lines.push({ kind: "entry", entry });
+    if (isShown(entry)) cardsAt(++shown);
+  }
+  for (const action of actions) {
+    if (!placed.has(action.id)) lines.push({ kind: "action", action });
+  }
+  return lines;
 }
 
 function Notice({ text, children }: { text: string; children?: ReactNode }) {

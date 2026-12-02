@@ -34,6 +34,11 @@ export type Session = {
   logout(): Promise<void>;
   /** Reads the account again (`GET /me`). */
   reload(): Promise<User>;
+  /**
+   * `POST /me/password` (plan C4 rule 3): core-api ends every session of the account and opens a
+   * new one in its answer, which this tab keeps. Runs under the lock: it changes the cookie.
+   */
+  changePassword(current: string, next: string): Promise<void>;
   /** The client, sending the access token and retrying once after a refresh on 401. */
   authorize(client: ApiClient): ApiClient;
 };
@@ -211,6 +216,33 @@ export function createSession(core: ApiClient, options: SessionOptions = {}): Se
       if (state.user?.id === user.id) publish({ status: "signedIn", user });
       return user;
     },
+    changePassword(current, next) {
+      connect();
+      return lock(async () => {
+        const owner = state.user?.id;
+        // Not through `authorize`: its refresh takes the lock this already holds.
+        const send = () => {
+          if (!token || state.user?.id !== owner) throw new ApiError("UNAUTHENTICATED", 401);
+          return core.request("/me/password", {
+            method: "POST",
+            body: { current_password: current, new_password: next },
+            headers: bearer(token.value),
+            schema: tokenSchema,
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+          });
+        };
+        let answer: AccessTokenAnswer;
+        try {
+          if (token && now() >= token.staleAt) await renew();
+          answer = await send();
+        } catch (error) {
+          if (!isUnauthenticated(error)) throw error;
+          await renew();
+          answer = await send();
+        }
+        await open(answer);
+      });
+    },
     authorize,
   };
 }
@@ -219,8 +251,12 @@ function bearer(token: string): Record<string, string> {
   return { Authorization: `Bearer ${token}` };
 }
 
+/**
+ * The access token was refused, so a refresh may help. Other 401s, such as a wrong current
+ * password (`INVALID_CREDENTIALS`), say nothing about the session (plan C4 section 9).
+ */
 function isUnauthenticated(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 401;
+  return error instanceof ApiError && error.status === 401 && error.code === "UNAUTHENTICATED";
 }
 
 /** The server's definite answer that there is no session (any more). */

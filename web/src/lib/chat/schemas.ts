@@ -7,6 +7,9 @@ import type { SseFrame } from "./sse";
 
 export const guestSessionSchema = z.object({ guest_session_id: z.string().min(1) });
 
+/** `GET /chat/conversations`: newest first. */
+export const conversationListSchema = z.array(z.object({ id: z.string().min(1) }));
+
 export const conversationSchema = z.object({
   id: z.string().min(1),
   /** Set when the chat was opened on a product core-api knows. */
@@ -44,9 +47,55 @@ export const productsCardSchema = z.object({
   ),
 });
 
+/** Sets of clothes that go together (B7 4-3, UC31), each item a variant. */
+export const outfitCardSchema = z.object({
+  type: z.literal("outfit"),
+  outfit_id: z.string(),
+  sets: z.array(
+    z.object({
+      index: z.int(),
+      reason: z.string(),
+      items: z.array(
+        z.object({
+          variant_id: z.string(),
+          product_slug: z.string(),
+          name: z.string(),
+          color: z.string(),
+          price: vnd,
+          image_url: z.string(),
+          in_stock: z.boolean(),
+        }),
+      ),
+    }),
+  ),
+});
+
+/** A write the assistant waits to have confirmed (B5 5-2): `summary` is all it says of it. */
+export const pendingActionSchema = z.object({
+  action_id: z.string().min(1),
+  tool: z.string(),
+  summary: z.string(),
+  expires_at: z.string(),
+});
+
+/** How a confirmation ended (B5 5-2, ADR 0021). */
+export const actionResultSchema = z.object({
+  action_id: z.string().min(1),
+  status: z.enum(["CONFIRMED", "REJECTED", "EXPIRED"]),
+  /** The write ran and core-api accepted it. */
+  ok: z.boolean(),
+  summary: z.string(),
+});
+
 export type MessageData = z.infer<typeof messageListSchema>[number];
 export type ProductsCard = z.infer<typeof productsCardSchema>;
 export type ProductCardItem = ProductsCard["items"][number];
+export type OutfitCard = z.infer<typeof outfitCardSchema>;
+export type OutfitSet = OutfitCard["sets"][number];
+export type OutfitItem = OutfitSet["items"][number];
+export type ChatCard = ProductsCard | OutfitCard;
+export type PendingAction = z.infer<typeof pendingActionSchema>;
+export type ActionResult = z.infer<typeof actionResultSchema>;
 
 export type ChatEvent =
   | { type: "token"; text: string }
@@ -55,8 +104,12 @@ export type ChatEvent =
   | { type: "tool.start"; tool: string }
   | { type: "tool.end" }
   | { type: "card.products"; card: ProductsCard }
+  | { type: "card.outfit"; card: OutfitCard }
+  /** The assistant waits for a confirmation; the stream ends with it. */
+  | { type: "action.pending"; action: PendingAction }
+  | { type: "action.result"; result: ActionResult }
   | { type: "error"; code: string }
-  /** The stream is complete. A guest gets no action to confirm, but it would end it too. */
+  /** The stream is complete. */
   | { type: "end" };
 
 const textData = z.object({ text: z.string() });
@@ -64,8 +117,8 @@ const toolData = z.object({ tool: z.string() });
 const errorData = z.object({ code: z.string() });
 
 /**
- * The event of one frame; `null` for those the guest chat has nothing to do with
- * (`message.start`, outfit cards, anything newer). Data that does not fit its event throws.
+ * The event of one frame; `null` for those the chat has nothing to do with (`message.start`,
+ * anything newer). Data that does not fit its event throws.
  */
 export function readEvent({ event, data }: SseFrame): ChatEvent | null {
   const body = (): unknown => JSON.parse(data);
@@ -79,10 +132,15 @@ export function readEvent({ event, data }: SseFrame): ChatEvent | null {
       return { type: event };
     case "card.products":
       return { type: event, card: productsCardSchema.parse(body()) };
+    case "card.outfit":
+      return { type: event, card: outfitCardSchema.parse(body()) };
+    case "action.pending":
+      return { type: event, action: pendingActionSchema.parse(body()) };
+    case "action.result":
+      return { type: event, result: actionResultSchema.parse(body()) };
     case "error":
       return { type: event, code: errorData.parse(body()).code };
     case "message.end":
-    case "action.pending":
       return { type: "end" };
     default:
       return null;

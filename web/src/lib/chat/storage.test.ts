@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { savedChat } from "@/test/chat";
 
-import { browserStorage } from "./storage";
+import { accountStorage, browserStorage } from "./storage";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
@@ -72,5 +72,32 @@ describe("browserStorage", () => {
     stop();
     window.dispatchEvent(new StorageEvent("storage", { key: "mirra.chat" }));
     expect(heard).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("accountStorage", () => {
+  it("keeps a Customer's chat apart from the guest's and from other accounts'", () => {
+    const mine = accountStorage("user-1");
+    const heard = vi.fn();
+    const stop = mine.watch(heard);
+    const action = {
+      id: "a",
+      tool: "add_to_cart",
+      summary: "Thêm vào giỏ",
+      expires_at: "2026-12-02T10:00:00Z",
+      at: 2,
+    };
+
+    mine.write(savedChat({ session: "user-1", action }));
+    mine.writeTurn({ tab: "t", until: 5 });
+
+    expect(JSON.parse(localStorage.getItem("mirra.chat.u.user-1")!).action).toEqual(action);
+    expect(localStorage.getItem("mirra.chat.u.user-1.turn")).not.toBeNull();
+    expect(browserStorage.read()).toBeNull();
+    expect(accountStorage("user-2").read()).toBeNull();
+    window.dispatchEvent(new StorageEvent("storage", { key: "mirra.chat" }));
+    window.dispatchEvent(new StorageEvent("storage", { key: "mirra.chat.u.user-1" }));
+    expect(heard.mock.calls).toEqual([["chat"]]);
+    stop();
   });
 });

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * The products of an answer (B7 4-3), with the prices of the moment it was made. No try-on
- * button: the guest chat has none (plan C3).
+ * button until the try-on screens (C10): `open_tryon` cards link to the product page (plan C4).
  */
 export function ProductsCardView({
   card,

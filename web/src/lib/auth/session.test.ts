@@ -130,6 +130,23 @@ describe("an authorized request", () => {
     expect(session.getState().status).toBe("signedIn");
   });
 
+  it("does not refresh for a 401 that is not about the session", async () => {
+    // A wrong current password answers 401 INVALID_CREDENTIALS (plan C4 section 9).
+    const core = fakeCore({
+      ...signedInRoutes(),
+      "POST /check": () => problem(401, "INVALID_CREDENTIALS"),
+    });
+    const session = core.session();
+
+    await expect(
+      session.authorize(core.client).request("/check", { method: "POST" }),
+    ).rejects.toMatchObject({ code: "INVALID_CREDENTIALS" });
+
+    expect(core.count("POST /check")).toBe(1);
+    expect(core.count("POST /auth/refresh")).toBe(1);
+    expect(session.getState().status).toBe("signedIn");
+  });
+
   it.each([
     [401, "UNAUTHENTICATED"],
     [403, "ACCOUNT_LOCKED"],
@@ -315,6 +332,62 @@ describe("login and logout", () => {
 
     expect(session.getState().status).toBe("guest");
     expect(core.calls).toHaveLength(requests);
+  });
+});
+
+describe("changePassword", () => {
+  it("keeps the new session that core-api opens in its answer", async () => {
+    const core = fakeCore({
+      ...signedInRoutes(),
+      "POST /me/password": () => tokenAnswer("after-change"),
+      "GET /orders": () => json(200, []),
+    });
+    const session = core.session();
+    await session.restore();
+
+    await session.changePassword("old-password", "new-password");
+    await session.authorize(core.client).request("/orders");
+
+    expect(core.calls.find((call) => call.route === "POST /me/password")).toMatchObject({
+      token: "token-1",
+      body: { current_password: "old-password", new_password: "new-password" },
+    });
+    expect(core.calls.at(-1)).toMatchObject({ route: "GET /orders", token: "after-change" });
+    expect(session.getState().status).toBe("signedIn");
+  });
+
+  it("stays signed in after a wrong current password, without refreshing", async () => {
+    const core = fakeCore({
+      ...signedInRoutes(),
+      "POST /me/password": () => problem(401, "INVALID_CREDENTIALS"),
+    });
+    const session = core.session();
+    await session.restore();
+
+    await expect(session.changePassword("wrong", "new-password")).rejects.toMatchObject({
+      code: "INVALID_CREDENTIALS",
+    });
+
+    expect(core.count("POST /auth/refresh")).toBe(1);
+    expect(session.getState().status).toBe("signedIn");
+  });
+
+  it("refreshes once when the access token has run out", async () => {
+    let tries = 0;
+    const core = fakeCore({
+      ...signedInRoutes(),
+      "POST /me/password": (call) =>
+        ++tries === 1 || call.token !== "token-2"
+          ? problem(401, "UNAUTHENTICATED")
+          : tokenAnswer("after-change"),
+    });
+    const session = core.session();
+    await session.restore();
+
+    await session.changePassword("old-password", "new-password");
+
+    expect(core.count("POST /me/password")).toBe(2);
+    expect(core.count("POST /auth/refresh")).toBe(2);
   });
 });
 

@@ -4,10 +4,21 @@
 // closed tab does not end the chat; the store drops it when its session has run out, and when
 // someone signs in. The session id opens the conversation to whoever has it, like a cookie does.
 // Storage may be blocked or hold anything; the chat then lives in memory, per tab.
+// A signed-in Customer's chat is kept the same way under keys of the account, with the action
+// waiting for a confirmation, which the saved messages do not carry (plan C4).
 import { z } from "zod";
 
 const KEY = "mirra.chat";
-const TURN_KEY = "mirra.chat.turn";
+
+/** A write the assistant waits to have confirmed, until `expires_at`. */
+const savedActionSchema = z.object({
+  id: z.string().min(1),
+  tool: z.string(),
+  summary: z.string(),
+  expires_at: z.string(),
+  /** How many shown messages come before its card. */
+  at: z.int().nonnegative(),
+});
 
 const savedSchema = z.object({
   session: z.string().min(1),
@@ -21,11 +32,14 @@ const savedSchema = z.object({
   created: z.number(),
   /** The guest has written in this conversation, so replacing it is worth a word. */
   said: z.boolean().optional(),
+  /** Of this conversation. */
+  action: savedActionSchema.optional(),
 });
 
 const turnSchema = z.object({ tab: z.string(), until: z.number() });
 
 export type SavedChat = z.infer<typeof savedSchema>;
+export type SavedAction = z.infer<typeof savedActionSchema>;
 
 /**
  * The tab answering a message, as a lease: it is renewed while the answer is on its way and runs
@@ -61,19 +75,29 @@ function writeKey(key: string, value: unknown): void {
   }
 }
 
-export const browserStorage: ChatStorage = {
-  read: () => readKey(KEY, savedSchema),
-  write: (value) => writeKey(KEY, value),
-  readTurn: () => readKey(TURN_KEY, turnSchema),
-  writeTurn: (turn) => writeKey(TURN_KEY, turn),
-  watch(listener) {
-    if (typeof window === "undefined") return () => {};
-    const onStorage = (event: StorageEvent) => {
-      // `null`: everything was cleared.
-      if (event.key === KEY || event.key === null) listener("chat");
-      if (event.key === TURN_KEY || event.key === null) listener("turn");
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  },
-};
+/** The chat kept under `key`, and the turn of its tabs under `<key>.turn`. */
+export function createBrowserStorage(key: string): ChatStorage {
+  const turnKey = `${key}.turn`;
+  return {
+    read: () => readKey(key, savedSchema),
+    write: (value) => writeKey(key, value),
+    readTurn: () => readKey(turnKey, turnSchema),
+    writeTurn: (turn) => writeKey(turnKey, turn),
+    watch(listener) {
+      if (typeof window === "undefined") return () => {};
+      const onStorage = (event: StorageEvent) => {
+        // `null`: everything was cleared.
+        if (event.key === key || event.key === null) listener("chat");
+        if (event.key === turnKey || event.key === null) listener("turn");
+      };
+      window.addEventListener("storage", onStorage);
+      return () => window.removeEventListener("storage", onStorage);
+    },
+  };
+}
+
+/** The guest's chat. */
+export const browserStorage = createBrowserStorage(KEY);
+
+/** The chat of a signed-in account; the id is not a secret, the token stays in memory. */
+export const accountStorage = (account: string) => createBrowserStorage(`${KEY}.u.${account}`);
