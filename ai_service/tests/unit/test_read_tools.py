@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import uuid4
 
+import httpx
 import pytest
 from pydantic import ValidationError
 
@@ -172,6 +173,32 @@ async def test_rt04_detail_and_ownership(core) -> None:
     assert exc.value.code == "NOT_FOUND"
     empty = await tool.run(GetMyOrdersArgs(), runtime(core, "cus_new"))
     assert "chưa có đơn hàng" in empty.content
+
+
+async def test_rt04_before_c5_core_has_no_orders_route_so_there_is_no_order() -> None:
+    """Plan c4 section 6: the real core serves /orders from C5; until then it answers 404 to the
+    route, and the customer has no order either."""
+    from ai_service.adapters.core_http import HttpCoreApiClient
+
+    def unknown_route(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/api/v1/orders"
+        return httpx.Response(404, json={"detail": "Not Found"})
+
+    real = HttpCoreApiClient("http://core.test", "k", transport=httpx.MockTransport(unknown_route))
+    context = AgentContext(
+        conversation_id=uuid4(),
+        role=Role.CUSTOMER,
+        user_id=uuid4(),
+        guest_session_id=None,
+        access_token="token",
+        trace_id="t",
+    )
+    try:
+        result = await GetMyOrdersTool(real).run(GetMyOrdersArgs(), ToolRuntime(context))
+    finally:
+        await real.aclose()
+
+    assert result.content == "Khách chưa có đơn hàng nào."
 
 
 # --------------------------------------------------------------------------- RT-05..RT-07 staff
