@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from uuid import uuid4
+
+import pytest
 from fastapi.testclient import TestClient
 
 from ai_service.core.checkpoint import psycopg_conninfo
@@ -83,3 +86,45 @@ def test_guardrail_reasoning_effort_comes_from_settings() -> None:
     # ADR 0008: the scope check uses the same cheap model with more reasoning.
     assert provider.chat_model("scope").model_name == "gpt-5-nano"
     assert provider.chat_model("scope").reasoning_effort == "low"
+
+
+# ADR 0021 item 4: in C4 the signed-in chat opens to Customers; Staff and Admin wait for C7.
+
+
+def _chat_client(settings) -> TestClient:
+    from ai_service.api.actions import get_action_service
+    from ai_service.api.chat import get_chat_service
+    from ai_service.api.outfits import get_outfit_service
+
+    app = create_app(settings)
+    for dependency in (get_chat_service, get_action_service, get_outfit_service):
+        app.dependency_overrides[dependency] = lambda: None  # a refusal never reaches it
+    return TestClient(app, raise_server_exceptions=False)
+
+
+@pytest.mark.parametrize("role", ["STAFF", "ADMIN"])
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("POST", "/ai/v1/chat/conversations"),
+        ("GET", "/ai/v1/chat/conversations"),
+        ("POST", f"/ai/v1/chat/actions/{uuid4()}/confirm"),
+        ("GET", f"/ai/v1/outfits/{uuid4()}"),
+    ],
+)
+def test_staff_and_admin_cannot_chat_until_c7(settings, make_token, role, method, path) -> None:
+    headers = {"Authorization": f"Bearer {make_token(sub=str(uuid4()), role=role)}"}
+    with _chat_client(settings) as client:
+        response = client.request(method, path, headers=headers, json={})
+
+    assert response.status_code == 403, response.text
+    assert response.json()["code"] == "FORBIDDEN"
+
+
+def test_staff_chat_can_be_opened_by_setting(settings, make_token) -> None:
+    opened = settings.model_copy(update={"chat_staff_enabled": True})
+    headers = {"Authorization": f"Bearer {make_token(sub=str(uuid4()), role='STAFF')}"}
+    with _chat_client(opened) as client:
+        response = client.get("/ai/v1/chat/conversations", headers=headers)
+
+    assert response.status_code != 403  # passes the gate; the stub service then fails

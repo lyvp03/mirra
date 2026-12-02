@@ -2,6 +2,8 @@
 
 Who is chatting: a Bearer access token from core (Customer, Staff, Admin) or an `X-Guest-Session`
 header from POST /chat/guest-sessions. Owner-only routes answer NOT_FOUND to anyone else.
+Staff and Admin get FORBIDDEN unless CHAT_STAFF_ENABLED (ADR 0021 item 4: their tools reach the
+real core in C7), on every route that takes the actor: chat, actions and outfits.
 """
 
 from __future__ import annotations
@@ -65,6 +67,9 @@ async def get_chat_actor(
 ) -> ChatActor:
     if credentials is not None:
         auth = await get_auth_context(request, credentials)
+        staff = auth.user.role in (Role.STAFF, Role.ADMIN)
+        if staff and not request.app.state.settings.chat_staff_enabled:
+            raise AppError("FORBIDDEN", "The assistant is open to customers only for now")
         return ChatActor(role=auth.user.role, user_id=auth.user.id, access_token=auth.token)
     if x_guest_session is not None:
         await service.guest_session_expires_at(x_guest_session)

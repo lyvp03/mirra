@@ -173,7 +173,8 @@ async def harness(
         guest_sessions_per_ip_hour=10,
         settings=app_settings,
     )
-    app = create_app(settings)
+    # The fake core serves the staff tools, so staff chat is open here (ADR 0021 item 4).
+    app = create_app(settings.model_copy(update={"chat_staff_enabled": True}))
     app.dependency_overrides[get_outfit_service] = lambda: outfits
     app.dependency_overrides[get_chat_service] = lambda: service
     app.dependency_overrides[get_action_service] = lambda: actions

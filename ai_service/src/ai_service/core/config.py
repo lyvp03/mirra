@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     chat_conversation_idle_days: int = 7
     chat_guest_session_ttl_seconds: int = 86_400  # B5 2-3: 24 h
     chat_guest_sessions_per_ip_hour: int = 10  # assistant plan D3 (value not in design)
+    # ADR 0021 item 4: the signed-in chat is for Customers until Staff and Admin tools reach the
+    # real core (roadmap C7). The fake core serves them, so tests and the dev app turn it on.
+    chat_staff_enabled: bool = False
     # Chat LLM (ADR 0006). Model names are per provider, so switching LLM_PROVIDER never sends
     # one provider's model name to the other.
     llm_provider: Literal["openai", "gemini"] = "openai"

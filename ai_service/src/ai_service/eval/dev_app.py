@@ -50,6 +50,8 @@ def create_dev_app() -> FastAPI:
         else FakeEmbeddingProvider(settings.embedding_dimensions)
     )
     real = create_core(settings)
+    if real is None:  # the fake core serves the staff tools (ADR 0021 item 4)
+        settings = settings.model_copy(update={"chat_staff_enabled": True})
     # The fixtures' photos are in no store; core's are.
     fetcher = HttpImageFetcher() if real else FakeImageFetcher()
     app = create_app(
