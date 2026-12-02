@@ -98,6 +98,17 @@ describe("ProductCard", () => {
 
     expect(screen.queryAllByText("Thử đồ AI")).toHaveLength(count);
   });
+
+  it("keeps the try-on badge off the photo, beside the brand", () => {
+    const { container } = show({ product: productBySlug("linh-lan-dress") });
+
+    const badge = screen.getByText("Thử đồ AI");
+    const photo = container.querySelector("img")!.parentElement!;
+    // Not laid over the model: neither in the photo's frame nor in a layer above it.
+    expect(photo.contains(badge)).toBe(false);
+    expect(badge.closest(".absolute")).toBeNull();
+    expect(badge.parentElement).toContainElement(screen.getByText("Mirra"));
+  });
 });
 
 describe("catalog formats", () => {

@@ -44,7 +44,15 @@ export function ProductCard({
         {photo ? <ProductPhoto src={photo.url} alt="" eager={eager} /> : null}
       </div>
       <div className="flex flex-col gap-0.5 px-2.5 pt-2.5">
-        <p className="text-caption text-muted">{t("brand")}</p>
+        {/* The try-on badge stays off the photo, so the model is never covered. */}
+        <div className="flex min-h-5 items-center justify-between gap-2">
+          <p className="text-caption text-muted">{t("brand")}</p>
+          {showTryOn && product.try_on_enabled ? (
+            <Badge tone="ai" className="shrink-0">
+              {t("tryOnBadge")}
+            </Badge>
+          ) : null}
+        </div>
         <Heading className="text-small font-normal">
           {/* The link covers the whole card. */}
           <CatalogLink
@@ -61,11 +69,6 @@ export function ProductCard({
       <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1">
         {discount ? <Badge>{t("discount", { percent: discount })}</Badge> : null}
         {isNew && !discount ? <Badge>{t("newBadge")}</Badge> : null}
-        {showTryOn && product.try_on_enabled ? (
-          <Badge tone="ai" className="ml-auto">
-            {t("tryOnBadge")}
-          </Badge>
-        ) : null}
       </div>
     </article>
   );
