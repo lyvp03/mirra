@@ -92,6 +92,13 @@ def test_every_role_is_told_to_answer_in_plain_text() -> None:
         assert "own line" in text  # line breaks stay allowed
 
 
+def test_product_names_are_kept_as_english_trade_names() -> None:
+    # ADR 0019: the shop shows the English trade name; Vietnamese names are secondary.
+    text = PromptBuilder().system_prompt(Role.CUSTOMER, None, NOW, tools_exhausted=False)
+    assert "English trade names" in text
+    assert "Product names, descriptions and policies are in Vietnamese" not in text
+
+
 def test_role_parts_are_the_b7_text() -> None:
     builder = PromptBuilder()
 
