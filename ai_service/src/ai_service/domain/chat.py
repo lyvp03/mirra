@@ -104,3 +104,17 @@ class ChatEvent:
 
     type: str
     data: dict[str, Any]
+
+
+def action_result(action_id: str, status: ActionStatus, summary: str, *, ok: bool) -> ChatEvent:
+    """`action.result`, the event that closes a confirmation card (B5 5-2, ADR 0021):
+
+        {"action_id": str, "status": "CONFIRMED" | "REJECTED" | "EXPIRED", "ok": bool,
+         "summary": str}
+
+    `ok` is true only when the write ran and core accepted it: a confirmed write core refused is
+    CONFIRMED with `ok: false` (its summary then starts with "Không thực hiện được: "); a
+    rejected or expired action wrote nothing, so `ok` is false there too.
+    """
+    data = {"action_id": action_id, "status": status.value, "ok": ok, "summary": summary}
+    return ChatEvent("action.result", data)

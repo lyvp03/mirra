@@ -15,7 +15,8 @@ ChatService only and never reach the browser.
 
 Write tools (B7 3-3, 3-4): when the graph stops at `interrupt`, the runner stores the
 PendingAction and emits `action.pending` as the last event. `resume` continues with the
-user's decision; the result of a confirmed write also emits `action.result`.
+user's decision; the result of a confirmed write also emits `action.result`, whose `ok` says
+whether core accepted the write (ADR 0021; shape in domain.chat.action_result).
 
 Off topic (ADR 0008): a SAFE message the scope check calls off topic gets OFF_TOPIC_TEXT as a plain
 `token` and the graph never runs; like a block it stays out of state. It is an ordinary answer
@@ -54,7 +55,13 @@ from ai_service.core.cost import CostRecorder, CostRef, Feature
 from ai_service.core.errors import AppError
 from ai_service.core.settings_provider import SettingsProvider, StaticSettings
 from ai_service.core.uow import UnitOfWork
-from ai_service.domain.chat import ActionStatus, ChatActor, ChatEvent, PageContext
+from ai_service.domain.chat import (
+    ActionStatus,
+    ChatActor,
+    ChatEvent,
+    PageContext,
+    action_result,
+)
 from ai_service.domain.guardrail import GuardrailResult
 from ai_service.domain.roles import Role
 from ai_service.models.conversation import PendingAction
@@ -382,13 +389,11 @@ def _events(
 def _action_result(pending: dict[str, Any], result: ToolMessage) -> ChatEvent:
     failed = result.status == "error"
     summary = pending["summary"]
-    return ChatEvent(
-        "action.result",
-        {
-            "action_id": pending["action_id"],
-            "status": ActionStatus.CONFIRMED.value,
-            "summary": f"{FAILED_PREFIX}{summary}" if failed else summary,
-        },
+    return action_result(
+        pending["action_id"],
+        ActionStatus.CONFIRMED,
+        f"{FAILED_PREFIX}{summary}" if failed else summary,
+        ok=not failed,
     )
 
 

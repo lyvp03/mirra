@@ -90,6 +90,7 @@ async def test_g2_h4_add_to_cart_waits_for_confirm(harness, make_token, sessionm
     assert dict(events)["action.result"] == {
         "action_id": action["action_id"],
         "status": "CONFIRMED",
+        "ok": True,  # ADR 0021: the write took effect
         "summary": action["summary"],
     }
     [(method, path, token)] = writes(harness)
@@ -122,7 +123,8 @@ async def test_rejecting_runs_nothing_and_the_agent_answers(harness, make_token)
 
     events = sse_events(response.text)
     assert events[0] == ("action.result", {
-        "action_id": action["action_id"], "status": "REJECTED", "summary": action["summary"],
+        "action_id": action["action_id"], "status": "REJECTED", "ok": False,
+        "summary": action["summary"],
     })  # fmt: skip
     assert [k for k, _ in events if k.startswith("tool.")] == []  # the tool never ran
     assert events[-1][0] == "message.end"
@@ -143,6 +145,7 @@ async def test_g3_a_new_message_expires_the_open_action(harness, make_token, ses
 
     events = sse_events(response.text)
     assert events[0][0] == "action.result" and events[0][1]["status"] == "EXPIRED"
+    assert events[0][1]["ok"] is False
     assert events[0][1]["summary"] == action["summary"]
     assert events[-1][0] == "message.end"
     assert writes(harness) == []  # typed agreement is not a confirmation (B7 7-4)
@@ -294,6 +297,7 @@ async def test_a_failed_confirmed_write_is_reported(harness, make_token) -> None
     events = sse_events((await decide(harness, action["action_id"], "confirm", lan)).text)
 
     result = dict(events)["action.result"]
+    assert (result["status"], result["ok"]) == ("CONFIRMED", False)  # ADR 0021
     assert result["summary"].startswith("Không thực hiện được: ")
     assert dict(events)["tool.end"]["ok"] is False
     assert "OUT_OF_STOCK" in tool_results(harness)[0].content

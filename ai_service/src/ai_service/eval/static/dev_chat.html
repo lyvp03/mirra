@@ -210,7 +210,9 @@ function closeAction(data) {
   if (!card) return;
   for (const b of card.querySelectorAll("button")) b.remove();
   const names = { CONFIRMED: "Đã xác nhận", REJECTED: "Đã từ chối", EXPIRED: "Đã hết hiệu lực" };
-  card.querySelector("small").textContent = `${names[data.status] || data.status} · ${data.summary}`;
+  // ADR 0021: a confirmed write core refused is CONFIRMED with ok false.
+  const label = data.status === "CONFIRMED" && !data.ok ? "Không thành công" : names[data.status] || data.status;
+  card.querySelector("small").textContent = `${label} · ${data.summary}`;
 }
 
 async function streamReply(url, body) {

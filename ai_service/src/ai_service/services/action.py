@@ -14,7 +14,7 @@ from uuid import UUID
 from ai_service.agent.runner import AgentRunner, Decision
 from ai_service.core.errors import AppError
 from ai_service.core.uow import UnitOfWork
-from ai_service.domain.chat import ActionStatus, ChatActor, ChatEvent
+from ai_service.domain.chat import ActionStatus, ChatActor, ChatEvent, action_result
 from ai_service.repositories.conversation import ConversationRepository, PendingActionRepository
 from ai_service.services.turn import assistant_turn
 
@@ -57,14 +57,7 @@ class ActionService:
                 raise AppError("ACTION_ALREADY_DECIDED", "This action was already decided")
             await uow.commit()
         if decision == "rejected":
-            yield ChatEvent(
-                "action.result",
-                {
-                    "action_id": str(action_id),
-                    "status": status.value,
-                    "summary": pending["summary"],
-                },
-            )
+            yield action_result(str(action_id), status, pending["summary"], ok=False)
 
         def events(trace_id: str) -> AsyncIterator[ChatEvent]:
             # The actor's token of THIS request is what the tool runs with (B7 2-6).

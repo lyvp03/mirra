@@ -31,6 +31,7 @@ from ai_service.domain.chat import (
     ChatLimits,
     MessageRole,
     PageContext,
+    action_result,
     next_local_midnight,
     usage_window_start,
 )
@@ -218,14 +219,8 @@ class ChatService:
         if pending is not None:
             async for _ in self._runner.resume(conversation_id, actor, "superseded"):
                 pass  # writes the "skipped" result and ends without a model call
-        yield ChatEvent(
-            "action.result",
-            {
-                "action_id": str(action_id),
-                "status": ActionStatus.EXPIRED.value,
-                "summary": pending["summary"] if pending else "",
-            },
-        )
+        summary = pending["summary"] if pending else ""
+        yield action_result(str(action_id), ActionStatus.EXPIRED, summary, ok=False)
 
     async def _flag_message(self, message_id: UUID, flag: str, trace_id: str) -> None:
         async with self._uow_factory() as uow:
