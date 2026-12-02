@@ -65,6 +65,7 @@ class EchoTool(AgentTool):
             name="A",
             thumbnail_url="a.jpg",
             price=100_000,
+            original_price=100_000,
             sale_price=None,
             in_stock=True,
             try_on_enabled=False,

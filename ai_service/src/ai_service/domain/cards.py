@@ -16,6 +16,9 @@ class ProductCardItem(BaseModel):  # B7 4-3
     name: str
     thumbnail_url: str
     price: int  # effective price when the answer was made (VND)
+    # Core's price before any promotion: with a sale_price the web shows it struck through. An
+    # addition to B7 4-3, whose `price` alone loses it.
+    original_price: int
     sale_price: int | None
     in_stock: bool
     try_on_enabled: bool  # the web shows the try-on button to Customers only

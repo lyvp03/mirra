@@ -30,9 +30,31 @@ def vnd(amount: int) -> str:
     return f"{amount:,}".replace(",", ".") + "đ"
 
 
-def _in_stock(product: dict[str, Any], key: str) -> list[str]:
-    values = (v[key] for v in product.get("variants", []) if v.get("in_stock"))
-    return list(dict.fromkeys(values))  # distinct, first-seen order
+def _stock(product: dict[str, Any]) -> str:
+    """Sizes per colour, in core's order (B7 4-4: colour x size, in stock or not).
+
+    Only what core gives: whether a variant can be bought, and on a product page how few are
+    left (`low_stock`); never a stock count of its own.
+    """
+    by_color: dict[str, list[dict[str, Any]]] = {}
+    for variant in product.get("variants", []):
+        by_color.setdefault(variant["color"], []).append(variant)
+    if not by_color:
+        return "hết hàng"
+    parts = []
+    for color, variants in by_color.items():
+        left = [
+            f"{v['size']} (còn {v['low_stock']} chiếc)" if v.get("low_stock") else v["size"]
+            for v in variants
+            if v.get("in_stock")
+        ]
+        gone = [v["size"] for v in variants if not v.get("in_stock")]
+        if not left:
+            parts.append(f"màu {color}: hết hàng")
+            continue
+        text = f"màu {color}: còn size {', '.join(left)}"
+        parts.append(f"{text}, hết size {', '.join(gone)}" if gone else text)
+    return "; ".join(parts)
 
 
 def card_item(product: dict[str, Any]) -> ProductCardItem:
@@ -44,6 +66,7 @@ def card_item(product: dict[str, Any]) -> ProductCardItem:
         name=product["name"],
         thumbnail_url=images[0]["url"] if images else "",
         price=product["price"] if sale_price is None else sale_price,
+        original_price=product["price"],
         sale_price=sale_price,
         in_stock=any(v.get("in_stock") for v in product.get("variants", [])),
         try_on_enabled=product["try_on_enabled"],
@@ -58,11 +81,8 @@ def _price_text(product: dict[str, Any]) -> str:
 
 
 def describe(product: dict[str, Any]) -> str:
-    colors = ", ".join(_in_stock(product, "color")) or "hết hàng"
-    sizes = ", ".join(_in_stock(product, "size")) or "hết hàng"
     line = (
-        f"- {product['name']} (slug: {product['slug']}): {_price_text(product)}; "
-        f"màu còn hàng: {colors}; size còn hàng: {sizes}"
+        f"- {product['name']} (slug: {product['slug']}): {_price_text(product)}; {_stock(product)}"
     )
     if product.get("rating_count"):  # numbers only, never review text (B7 4-3)
         line += f"; đánh giá {product['rating_avg']}/5 ({product['rating_count']} lượt)"

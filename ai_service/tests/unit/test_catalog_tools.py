@@ -161,6 +161,7 @@ async def test_card_item_has_exactly_the_b7_4_3_fields(core, runtime) -> None:
         "name": "Lily Mini Dress",
         "thumbnail_url": core.store.slugs["lily-mini-dress"]["images"][0]["url"],
         "price": 910_000,
+        "original_price": 910_000,
         "sale_price": None,
         "in_stock": True,
         "try_on_enabled": True,
@@ -171,7 +172,48 @@ async def test_sale_price_is_the_effective_price_in_card_and_content(core, runti
     result = await GetProductTool(core).run(GetProductArgs(slug="florence-skirt"), runtime)
     item = result.card.items[0]
     assert (item.price, item.sale_price) == (555_000, 555_000)  # B7 4-3: price = effective
+    assert item.original_price == 720_000  # the price before the promotion, shown struck through
     assert "720.000đ, giá khuyến mãi 555.000đ" in result.content  # B7 4-4: both prices
+
+
+def _variant(color: str, size: str, in_stock: bool, low_stock: int | None = None) -> dict:
+    return {"color": color, "size": size, "in_stock": in_stock, "low_stock": low_stock}
+
+
+def test_sizes_are_given_per_colour_with_their_stock() -> None:
+    # B7 4-4: a colour x size table. Separate lists of colours and sizes let the model give
+    # every colour a size only one of them has.
+    product = {
+        "name": "Poppy Skirt",
+        "slug": "poppy-skirt",
+        "price": 450_000,
+        "variants": [
+            _variant("Hồng", "S", True),
+            _variant("Hồng", "M", False),
+            _variant("Hồng", "XL", True, low_stock=2),
+            _variant("Đen", "S", True),
+            _variant("Đen", "M", True),
+            _variant("Kem", "S", False),
+        ],
+    }
+    line = describe(product)
+    assert "màu Hồng: còn size S, XL (còn 2 chiếc), hết size M" in line
+    assert "màu Đen: còn size S, M;" in line
+    assert "màu Kem: hết hàng" in line
+    assert "XL" not in line.split("màu Đen")[1]
+
+
+def test_a_product_without_variants_is_sold_out() -> None:
+    line = describe({"name": "A", "slug": "a", "price": 100_000, "variants": []})
+    assert line == "- A (slug: a): 100.000đ; hết hàng"
+
+
+async def test_get_product_gives_the_colour_size_table_of_core(core, runtime) -> None:
+    result = await GetProductTool(core).run(GetProductArgs(slug="adele-midi-dress"), runtime)
+    product = core.store.slugs["adele-midi-dress"]
+    for color in dict.fromkeys(v["color"] for v in product["variants"]):
+        assert f"màu {color}:" in result.content
+    assert "màu Trắng: hết hàng" in result.content  # the fixture's sold-out colour
 
 
 async def test_price_filters_use_the_effective_price(core, runtime) -> None:
