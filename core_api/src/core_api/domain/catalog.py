@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Protocol
 from uuid import UUID
 
 MAX_IDS = 30  # B5 3-2
@@ -70,3 +72,26 @@ def size_order(size: str) -> tuple[int, int, str]:
 def low_stock(stock: int, threshold: int) -> int | None:
     """The number to show as "only n left" (ADR 0016): only when it is small."""
     return stock if 0 < stock <= threshold else None
+
+
+class Variant(Protocol):  # a row of `product_variants` (B4)
+    sku: str
+    color: str
+
+
+class Image(Protocol):  # a row of `product_images` (B4)
+    color: str | None
+    position: int
+    object_key: str
+
+
+def colour_order(variants: Iterable[Variant]) -> list[str]:
+    """Colours in the order of their first SKU: the first colour's main photo leads."""
+    return list(dict.fromkeys(v.color for v in sorted(variants, key=lambda v: v.sku)))
+
+
+def ordered_images[I: Image](images: Iterable[I], colours: list[str]) -> list[I]:
+    """By colour, then position; photos for every colour come last. The first is the
+    product's thumbnail."""
+    rank = {color: position for position, color in enumerate(colours)}
+    return sorted(images, key=lambda i: (rank.get(i.color, len(rank)), i.position, i.object_key))

@@ -14,12 +14,13 @@ from fastapi.telemetry import TelemetryConfig
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SpanExporter
 
-from core_api.api import auth, catalog, faqs, health, internal
+from core_api.api import addresses, admin_units, auth, cart, catalog, faqs, health, internal
 from core_api.api.rate_limit import RateLimitMiddleware
 from core_api.composition import (
     check_public_web_url,
     check_service_key,
-    create_auth_service,
+    create_account_services,
+    create_cart_service,
     create_faq_service,
     create_shop_services,
     create_signer,
@@ -32,7 +33,7 @@ from core_api.core.logging import configure_logging
 from core_api.core.redis import create_redis
 from core_api.core.security import TokenSigner
 from core_api.core.telemetry import instrument_engine, setup_telemetry, shutdown_telemetry
-from core_api.services.profile import ProfileService
+from core_api.services.admin_units import AdminUnitService
 
 API_PREFIX = "/api/v1"  # B5 1-1: the public prefix of core-api
 
@@ -45,13 +46,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.engine = engine
     app.state.sessionmaker = create_sessionmaker(engine)
     app.state.redis = create_redis(settings)
-    app.state.profile_service = ProfileService(uow_factory(app.state.sessionmaker))
+    app.state.admin_unit_service = AdminUnitService(uow_factory(app.state.sessionmaker))
     app.state.catalog_service, app.state.settings_service = create_shop_services(
         settings, app.state.sessionmaker
     )
     app.state.faq_service = create_faq_service(app.state.sessionmaker, app.state.redis)
+    app.state.cart_service = create_cart_service(settings, app.state.sessionmaker, app.state.redis)
     if app.state.signer is not None:
-        app.state.auth_service = create_auth_service(
+        app.state.auth_service, app.state.profile_service = create_account_services(
             settings, app.state.sessionmaker, app.state.redis, app.state.signer
         )
     try:
@@ -120,7 +122,10 @@ def create_app(
     app.include_router(health.router)
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(auth.public, prefix=API_PREFIX)
+    app.include_router(addresses.router, prefix=API_PREFIX)
+    app.include_router(admin_units.router, prefix=API_PREFIX)
     app.include_router(catalog.router, prefix=API_PREFIX)
+    app.include_router(cart.router, prefix=API_PREFIX)
     app.include_router(faqs.public, prefix=API_PREFIX)
     app.include_router(faqs.admin, prefix=API_PREFIX)
     app.include_router(internal.router)

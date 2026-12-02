@@ -18,15 +18,17 @@ from core_api.adapters.email import (
 from core_api.adapters.login_throttle import RedisLoginThrottle
 from core_api.adapters.passwords import Argon2Hasher
 from core_api.core.config import Settings
-from core_api.core.jobs import RedisStreamPublisher
+from core_api.core.jobs import RedisIdempotencyStore, RedisStreamPublisher
 from core_api.core.security import Rs256Signer, TokenSigner
 from core_api.core.storage import MinioStorage
 from core_api.core.uow import SqlAlchemyUnitOfWork
 from core_api.domain.catalog import PRODUCTS_BUCKET
 from core_api.services.auth import AuthDeps, AuthService
+from core_api.services.cart import CartService
 from core_api.services.catalog import CatalogService
 from core_api.services.faqs import FaqService
 from core_api.services.pricing import PricingService
+from core_api.services.profile import ProfileService
 from core_api.services.settings import DbSettingsProvider, SettingsService
 
 logger = logging.getLogger(__name__)
@@ -93,26 +95,34 @@ def create_shop_services(
     return catalog, SettingsService(provider)
 
 
+def create_cart_service(
+    settings: Settings, sessionmaker: async_sessionmaker[AsyncSession], redis: Redis
+) -> CartService:
+    factory = uow_factory(sessionmaker)
+    return CartService(
+        factory, PricingService(factory), create_storage(settings), RedisIdempotencyStore(redis)
+    )
+
+
 def create_faq_service(sessionmaker: async_sessionmaker[AsyncSession], redis: Redis) -> FaqService:
     return FaqService(uow_factory(sessionmaker), RedisStreamPublisher(redis))
 
 
-def create_auth_service(
+def create_account_services(
     settings: Settings,
     sessionmaker: async_sessionmaker[AsyncSession],
     redis: Redis,
     signer: TokenSigner,
-) -> AuthService:
-    return AuthService(
-        AuthDeps(
-            uow_factory=uow_factory(sessionmaker),
-            hasher=Argon2Hasher(),
-            throttle=RedisLoginThrottle(redis),
-            signer=signer,
-            emails=RedisEmailQueue(RedisStreamPublisher(redis)),
-            web_url=settings.public_web_url,
-        )
+) -> tuple[AuthService, ProfileService]:
+    deps = AuthDeps(
+        uow_factory=uow_factory(sessionmaker),
+        hasher=Argon2Hasher(),
+        throttle=RedisLoginThrottle(redis),
+        signer=signer,
+        emails=RedisEmailQueue(RedisStreamPublisher(redis)),
+        web_url=settings.public_web_url,
     )
+    return AuthService(deps), ProfileService(deps)
 
 
 def create_email_sender(settings: Settings) -> EmailSender:

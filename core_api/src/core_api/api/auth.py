@@ -22,6 +22,7 @@ from core_api.core.errors import AppError
 from core_api.core.security import CurrentUser, TokenSigner
 from core_api.domain.roles import Role
 from core_api.schemas.identity import (
+    ChangePasswordIn,
     EmailIn,
     LoginIn,
     RegisterCmd,
@@ -29,6 +30,7 @@ from core_api.schemas.identity import (
     SetPasswordIn,
     TokenIn,
     TokenOut,
+    UpdateMeCmd,
     UserOut,
 )
 from core_api.services.auth import TokenPair
@@ -40,6 +42,7 @@ COOKIE_PATH = "/api/v1/auth"  # B5 2-1
 router = APIRouter(prefix="/auth", tags=["auth"])
 public = APIRouter(tags=["account"])
 RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE)]
+ProfileDep = Annotated[ProfileService, Depends(get_profile_service)]
 LIMITED = [Depends(limit_sign_in)]
 
 
@@ -125,10 +128,28 @@ async def set_password(body: SetPasswordIn, auth: AuthDep) -> None:
 
 
 @public.get("/me")
-async def me(
-    user: UserDep, profile: Annotated[ProfileService, Depends(get_profile_service)]
-) -> UserOut:
+async def me(user: UserDep, profile: ProfileDep) -> UserOut:
     return await profile.get_me(user)
+
+
+@public.patch("/me")
+async def update_me(body: UpdateMeCmd, user: UserDep, profile: ProfileDep) -> UserOut:
+    return await profile.update_me(user, body)
+
+
+@public.post("/me/password")
+async def change_password(
+    body: ChangePasswordIn,
+    request: Request,
+    response: Response,
+    user: UserDep,
+    profile: ProfileDep,
+) -> TokenOut:
+    """Ends every session and opens a new one in the answer (plan C4 rule 3)."""
+    pair = await profile.change_password(
+        user, body.current_password, body.new_password, client_ip(request)
+    )
+    return _set_cookie(response, pair)
 
 
 @public.get("/.well-known/jwks.json")

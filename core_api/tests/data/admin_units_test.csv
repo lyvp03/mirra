@@ -1,0 +1,10 @@
+level,code,province_code,name,lat,lng,coord_source
+province,99,,Tỉnh Thử Nghiệm (dữ liệu thử),21.0285,105.8542,test
+ward,99001,99,Phường Một (dữ liệu thử),21.0333,105.8500,test
+ward,99002,99,Phường Hai (dữ liệu thử),21.0100,105.8200,test
+ward,99003,99,Xã Ba (dữ liệu thử),20.9500,105.7500,test
+ward,99004,99,Xã Bốn (dữ liệu thử),,,
+province,98,,Thành phố Mẫu (dữ liệu thử),10.7769,106.7009,test
+ward,98001,98,Phường Bến Mẫu (dữ liệu thử),10.7750,106.7000,test
+ward,98002,98,Phường Chợ Mẫu (dữ liệu thử),10.7600,106.6800,test
+ward,98003,98,Xã Đồng Mẫu (dữ liệu thử),,,

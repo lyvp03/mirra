@@ -211,13 +211,7 @@ class AuthService:
         return self._decoy_hash
 
     async def _wrong_password(self, email: str, ip: str) -> AppError:
-        await self._deps.throttle.record_failure(email, ip)
-        remaining = await self._deps.throttle.attempts_remaining(email)
-        return AppError(
-            "INVALID_CREDENTIALS",
-            "Wrong e-mail or password",
-            extensions={"attempts_remaining": remaining},
-        )
+        return await wrong_password(self._deps.throttle, email, ip)
 
     async def _lock_owner(self, uow: UnitOfWork, raw: str) -> User | None:
         """The account a token belongs to, locked; None for an unknown token."""
@@ -225,19 +219,10 @@ class AuthService:
         return None if owner is None else await UserRepository(uow.session).lock(owner)
 
     async def _end_sessions_and_links(self, uow: UnitOfWork, user: User) -> None:
-        repo = AuthTokenRepository(uow.session)
-        await repo.revoke_all_refresh(user.id, self._clock())
-        await repo.revoke_password_links(user.id, self._clock())
+        await end_sessions_and_links(uow, user, self._clock())
 
     async def _open_session(self, uow: UnitOfWork, user: User) -> TokenPair:
-        tokens = self._tokens(AuthTokenRepository(uow.session))
-        refresh = await tokens.issue(user.id, TokenKind.REFRESH)
-        return TokenPair(
-            access_token=self._deps.signer.sign_access(user),
-            expires_in=int(ACCESS_TTL.total_seconds()),
-            refresh_token=refresh,
-            refresh_max_age=int(TOKEN_LIFETIMES[TokenKind.REFRESH].total_seconds()),
-        )
+        return await open_session(uow, user, self._deps.signer, self._clock)
 
     async def _send_link(self, uow: UnitOfWork, user: User, kind: TokenKind) -> None:
         raw = await self._tokens(AuthTokenRepository(uow.session)).issue(user.id, kind)
@@ -265,6 +250,40 @@ _MAILS = {
     TokenKind.VERIFY_EMAIL: (EmailTemplate.VERIFY_EMAIL, "verify-email"),
     TokenKind.RESET_PASSWORD: (EmailTemplate.RESET_PASSWORD, "reset-password"),
 }
+
+
+async def wrong_password(throttle: LoginThrottle, email: str, ip: str) -> AppError:
+    """Counts the failure for the account's e-mail (B1 UC02) and says how many tries are left."""
+    await throttle.record_failure(email, ip)
+    remaining = await throttle.attempts_remaining(email)
+    return AppError(
+        "INVALID_CREDENTIALS",
+        "Wrong e-mail or password",
+        extensions={"attempts_remaining": remaining},
+    )
+
+
+async def end_sessions_and_links(uow: UnitOfWork, user: User, now: datetime) -> None:
+    """Every refresh token and password link of the account. Ended tokens are also expired, so
+    replaying one later is not taken for reuse (plan C1 2.3)."""
+    repo = AuthTokenRepository(uow.session)
+    await repo.revoke_all_refresh(user.id, now)
+    await repo.revoke_password_links(user.id, now)
+
+
+async def open_session(
+    uow: UnitOfWork, user: User, signer: TokenSigner, clock: Callable[[], datetime]
+) -> TokenPair:
+    """A new access token and refresh token; the caller holds the lock on the account."""
+    refresh = await OneTimeTokenService(AuthTokenRepository(uow.session), clock).issue(
+        user.id, TokenKind.REFRESH
+    )
+    return TokenPair(
+        access_token=signer.sign_access(user),
+        expires_in=int(ACCESS_TTL.total_seconds()),
+        refresh_token=refresh,
+        refresh_max_age=int(TOKEN_LIFETIMES[TokenKind.REFRESH].total_seconds()),
+    )
 
 
 def user_out(user: User) -> UserOut:

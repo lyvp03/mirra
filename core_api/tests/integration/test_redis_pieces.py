@@ -57,6 +57,17 @@ async def test_cf06_the_first_response_is_kept_per_key_and_scope(redis) -> None:
     assert 0 < await redis.ttl(f"core:idem:orders:{key}") <= 60
 
 
+async def test_cf06_a_forgotten_key_takes_a_new_response(redis) -> None:
+    store = RedisIdempotencyStore(redis)
+    key = uuid.uuid4().hex
+    await store.save(key, "orders", {"code": "1"}, 60)
+
+    await store.forget(key, "orders")
+    await store.save(key, "orders", {"code": "2"}, 60)
+
+    assert await store.get(key, "orders") == {"code": "2"}
+
+
 async def test_cf05_the_first_idle_tick_waits_its_full_time(redis) -> None:
     updates = RedisPubSubNotifier(redis, tick_seconds=0.4).subscribe(f"test:{uuid.uuid4().hex}")
     loop = asyncio.get_running_loop()

@@ -54,6 +54,10 @@ class IdempotencyStore(ABC):
     @abstractmethod
     async def save(self, key: str, scope: str, response: dict[str, Any], ttl: int) -> None: ...
 
+    @abstractmethod
+    async def forget(self, key: str, scope: str) -> None:
+        """Drop a saved response whose work was not committed after all."""
+
 
 class RedisStreamPublisher(EventPublisher, JobQueue):
     def __init__(self, redis: Redis) -> None:
@@ -122,6 +126,9 @@ class RedisIdempotencyStore(IdempotencyStore):
     async def save(self, key: str, scope: str, response: dict[str, Any], ttl: int) -> None:
         # NX: a second save of the same key never replaces the first response.
         await self._redis.set(_idempotency_key(key, scope), json.dumps(response), ex=ttl, nx=True)
+
+    async def forget(self, key: str, scope: str) -> None:
+        await self._redis.delete(_idempotency_key(key, scope))
 
 
 def _idempotency_key(key: str, scope: str) -> str:

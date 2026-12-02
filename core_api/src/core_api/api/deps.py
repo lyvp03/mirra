@@ -14,7 +14,9 @@ from core_api.core.errors import AppError
 from core_api.core.security import CurrentUser, TokenSigner
 from core_api.core.service_key import HEADER, is_service_key
 from core_api.domain.roles import Role
+from core_api.services.admin_units import AdminUnitService
 from core_api.services.auth import AuthService
+from core_api.services.cart import CartService
 from core_api.services.catalog import CatalogService
 from core_api.services.faqs import FaqService
 from core_api.services.profile import ProfileService
@@ -39,7 +41,16 @@ def get_auth_service(request: Request) -> AuthService:
 
 
 def get_profile_service(request: Request) -> ProfileService:
+    get_signer(request)  # without a key there are no sessions
     return request.app.state.profile_service
+
+
+def get_admin_unit_service(request: Request) -> AdminUnitService:
+    return request.app.state.admin_unit_service
+
+
+def get_cart_service(request: Request) -> CartService:
+    return request.app.state.cart_service
 
 
 def get_catalog_service(request: Request) -> CatalogService:

@@ -19,10 +19,12 @@ from core_api.domain.catalog import (
     ProductFilter,
     ProductStatus,
     Slot,
+    colour_order,
     low_stock,
+    ordered_images,
     size_order,
 )
-from core_api.models.catalog import Product, ProductImage, ProductVariant
+from core_api.models.catalog import Product, ProductVariant
 from core_api.repositories.catalog import (
     CategoryRepository,
     ProductRepository,
@@ -102,15 +104,11 @@ class CatalogService:
 
     def _card(self, product: Product, price: int) -> ProductCard:
         base = _base(product)
-        # Colours in the order of their first SKU: the first colour's main photo leads.
-        colors = list(dict.fromkeys(v.color for v in sorted(product.variants, key=_by_sku)))
+        colors = colour_order(product.variants)
         rank = {color: position for position, color in enumerate(colors)}
 
         def variant_order(v: ProductVariant) -> tuple:
             return rank[v.color], size_order(v.size)
-
-        def image_order(i: ProductImage) -> tuple:  # photos for every colour come last
-            return rank.get(i.color, len(rank)), i.position, i.object_key
 
         return ProductCard(
             id=product.id,
@@ -143,7 +141,7 @@ class CatalogService:
                     kind=i.kind,
                     position=i.position,
                 )
-                for i in sorted(product.images, key=image_order)
+                for i in ordered_images(product.images, colors)
             ],
         )
 

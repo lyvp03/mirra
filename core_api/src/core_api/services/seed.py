@@ -1,9 +1,13 @@
-"""SeedService (B4 8-3; plan C2 section 2): the catalog and the default settings.
+"""SeedService (B4 8-3; plan C2 section 2, plan C4 section 4): the catalog, the default settings,
+and the provinces and wards.
 
 Safe to run again: rows are never updated or removed, and products and FAQs are loaded only
 into an empty table, so what staff edit or delete stays that way. Missing categories, size
 charts and settings are added. Photos are uploaded first, then every row is written in one
 transaction; what was added is announced after it (B5 6-2).
+
+Provinces and wards are upserted by code: a new file renames units and moves coordinates, and a
+unit missing from it stays, since addresses may point at it.
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ from uuid import UUID
 from core_api.core.jobs import EventPublisher
 from core_api.core.storage import ObjectStorage
 from core_api.core.uow import UnitOfWork
+from core_api.domain.admin_units import AdminUnits, AdminUnitsError
 from core_api.domain.catalog import PRODUCTS_BUCKET, ImageKind, ProductStatus, Slot
 from core_api.domain.events import (
     CATALOG_STREAM,
@@ -46,6 +51,7 @@ from core_api.models.catalog import (
 )
 from core_api.models.faqs import Faq
 from core_api.models.settings import Setting, SettingHistory
+from core_api.repositories.admin_units import AdminUnitRepository
 from core_api.repositories.catalog import (
     CategoryRepository,
     ProductRepository,
@@ -69,6 +75,13 @@ class SeedReport:
     products: int = 0
     faqs: int = 0
     settings: int = 0
+
+
+@dataclass(frozen=True)
+class AdminUnitReport:
+    provinces_added: int
+    wards_added: int
+    updated: int  # provinces and wards whose name, province or coordinate changed
 
 
 class SeedService:
@@ -99,6 +112,40 @@ class SeedService:
             await self._settings(uow, report)
             await uow.commit()
         logger.info("Seed added %s", report)
+        return report
+
+    async def seed_admin_units(self, units: AdminUnits) -> AdminUnitReport:
+        """Upsert provinces and wards by code in one transaction; never deletes a unit."""
+        async with self._uow_factory() as uow:
+            await uow.advisory_lock(SEED_LOCK)
+            repo = AdminUnitRepository(uow.session)
+            provinces = await repo.province_rows()
+            wards = await repo.ward_rows()
+            known = set(provinces) | {p.code for p in units.provinces}
+            for ward in units.wards:
+                if ward.province_code not in known:
+                    raise AdminUnitsError(
+                        f"Ward {ward.code}: no province {ward.province_code} in the file or table"
+                    )
+            new_provinces = [p for p in units.provinces if p.code not in provinces]
+            new_wards = [w for w in units.wards if w.code not in wards]
+            changed_provinces = [
+                p for p in units.provinces if p.code in provinces and provinces[p.code] != (p.name,)
+            ]
+            changed_wards = [
+                w
+                for w in units.wards
+                if w.code in wards and wards[w.code] != (w.province_code, w.name, w.lat, w.lng)
+            ]
+            await repo.upsert_provinces([*new_provinces, *changed_provinces])
+            await repo.upsert_wards([*new_wards, *changed_wards])
+            await uow.commit()
+        report = AdminUnitReport(
+            provinces_added=len(new_provinces),
+            wards_added=len(new_wards),
+            updated=len(changed_provinces) + len(changed_wards),
+        )
+        logger.info("Seed of provinces and wards: %s", report)
         return report
 
     async def _categories(
