@@ -166,6 +166,37 @@ test("two tabs share one guest session, and only one answers at a time", async (
   expect(ai.count("POST /chat/guest-sessions")).toBe(1);
 });
 
+test("two tabs on two products do not replace each other's conversation", async ({ context }) => {
+  const ai = await mockAi(context);
+  await mockCore(context);
+  // As the real service: every new conversation has an id of its own.
+  let made = 0;
+  ai.routes["POST /chat/conversations"] = (body) => {
+    const id = `00000000-0000-4000-8000-${String(++made).padStart(12, "0")}`;
+    ai.routes[`GET /chat/conversations/${id}/messages`] = () => ({ status: 200, body: [] });
+    const slug = (body as { context?: { product_slug?: string } }).context?.product_slug;
+    return {
+      status: 201,
+      body: {
+        id,
+        created_at: "2026-12-02T00:00:00Z",
+        page_context: slug ? { product_slug: slug, product_name: slug } : null,
+      },
+    };
+  };
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await first.goto("/products/linh-lan-dress");
+  await second.goto("/products/may-silk-dress");
+
+  await openChat(first);
+  await openChat(second);
+  await first.waitForTimeout(3000); // long enough for a loop to show itself
+
+  expect(ai.count("POST /chat/conversations")).toBeLessThanOrEqual(2);
+  expect(ai.unexpected).toEqual([]);
+});
+
 test("the size chart says when it replaces a conversation that had messages", async ({ page }) => {
   await mockAi(page);
   await page.goto("/");

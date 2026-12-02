@@ -137,6 +137,7 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
   let entries = 0;
   let waiting: ReturnType<typeof setTimeout> | undefined; // when another tab's turn runs out
   let missed = false; // another tab changed the chat while an answer was on its way
+  let visited: string | null | undefined; // the last page this tab showed with the chat open
 
   function publish(change: Partial<ChatState>) {
     state = { ...state, ...change };
@@ -368,7 +369,12 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
 
   function visit(page: string | null) {
     const idle = state.open && state.status === "ready" && !state.busy && !state.block;
-    if (idle && page && page !== state.topic?.slug && !hasSaid(state)) void start(page);
+    if (!idle) return;
+    // Only a page this tab moved to counts. A conversation another tab opened on its own page
+    // is shown as it is: taking it back would make the two tabs replace each other's for ever.
+    const moved = page !== visited;
+    visited = page;
+    if (moved && page && page !== state.topic?.slug && !hasSaid(state)) void start(page);
   }
 
   async function send(text?: string): Promise<void> {

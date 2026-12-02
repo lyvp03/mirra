@@ -112,6 +112,31 @@ describe("another tab changes it", () => {
     expect(chat.getState().block).toEqual({ kind: "limit", until });
   });
 
+  it("does not take back a conversation another tab opened on its own product page", async () => {
+    // This tab shows Florence Skirt; another tab opened an empty conversation on Venus.
+    const storage = memoryStorage();
+    const { chat, api } = await ready(storage, fakeAi(), "florence-skirt");
+    chat.visit("florence-skirt"); // what the widget does on every change of state
+    storage.change(
+      savedChat({ session: "session-1", conversation: MESSAGE(9), product: "venus-maxi-dress" }),
+    );
+    await vi.waitFor(() => expect(chat.getState().topic?.slug).toBe("venus-maxi-dress"));
+    await vi.waitFor(() => expect(chat.getState().status).toBe("ready"));
+
+    // The widget calls visit again with the same page: that is no reason to start anew, or the
+    // two tabs would replace each other's conversation without end.
+    chat.visit("florence-skirt");
+    await settle();
+
+    expect(api.createConversation).toHaveBeenCalledTimes(1);
+    expect(chat.getState().topic?.slug).toBe("venus-maxi-dress");
+
+    // Going to another page in this tab still follows it.
+    chat.visit("bella-skirt");
+    await vi.waitFor(() => expect(chat.getState().topic?.slug).toBe("bella-skirt"));
+    expect(api.createConversation).toHaveBeenCalledTimes(2);
+  });
+
   it("leaves a conversation alone that is not changed", async () => {
     const api = fakeAi();
     const { storage } = await ready(memoryStorage(), api);
