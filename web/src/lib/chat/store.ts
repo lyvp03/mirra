@@ -1,13 +1,16 @@
 /**
  * The guest chat of this tab (S24, B5 5-2): the guest session, the conversation and the answer on
- * its way. It lives outside the panel, so closing the panel or changing pages loses nothing.
+ * its way. It lives outside the panel, so closing the panel or changing pages loses nothing. The
+ * session and the conversation are shared with the other tabs of the browser through the
+ * storage: a change in one is followed by the others, and only one tab answers a message at a
+ * time.
  */
 import { ApiError } from "@/lib/api/errors";
 
 import type { ChatApi } from "./api";
 import { productsCardSchema, readEvent, type MessageData, type ProductsCard } from "./schemas";
 import { readSse } from "./sse";
-import type { ChatStorage, SavedChat } from "./storage";
+import type { ChatStorage, SavedChat, Turn } from "./storage";
 
 /** The longest message the assistant reads (guardrail R1, B7 6-3). */
 export const MESSAGE_LIMIT = 2000;
@@ -15,6 +18,13 @@ export const MESSAGE_LIMIT = 2000;
 const STALL_MS = 45_000;
 /** Not a server code: the stream ended before the answer did. */
 export const INTERRUPTED = "INTERRUPTED";
+/** A guest session lasts 24 hours (B5 2-3). */
+export const SESSION_MS = 24 * 60 * 60 * 1000;
+// The turn of a tab is a lease: renewed while it waits for an answer, over soon after the tab is
+// gone. `SETTLE_MS` lets a turn taken by two tabs at once be seen by both before either goes on.
+const LEASE_MS = 10_000;
+const RENEW_MS = 2_000;
+const SETTLE_MS = 40;
 
 export type UserEntry = { id: string; role: "user"; text: string };
 export type AssistantEntry = {
@@ -53,6 +63,10 @@ export type ChatState = {
   draft: string;
   /** Opened to ask for a size: the panel asks for the measurements. */
   askingSize: boolean;
+  /** A conversation that had messages was replaced by this one. */
+  renewed: boolean;
+  /** Another tab is waiting for an answer: nothing can be sent from here until it is in. */
+  elsewhere: boolean;
 };
 
 export const CLOSED_CHAT: ChatState = {
@@ -65,6 +79,8 @@ export const CLOSED_CHAT: ChatState = {
   error: null,
   draft: "",
   askingSize: false,
+  renewed: false,
+  elsewhere: false,
 };
 
 export type Chat = {
@@ -88,12 +104,28 @@ export type Chat = {
   forget(): void;
 };
 
-export type ChatOptions = { now?: () => number; stallMs?: number };
+export type ChatOptions = {
+  now?: () => number;
+  stallMs?: number;
+  /** How long a turn lasts without being renewed, how often it is, and the wait for a rival. */
+  leaseMs?: number;
+  renewMs?: number;
+  settleMs?: number;
+};
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export const hasSaid = (state: ChatState) => state.messages.some(({ role }) => role === "user");
 
 export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOptions = {}): Chat {
-  const { now = Date.now, stallMs = STALL_MS } = options;
+  const {
+    now = Date.now,
+    stallMs = STALL_MS,
+    leaseMs = LEASE_MS,
+    renewMs = RENEW_MS,
+    settleMs = SETTLE_MS,
+  } = options;
+  const tab = Math.random().toString(36).slice(2);
   const listeners = new Set<() => void>();
   let state = CLOSED_CHAT;
   let saved: SavedChat | null | undefined; // read from the storage when first needed
@@ -103,13 +135,24 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
   let stream: AbortController | null = null;
   let again: (() => void) | null = null; // the connection to try once more
   let entries = 0;
+  let waiting: ReturnType<typeof setTimeout> | undefined; // when another tab's turn runs out
+  let missed = false; // another tab changed the chat while an answer was on its way
 
   function publish(change: Partial<ChatState>) {
     state = { ...state, ...change };
     listeners.forEach((listener) => listener());
   }
 
-  const load = () => (saved === undefined ? (saved = storage.read()) : saved);
+  function load(): SavedChat | null {
+    if (saved === undefined) {
+      const found = storage.read();
+      // The server has dropped that session by now: nothing to resume.
+      const over = found && now() - found.created >= SESSION_MS;
+      if (over) storage.write(null);
+      saved = over ? null : found;
+    }
+    return saved;
+  }
   function save(value: SavedChat | null) {
     saved = value;
     storage.write(value);
@@ -141,7 +184,14 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
       .createSession()
       .then((session) => {
         if (mine === owner) {
-          save({ session, conversation: null, product: null, productName: null, limitUntil: null });
+          save({
+            session,
+            conversation: null,
+            product: null,
+            productName: null,
+            limitUntil: null,
+            created: now(),
+          });
         }
         return session;
       })
@@ -169,11 +219,19 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
   }
 
   /** A new conversation about `product`, or about nothing in particular. */
-  async function start(product: string | null): Promise<void> {
+  async function start(product: string | null, renewed = false): Promise<void> {
     const mine = begin();
     again = null;
     const topic = product ? { slug: product, name: null } : null;
-    publish({ status: "connecting", topic, messages: [], busy: false, block: null, error: null });
+    publish({
+      status: "connecting",
+      topic,
+      messages: [],
+      busy: false,
+      block: null,
+      error: null,
+      renewed,
+    });
     try {
       const stored = Boolean(load()?.session);
       let session = await guestSession();
@@ -198,7 +256,7 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
         block: limit(),
       });
     } catch (error) {
-      if (mine === run) fail(error, () => void start(product));
+      if (mine === run) fail(error, () => void start(product, renewed));
     }
   }
 
@@ -209,7 +267,15 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
     const mine = begin();
     again = null;
     const topic = product ? { slug: product, name: productName } : null;
-    publish({ status: "connecting", topic, messages: [], busy: false, block: null, error: null });
+    publish({
+      status: "connecting",
+      topic,
+      messages: [],
+      busy: false,
+      block: null,
+      error: null,
+      renewed: false,
+    });
     try {
       const history = await api.listMessages(session, conversation);
       if (mine !== run) return;
@@ -227,6 +293,68 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
     void (stored?.conversation ? resume(stored) : start(page));
   }
 
+  // ---------------------------------------------------------------- the other tabs
+
+  /** The tab answering a message, if it is not this one and its turn has not run out. */
+  function otherTurn(): Turn | null {
+    const turn = storage.readTurn();
+    return turn && turn.tab !== tab && turn.until > now() ? turn : null;
+  }
+
+  /** Locks while another tab waits for an answer, and unlocks when its turn is over or lapses. */
+  function watchTurn() {
+    clearTimeout(waiting);
+    const turn = otherTurn();
+    if (turn) waiting = setTimeout(watchTurn, turn.until - now() + 20);
+    if (turn && !state.elsewhere) publish({ elsewhere: true });
+    if (!turn && state.elsewhere) {
+      publish({ elsewhere: false });
+      void refresh(); // what was said meanwhile is saved
+    }
+  }
+
+  /** Loads the conversation again, quietly. */
+  async function refresh() {
+    const stored = load();
+    if (state.status !== "ready" || state.busy || !stored?.conversation) return;
+    const mine = run;
+    try {
+      const history = await api.listMessages(stored.session, stored.conversation);
+      if (mine === run && !state.busy) publish({ messages: fromHistory(history) });
+    } catch (error) {
+      if (mine !== run) return;
+      if (codeOf(error) === "GUEST_SESSION_INVALID") expire();
+      else publish({ error: codeOf(error) });
+    }
+  }
+
+  /** The chat in the storage is no longer what this tab shows: show that one. */
+  function follow() {
+    missed = false;
+    const before = saved;
+    saved = undefined;
+    const next = load();
+    if (state.status === "idle") return;
+    const moved =
+      !next || !before || before.session !== next.session || before.conversation !== next.conversation;
+    if (moved) {
+      // Nothing is asked of ai-service for a panel that is closed.
+      begin();
+      again = null;
+      publish({ ...CLOSED_CHAT, open: state.open, draft: state.draft, elsewhere: state.elsewhere });
+      if (state.open) connect(next?.product ?? null);
+    } else if (before.limitUntil !== next.limitUntil) {
+      publish({ block: limit() });
+    }
+  }
+
+  function outside(what: "chat" | "turn") {
+    if (what === "turn") watchTurn();
+    else if (state.busy) missed = true; // an answer on its way is not cut off
+    else follow();
+  }
+  storage.watch(outside);
+
   function visit(page: string | null) {
     const idle = state.open && state.status === "ready" && !state.busy && !state.block;
     if (idle && page && page !== state.topic?.slug && !hasSaid(state)) void start(page);
@@ -237,6 +365,8 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
     const stored = load();
     if (!content || state.status !== "ready" || state.busy || state.block) return;
     if (!stored?.conversation) return;
+    watchTurn();
+    if (state.elsewhere) return;
     const { session, conversation } = stored;
     const mine = run;
     const question: UserEntry = { id: `local-${++entries}`, role: "user", text: content };
@@ -246,11 +376,13 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
       busy: true,
       error: null,
       askingSize: false,
+      renewed: false,
       draft: text === undefined ? "" : state.draft,
     });
 
     const controller = new AbortController();
     stream = controller;
+    let renewal: ReturnType<typeof setInterval> | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const watch = () => {
       clearTimeout(timer);
@@ -259,7 +391,22 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
         stallMs,
       );
     };
+    const claim = () => storage.writeTurn({ tab, until: now() + leaseMs });
     try {
+      // Take the turn; if another tab took it at the same moment, it keeps it.
+      claim();
+      await sleep(settleMs);
+      const holder = storage.readTurn();
+      if (mine !== run) return;
+      if (holder && holder.tab !== tab) {
+        publish({
+          messages: state.messages.filter((entry) => ![question.id, reply.id].includes(entry.id)),
+          draft: state.draft || content,
+        });
+        watchTurn();
+        return;
+      }
+      renewal = setInterval(claim, renewMs);
       watch();
       let response: Response;
       try {
@@ -307,9 +454,13 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
       if (!complete && mine === run) await recover(session, conversation, reply.id, mine);
     } finally {
       clearTimeout(timer);
+      clearInterval(renewal);
+      // Only a turn that is ours is ended: the other tab's is not ours to give back.
+      if (storage.readTurn()?.tab === tab) storage.writeTurn(null);
       if (mine === run) {
         stream = null;
         publish({ busy: false });
+        if (missed) follow();
       }
     }
   }
@@ -377,6 +528,7 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
     },
     open(page) {
       publish({ open: true, askingSize: false });
+      watchTurn();
       const { status, block, error } = state;
       if (status === "idle" || block?.kind === "disabled" || (status === "failed" && error)) {
         connect(page);
@@ -386,6 +538,7 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
     },
     askAbout(product, { size = false } = {}) {
       publish({ open: true, askingSize: size });
+      watchTurn();
       // With the limit used up there is nothing to ask: what was said stays on the screen.
       if (state.block?.kind === "limit") return;
       const going = state.status === "ready" || state.status === "connecting";
@@ -393,7 +546,7 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
       const stored = load();
       const resumable = state.status === "idle" && stored?.conversation;
       if (resumable && (stored.product === product || limit())) void resume(stored);
-      else void start(product);
+      else void start(product, hasSaid(state)); // a conversation with messages is replaced
     },
     visit,
     close() {
@@ -415,6 +568,7 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
       asking = null;
       again = null;
       begin();
+      clearTimeout(waiting);
       save(null);
       publish(CLOSED_CHAT);
     },

@@ -6,11 +6,11 @@ import { guestAiApi } from "@/lib/api";
 import { useSession } from "@/lib/auth/context";
 
 import { createChatApi } from "./api";
-import { tabStorage } from "./storage";
+import { browserStorage } from "./storage";
 import { CLOSED_CHAT, createChat, type Chat, type ChatState } from "./store";
 
 /** The chat of this browser tab; replaced in tests. */
-const chat = createChat(createChatApi(guestAiApi), tabStorage);
+const chat = createChat(createChatApi(guestAiApi), browserStorage);
 
 const ChatContext = createContext<Chat>(chat);
 

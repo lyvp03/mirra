@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import vi from "../messages/vi.json";
 import { BROKEN_VISITOR, FAQS } from "../src/test/catalog-data.mjs";
-import { mockAi, problem } from "./ai-mock";
+import { mockAi, problem, says } from "./ai-mock";
 import { collectErrors, mockCore, sidewaysOverflow } from "./core-mock";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
@@ -120,6 +120,63 @@ test("the conversation comes back after a reload, from the saved messages", asyn
   expect(errors).toEqual([]);
 });
 
+test("two tabs share one guest session, and only one answers at a time", async ({ context }) => {
+  const ai = await mockAi(context);
+  await mockCore(context);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  ai.routes[SEND] = async () => {
+    await gate; // the answer is not in yet
+    return { status: 200, events: says("Mirra chào bạn.") };
+  };
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await first.goto("/");
+  await second.goto("/");
+
+  await openChat(first);
+  await field(first).fill("Xin chào");
+  await field(first).press("Enter");
+  await openChat(second);
+
+  // The second tab joined the session of the first and cannot send while it waits.
+  expect(ai.count("POST /chat/guest-sessions")).toBe(1);
+  await expect(chat(second).getByText(vi.chat.elsewhere)).toBeVisible();
+  await expect(field(second)).toBeDisabled();
+
+  ai.history = [
+    { id: "u-1", role: "USER", content: "Xin chào", cards: null },
+    { id: "a-1", role: "ASSISTANT", content: "Mirra chào bạn.", cards: null },
+  ];
+  release();
+
+  await expect(chat(first).getByText("Mirra chào bạn.")).toBeVisible();
+  await expect(field(second)).toBeEnabled();
+  await expect(chat(second).getByText("Mirra chào bạn.")).toBeVisible();
+  await expect(chat(second).getByText(vi.chat.elsewhere)).toBeHidden();
+  expect(ai.count("POST /chat/guest-sessions")).toBe(1);
+});
+
+test("the size chart says when it replaces a conversation that had messages", async ({ page }) => {
+  await mockAi(page);
+  await page.goto("/");
+  await openChat(page);
+  await field(page).fill("Xin chào");
+  await field(page).press("Enter");
+  await expect(chat(page).getByText("Mirra chào bạn.")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.goto("/products/linh-lan-dress");
+  await page.getByRole("button", { name: vi.sizeGuide.open }).click();
+  await page
+    .getByRole("dialog", { name: vi.sizeGuide.title })
+    .getByRole("button", { name: vi.sizeGuide.ask })
+    .click();
+
+  await expect(chat(page).getByText("Đã mở cuộc trò chuyện mới về Đầm Ngắn Linh Lan")).toBeVisible();
+  await expect(chat(page).getByText("Mirra chào bạn.")).toBeHidden();
+});
+
 test("the chat opens on the product page, and the size chart asks about the size", async ({
   page,
 }) => {
@@ -209,7 +266,12 @@ test("the footer leads to the questions and the policies", async ({ page }) => {
     .click();
 
   await expect(page).toHaveURL(/\/faq$/);
+  // As in the mockup: "Hỗ trợ & chính sách" is the page, the questions its heading and title.
   await expect(page.getByRole("heading", { level: 1, name: vi.faq.title })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: vi.catalog.breadcrumb })).toContainText(
+    vi.faq.crumb,
+  );
+  await expect(page).toHaveTitle(`${vi.faq.title} · Mirra`);
   const questions = page.getByRole("region", { name: vi.faq.kinds.FAQ });
   await expect(questions.locator("details")).toHaveCount(2);
   await expect(questions.locator("details").first()).toHaveJSProperty("open", true);

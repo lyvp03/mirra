@@ -24,7 +24,11 @@ describe("FaqList", () => {
   it("shows the questions and then the policies, each answer in its own disclosure", () => {
     renderApp(<FaqList items={items} />, fakeCore(GUEST_ROUTES));
 
-    expect(screen.getByRole("heading", { level: 1, name: "Hỗ trợ & chính sách" })).toBeVisible();
+    // As in the mockup: the page is "Hỗ trợ & chính sách", its heading the questions.
+    expect(screen.getByRole("heading", { level: 1, name: "Câu hỏi thường gặp" })).toBeVisible();
+    const crumbs = within(screen.getByRole("navigation", { name: "Đường dẫn" }));
+    expect(crumbs.getByRole("link", { name: "Trang chủ" })).toHaveAttribute("href", "/");
+    expect(crumbs.getByText("Hỗ trợ & chính sách")).toHaveAttribute("aria-current", "page");
     expect(
       sections().map((section) => within(section).getByRole("heading").textContent),
     ).toEqual(["Câu hỏi thường gặp", "Chính sách"]);
@@ -37,6 +41,20 @@ describe("FaqList", () => {
     // The first one starts open, as in the mockup; the others are closed until asked for.
     const details = [...document.querySelectorAll("details")];
     expect(details.map((item) => item.open)).toEqual([true, false, false, false]);
+  });
+
+  it("opens and closes each item", () => {
+    renderApp(<FaqList items={items} />, fakeCore(GUEST_ROUTES));
+    const [open, closed] = [...document.querySelectorAll("details")];
+    expect(open.open).toBe(true);
+    expect(closed.open).toBe(false);
+
+    fireEvent.click(closed.querySelector("summary")!);
+    expect(closed.open).toBe(true);
+    fireEvent.click(open.querySelector("summary")!);
+    expect(open.open).toBe(false);
+    // The answer stays in the page, so a search of the page finds it.
+    expect(screen.getByText(/Bạn dùng link trong email/)).toBeInTheDocument();
   });
 
   it("writes the answers as text, keeping their lines", () => {
@@ -79,6 +97,7 @@ describe("FaqList", () => {
     renderApp(<FaqList items={items} />, fakeCore(GUEST_ROUTES), "en");
 
     expect(screen.getByRole("heading", { level: 1, name: en.faq.title })).toBeVisible();
+    expect(screen.getByText(en.faq.crumb)).toBeVisible();
     expect(screen.getByRole("link", { name: en.faq.kinds.POLICY })).toBeInTheDocument();
   });
 

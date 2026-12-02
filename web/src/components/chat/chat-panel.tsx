@@ -34,7 +34,8 @@ export function ChatPanel({
   const errors = useTranslations("errors");
   const chat = useChat();
   const state = useChatState();
-  const { status, topic, messages, busy, block, error, draft, askingSize } = state;
+  const { status, topic, messages, busy, block, error, draft, askingSize, renewed, elsewhere } =
+    state;
   const input = useRef<HTMLInputElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -42,7 +43,7 @@ export function ChatPanel({
 
   const ready = status === "ready" && !block;
   const said = hasSaid(state);
-  const canSend = ready && !busy && draft.trim() !== "";
+  const canSend = ready && !busy && !elsewhere && draft.trim() !== "";
   const topicHref = topic ? productHref(topic.slug) : null;
 
   useLayoutEffect(() => {
@@ -133,6 +134,11 @@ export function ChatPanel({
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4"
       >
         <AssistantBubble>{t("greeting")}</AssistantBubble>
+        {renewed && status === "ready" ? (
+          <p role="status" className="text-center text-caption text-muted">
+            {topic?.name ? t("renewedAbout", { product: topic.name }) : t("renewed")}
+          </p>
+        ) : null}
         {messages.map((entry) => (
           <Message key={entry.id} entry={entry} onLeave={onLeave} />
         ))}
@@ -148,8 +154,9 @@ export function ChatPanel({
               <li key={key}>
                 <button
                   type="button"
+                  disabled={elsewhere}
                   onClick={then(() => void chat.send(t(key)))}
-                  className="min-h-9 rounded-full border border-ai px-3 py-1.5 text-left text-small hover:bg-ai-light"
+                  className="min-h-9 rounded-full border border-ai px-3 py-1.5 text-left text-small hover:bg-ai-light disabled:opacity-50"
                 >
                   {t(key)}
                 </button>
@@ -165,6 +172,7 @@ export function ChatPanel({
             <NoticeButton onClick={then(() => chat.askAbout(page))}>{t("offer")}</NoticeButton>
           </Notice>
         ) : null}
+        {elsewhere && !block ? <Notice text={t("elsewhere")} /> : null}
         {block ? (
           <Blocked
             block={block}
@@ -190,7 +198,7 @@ export function ChatPanel({
             maxLength={MESSAGE_LIMIT}
             autoComplete="off"
             enterKeyHint="send"
-            disabled={Boolean(block)}
+            disabled={Boolean(block) || elsewhere}
             value={draft}
             onChange={(event) => chat.setDraft(event.target.value)}
             className="h-11 min-w-0 flex-1 rounded-full border border-border px-4 text-body hover:border-muted disabled:bg-surface md:text-small"

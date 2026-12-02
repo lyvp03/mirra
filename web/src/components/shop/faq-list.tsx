@@ -27,7 +27,7 @@ export function FaqList({ items }: { items: Faq[] }) {
 
   return (
     <div className="pt-3 pb-12">
-      <Breadcrumb crumbs={[{ label: catalog("home"), href: "/" }, { label: t("title") }]} />
+      <Breadcrumb crumbs={[{ label: catalog("home"), href: "/" }, { label: t("crumb") }]} />
       <h1 className="py-4 text-title-mobile md:py-6 md:text-title">{t("title")}</h1>
       <div className="grid gap-8 md:grid-cols-[13.75rem_minmax(0,1fr)] md:items-start md:gap-12">
         <nav aria-label={t("sections")} className="md:sticky md:top-4">

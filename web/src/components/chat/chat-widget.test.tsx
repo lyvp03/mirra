@@ -81,6 +81,7 @@ describe("who sees the chat", () => {
       product: null,
       productName: null,
       limitUntil: null,
+      created: Date.now(),
     });
     const { chat, storage } = newChat(fakeAi(), saved);
 
@@ -231,6 +232,40 @@ describe("the panel", () => {
   });
 });
 
+describe("another tab", () => {
+  it("locks the input while it waits for an answer, with a note, and frees it after", async () => {
+    const { api, storage } = await open();
+
+    act(() => storage.otherTurn({ tab: "other", until: Date.now() + 60_000 }));
+
+    expect(await panel().findByText(vi_.chat.elsewhere)).toBeInTheDocument();
+    expect(field()).toBeDisabled();
+    expect(panel().getByRole("button", { name: "Gửi" })).toBeDisabled();
+    expect(panel().getByRole("button", { name: "Tìm đầm đi tiệc cưới" })).toBeDisabled();
+
+    api.listMessages.mockResolvedValue([
+      { id: MESSAGE(5), role: "USER", content: "Hỏi ở thẻ khác", cards: null },
+      { id: MESSAGE(6), role: "ASSISTANT", content: "Trả lời ở thẻ khác", cards: null },
+    ]);
+    act(() => storage.otherTurn(null));
+
+    await waitFor(() => expect(field()).toBeEnabled());
+    expect(panel().queryByText(vi_.chat.elsewhere)).not.toBeInTheDocument();
+    expect(await within(log()).findByText("Trả lời ở thẻ khác")).toBeInTheDocument();
+  });
+
+  it("follows a conversation that the other tab forgot", async () => {
+    const { api, storage } = await open();
+    ask("Xin chào");
+    await within(log()).findByText("Chào bạn");
+
+    act(() => storage.change(null));
+
+    await waitFor(() => expect(api.createSession).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(within(log()).queryByText("Chào bạn")).not.toBeInTheDocument());
+  });
+});
+
 describe("the states that stop the chat", () => {
   it("locks the input when the limit is reached, and says until when", async () => {
     const reset = new Date(2030, 0, 2, 9, 5).toISOString();
@@ -365,6 +400,26 @@ describe("a product", () => {
     ).toBeInTheDocument();
     expect(field()).toHaveAttribute("placeholder", "Ví dụ: cao 160 cm, nặng 50 kg");
     await waitFor(() => expect(field()).toHaveFocus());
+  });
+
+  it("says so when the question about a size replaces a conversation that had messages", async () => {
+    const { chat } = await open(); // a conversation in general, started on the home page
+    expect(within(log()).queryByText(/Đã mở cuộc trò chuyện mới/)).not.toBeInTheDocument();
+    ask("Còn size S không?");
+    await within(log()).findByText("Chào bạn");
+
+    // The size chart of a product page.
+    path.current = "/products/linh-lan-dress";
+    act(() => chat.askAbout("linh-lan-dress", { size: true }));
+
+    expect(
+      await within(log()).findByText("Đã mở cuộc trò chuyện mới về Đầm Ngắn Linh Lan"),
+    ).toBeInTheDocument();
+    expect(within(log()).queryByText(/Còn size S không/)).not.toBeInTheDocument();
+    await waitFor(() => expect(field()).toBeEnabled());
+    ask("Mình cao 160 cm");
+    await within(log()).findByText(/Mình cao 160 cm/);
+    expect(within(log()).queryByText(/Đã mở cuộc trò chuyện mới/)).not.toBeInTheDocument();
   });
 
   it("offers no size question to a signed-in user", () => {

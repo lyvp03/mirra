@@ -1,5 +1,5 @@
 // ai-service as the browser tests see it: the guest chat routes (B5 4-1), scripted by a test.
-import type { Page, Route } from "@playwright/test";
+import type { BrowserContext, Page, Route } from "@playwright/test";
 
 type Answer = {
   status: number;
@@ -23,7 +23,8 @@ export const says = (...words: string[]): [string, unknown][] => [
 
 const CONVERSATION = "00000000-0000-4000-8000-000000000001";
 
-export async function mockAi(page: Page) {
+/** On a context it serves every tab of it, which is how two tabs of one browser are tested. */
+export async function mockAi(page: Page | BrowserContext) {
   let sessions = 0;
   const ai = {
     calls: [] as { route: string; session: string | null; body: unknown }[],

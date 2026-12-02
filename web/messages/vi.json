@@ -363,14 +363,15 @@
     "REALTIME_PROVIDER_ERROR": "Chưa mở được webcam. Bạn thử lại sau."
   },
   "faq": {
-    "title": "Hỗ trợ & chính sách",
+    "title": "Câu hỏi thường gặp",
     "sections": "Các mục",
     "kinds": {
       "FAQ": "Câu hỏi thường gặp",
       "POLICY": "Chính sách"
     },
     "empty": "Chưa có nội dung nào.",
-    "ask": "Không tìm thấy câu trả lời? Hỏi Mirra, trợ lý sẽ tra cứu chính sách giúp bạn."
+    "ask": "Không tìm thấy câu trả lời? Hỏi Mirra, trợ lý sẽ tra cứu chính sách giúp bạn.",
+    "crumb": "Hỗ trợ & chính sách"
   },
   "chat": {
     "launch": "Hỏi Mirra",
@@ -420,6 +421,9 @@
       "view": "Xem",
       "viewOf": "Xem {name}",
       "soldOut": "Hết hàng"
-    }
+    },
+    "elsewhere": "Mirra đang trả lời bạn ở một thẻ khác. Bạn chờ một chút nhé.",
+    "renewedAbout": "Đã mở cuộc trò chuyện mới về {product}",
+    "renewed": "Đã mở cuộc trò chuyện mới"
   }
 }

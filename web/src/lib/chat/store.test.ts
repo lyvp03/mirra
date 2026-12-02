@@ -52,6 +52,7 @@ describe("opening", () => {
       product: "linh-lan-dress",
       productName: "Đầm Ngắn Linh Lan",
       limitUntil: null,
+      created: expect.any(Number),
     });
 
     // A new page of the same tab: the conversation and its history come back.
@@ -76,6 +77,7 @@ describe("opening", () => {
       product: null,
       productName: null,
       limitUntil: null,
+      created: Date.now(),
     });
     const api = fakeAi({
       listMessages: vi.fn(async () => {
@@ -96,6 +98,7 @@ describe("opening", () => {
       product: null,
       productName: null,
       limitUntil: null,
+      created: Date.now(),
     });
     const api = fakeAi();
     api.createConversation.mockRejectedValueOnce(refusal(401, "GUEST_SESSION_INVALID"));
@@ -352,6 +355,7 @@ describe("a refused message", () => {
       product: null,
       productName: null,
       limitUntil: past,
+      created: Date.now(),
     });
 
     const { chat } = await ready(fakeAi(), null, saved);
@@ -489,6 +493,7 @@ describe("history", () => {
       product: null,
       productName: null,
       limitUntil: null,
+      created: Date.now(),
     });
 
     const { chat } = await ready(api, null, saved);

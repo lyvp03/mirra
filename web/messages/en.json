@@ -363,14 +363,15 @@
     "REALTIME_PROVIDER_ERROR": "The webcam session could not start. Please try again later."
   },
   "faq": {
-    "title": "Help & policies",
+    "title": "Frequently asked questions",
     "sections": "Sections",
     "kinds": {
       "FAQ": "Frequently asked questions",
       "POLICY": "Policies"
     },
     "empty": "There is nothing here yet.",
-    "ask": "Did not find your answer? Ask Mirra: the assistant looks up the policies for you."
+    "ask": "Did not find your answer? Ask Mirra: the assistant looks up the policies for you.",
+    "crumb": "Help & policies"
   },
   "chat": {
     "launch": "Ask Mirra",
@@ -420,6 +421,9 @@
       "view": "View",
       "viewOf": "View {name}",
       "soldOut": "Sold out"
-    }
+    },
+    "elsewhere": "Mirra is answering you in another tab. Please wait a moment.",
+    "renewedAbout": "Started a new conversation about {product}",
+    "renewed": "Started a new conversation"
   }
 }
