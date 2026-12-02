@@ -3,11 +3,14 @@
 docs/plans/c3-agent-on-core.md).
 
 Migrates core, loads the seed archive, gives the rows the fake core's fixtures treat specially the
-same state (a hidden product, try-on switched off, sold-out variants, an inactive FAQ), starts
-core-api with a throwaway service key and runs `pytest -m contract` in ai_service against it. It
+same state (a hidden product, try-on switched off, sold-out variants, an inactive FAQ), adds the
+fixture users (same ids, e-mails and roles, one throwaway password) and their carts (roadmap C4,
+docs/plans/c4-profile-addresses-cart.md section 6), starts core-api with a throwaway service key
+and runs `pytest -m contract` in ai_service against it; the cart cases sign those users in. It
 fails if no case passed against the real core.
 
-Needs `docker compose up -d` and `uv sync` in both services. Throwaway data only: Postgres database
+Needs `docker compose up -d`, `uv sync` in both services and the dev key pair (scripts/dev_keys.py:
+core signs the users' tokens). Throwaway data only: Postgres database
 `mirra_test` (every table of schema `core` is TRUNCATED) and Redis database 13 (FLUSHED). The seed
 uploads the product photos to the dev MinIO bucket `products` (same keys, same bytes). Nothing
 leaves this machine. Do not run it beside scripts/e2e_identity.py or core_api's tests, which use
@@ -60,6 +63,7 @@ from e2e_identity import (
 SEED_ZIP = AI_DIR / "data" / "seed" / "mirra-data.zip"
 FIXTURES_DIR = AI_DIR / "src" / "ai_service" / "eval" / "fixtures"
 DEFAULT_PORT = 8010  # not 8000: a dev core may be running there
+PASSWORD_VAR = "CONTRACT_USER_PASSWORD"  # as ai_service/tests/contract/targets.py
 SEED_TIMEOUT_SECONDS = 600  # a few hundred photos go to the object store
 
 
@@ -109,6 +113,37 @@ def special_rows(fixtures_dir: Path = FIXTURES_DIR) -> list[SpecialRows]:
     ]
 
 
+@dataclass(frozen=True)
+class FixtureUser:
+    id: str
+    email: str
+    full_name: str
+    phone: str | None
+    role: str
+
+
+def _load(fixtures_dir: Path, name: str) -> dict:
+    return json.loads((fixtures_dir / name).read_text(encoding="utf-8"))
+
+
+def fixture_users(fixtures_dir: Path = FIXTURES_DIR) -> list[FixtureUser]:
+    """The users of the fake core; the contract cases sign in as them on the real one."""
+    return [
+        FixtureUser(u["id"], u["email"], u["full_name"], u.get("phone"), u["role"])
+        for u in _load(fixtures_dir, "users.json")["users"]
+    ]
+
+
+def fixture_cart_lines(fixtures_dir: Path = FIXTURES_DIR) -> list[tuple[str, str, int]]:
+    """(user id, variant id, quantity) of every line of the fixture carts."""
+    carts = _load(fixtures_dir, "orders.json")["carts"]
+    return [
+        (user_id, line["variant_id"], line["quantity"])
+        for user_id, lines in carts.items()
+        for line in lines
+    ]
+
+
 def passed_real_cases(junit_xml: Path) -> int:
     """Test cases of a pytest JUnit report that asked the real core and passed."""
     passed = 0
@@ -129,7 +164,7 @@ def core_env(service_key: str) -> dict[str, str]:
     return child_env(
         DATABASE_URL=CORE_DATABASE_URL,
         INTERNAL_SERVICE_KEY=service_key,
-        JWT_PRIVATE_KEY_PATH=str(PRIVATE_KEY),  # no case signs in: a missing key is fine
+        JWT_PRIVATE_KEY_PATH=str(PRIVATE_KEY),  # the cart cases sign the fixture users in
         JWT_PREVIOUS_PUBLIC_KEY_PATHS="[]",
         RATE_LIMIT_PER_MINUTE="0",  # limits are core's own tests
         MINIO_ENDPOINT="127.0.0.1:9000",
@@ -173,9 +208,41 @@ async def apply_special_rows(report: Report, changes: list[SpecialRows]) -> None
         await connection.close()
 
 
-def prepare(report: Report, port: int, env: dict[str, str]) -> None:
+async def add_fixture_users(report: Report, password: str) -> None:
+    """The fixture users, verified, with `password`, and the lines of their carts."""
+    import argon2  # core_api's dependency: this script runs on core's interpreter
+
+    password_hash = argon2.PasswordHasher().hash(password)  # what core's PasswordHasher checks
+    users, lines = fixture_users(), fixture_cart_lines()
+    connection = await asyncpg.connect(CORE_DATABASE_URL.replace("+asyncpg", ""))
+    try:
+        async with connection.transaction():
+            await connection.executemany(
+                "INSERT INTO core.users (id, email, password_hash, full_name, phone, role, "
+                "status, email_verified_at) VALUES ($1, $2, $3, $4, $5, $6, 'ACTIVE', now())",
+                [(u.id, u.email, password_hash, u.full_name, u.phone, u.role) for u in users],
+            )
+            await connection.executemany(
+                "INSERT INTO core.cart_items (user_id, variant_id, quantity) VALUES ($1, $2, $3)",
+                lines,
+            )
+        added = await connection.fetchval(
+            "SELECT count(*) FROM core.cart_items WHERE user_id = ANY($1::uuid[])",
+            [u.id for u in users],
+        )
+    finally:
+        await connection.close()
+    report.require(
+        f"{len(users)} fixture users and {len(lines)} cart lines added",
+        added == len(lines),
+        f"{added} cart lines",
+    )
+
+
+def prepare(report: Report, port: int, env: dict[str, str], password: str) -> None:
     for path in (interpreter(CORE_DIR), interpreter(AI_DIR)):
         report.require(f"{path} exists", path.is_file(), "run `uv sync` in that service")
+    report.require(f"{PRIVATE_KEY} exists", PRIVATE_KEY.is_file(), "run scripts/dev_keys.py")
     report.require(f"port {port} is free", not port_in_use(port), "choose another with --port")
     migrate(report, "core_api", CORE_DIR, env)
     asyncio.run(truncate_core())
@@ -190,12 +257,15 @@ def prepare(report: Report, port: int, env: dict[str, str]) -> None:
     )
     report.require("the seed archive is loaded", seeded.returncode == 0, seeded.stdout[-3000:])
     asyncio.run(apply_special_rows(report, special_rows()))
+    asyncio.run(add_fixture_users(report, password))
 
 
 # --------------------------------------------------------------------------- run
 
 
-def run_contract_tests(report: Report, url: str, service_key: str, run_dir: Path) -> None:
+def run_contract_tests(
+    report: Report, url: str, service_key: str, password: str, run_dir: Path
+) -> None:
     junit_xml = run_dir / "contract.xml"
     result = subprocess.run(
         [
@@ -204,7 +274,9 @@ def run_contract_tests(report: Report, url: str, service_key: str, run_dir: Path
             *("-p", "no:cacheprovider", f"--junitxml={junit_xml}"),
         ],
         cwd=AI_DIR,
-        env=child_env(CONTRACT_CORE_URL=url, CONTRACT_SERVICE_KEY=service_key),
+        env=child_env(
+            CONTRACT_CORE_URL=url, CONTRACT_SERVICE_KEY=service_key, **{PASSWORD_VAR: password}
+        ),
         timeout=600,
         check=False,
     )
@@ -216,8 +288,9 @@ def run_contract_tests(report: Report, url: str, service_key: str, run_dir: Path
 def execute(report: Report, port: int, run_dir: Path, services: list[Service]) -> None:
     """Appends to `services` what it starts, so the caller can stop them whatever happens."""
     service_key = secrets.token_urlsafe(32)
+    password = secrets.token_urlsafe(18)  # of the fixture users, for this run only
     env = core_env(service_key)
-    prepare(report, port, env)
+    prepare(report, port, env, password)
     command = [
         *("-m", "uvicorn", "core_api.main:create_app", "--factory"),
         *("--host", "127.0.0.1", "--port", str(port)),
@@ -229,7 +302,7 @@ def execute(report: Report, port: int, run_dir: Path, services: list[Service]) -
     with httpx.Client(trust_env=False) as client:
         problem = wait_healthy(client, service, f"{url}/health")
     report.require(f"core-api is healthy on {url}", not problem, problem)
-    run_contract_tests(report, url, service_key, run_dir)
+    run_contract_tests(report, url, service_key, password, run_dir)
     check_services(report, services)
 
 

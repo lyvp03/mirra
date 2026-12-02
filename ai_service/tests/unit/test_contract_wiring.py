@@ -8,9 +8,9 @@ import sys
 import pytest
 
 from ai_service.eval.fake_store import FIXTURES_DIR
-from tests.catalog_data import faq_id, product_id, variant_id
+from tests.catalog_data import faq_id, product_id, user_id, variant_id
 from tests.conftest import REPO_ROOT
-from tests.contract.targets import KEY_VAR, URL_VAR, contract_targets
+from tests.contract.targets import KEY_VAR, PASSWORD_VAR, URL_VAR, contract_targets
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
@@ -44,6 +44,27 @@ def test_the_special_rows_are_those_of_the_fixtures() -> None:
     sold_out = rows["sold-out variants"]
     assert variant_id("fleur-top", "Kem", "L") in sold_out
     assert variant_id("grace-top", "Trắng", "S") not in sold_out
+
+
+def test_the_fixture_users_sign_in_on_the_real_core_with_their_ids_and_roles() -> None:
+    users = {u.id: u for u in contract_core.fixture_users(FIXTURES_DIR)}
+
+    assert {(u.email, u.role) for u in users.values()} >= {
+        ("cus.lan@example.com", "CUSTOMER"),
+        ("staff.hoa@example.com", "STAFF"),
+        ("admin.minh@example.com", "ADMIN"),
+    }
+    assert users[user_id("cus_new")].full_name == "Lê Thị Mới"
+    assert PASSWORD_VAR == contract_core.PASSWORD_VAR == "CONTRACT_USER_PASSWORD"
+
+
+def test_the_fixture_carts_are_copied_line_by_line() -> None:
+    lines = set(contract_core.fixture_cart_lines(FIXTURES_DIR))
+
+    assert lines == {
+        (user_id("cus_lan"), variant_id("grace-top", "Trắng", "S"), 1),
+        (user_id("cus_mai"), variant_id("daisy-skirt", "Kem hoa nhí", "S"), 10),
+    }
 
 
 JUNIT = """<?xml version="1.0" encoding="utf-8"?>

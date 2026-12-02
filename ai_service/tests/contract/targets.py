@@ -8,6 +8,9 @@ import pytest
 
 URL_VAR = "CONTRACT_CORE_URL"  # e.g. http://127.0.0.1:8010, without /api/v1
 KEY_VAR = "CONTRACT_SERVICE_KEY"  # core's INTERNAL_SERVICE_KEY
+# Password of the fixture users on the real core (scripts/contract_core.py adds them); the cart
+# cases sign in with it.
+PASSWORD_VAR = "CONTRACT_USER_PASSWORD"
 
 
 def contract_targets(env: Mapping[str, str]) -> list[str]:

@@ -65,6 +65,174 @@ async def test_fc05_cart_errors(core, variant, quantity, code) -> None:
     assert await code_of(call) == code
 
 
+# --------------------------------------------------------------------------- PAC-20 fake parity
+# Plan c4 section 2 and ADR 0021: the line core answers, the stock rules, merge.
+
+SKIRT_S = variant_id("daisy-skirt", "Kem hoa nhí", "S")  # stock 24
+
+
+async def put(core: FakeCoreApiClient, key: str, vid: str, quantity: int) -> dict:
+    return await core.request(
+        "PUT", f"/cart/items/{vid}", core.token_for(key), {"quantity": quantity}
+    )
+
+
+async def test_pac20_a_line_carries_the_c4_fields(core: FakeCoreApiClient) -> None:
+    cart = await core.request("GET", "/cart", core.token_for("cus_lan"))
+
+    [line] = cart["items"]
+    product = core.store.slugs["grace-top"]
+    assert line == {
+        "variant_id": GRACE_S,
+        "product_id": product["id"],
+        "product_slug": "grace-top",
+        "product_name": "Grace Top",
+        "color": "Trắng",
+        "size": "S",
+        "quantity": 1,
+        "unit_price": 370_000,
+        "original_price": 370_000,
+        "thumbnail_url": next(i["url"] for i in product["images"] if i["color"] == "Trắng"),
+        "in_stock": True,
+        "available": None,
+        "purchasable": True,
+    }
+    assert cart["subtotal"] == 370_000
+
+
+async def test_pac20_a_promotion_lowers_the_unit_price_not_the_original(core) -> None:
+    sale = core.store.slugs["daisy-top"]
+    cart = await put(core, "cus_new", sale["variants"][0]["id"], 2)
+
+    [line] = cart["items"]
+    assert (line["unit_price"], line["original_price"]) == (sale["sale_price"], sale["price"])
+    assert cart["subtotal"] == 2 * sale["sale_price"]
+
+
+async def test_pac20_the_thumbnail_falls_back_to_the_product_photo(core) -> None:
+    product = core.store.slugs["grace-top"]
+    others = [i for i in product["images"] if i["color"] != "Trắng"]
+    product["images"] = others or [{**product["images"][0], "color": "Đen"}]
+
+    [line] = (await core.request("GET", "/cart", core.token_for("cus_lan")))["items"]
+
+    assert line["thumbnail_url"] == product["images"][0]["url"]
+    product["images"] = []
+    [line] = (await core.request("GET", "/cart", core.token_for("cus_lan")))["items"]
+    assert line["thumbnail_url"] is None
+
+
+async def test_pac20_stock_below_the_quantity_is_available_for_the_warning(core) -> None:
+    await put(core, "cus_new", GRACE_S, 5)
+    core.store.variants[GRACE_S][1]["stock"] = 2  # sold elsewhere: the cart reserves nothing
+
+    [line] = (await core.request("GET", "/cart", core.token_for("cus_new")))["items"]
+
+    assert (line["in_stock"], line["available"], line["purchasable"]) == (False, 2, True)
+    core.store.variants[GRACE_S][1]["stock"] = 0
+    [line] = (await core.request("GET", "/cart", core.token_for("cus_new")))["items"]
+    assert (line["in_stock"], line["available"]) == (False, 0)
+
+
+async def test_pac20_a_hidden_product_is_not_purchasable_nor_counted(core) -> None:
+    await put(core, "cus_new", GRACE_S, 1)
+    await put(core, "cus_new", SKIRT_S, 2)
+    core.store.slugs["grace-top"]["status"] = "HIDDEN"
+
+    cart = await core.request("GET", "/cart", core.token_for("cus_new"))
+
+    hidden, kept = cart["items"]
+    assert (hidden["purchasable"], hidden["unit_price"]) == (False, None)
+    assert hidden["original_price"] == 370_000  # still shown, struck through
+    assert kept["purchasable"] is True
+    assert cart["subtotal"] == 2 * kept["unit_price"]
+
+
+async def test_pac20_lowering_above_the_stock_is_allowed_raising_is_not(core) -> None:
+    await put(core, "cus_new", GRACE_S, 5)
+    core.store.variants[GRACE_S][1]["stock"] = 2
+
+    assert (await put(core, "cus_new", GRACE_S, 4))["items"][0]["quantity"] == 4
+    assert (await put(core, "cus_new", GRACE_S, 4))["items"][0]["quantity"] == 4  # unchanged
+    assert await code_of(put(core, "cus_new", GRACE_S, 5)) == "OUT_OF_STOCK"
+    assert (await put(core, "cus_new", GRACE_S, 2))["items"][0]["quantity"] == 2
+    assert await code_of(put(core, "cus_new", GRACE_S, 3)) == "OUT_OF_STOCK"
+
+
+async def test_pac20_a_hidden_product_cannot_be_changed_even_lower(core) -> None:
+    await put(core, "cus_new", GRACE_S, 3)
+    core.store.slugs["grace-top"]["status"] = "HIDDEN"
+
+    assert await code_of(put(core, "cus_new", GRACE_S, 1)) == "PRODUCT_UNAVAILABLE"
+    cart = await core.request("DELETE", f"/cart/items/{GRACE_S}", core.token_for("cus_new"))
+    assert cart == {"items": [], "subtotal": 0}  # removing is always possible
+
+
+async def test_pac20_delete_of_an_absent_line_answers_the_cart(core) -> None:
+    cart = await core.request("DELETE", f"/cart/items/{UNKNOWN_VARIANT}", core.token_for("cus_lan"))
+
+    assert [i["variant_id"] for i in cart["items"]] == [GRACE_S]
+
+
+MERGE = "/cart/merge"
+
+
+async def merge(core: FakeCoreApiClient, key: str, lines: list[tuple[str, int]]) -> dict:
+    body = {"lines": [{"variant_id": v, "quantity": q} for v, q in lines]}
+    return await core.request("POST", MERGE, core.token_for(key), body)
+
+
+async def test_pac20_merge_sums_caps_and_reports_what_it_skipped(core) -> None:
+    other = SKIRT_S
+    answer = await merge(
+        core,
+        "cus_lan",  # already 1 Grace Top S
+        [(GRACE_S, 4), (GRACE_S, 3), (other, 9), (other, 9), (UNKNOWN_VARIANT, 1), (HIDDEN, 2)],
+    )
+
+    quantities = {i["variant_id"]: i["quantity"] for i in answer["items"]}
+    assert quantities == {GRACE_S: 8, other: 10}  # summed, capped at 10
+    assert answer["skipped"] == [
+        {"variant_id": UNKNOWN_VARIANT, "reason": "NOT_FOUND"},
+        {"variant_id": HIDDEN, "reason": "PRODUCT_UNAVAILABLE"},
+    ]
+    assert answer["subtotal"] == sum(i["unit_price"] * i["quantity"] for i in answer["items"])
+    after = await core.request("GET", "/cart", core.token_for("cus_lan"))
+    assert after == {k: v for k, v in answer.items() if k != "skipped"}
+
+
+async def test_pac20_merge_keeps_out_of_stock_lines_with_their_warning(core) -> None:
+    answer = await merge(core, "cus_new", [(SOLD_OUT, 2)])
+
+    [line] = answer["items"]
+    assert (line["variant_id"], line["in_stock"], line["available"]) == (SOLD_OUT, False, 0)
+    assert answer["skipped"] == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"lines": [{"variant_id": GRACE_S, "quantity": 0}]},
+        {"lines": [{"variant_id": GRACE_S, "quantity": 11}]},
+        {"lines": [{"variant_id": "not-a-uuid", "quantity": 1}]},
+        {"lines": [{"variant_id": GRACE_S, "quantity": 1}] * 51},
+        {"lines": "nope"},
+        {},
+    ],
+)
+async def test_pac20_merge_refuses_bad_bodies(core, body) -> None:
+    call = core.request("POST", MERGE, core.token_for("cus_new"), body)
+
+    assert await code_of(call) == "VALIDATION_ERROR"
+    assert (await core.request("GET", "/cart", core.token_for("cus_new")))["items"] == []
+
+
+async def test_pac20_merge_is_for_customers(core) -> None:
+    assert await code_of(core.request("POST", MERGE, None, {"lines": []})) == "UNAUTHENTICATED"
+    staff = core.token_for("staff_hoa")
+    assert await code_of(core.request("POST", MERGE, staff, {"lines": []})) == "FORBIDDEN"
+
+
 # --------------------------------------------------------------------------- FC-06 own orders
 
 

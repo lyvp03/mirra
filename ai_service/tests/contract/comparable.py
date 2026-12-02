@@ -51,6 +51,18 @@ def variant(item: dict[str, Any]) -> dict[str, Any]:
     return {**item, "tryon_image_url": image_path(item["tryon_image_url"])}
 
 
+def cart(answer: dict[str, Any]) -> dict[str, Any]:
+    """A cart (plan c4 section 2, ADR 0021). Lines by variant: their order is not part of the
+    contract. Every key stays, so a missing or added field still shows."""
+    assert type(answer["subtotal"]) is int, answer  # integer VND
+    lines = {}
+    for line in answer["items"]:
+        assert type(line["original_price"]) is int, line
+        assert type(line["unit_price"]) is int or line["unit_price"] is None, line
+        lines[line["variant_id"]] = {**line, "thumbnail_url": image_path(line["thumbnail_url"])}
+    return {**answer, "items": lines}
+
+
 def index_document(answer: dict[str, Any]) -> dict[str, Any]:
     if answer["id"] != INJECTED_ID:
         return dict(answer)

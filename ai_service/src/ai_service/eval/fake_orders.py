@@ -6,6 +6,7 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
+from uuid import UUID
 
 from ai_service.core.errors import AppError, FieldError
 from ai_service.eval.fake_store import FakeStore, effective_price
@@ -19,31 +20,56 @@ def _invalid(field: str, message: str) -> AppError:
 
 
 # ---------------------------------------------------------------------- cart
+# Shapes and rules of docs/plans/c4-profile-addresses-cart.md sections 2 and 3, ADR 0021.
+
+MAX_MERGE_LINES = 50
+
+
+def cart_line(product: dict[str, Any], variant: dict[str, Any], quantity: int) -> dict[str, Any]:
+    """One `CartLine`. `available` is the stock only when it is below the quantity (S06 "Chỉ còn
+    n", as ADR 0016); a hidden product stays in the cart, but is not `purchasable` and has no
+    `unit_price`."""
+    purchasable = product["status"] == "PUBLISHED"
+    stock = variant["stock"]
+    return {
+        "variant_id": variant["id"],
+        "product_id": product["id"],
+        "product_slug": product["slug"],
+        "product_name": product["name"],
+        "color": variant["color"],
+        "size": variant["size"],
+        "quantity": quantity,
+        "unit_price": effective_price(product) if purchasable else None,
+        "original_price": product["price"],
+        "thumbnail_url": _thumbnail(product, variant["color"]),
+        "in_stock": stock >= quantity,
+        "available": stock if stock < quantity else None,
+        "purchasable": purchasable,
+    }
+
+
+def _thumbnail(product: dict[str, Any], color: str) -> str | None:
+    """The first photo of the colour, else the product's first (images are in core's order)."""
+    images = product["images"]
+    own = [i for i in images if i["color"] == color]
+    first = (own or images)[:1]
+    return first[0]["url"] if first else None
 
 
 def cart_view(store: FakeStore, user_id: str) -> dict[str, Any]:
     items = []
     for line in store.carts.get(user_id, []):
         product, variant = store.variants[line["variant_id"]]
-        items.append(
-            {
-                "variant_id": line["variant_id"],
-                "product_slug": product["slug"],
-                "product_name": product["name"],
-                "color": variant["color"],
-                "size": variant["size"],
-                "quantity": line["quantity"],
-                "unit_price": effective_price(product),
-                "in_stock": variant["stock"] >= line["quantity"],
-            }
-        )
-    return {"items": items, "subtotal": sum(i["unit_price"] * i["quantity"] for i in items)}
+        items.append(cart_line(product, variant, line["quantity"]))
+    subtotal = sum(i["unit_price"] * i["quantity"] for i in items if i["purchasable"])
+    return {"items": items, "subtotal": subtotal}
 
 
 def set_cart_item(
     store: FakeStore, user_id: str, variant_id: str, body: dict[str, Any]
 ) -> dict[str, Any]:
-    """PUT sets the quantity, it does not add to it (B7 4-6)."""
+    """PUT sets the quantity, it does not add to it (B7 4-6). Above the stock is refused only
+    when it raises the line: a line left above the stock can still be brought down (rule 4)."""
     quantity = body.get("quantity")
     if type(quantity) is not int or not 1 <= quantity <= MAX_CART_QUANTITY:
         raise _invalid("quantity", f"must be between 1 and {MAX_CART_QUANTITY}")
@@ -53,22 +79,63 @@ def set_cart_item(
     product, variant = found
     if product["status"] != "PUBLISHED":
         raise AppError("PRODUCT_UNAVAILABLE", f"{product['name']} is not sold any more")
-    if variant["stock"] < quantity:
-        raise AppError("OUT_OF_STOCK", f"{product['name']} has {variant['stock']} left")
     lines = store.carts.setdefault(user_id, [])
-    for line in lines:
-        if line["variant_id"] == variant_id:
-            line["quantity"] = quantity
-            break
-    else:
+    line = next((x for x in lines if x["variant_id"] == variant_id), None)
+    current = line["quantity"] if line else 0
+    if quantity > current and quantity > variant["stock"]:
+        raise AppError("OUT_OF_STOCK", f"{product['name']} has {variant['stock']} left")
+    if line is None:
         lines.append({"variant_id": variant_id, "quantity": quantity})
+    else:
+        line["quantity"] = quantity
     return cart_view(store, user_id)
 
 
 def remove_cart_item(store: FakeStore, user_id: str, variant_id: str) -> dict[str, Any]:
+    """Answers the cart also when the line is absent (B6)."""
     lines = store.carts.get(user_id, [])
     store.carts[user_id] = [line for line in lines if line["variant_id"] != variant_id]
     return cart_view(store, user_id)
+
+
+def merge_cart(store: FakeStore, user_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """POST /cart/merge (UC06.3, rule 5): the browser cart joins the account's. Quantities of
+    the same variant are summed and capped at 10; unknown and hidden variants are `skipped`
+    with the error code PUT would give; out-of-stock lines are kept, with their warning.
+    The fake has no headers, so the optional `Idempotency-Key` is not modelled."""
+    wanted = _merge_lines(body)
+    skipped: list[dict[str, str]] = []
+    lines = store.carts.setdefault(user_id, [])
+    for variant_id, quantity in wanted:
+        found = store.variants.get(variant_id)
+        if found is None or found[0]["status"] != "PUBLISHED":
+            reason = "NOT_FOUND" if found is None else "PRODUCT_UNAVAILABLE"
+            skipped.append({"variant_id": variant_id, "reason": reason})
+            continue
+        line = next((x for x in lines if x["variant_id"] == variant_id), None)
+        if line is None:
+            lines.append({"variant_id": variant_id, "quantity": min(quantity, MAX_CART_QUANTITY)})
+        else:
+            line["quantity"] = min(line["quantity"] + quantity, MAX_CART_QUANTITY)
+    return {**cart_view(store, user_id), "skipped": skipped}
+
+
+def _merge_lines(body: dict[str, Any]) -> list[tuple[str, int]]:
+    """The request lines, checked whole before anything changes."""
+    lines = body.get("lines")
+    if not isinstance(lines, list) or len(lines) > MAX_MERGE_LINES:
+        raise _invalid("lines", f"a list of at most {MAX_MERGE_LINES} lines")
+    wanted: list[tuple[str, int]] = []
+    for index, line in enumerate(lines):
+        quantity = line.get("quantity") if isinstance(line, dict) else None
+        if type(quantity) is not int or not 1 <= quantity <= MAX_CART_QUANTITY:
+            raise _invalid(f"lines.{index}.quantity", f"between 1 and {MAX_CART_QUANTITY}")
+        try:
+            variant_id = str(UUID(str(line.get("variant_id"))))
+        except ValueError:
+            raise _invalid(f"lines.{index}.variant_id", "not a UUID") from None
+        wanted.append((variant_id, quantity))
+    return wanted
 
 
 # ---------------------------------------------------------------------- order views

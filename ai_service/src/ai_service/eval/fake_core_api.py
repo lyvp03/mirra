@@ -155,6 +155,9 @@ class FakeCoreApiClient(CoreApiClient):
     def _delete_cart_item(self, call: Call) -> dict[str, Any]:
         return orders.remove_cart_item(self.store, call.user_id, call.args["id"])
 
+    def _merge_cart(self, call: Call) -> dict[str, Any]:
+        return orders.merge_cart(self.store, call.user_id, call.body)
+
     def _orders(self, call: Call) -> dict[str, Any]:
         found = orders.own_orders(self.store, call.user_id)
         return _page([orders.order_summary(o) for o in found], call.params)
@@ -203,6 +206,7 @@ _ROUTES = (
     _route("GET", "/cart", "customer", _F._cart),
     _route("PUT", _CART_ITEM, "customer", _F._put_cart_item),
     _route("DELETE", _CART_ITEM, "customer", _F._delete_cart_item),
+    _route("POST", "/cart/merge", "customer", _F._merge_cart),
     _route("GET", "/orders", "customer", _F._orders),
     _route("GET", r"/orders/(?P<code>\d{10})", "customer", _F._order),
     _route("GET", "/admin/orders", "staff", _F._admin_orders),
