@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CATEGORIES, productBySlug } from "@/test/catalog";
+import { fakeAi, newChat } from "@/test/chat";
 import { fakeCore, GUEST_ROUTES, json, problem } from "@/test/core";
 import { renderApp } from "@/test/render";
 
@@ -76,6 +77,39 @@ describe("search overlay", () => {
     expect(await dialog.findByText('0 kết quả cho "váy ngủ"')).toBeInTheDocument();
     expect(dialog.getByText(/Thử từ khóa ngắn hơn/)).toBeInTheDocument();
     expect(dialog.queryByRole("link", { name: "Xem tất cả kết quả" })).not.toBeInTheDocument();
+  });
+
+  it("suggests asking the assistant when nothing is found, and leaves the search for it", async () => {
+    const chat = newChat(fakeAi()).chat;
+    const core = fakeCore({ ...GUEST_ROUTES, [route("váy ngủ")]: () => found() });
+    renderApp(<Search categories={CATEGORIES} showTryOn />, core, "vi", chat);
+    fireEvent.click(screen.getByRole("button", { name: "Tìm sản phẩm" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Tìm kiếm" }));
+    fireEvent.change(dialog.getByRole("searchbox"), { target: { value: "váy ngủ" } });
+
+    fireEvent.click(await dialog.findByRole("button", { name: "Hỏi Mirra" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(chat.getState().open).toBe(true));
+    expect(JSON.parse(localStorage.getItem("mirra.recent-searches")!)).toEqual(["váy ngủ"]);
+  });
+
+  it("wraps a long word, in the results and among the recent searches", async () => {
+    const word = "a".repeat(60);
+    localStorage.setItem("mirra.recent-searches", JSON.stringify([word]));
+    const { dialog, type } = open({ [route(word)]: () => found() });
+
+    expect(dialog.getByRole("button", { name: word })).toHaveClass(
+      "max-w-full",
+      "whitespace-normal",
+      "wrap-anywhere",
+    );
+    type(word);
+
+    expect(await dialog.findByText(`0 kết quả cho "${word}"`)).toHaveClass(
+      "min-w-0",
+      "wrap-anywhere",
+    );
   });
 
   it("says why it could not search, and tries again", async () => {

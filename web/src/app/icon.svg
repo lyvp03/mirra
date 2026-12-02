@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Mirra: the script M of the logo, wine on the lilac of the shop (B8). -->
+  <rect width="32" height="32" fill="#d7a5da"/>
+  <path fill="none" stroke="#840725" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"
+    d="M4.5 25c2.6-1.4 4.6-6.6 6.2-12.2.8-2.8 1.9-5.3 3-5.1 1.2.3.3 6.6-.4 10.6 2-4.6 4.8-10.4 6.8-10.6 1.8-.2.9 4.3.3 7.7-.6 3.5-1.2 7.6.6 8.4 1.7.7 4.3-1.1 6.5-4.3"/>
+</svg>

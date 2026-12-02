@@ -4,12 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CUSTOMER, fakeCore, GUEST_ROUTES, json, problem, tokenAnswer } from "@/test/core";
 import { renderApp } from "@/test/render";
+import { watchScrolling } from "@/test/scroll";
 
 import vi_ from "../../../../messages/vi.json";
 import { LoginForm } from "./login-form";
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+const scrolled = watchScrolling();
 
 beforeEach(() => router.replace.mockClear());
 
@@ -43,6 +46,34 @@ describe("LoginForm", () => {
       vi_.auth.validation.passwordRequired,
     );
     expect(core.count("POST /auth/login")).toBe(0);
+  });
+
+  it("brings the first wrong field into view and focuses it", () => {
+    form(() => tokenAnswer("t"));
+
+    signIn("not-an-email", "");
+
+    expect(screen.getByLabelText("Email")).toHaveFocus();
+    expect(scrolled()).toEqual([screen.getByLabelText("Email")]);
+  });
+
+  it("focuses the password field when the password is refused", async () => {
+    form(() => problem(401, "INVALID_CREDENTIALS", { attempts_remaining: 3 }));
+
+    signIn();
+
+    await waitFor(() => expect(screen.getByLabelText("Mật khẩu")).toHaveFocus());
+    expect(scrolled()).toEqual([screen.getByLabelText("Mật khẩu")]);
+  });
+
+  it("brings a message above the form into view", async () => {
+    form(() => problem(403, "ACCOUNT_LOCKED"));
+
+    signIn();
+
+    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(alert).toHaveFocus());
+    expect(scrolled()).toEqual([alert]);
   });
 
   it.each(["STAFF", "ADMIN", "CUSTOMER"])("sends a %s to the shop", async (role) => {

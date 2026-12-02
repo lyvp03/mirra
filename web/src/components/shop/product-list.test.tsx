@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NO_FILTERS, type CatalogFilters } from "@/lib/catalog/filters";
 import { CATEGORIES } from "@/test/catalog";
-import { fakeCore, GUEST_ROUTES } from "@/test/core";
+import { fakeAi, newChat } from "@/test/chat";
+import { fakeCore, GUEST_ROUTES, signedInRoutes } from "@/test/core";
 import { renderApp } from "@/test/render";
 
+import { Breadcrumb } from "./breadcrumb";
 import { ProductList } from "./product-list";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
@@ -203,13 +205,76 @@ describe("filter drawer", () => {
     await waitFor(() => expect(chosen).toHaveFocus());
   });
 
-  it("clears every filter but the search words", () => {
+  it("clears every filter but the search words and the order", () => {
     show({ q: "đầm", size: "S", onSale: true, sort: "price" });
     fireEvent.click(button("LọcTất cả bộ lọc".replace("Lọc", "Lọc (2)")));
 
     fireEvent.click(within(drawer()).getByRole("button", { name: "Xóa lọc" }));
 
-    expect(pushed()).toBe("/products?q=%C4%91%E1%BA%A7m");
+    expect(pushed()).toBe("/products?q=%C4%91%E1%BA%A7m&sort=price");
+  });
+
+  it.each([
+    ["one category", { categories: ["quan"] }, "/products?category=quan&sort=price"],
+    ["the tops", { categories: TOPS }, `/products?category=${TOPS.join(",")}&sort=price`],
+    ["the sale", { onSale: true }, "/products?on_sale=true&sort=price"],
+  ])("clears and stays on the page of %s", (_name, page, address) => {
+    show({ ...page, size: "M", sort: "price" });
+    fireEvent.click(button("LọcTất cả bộ lọc".replace("Lọc", "Lọc (1)")));
+    // What was chosen in the drawer and not applied is dropped with the rest.
+    fireEvent.click(within(drawer()).getByLabelText("Giá cao đến thấp"));
+
+    fireEvent.click(within(drawer()).getByRole("button", { name: "Xóa lọc" }));
+
+    expect(pushed()).toBe(address);
+  });
+});
+
+describe("the sale page", () => {
+  it("is a page of the menu: no chip takes it off, and removing all stays there", () => {
+    show({ onSale: true, size: "M" });
+
+    const chips = within(screen.getByRole("list")).getAllByRole("button");
+    expect(chips.map((chip) => chip.textContent)).toEqual(["Size: M"]);
+    fireEvent.click(button("Xóa tất cả"));
+    expect(pushed()).toBe("/products?on_sale=true");
+  });
+
+  it("shows no applied filters of its own", () => {
+    show({ onSale: true });
+
+    expect(screen.queryByRole("button", { name: "Xóa tất cả" })).not.toBeInTheDocument();
+    expect(button("LọcTất cả bộ lọc")).toBeInTheDocument();
+  });
+
+  it("keeps on sale as a filter on a search or a category", () => {
+    show({ onSale: true, categories: ["quan"] });
+
+    expect(button("Bỏ lọc Đang giảm giá")).toBeInTheDocument();
+  });
+
+  it("says when nothing is on sale", () => {
+    show({ onSale: true }, { total: 0, shown: 0 });
+
+    expect(screen.getByText("Hiện chưa có sản phẩm giảm giá.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Xem tất cả sản phẩm" })).toBeInTheDocument();
+  });
+});
+
+describe("a long word", () => {
+  const word = "a".repeat(100);
+
+  it("wraps in the empty result instead of widening the page", () => {
+    show({ q: word }, { total: 0, shown: 0 });
+
+    expect(screen.getByText(new RegExp(word))).toHaveClass("wrap-anywhere");
+  });
+
+  it("wraps in the breadcrumb", () => {
+    renderApp(<Breadcrumb crumbs={[{ label: word }]} />, fakeCore(GUEST_ROUTES));
+
+    expect(screen.getByText(word)).toHaveClass("min-w-0", "wrap-anywhere");
+    expect(screen.getByText(word).closest("li")).toHaveClass("min-w-0");
   });
 });
 
@@ -260,6 +325,37 @@ describe("empty list", () => {
       "/products",
     );
     expect(screen.queryByRole("button", { name: "Bỏ bộ lọc" })).not.toBeInTheDocument();
+  });
+
+  it("also suggests asking the assistant, to those who have it", async () => {
+    const chat = newChat(fakeAi()).chat;
+    renderApp(
+      <ProductList filters={{ ...NO_FILTERS, q: "váy ngủ" }} categories={CATEGORIES} total={0}
+        shown={0} showTryOn>
+        <p>grid</p>
+      </ProductList>,
+      fakeCore(GUEST_ROUTES),
+      "vi",
+      chat,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Hỏi Mirra" }));
+
+    expect(screen.getByText(/Hoặc hỏi Mirra/)).toBeInTheDocument();
+    expect(chat.getState().open).toBe(true);
+  });
+
+  it("does not, for a signed-in user", async () => {
+    const core = fakeCore(signedInRoutes());
+    renderApp(
+      <ProductList filters={NO_FILTERS} categories={CATEGORIES} total={0} shown={0} showTryOn>
+        <p>grid</p>
+      </ProductList>,
+      core,
+    );
+    await waitFor(() => expect(core.count("GET /me")).toBe(1));
+
+    expect(screen.queryByRole("button", { name: "Hỏi Mirra" })).not.toBeInTheDocument();
   });
 
   it("says a category has nothing yet", () => {

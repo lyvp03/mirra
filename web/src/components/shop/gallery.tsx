@@ -8,9 +8,12 @@ import { cn } from "@/lib/utils";
 
 import { ProductPhoto } from "./product-photo";
 
+// A 4:5 photo no taller than the window less the header: its height is limited by its width.
+const FITS = "md:max-w-[calc((100dvh-8rem)*0.8)]";
+
 /**
- * The photos of one colour: side by side to swipe through on mobile, stacked from 768 px
- * and two beside each other from 1024 px. Remount it (a `key`) to start again at the first photo.
+ * The photos of one colour: side by side to swipe through on mobile, and in two columns from
+ * 768 px (S04). Remount it (a `key`) to start again at the first photo.
  */
 export function Gallery({
   images,
@@ -27,10 +30,17 @@ export function Gallery({
   const several = images.length > 1;
 
   if (!images.length) {
-    return <div className="grid aspect-product place-items-center bg-image">{t("noPhoto")}</div>;
+    return (
+      <div
+        className={cn("grid aspect-product w-full place-items-center bg-image md:mx-auto", FITS)}
+      >
+        {t("noPhoto")}
+      </div>
+    );
   }
   return (
-    <div className="relative min-w-0">
+    // A single photo stands in the middle, its badge staying on it.
+    <div className={cn("relative min-w-0", !several && ["md:mx-auto md:w-full", FITS])}>
       <ul
         ref={strip}
         aria-label={t("photos")}
@@ -43,13 +53,16 @@ export function Gallery({
         className={cn(
           "flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]",
           "md:grid md:gap-2 md:overflow-visible",
-          several && "lg:grid-cols-2",
+          several && "md:grid-cols-2",
         )}
       >
         {images.map((image, index) => (
           <li
             key={image.url}
-            className="relative aspect-product w-full shrink-0 snap-center bg-image"
+            className={cn(
+              "relative aspect-product w-full shrink-0 snap-center bg-image",
+              FITS,
+            )}
           >
             <ProductPhoto
               src={image.url}

@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import type { z } from "zod";
 
 import { AuthHeading } from "@/components/auth/auth-heading";
@@ -17,6 +17,7 @@ import { ApiError, errorMessage } from "@/lib/api";
 import { useAuth, useSession } from "@/lib/auth/context";
 import { check, refusedFields, registerSchema, type FieldMessages } from "@/lib/auth/forms";
 import { userSchema } from "@/lib/auth/schemas";
+import { useShowProblem } from "@/lib/show-element";
 import { useHydrated } from "@/lib/use-hydrated";
 
 const EMPTY = {
@@ -60,6 +61,9 @@ export function RegisterForm() {
       return { email: user.email, signInError };
     },
   });
+
+  const form = useRef<HTMLFormElement>(null);
+  useShowProblem(form, invalid, register.error);
 
   // Someone who is signed in has no use for the form (but just registered users stay here).
   const idle = register.isIdle;
@@ -116,6 +120,7 @@ export function RegisterForm() {
 
   return (
     <form
+      ref={form}
       method="post"
       noValidate
       onSubmit={submit}

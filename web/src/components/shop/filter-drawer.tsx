@@ -7,7 +7,7 @@ import { useId, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Drawer } from "@/components/ui/drawer";
-import { NO_FILTERS, SORTS, type CatalogFilters } from "@/lib/catalog/filters";
+import { SORTS, type CatalogFilters } from "@/lib/catalog/filters";
 import { formatVnd } from "@/lib/catalog/format";
 import { FILTER_COLORS, FILTER_SIZES, findFilterColor } from "@/lib/catalog/options";
 import type { Category } from "@/lib/catalog/schemas";
@@ -114,6 +114,8 @@ type FilterDrawerProps = {
   showTryOn: boolean;
   onDraft: (draft: CatalogFilters | null) => void;
   onApply: (filters: CatalogFilters) => void;
+  /** What "clear" applies: the page without its filters. */
+  cleared: CatalogFilters;
 };
 
 /** Screen S02b. */
@@ -124,6 +126,7 @@ export function FilterDrawer({
   showTryOn,
   onDraft,
   onApply,
+  cleared,
 }: FilterDrawerProps) {
   const t = useTranslations("filters");
   const colors = useTranslations("colors");
@@ -156,10 +159,7 @@ export function FilterDrawer({
       initialFocus={section ? FOCUS[section] : undefined}
       footer={
         <div className="grid grid-cols-2 gap-2">
-          <Button
-            variant="outline"
-            onClick={() => draft && apply({ ...NO_FILTERS, q: draft.q })}
-          >
+          <Button variant="outline" onClick={() => apply(cleared)}>
             {t("clear")}
           </Button>
           <Button type="submit" form={formId}>

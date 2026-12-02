@@ -6,15 +6,17 @@ import { pathToFileURL } from "node:url";
 
 import {
   BROKEN_SEARCH,
+  BROKEN_VISITOR,
   buildCatalog,
   CATEGORIES,
   drawPhoto,
+  FAQS,
   queryProducts,
   SETTINGS,
 } from "../src/test/catalog-data.mjs";
 
 /**
- * `data` is `{categories, products, settings}`; `photo(path)` answers `/media/<path>` with
+ * `data` is `{categories, products, settings, faqs}`; `photo(path)` answers `/media/<path>` with
  * `{type, body}` or null. `GET /__requests` lists what was asked and for which visitor.
  */
 export function createStubCore(data, photo) {
@@ -43,6 +45,13 @@ export function createStubCore(data, photo) {
     });
     if (path === "/categories") return send(200, { items: data.categories });
     if (path === "/settings/public") return send(200, { settings: data.settings });
+    if (path === "/faqs") {
+      // A visitor for whom this part of core-api is broken, to show the error screen.
+      if (request.headers["x-forwarded-for"] === BROKEN_VISITOR) {
+        return problem(500, "INTERNAL_ERROR");
+      }
+      return send(200, { items: data.faqs ?? [] });
+    }
     if (path === "/products") {
       if (url.searchParams.get("q") === BROKEN_SEARCH) return problem(500, "INTERNAL_ERROR");
       return send(200, queryProducts(data.products, url.searchParams));
@@ -56,8 +65,9 @@ export function createStubCore(data, photo) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const port = Number(process.env.STUB_PORT ?? 3201);
   const products = buildCatalog(`http://127.0.0.1:${port}/media`);
-  createStubCore({ categories: CATEGORIES, products, settings: SETTINGS }, (path) => ({
-    type: "image/svg+xml",
-    body: drawPhoto(path),
-  })).listen(port, "127.0.0.1");
+  const data = { categories: CATEGORIES, products, settings: SETTINGS, faqs: FAQS };
+  createStubCore(data, (path) => ({ type: "image/svg+xml", body: drawPhoto(path) })).listen(
+    port,
+    "127.0.0.1",
+  );
 }

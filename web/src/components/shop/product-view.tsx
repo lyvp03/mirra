@@ -6,7 +6,13 @@ import { useState, type ReactNode } from "react";
 
 import { Accordion } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
-import { compareSizes, discountPercent, formatVnd, productName } from "@/lib/catalog/format";
+import {
+  compareSizes,
+  discountPercent,
+  formatVnd,
+  productName,
+  sameColor,
+} from "@/lib/catalog/format";
 import type { ProductDetail } from "@/lib/catalog/schemas";
 import type { FreeRule } from "@/lib/catalog/settings";
 
@@ -44,15 +50,26 @@ type ProductViewProps = {
   product: ProductDetail;
   breadcrumb: ReactNode;
   freeRules: FreeRule[];
+  /** The colour to open on, e.g. the one a list was filtered for. */
+  wantedColor?: string;
 };
 
 /** Screen S04 down to the related products: the photos and everything about the choice. */
-export function ProductView({ product, breadcrumb, freeRules }: ProductViewProps) {
+export function ProductView({
+  product,
+  breadcrumb,
+  freeRules,
+  wantedColor,
+}: ProductViewProps) {
   const t = useTranslations("product");
   const catalog = useTranslations("catalog");
   const locale = useLocale();
   const { colors, sizes, find, photos, first } = variantsOf(product);
-  const [color, setColor] = useState(first);
+  const [color, setColor] = useState(
+    () =>
+      colors.find((option) => wantedColor && sameColor(option.value, wantedColor))?.value ??
+      first,
+  );
   const [picked, setPicked] = useState<string | null>(null);
 
   const buyable = (size: string) => find(color, size)?.in_stock === true;
@@ -120,7 +137,7 @@ export function ProductView({ product, breadcrumb, freeRules }: ProductViewProps
           ) : null}
           {/* Level with the "Size" label, after the sizes for the keyboard. */}
           <div className="absolute -top-4 right-0">
-            <SizeGuide chart={product.size_chart} />
+            <SizeGuide chart={product.size_chart} product={product.slug} />
           </div>
           {/* Always there, so a screen reader hears the line appear. */}
           <p role="status" className="mt-2 text-caption text-warning empty:mt-0">

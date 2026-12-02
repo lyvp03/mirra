@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 
+import { AskMirra } from "@/components/chat/ask-mirra";
 import { Button } from "@/components/ui/button";
 import { setColumns, useColumns } from "@/lib/catalog/columns";
-import { listHref, NO_FILTERS, type CatalogFilters } from "@/lib/catalog/filters";
+import { listHref, type CatalogFilters } from "@/lib/catalog/filters";
 import { formatVnd } from "@/lib/catalog/format";
-import { isMenuPage } from "@/lib/catalog/menu";
+import { clearedFilters, isMenuPage, isSalePage } from "@/lib/catalog/menu";
 import { findFilterColor } from "@/lib/catalog/options";
 import type { Category } from "@/lib/catalog/schemas";
 import { cn } from "@/lib/utils";
@@ -61,6 +62,8 @@ function useApplied(filters: CatalogFilters, categories: Category[]): Applied[] 
     });
   }
   for (const key of ["inStock", "onSale", "tryOn"] as const) {
+    // "On sale" is the heading of the sale page, as a category is of its own.
+    if (key === "onSale" && isSalePage(filters)) continue;
     if (filters[key]) applied.push({ key, label: t(key), without: { [key]: false } });
   }
   return applied;
@@ -101,13 +104,7 @@ export function ProductList({
   // Changed filters start again at the first page.
   const show = (next: CatalogFilters) =>
     startTransition(() => router.push(listHref({ ...next, page: 1 }), { scroll: false }));
-  // What "remove all" leaves: the search words, the order and the page of the menu.
-  const cleared: CatalogFilters = {
-    ...NO_FILTERS,
-    q: filters.q,
-    sort: filters.sort,
-    categories: isMenuPage(filters, categories) ? filters.categories : [],
-  };
+  const cleared = clearedFilters(filters, categories);
   const remove = (next: CatalogFilters) => {
     allFilters.current?.focus(); // the button that was pressed is about to disappear
     show(next);
@@ -145,6 +142,7 @@ export function ProductList({
         showTryOn={showTryOn}
         onDraft={setDraft}
         onApply={show}
+        cleared={cleared}
       />
 
       {applied.length ? (
@@ -216,18 +214,21 @@ function EmptyList({
   onClear?: () => void;
 }) {
   const t = useTranslations("list.empty");
+  const onSale = isSalePage(filters);
   const text = onClear
     ? t("filtered")
     : filters.q
       ? t("search", { q: filters.q })
       : filters.categories.length
         ? t("category")
-        : t("catalog");
-  const narrowed = filters.q || filters.categories.length;
+        : onSale
+          ? t("sale")
+          : t("catalog");
+  const narrowed = filters.q || filters.categories.length || onSale;
   return (
     <div className="border border-border px-4 py-12 text-center">
       <h2 className="text-subtitle">{t("title")}</h2>
-      <p className="mx-auto mt-2 max-w-xl text-small text-muted">{text}</p>
+      <p className="mx-auto mt-2 max-w-xl text-small wrap-anywhere text-muted">{text}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         {onClear ? <Button onClick={onClear}>{t("clear")}</Button> : null}
         {narrowed ? (
@@ -236,6 +237,7 @@ function EmptyList({
           </Button>
         ) : null}
       </div>
+      <AskMirra text={t("ask")} className="mx-auto mt-6 max-w-md items-center" />
       {filters.q && categories.length ? (
         <ul className="mt-6 flex flex-wrap justify-center gap-x-4 text-small">
           {categories.map((category) => (

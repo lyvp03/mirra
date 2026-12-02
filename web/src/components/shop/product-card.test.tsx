@@ -45,6 +45,30 @@ describe("ProductCard", () => {
     expect(container.querySelectorAll("img")).toHaveLength(1);
   });
 
+  it.each([
+    ["Đen", "1-0", "/products/linh-lan-dress?color=%C4%90en"],
+    // The API ignores the case of a colour name.
+    ["xanh NAVY", "2-0", "/products/linh-lan-dress?color=Xanh+navy"],
+  ])("shows the colour of the filter (%s) and opens the product on it", (color, file, address) => {
+    const { container } = show({ product: productBySlug("linh-lan-dress"), color });
+
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      `http://media.test/linh-lan-dress/${file}.svg`,
+    );
+    expect(screen.getByRole("link")).toHaveAttribute("href", address);
+  });
+
+  it("stays on its first photo for a colour it does not come in", () => {
+    const { container } = show({ product: productBySlug("linh-lan-dress"), color: "Hồng" });
+
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      "http://media.test/linh-lan-dress/0-0.svg",
+    );
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/products/linh-lan-dress");
+  });
+
   it("shows a promotion as two prices and a percentage", () => {
     const { container } = show({ product: productBySlug("may-silk-dress"), isNew: true });
 

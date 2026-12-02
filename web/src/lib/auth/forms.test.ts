@@ -64,6 +64,28 @@ describe("register", () => {
     expect(problems({ email })).toEqual({ email: "emailInvalid" });
   });
 
+  // The pattern of core-api: dots join two parts, so none leads, ends or follows another.
+  it.each([
+    "ha..ng@gmail.com",
+    ".ha@gmail.com",
+    "ha.@gmail.com",
+    "ha@.gmail.com",
+    "ha@gmail..com",
+    "ha@gmail.com.",
+    "ha,ng@gmail.com",
+    "<ha@gmail.com>",
+    "ha\u0000@gmail.com",
+  ])("refuses %j as core-api does", (email) => {
+    expect(problems({ email })).toEqual({ email: "emailInvalid" });
+  });
+
+  it.each(["h.a.ng@mail.gmail.com.vn", "ha+shop@gmail.com", "nguyễn@thư.vn"])(
+    "accepts %s",
+    (email) => {
+      expect(problems({ email })).toBeNull();
+    },
+  );
+
   it.each(["123456789", "+84912345678", "0912345678"])("accepts the phone %s", (phone) => {
     expect(problems({ phone })).toBeNull();
   });

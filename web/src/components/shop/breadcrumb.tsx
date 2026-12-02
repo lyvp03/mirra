@@ -11,14 +11,17 @@ export function Breadcrumb({ crumbs }: { crumbs: Crumb[] }) {
     <nav aria-label={t("breadcrumb")} className="text-caption text-muted">
       <ol className="flex flex-wrap items-center gap-x-2">
         {crumbs.map((crumb, index) => (
-          <li key={`${index}-${crumb.label}`} className="flex items-center gap-x-2">
+          <li key={`${index}-${crumb.label}`} className="flex min-w-0 items-center gap-x-2">
             {index > 0 ? <span aria-hidden>—</span> : null}
             {crumb.href ? (
-              <CatalogLink href={crumb.href} className="py-1 hover:text-foreground">
+              <CatalogLink
+                href={crumb.href}
+                className="min-w-0 py-1 wrap-anywhere hover:text-foreground"
+              >
                 {crumb.label}
               </CatalogLink>
             ) : (
-              <span aria-current="page" className="py-1 text-foreground">
+              <span aria-current="page" className="min-w-0 py-1 wrap-anywhere text-foreground">
                 {crumb.label}
               </span>
             )}

@@ -11,6 +11,8 @@ export type RequestOptions<T> = {
   signal?: AbortSignal;
   /** The browser finishes the request even if the page is left meanwhile. */
   keepalive?: boolean;
+  /** Answers with the `Response` itself, its body unread: for a stream (B5 6-1). */
+  raw?: boolean;
 };
 
 export type ApiClient = {
@@ -24,7 +26,7 @@ export function createApiClient(
 ): ApiClient {
   return {
     async request<T>(path: string, options: RequestOptions<T> = {}): Promise<T> {
-      const { method = "GET", body, headers = {}, schema, signal, keepalive } = options;
+      const { method = "GET", body, headers = {}, schema, signal, keepalive, raw } = options;
       const isForm = body instanceof FormData; // the browser sets its content type
       let response: Response;
       try {
@@ -46,6 +48,7 @@ export function createApiClient(
         throw new ApiError(NETWORK_ERROR, 0);
       }
       if (!response.ok) throw await toApiError(response);
+      if (raw) return response as T;
       if (response.status === 204) return undefined as T;
       const data: unknown = await response.json();
       return schema ? schema.parse(data) : (data as T);

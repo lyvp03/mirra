@@ -17,6 +17,11 @@ type DrawerProps = {
   footer?: ReactNode;
   /** A selector of what gets the focus first; the close button otherwise. */
   initialFocus?: string;
+  /**
+   * Runs once the drawer has closed. True: it moved the focus itself, e.g. by opening something
+   * else, so the focus is not returned to the opener.
+   */
+  afterClose?: () => boolean;
   children: ReactNode;
 };
 
@@ -27,6 +32,7 @@ export function Drawer({
   title,
   footer,
   initialFocus,
+  afterClose,
   children,
 }: DrawerProps) {
   const t = useTranslations("drawer");
@@ -52,7 +58,7 @@ export function Drawer({
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            opener.current?.focus();
+            if (!afterClose?.()) opener.current?.focus();
           }}
           className="fixed inset-y-0 left-0 z-30 flex w-full max-w-110 flex-col bg-background shadow-float"
         >

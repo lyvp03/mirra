@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { Banner } from "@/components/ui/banner";
@@ -19,6 +19,7 @@ import {
   refusedFields,
   type FieldMessages,
 } from "@/lib/auth/forms";
+import { useShowProblem } from "@/lib/show-element";
 import { useHydrated } from "@/lib/use-hydrated";
 
 export function LoginForm() {
@@ -42,6 +43,9 @@ export function LoginForm() {
   useEffect(() => {
     if (status === "signedIn") router.replace("/");
   }, [status, router]);
+
+  const form = useRef<HTMLFormElement>(null);
+  useShowProblem(form, invalid, login.error);
 
   const busy = login.isPending || login.isSuccess;
 
@@ -92,6 +96,7 @@ export function LoginForm() {
 
   return (
     <form
+      ref={form}
       method="post"
       noValidate
       onSubmit={submit}

@@ -42,8 +42,13 @@ export async function generateMetadata({
 
 // Screens S04 and S04b. No loading screen here: it would send "200" before an unknown product
 // can answer "404".
-export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
+export default async function ProductPage({
+  params,
+  searchParams,
+}: PageProps<"/products/[slug]">) {
   const product = await read((await params).slug);
+  const { color } = await searchParams;
+  const wantedColor = typeof color === "string" ? color : undefined;
   if (product instanceof ApiError) {
     // Hidden and unknown products look the same, and so does an address core-api refuses.
     if (product.status === 404 || product.code === "VALIDATION_ERROR") notFound();
@@ -70,8 +75,10 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   return (
     <div className="flex flex-col gap-12 pb-4 md:gap-16">
       <ProductView
-        key={product.id}
+        // Another colour in the address starts the choice afresh.
+        key={`${product.id} ${wantedColor ?? ""}`}
         product={product}
+        wantedColor={wantedColor}
         freeRules={settings.freeRules ?? []}
         breadcrumb={
           <Breadcrumb

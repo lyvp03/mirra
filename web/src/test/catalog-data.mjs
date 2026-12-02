@@ -24,6 +24,27 @@ export const SETTINGS = {
   ],
 };
 
+/** `GET /faqs` (ADR 0017): each kind in the order of its questions. */
+export const FAQS = [
+  ["FAQ", "Làm sao theo dõi đơn đã đặt?", "Bạn dùng link trong email xác nhận đơn hàng."],
+  ["FAQ", "Tôi có cần tài khoản để mua hàng không?", "Không. Bạn mua được mà không cần tài khoản."],
+  [
+    "POLICY",
+    "Chính sách đổi trả",
+    "Mirra đổi hàng trong 7 ngày.\nSản phẩm cần còn nguyên tem mác.",
+  ],
+  ["POLICY", "Chính sách vận chuyển", "Phí giao hàng tính theo khoảng cách từ kho."],
+].map(([kind, question, answer], index) => ({
+  id: `00000000-0000-4000-9000-${String(index + 1).padStart(12, "0")}`,
+  kind,
+  question,
+  answer,
+  updated_at: "2026-12-01T00:00:00Z",
+}));
+
+/** The browser tests' visitor for whom `GET /faqs` fails. */
+export const BROKEN_VISITOR = "198.51.100.99";
+
 const CLOTHES_CHART = {
   name: "Áo & đầm nữ",
   measurements: {

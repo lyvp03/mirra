@@ -67,6 +67,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
         <ProductGrid
           products={list.items}
           showTryOn={settings.tryOnEnabled}
+          color={filters.color ?? undefined}
           eagerCount={6}
           className="md:grid-cols-3 lg:grid-cols-4 xl:group-data-[columns=6]/list:grid-cols-6"
         />

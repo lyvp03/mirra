@@ -37,3 +37,5 @@ function withSession(client: ApiClient): ApiClient {
 
 export const coreApi = withSession(core);
 export const aiApi = withSession(ai);
+/** ai-service for a guest: never with an access token, even right after a sign-in (S24). */
+export const guestAiApi: ApiClient = ai;

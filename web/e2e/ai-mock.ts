@@ -1,0 +1,86 @@
+// ai-service as the browser tests see it: the guest chat routes (B5 4-1), scripted by a test.
+import type { Page, Route } from "@playwright/test";
+
+type Answer = {
+  status: number;
+  body?: unknown;
+  /** Instead of a body: events, written as ai-service writes them. */
+  events?: [string, unknown][];
+  headers?: Record<string, string>;
+};
+type Handler = (body: unknown, session: string | null) => Answer | Promise<Answer>;
+
+export const problem = (status: number, code: string, extra: object = {}): Answer => ({
+  status,
+  body: { code, status, ...extra },
+});
+
+export const says = (...words: string[]): [string, unknown][] => [
+  ["message.start", { message_id: "m-1" }],
+  ...words.map((text): [string, unknown] => ["token", { text }]),
+  ["message.end", { message_id: "m-1" }],
+];
+
+const CONVERSATION = "00000000-0000-4000-8000-000000000001";
+
+export async function mockAi(page: Page) {
+  let sessions = 0;
+  const ai = {
+    calls: [] as { route: string; session: string | null; body: unknown }[],
+    unexpected: [] as string[],
+    history: [] as { id: string; role: string; content: string; cards: unknown[] | null }[],
+    count: (route: string) => ai.calls.filter((call) => call.route === route).length,
+    routes: {} as Record<string, Handler>,
+  };
+  ai.routes = {
+    "POST /chat/guest-sessions": () => ({
+      status: 201,
+      body: { guest_session_id: `session-${++sessions}` },
+    }),
+    "POST /chat/conversations": (body) => {
+      const slug = (body as { context?: { product_slug?: string } }).context?.product_slug;
+      return {
+        status: 201,
+        body: {
+          id: CONVERSATION,
+          created_at: "2026-12-02T00:00:00Z",
+          page_context: slug ? { product_slug: slug, product_name: "Đầm Ngắn Linh Lan" } : null,
+        },
+      };
+    },
+    [`GET /chat/conversations/${CONVERSATION}/messages`]: () => ({
+      status: 200,
+      body: ai.history,
+    }),
+    [`POST /chat/conversations/${CONVERSATION}/messages`]: () => ({
+      status: 200,
+      events: says("Mirra chào bạn."),
+    }),
+  };
+
+  await page.route("**/ai/v1/**", async (route: Route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace(/^.*\/ai\/v1/, "");
+    const name = `${request.method()} ${path}`;
+    const body: unknown = request.method() === "POST" ? request.postDataJSON() : undefined;
+    const session = (await request.headerValue("x-guest-session")) ?? null;
+    ai.calls.push({ route: name, session, body });
+    const handler = ai.routes[name];
+    if (!handler) ai.unexpected.push(name);
+    const answer = handler ? await handler(body, session) : problem(404, "NOT_FOUND");
+    if (answer.events) {
+      const text = answer.events
+        .map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+        .join("");
+      await route.fulfill({ status: answer.status, contentType: "text/event-stream", body: text });
+      return;
+    }
+    await route.fulfill({
+      status: answer.status,
+      contentType: answer.status < 400 ? "application/json" : "application/problem+json",
+      headers: answer.headers,
+      body: JSON.stringify(answer.body ?? null),
+    });
+  });
+  return ai;
+}

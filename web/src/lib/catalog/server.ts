@@ -21,7 +21,7 @@ import { readSettings, UNKNOWN_SETTINGS } from "./settings";
 /** A page is not kept waiting longer than this for core-api. */
 const TIMEOUT_MS = 5000;
 
-async function read<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+export async function read<T>(path: string, schema: z.ZodType<T>): Promise<T> {
   // The visitor's address, or every visitor shares one rate-limit bucket (B5 1-5).
   const visitor = (await headers()).get("x-forwarded-for");
   return coreApi.request(path, {

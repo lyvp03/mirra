@@ -19,7 +19,10 @@
       "new": "Mới",
       "tops": "Áo",
       "sale": "Sale"
-    }
+    },
+    "support": "Hỗ trợ khách hàng",
+    "faqLink": "Câu hỏi thường gặp",
+    "policiesLink": "Chính sách"
   },
   "home": {
     "hero": {
@@ -88,9 +91,11 @@
       "search": "Không tìm thấy sản phẩm cho \"{q}\". Thử từ khóa ngắn hơn hoặc xem theo danh mục.",
       "filtered": "Không có sản phẩm nào khớp bộ lọc. Bạn thử bỏ bớt bộ lọc.",
       "category": "Danh mục này chưa có sản phẩm.",
+      "sale": "Hiện chưa có sản phẩm giảm giá.",
       "catalog": "Cửa hàng chưa có sản phẩm nào.",
       "clear": "Bỏ bộ lọc",
-      "viewAll": "Xem tất cả sản phẩm"
+      "viewAll": "Xem tất cả sản phẩm",
+      "ask": "Hoặc hỏi Mirra, trợ lý sẽ gợi ý sản phẩm cho bạn."
     }
   },
   "filters": {
@@ -136,7 +141,8 @@
     "searching": "Đang tìm…",
     "results": "{count} kết quả cho \"{q}\"",
     "viewAll": "Xem tất cả kết quả",
-    "none": "Không tìm thấy sản phẩm. Thử từ khóa ngắn hơn hoặc xem theo danh mục."
+    "none": "Không tìm thấy sản phẩm. Thử từ khóa ngắn hơn hoặc xem theo danh mục.",
+    "ask": "Hoặc hỏi Mirra, trợ lý sẽ gợi ý sản phẩm cho bạn."
   },
   "product": {
     "photos": "Ảnh sản phẩm",
@@ -178,7 +184,9 @@
       "hip": "Mông: vòng qua điểm nở nhất.",
       "foot_length": "Bàn chân: từ gót đến đầu ngón dài nhất."
     },
-    "done": "Đóng bảng size"
+    "done": "Đóng bảng size",
+    "askText": "Chưa chắc size? Cho Mirra biết chiều cao và cân nặng, Mirra gợi ý size theo bảng của mẫu này.",
+    "ask": "Hỏi Mirra về size"
   },
   "language": {
     "label": "Ngôn ngữ",
@@ -353,5 +361,65 @@
     "WEBCAM_BUDGET_EXHAUSTED": "Thử qua webcam tạm hết suất.",
     "SESSION_NOT_OPEN": "Phiên webcam đã kết thúc.",
     "REALTIME_PROVIDER_ERROR": "Chưa mở được webcam. Bạn thử lại sau."
+  },
+  "faq": {
+    "title": "Hỗ trợ & chính sách",
+    "sections": "Các mục",
+    "kinds": {
+      "FAQ": "Câu hỏi thường gặp",
+      "POLICY": "Chính sách"
+    },
+    "empty": "Chưa có nội dung nào.",
+    "ask": "Không tìm thấy câu trả lời? Hỏi Mirra, trợ lý sẽ tra cứu chính sách giúp bạn."
+  },
+  "chat": {
+    "launch": "Hỏi Mirra",
+    "title": "Mirra",
+    "subtitle": "Trợ lý mua sắm · trả lời bằng AI",
+    "close": "Đóng trò chuyện",
+    "transcript": "Nội dung trò chuyện",
+    "you": "Bạn",
+    "greeting": "Chào bạn, mình là Mirra. Cho mình biết dịp mặc, dáng người hoặc ngân sách, mình gợi ý đồ giúp bạn nhé.",
+    "sizeHint": "Bạn cho Mirra biết chiều cao (cm) và cân nặng (kg), Mirra gợi ý size theo bảng của mẫu này.",
+    "connecting": "Đang kết nối…",
+    "typing": "Mirra đang trả lời…",
+    "tools": {
+      "search_products": "Đang tìm sản phẩm…",
+      "get_product": "Đang xem chi tiết sản phẩm…",
+      "faq_policy": "Đang tra cứu chính sách…",
+      "recommend_size": "Đang tư vấn size…",
+      "other": "Đang xử lý…"
+    },
+    "suggestions": "Gợi ý câu hỏi",
+    "general": {
+      "party": "Tìm đầm đi tiệc cưới",
+      "size": "Cách chọn size",
+      "shipping": "Phí giao hàng tính thế nào?"
+    },
+    "product": {
+      "stock": "Mẫu này còn màu và size nào?",
+      "size": "Tư vấn size mẫu này giúp mình",
+      "returns": "Chính sách đổi trả thế nào?"
+    },
+    "about": "Đang hỏi về: <link>{name}</link>",
+    "offerText": "Bạn đang xem một sản phẩm khác.",
+    "offer": "Hỏi về sản phẩm đang xem",
+    "field": "Nhắn cho Mirra",
+    "placeholder": "Nhắn cho Mirra…",
+    "sizePlaceholder": "Ví dụ: cao 160 cm, nặng 50 kg",
+    "send": "Gửi",
+    "interrupted": "Câu trả lời bị ngắt giữa chừng. Bạn gửi lại nhé.",
+    "limitUntil": "Bạn đã hết lượt nhắn. Bạn có thể nhắn tiếp sau {time}.",
+    "retry": "Thử lại",
+    "restart": "Bắt đầu cuộc trò chuyện mới",
+    "disabled": "Trợ lý Mirra đang tạm tắt.",
+    "faq": "Xem câu hỏi thường gặp",
+    "card": {
+      "title": "Gợi ý từ Mirra",
+      "count": "{count} sản phẩm",
+      "view": "Xem",
+      "viewOf": "Xem {name}",
+      "soldOut": "Hết hàng"
+    }
   }
 }

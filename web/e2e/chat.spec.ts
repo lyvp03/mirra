@@ -1,0 +1,243 @@
+// WAOC-04: the guest chat (S24, M-Chat) and the FAQ page (S25) in the browser, desktop and
+// 390 px. Pages rendered on the server read e2e/stub-core.mjs; the browser's own requests, the
+// AI service included, are mocked. Nothing here calls a model.
+import { expect, test, type Page } from "@playwright/test";
+
+import vi from "../messages/vi.json";
+import { BROKEN_VISITOR, FAQS } from "../src/test/catalog-data.mjs";
+import { mockAi, problem } from "./ai-mock";
+import { collectErrors, mockCore, sidewaysOverflow } from "./core-mock";
+
+const PORT = Number(process.env.E2E_PORT ?? 3100);
+const STUB = `http://127.0.0.1:${process.env.E2E_STUB_PORT ?? PORT + 100}`;
+const CONVERSATION = "00000000-0000-4000-8000-000000000001";
+const SEND = `POST /chat/conversations/${CONVERSATION}/messages`;
+
+let errors: string[];
+
+test.beforeEach(async ({ page }) => {
+  await mockCore(page); // a guest
+  errors = collectErrors(page);
+});
+
+const launcher = (page: Page) => page.getByRole("button", { name: vi.chat.launch, exact: true });
+const chat = (page: Page) => page.getByRole("dialog", { name: vi.chat.title });
+const field = (page: Page) => chat(page).getByRole("textbox", { name: vi.chat.field });
+
+async function openChat(page: Page) {
+  await launcher(page).click();
+  await expect(field(page)).toBeEnabled();
+}
+
+function card(slug: string, name: string, extra: object = {}) {
+  return {
+    product_id: "00000000-0000-4000-8000-000000000042",
+    slug,
+    name,
+    thumbnail_url: `${STUB}/media/${slug}/0-0.svg`,
+    price: 995_000,
+    sale_price: null,
+    in_stock: true,
+    try_on_enabled: true,
+    ...extra,
+  };
+}
+
+test("a guest asks, reads a streamed answer with product cards, and opens a product", async ({
+  page,
+  isMobile,
+}) => {
+  const ai = await mockAi(page);
+  ai.routes[SEND] = () => ({
+    status: 200,
+    events: [
+      ["message.start", { message_id: "m-1" }],
+      ["tool.start", { tool: "search_products", label: "Đang tìm sản phẩm" }],
+      ["tool.end", { tool: "search_products", ok: true }],
+      [
+        "card.products",
+        {
+          type: "products",
+          action: "view",
+          items: [card("linh-lan-dress", "Đầm Ngắn Linh Lan")],
+        },
+      ],
+      ["token", { text: "Mirra gợi ý " }],
+      ["token", { text: "<b>một mẫu</b> nhé." }],
+      ["message.end", { message_id: "m-1" }],
+    ],
+  });
+  await page.goto("/");
+  expect(ai.calls).toEqual([]); // nothing is asked of the assistant before the chat is opened
+
+  await openChat(page);
+  await chat(page).getByRole("button", { name: "Tìm đầm đi tiệc cưới" }).click();
+
+  const log = chat(page).getByRole("log", { name: vi.chat.transcript });
+  await expect(log.getByText("Mirra gợi ý <b>một mẫu</b> nhé.")).toBeVisible();
+  await expect(log.getByText("Tìm đầm đi tiệc cưới")).toBeVisible();
+  const cards = chat(page).getByRole("region", { name: vi.chat.card.title });
+  await expect(cards.getByText("Đầm Ngắn Linh Lan")).toBeVisible();
+  await expect(log.locator("b")).toHaveCount(0); // the model's text is never HTML
+  expect(ai.count("POST /chat/guest-sessions")).toBe(1);
+  expect(ai.calls.find((call) => call.route === SEND)).toMatchObject({
+    session: "session-1",
+    body: { content: "Tìm đầm đi tiệc cưới" },
+  });
+  expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+
+  // The photo of the card arrives.
+  await expect
+    .poll(() => cards.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+
+  await cards.getByRole("link", { name: "Xem Đầm Ngắn Linh Lan" }).click();
+
+  await expect(page).toHaveURL(/\/products\/linh-lan-dress$/);
+  // On a phone the chat gives way to the page; on a desktop it stays beside it.
+  await expect(chat(page)).toBeVisible({ visible: !isMobile });
+  expect(errors).toEqual([]);
+});
+
+test("the conversation comes back after a reload, from the saved messages", async ({ page }) => {
+  const ai = await mockAi(page);
+  await page.goto("/");
+  await openChat(page);
+  await field(page).fill("Chào Mirra");
+  await field(page).press("Enter");
+  await expect(chat(page).getByText("Mirra chào bạn.")).toBeVisible();
+  ai.history = [
+    { id: "u-1", role: "USER", content: "Chào Mirra", cards: null },
+    { id: "a-1", role: "ASSISTANT", content: "Mirra chào bạn.", cards: null },
+  ];
+
+  await page.reload();
+  await openChat(page);
+
+  await expect(chat(page).getByText("Mirra chào bạn.")).toBeVisible();
+  await expect(chat(page).getByText(/Bạn: Chào Mirra$/)).toBeVisible();
+  expect(ai.count("POST /chat/guest-sessions")).toBe(1); // the session of this tab is kept
+  expect(errors).toEqual([]);
+});
+
+test("the chat opens on the product page, and the size chart asks about the size", async ({
+  page,
+}) => {
+  const ai = await mockAi(page);
+  await page.goto("/products/linh-lan-dress");
+
+  await page.getByRole("button", { name: vi.sizeGuide.open }).click();
+  await page
+    .getByRole("dialog", { name: vi.sizeGuide.title })
+    .getByRole("button", { name: vi.sizeGuide.ask })
+    .click();
+
+  await expect(page.getByRole("dialog", { name: vi.sizeGuide.title })).toBeHidden();
+  await expect(chat(page)).toBeVisible();
+  await expect(chat(page).getByText(vi.chat.sizeHint)).toBeVisible();
+  await expect(field(page)).toBeEnabled();
+  expect(ai.calls.find((call) => call.route === "POST /chat/conversations")?.body).toEqual({
+    context: { product_slug: "linh-lan-dress" },
+  });
+  await expect(chat(page).getByRole("link", { name: "Đầm Ngắn Linh Lan" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the limit locks the input", async ({ page }) => {
+  const ai = await mockAi(page);
+  ai.routes[SEND] = () => problem(429, "CHAT_LIMIT_REACHED", { reset_at: "2999-01-01T00:00:00Z" });
+  await page.goto("/");
+  await openChat(page);
+
+  await field(page).fill("Tin thứ 21");
+  await field(page).press("Enter");
+
+  await expect(chat(page).getByRole("status")).toContainText("Bạn đã hết lượt nhắn");
+  await expect(field(page)).toBeDisabled();
+  await expect(field(page)).toHaveValue("Tin thứ 21");
+});
+
+test("a switched-off assistant says so, and an expired session starts again", async ({ page }) => {
+  const ai = await mockAi(page);
+  ai.routes["POST /chat/guest-sessions"] = () => problem(503, "FEATURE_DISABLED");
+  await page.goto("/");
+
+  await launcher(page).click();
+
+  await expect(chat(page).getByText(vi.chat.disabled)).toBeVisible();
+  await expect(field(page)).toBeDisabled();
+  await expect(chat(page).getByRole("link", { name: vi.chat.faq })).toHaveAttribute("href", "/faq");
+
+  ai.routes["POST /chat/guest-sessions"] = () => ({ status: 201, body: { guest_session_id: "s2" } });
+  ai.routes[SEND] = () => problem(401, "GUEST_SESSION_INVALID");
+  await chat(page).getByRole("button", { name: vi.chat.retry }).click();
+  await expect(field(page)).toBeEnabled();
+  await field(page).fill("Xin chào");
+  await field(page).press("Enter");
+
+  await expect(chat(page).getByText(vi.errors.GUEST_SESSION_INVALID)).toBeVisible();
+  await expect(field(page)).toBeDisabled();
+  ai.routes["POST /chat/guest-sessions"] = () => ({ status: 201, body: { guest_session_id: "s3" } });
+  await chat(page).getByRole("button", { name: vi.chat.restart }).click();
+  await expect(field(page)).toBeEnabled();
+  await expect(field(page)).toBeFocused();
+});
+
+test("the chat fits the screen and closes with Escape", async ({ page }) => {
+  await mockAi(page);
+  await page.goto("/");
+  await openChat(page);
+
+  const box = await chat(page).boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
+  expect(box!.height).toBeLessThanOrEqual(viewport.height + 1);
+  expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+
+  await page.keyboard.press("Escape");
+
+  await expect(chat(page)).toBeHidden();
+  await expect(launcher(page)).toBeFocused();
+});
+
+test("the footer leads to the questions and the policies", async ({ page }) => {
+  await page.goto("/");
+
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: vi.shop.faqLink, exact: true })
+    .click();
+
+  await expect(page).toHaveURL(/\/faq$/);
+  await expect(page.getByRole("heading", { level: 1, name: vi.faq.title })).toBeVisible();
+  const questions = page.getByRole("region", { name: vi.faq.kinds.FAQ });
+  await expect(questions.locator("details")).toHaveCount(2);
+  await expect(questions.locator("details").first()).toHaveJSProperty("open", true);
+  const policies = page.getByRole("region", { name: vi.faq.kinds.POLICY });
+  await policies.getByText(FAQS[2].question).click();
+  await expect(policies.getByText(/Sản phẩm cần còn nguyên tem mác/)).toBeVisible();
+  expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: vi.shop.policiesLink, exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/faq#policies$/);
+  await expect(policies).toBeInViewport();
+  expect(errors).toEqual([]);
+});
+
+test.describe("when core-api cannot answer for the visitor", () => {
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": BROKEN_VISITOR } });
+
+  test("the FAQ page shows the error, with a way to try again", async ({ page }) => {
+    await page.goto("/faq");
+
+    await expect(page.getByRole("heading", { name: vi.catalog.errorTitle })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: vi.errors.INTERNAL_ERROR })).toBeVisible();
+    await expect(page.getByRole("button", { name: vi.catalog.retry })).toBeVisible();
+    // The shop around it still works.
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

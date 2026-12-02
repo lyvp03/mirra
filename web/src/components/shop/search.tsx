@@ -7,10 +7,12 @@ import { useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { AskMirra } from "@/components/chat/ask-mirra";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth/context";
+import { useChat } from "@/lib/chat/context";
 import { apiQuery, listHref, NO_FILTERS } from "@/lib/catalog/filters";
 import {
   clearRecentSearches,
@@ -53,6 +55,8 @@ export function Search({
   const [open, setOpen] = useState(false);
   const [initial, setInitial] = useState("");
   useCloseOnBack(() => setOpen(false));
+  const chat = useChat();
+  const asking = useRef(false); // the chat opens once the overlay is gone
   return (
     <Dialog.Root
       open={open}
@@ -79,6 +83,12 @@ export function Search({
       <Dialog.Portal>
         <Dialog.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            if (!asking.current) return; // back to the button, as usual
+            asking.current = false;
+            event.preventDefault();
+            chat.open(null);
+          }}
           className="fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-background"
         >
           <Dialog.Title className="sr-only">{t("title")}</Dialog.Title>
@@ -87,6 +97,10 @@ export function Search({
             categories={categories}
             showTryOn={showTryOn}
             onDone={() => setOpen(false)}
+            onAsk={() => {
+              asking.current = true;
+              setOpen(false);
+            }}
           />
         </Dialog.Content>
       </Dialog.Portal>
@@ -99,11 +113,14 @@ function SearchPanel({
   categories,
   showTryOn,
   onDone,
+  onAsk,
 }: {
   initial: string;
   categories: Category[];
   showTryOn: boolean;
   onDone: () => void;
+  /** Leaves the overlay for the assistant. */
+  onAsk: () => void;
 }) {
   const t = useTranslations("search");
   const router = useRouter();
@@ -180,11 +197,11 @@ function SearchPanel({
               <h2 className={HEADING}>{t("recent")}</h2>
               <ul className="flex flex-wrap gap-2">
                 {recent.map((words) => (
-                  <li key={words}>
+                  <li key={words} className="max-w-full min-w-0">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="border-border font-normal"
+                      className="h-auto min-h-9 max-w-full border-border py-1.5 font-normal wrap-anywhere whitespace-normal"
                       onClick={() => go(words)}
                     >
                       {words}
@@ -232,6 +249,10 @@ function SearchPanel({
               ready={settled.length >= SHORTEST}
               showTryOn={showTryOn}
               onLeave={leave}
+              onAsk={() => {
+                leave();
+                onAsk();
+              }}
             />
           ) : (
             <p className="text-small text-muted">{t("hint")}</p>
@@ -247,11 +268,13 @@ function Preview({
   ready,
   showTryOn,
   onLeave,
+  onAsk,
 }: {
   q: string;
   ready: boolean;
   showTryOn: boolean;
   onLeave: () => void;
+  onAsk: () => void;
 }) {
   const t = useTranslations("search");
   const errors = useTranslations("errors");
@@ -303,7 +326,7 @@ function Preview({
   return (
     <section onClick={(event) => (event.target as Element).closest("a") && onLeave()}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 role="status" className="text-subtitle">
+        <h2 role="status" className="min-w-0 text-subtitle wrap-anywhere">
           {t("results", { count: data.total, q: data.q })}
         </h2>
         {data.total ? (
@@ -323,7 +346,10 @@ function Preview({
           className="lg:grid-cols-4"
         />
       ) : (
-        <p className="border border-border p-4 text-small text-muted">{t("none")}</p>
+        <>
+          <p className="border border-border p-4 text-small text-muted">{t("none")}</p>
+          <AskMirra text={t("ask")} onAsk={onAsk} className="mt-3" />
+        </>
       )}
     </section>
   );

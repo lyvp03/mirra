@@ -1,6 +1,6 @@
 import { CircleAlert, Check, Mail } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -14,10 +14,13 @@ const TONES = {
 export function StatusPanel({
   tone,
   title,
+  titleRef,
   children,
 }: {
   tone: keyof typeof TONES;
   title: ReactNode;
+  /** For a panel that takes the focus when it appears. */
+  titleRef?: Ref<HTMLHeadingElement>;
   children?: ReactNode;
 }) {
   const { Icon, circle } = TONES[tone];
@@ -31,7 +34,13 @@ export function StatusPanel({
       <span className={cn("grid size-14 place-items-center rounded-full", circle)}>
         <Icon aria-hidden className="size-5" />
       </span>
-      <h1 className="text-subtitle">{title}</h1>
+      <h1
+        ref={titleRef}
+        tabIndex={titleRef ? -1 : undefined}
+        className="text-subtitle outline-none"
+      >
+        {title}
+      </h1>
       {children}
     </section>
   );

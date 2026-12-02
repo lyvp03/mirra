@@ -4,12 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CUSTOMER, fakeCore, GUEST_ROUTES, json, problem, tokenAnswer } from "@/test/core";
 import { renderApp } from "@/test/render";
+import { watchScrolling } from "@/test/scroll";
 
 import vi_ from "../../../../messages/vi.json";
 import { RegisterForm } from "./register-form";
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+const scrolled = watchScrolling();
 
 beforeEach(() => router.replace.mockClear());
 
@@ -50,6 +53,46 @@ describe("RegisterForm", () => {
     expect(screen.getByText(vi_.auth.validation.passwordTooShort)).toBeInTheDocument();
     expect(screen.getByText(vi_.auth.validation.termsRequired)).toBeInTheDocument();
     expect(core.count("POST /auth/register")).toBe(0);
+  });
+
+  it("brings the first wrong field into view and focuses it", () => {
+    form();
+
+    fireEvent.click(screen.getByRole("button", { name: "Đăng ký" }));
+
+    expect(screen.getByLabelText("Họ và tên")).toHaveFocus();
+    expect(scrolled()).toEqual([screen.getByLabelText("Họ và tên")]);
+  });
+
+  it("does so again at the next refused attempt", () => {
+    form();
+    const send = () => fireEvent.click(screen.getByRole("button", { name: "Đăng ký" }));
+    send();
+    type("Họ và tên", "Hà");
+
+    send();
+
+    expect(screen.getByLabelText("Email")).toHaveFocus();
+  });
+
+  it("leaves the focus alone while the fields are typed in", () => {
+    form();
+    fireEvent.click(screen.getByRole("button", { name: "Đăng ký" }));
+    screen.getByLabelText("Email").focus();
+
+    type("Email", "ha");
+
+    expect(screen.getByLabelText("Email")).toHaveFocus();
+  });
+
+  it("opens the inbox panel in view, with the focus on its title", async () => {
+    form();
+
+    submit();
+
+    const title = await screen.findByRole("heading", { name: "Kiểm tra hộp thư của bạn" });
+    await waitFor(() => expect(title).toHaveFocus());
+    expect(scrolled().at(-1)).toContainElement(title);
   });
 
   it("signs the new user in and asks to check the inbox", async () => {
@@ -137,6 +180,8 @@ describe("RegisterForm", () => {
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(core.count("POST /auth/login")).toBe(0);
+    await waitFor(() => expect(screen.getByLabelText("Email")).toHaveFocus());
+    expect(scrolled().at(-1)).toBe(screen.getByLabelText("Email"));
   });
 
   it("shows a weak password at the password field", async () => {
@@ -182,6 +227,9 @@ describe("RegisterForm", () => {
 
     submit();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(vi_.errors[code]);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(vi_.errors[code]);
+    await waitFor(() => expect(alert).toHaveFocus());
+    expect(scrolled().at(-1)).toBe(alert);
   });
 });

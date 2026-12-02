@@ -130,7 +130,14 @@ describe("shop frame", () => {
 
     const targets = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
 
-    expect(targets).toEqual(["/", "/products", "/products?on_sale=true", "/login"]);
+    expect(targets).toEqual([
+      "/",
+      "/products",
+      "/products?on_sale=true",
+      "/login",
+      "/faq",
+      "/faq#policies",
+    ]);
   });
 
   it("marks the current language and switches to the other, in the footer", async () => {
@@ -206,6 +213,22 @@ describe("verify e-mail banner", () => {
       route: "POST /auth/resend-verification",
       token: "token-1",
     });
+  });
+
+  it("says the address is verified already, and sends nothing", async () => {
+    const core = fakeCore(signedInRoutes());
+    renderApp(frame, core);
+    const again = await screen.findByRole("button", { name: viMessages.resend.action });
+    // Verified in another tab meanwhile.
+    core.routes["GET /me"] = () => json(200, { ...CUSTOMER, email_verified: true });
+
+    fireEvent.click(again);
+
+    const banner = screen.getByRole("complementary");
+    await waitFor(() => expect(banner).toHaveTextContent(viMessages.resend.verified));
+    expect(banner).not.toHaveTextContent(viMessages.verifyBanner.text);
+    expect(within(banner).queryByRole("button")).not.toBeInTheDocument();
+    expect(core.count("POST /auth/resend-verification")).toBe(0);
   });
 
   it("says why the link could not be sent", async () => {

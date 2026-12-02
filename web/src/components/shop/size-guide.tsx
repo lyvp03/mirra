@@ -2,12 +2,14 @@
 
 import { Ruler } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { z } from "zod";
 
+import { AskMirra } from "@/components/chat/ask-mirra";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import type { SizeChart } from "@/lib/catalog/schemas";
+import { useChat } from "@/lib/chat/context";
 
 const MEASURES = ["bust", "waist", "hip", "height", "foot_length", "weight_kg"] as const;
 type Measure = (typeof MEASURES)[number];
@@ -33,9 +35,18 @@ export function readSizeChart(chart: SizeChart | null) {
 }
 
 /** Screen S04b: the size chart of this product. Nothing when the product has none. */
-export function SizeGuide({ chart }: { chart: SizeChart | null }) {
+export function SizeGuide({
+  chart,
+  product,
+}: {
+  chart: SizeChart | null;
+  /** Its slug, for asking the assistant about a size. */
+  product: string;
+}) {
   const t = useTranslations("sizeGuide");
+  const chat = useChat();
   const [open, setOpen] = useState(false);
+  const asking = useRef(false); // the chat opens once the drawer is gone
   const table = readSizeChart(chart);
   if (!chart || !table) return null;
 
@@ -56,6 +67,12 @@ export function SizeGuide({ chart }: { chart: SizeChart | null }) {
         open={open}
         onOpenChange={setOpen}
         title={t("title")}
+        afterClose={() => {
+          if (!asking.current) return false;
+          asking.current = false;
+          chat.askAbout(product, { size: true });
+          return true;
+        }}
         footer={
           <Button className="w-full" onClick={() => setOpen(false)}>
             {t("done")}
@@ -107,6 +124,18 @@ export function SizeGuide({ chart }: { chart: SizeChart | null }) {
               ))}
             </ul>
           </>
+        ) : null}
+        {/* Height and weight say nothing about a foot. */}
+        {clothes ? (
+          <AskMirra
+            className="mt-5"
+            text={t("askText")}
+            label={t("ask")}
+            onAsk={() => {
+              asking.current = true;
+              setOpen(false);
+            }}
+          />
         ) : null}
       </Drawer>
     </>

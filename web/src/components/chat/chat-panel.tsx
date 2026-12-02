@@ -1,0 +1,294 @@
+"use client";
+
+import { Send, X } from "lucide-react";
+import Link from "next/link";
+import { useFormatter, useTranslations } from "next-intl";
+import { Dialog } from "radix-ui";
+import { useEffect, useLayoutEffect, useRef, type FormEvent, type ReactNode } from "react";
+
+import { Button } from "@/components/ui/button";
+import { ApiError, errorMessage } from "@/lib/api";
+import { useChat, useChatState } from "@/lib/chat/context";
+import { productHref } from "@/lib/chat/links";
+import { hasSaid, MESSAGE_LIMIT, type Block } from "@/lib/chat/store";
+
+import { AssistantBubble, Message } from "./messages";
+
+/** The questions offered while nothing has been said, on a product or in general. */
+const ABOUT_PRODUCT = ["product.stock", "product.size", "product.returns"] as const;
+const IN_GENERAL = ["general.party", "general.size", "general.shipping"] as const;
+
+/** Close enough to the end to keep following the answer. */
+const NEAR_END = 40;
+
+/** What is inside the chat (S24, M-Chat). */
+export function ChatPanel({
+  page,
+  onLeave,
+}: {
+  /** The product page under the chat. */
+  page: string | null;
+  onLeave: () => void;
+}) {
+  const t = useTranslations("chat");
+  const errors = useTranslations("errors");
+  const chat = useChat();
+  const state = useChatState();
+  const { status, topic, messages, busy, block, error, draft, askingSize } = state;
+  const input = useRef<HTMLInputElement>(null);
+  const transcript = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  const refocus = useRef(false);
+
+  const ready = status === "ready" && !block;
+  const said = hasSaid(state);
+  const canSend = ready && !busy && draft.trim() !== "";
+  const topicHref = topic ? productHref(topic.slug) : null;
+
+  useLayoutEffect(() => {
+    const box = transcript.current;
+    if (box && following.current) box.scrollTop = box.scrollHeight;
+  }, [messages, askingSize, status]);
+
+  // The input may be locked at the moment of the press; it gets the focus once it is free.
+  useEffect(() => {
+    const field = input.current;
+    if (refocus.current && field && !field.disabled) {
+      refocus.current = false;
+      field.focus();
+    }
+  }, [block, status, busy]);
+
+  /** For a button that disappears once pressed: the focus goes to the input. */
+  const then = (action: () => void) => () => {
+    following.current = true;
+    refocus.current = true;
+    action();
+    if (input.current && !input.current.disabled) {
+      refocus.current = false;
+      input.current.focus();
+    }
+  };
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!canSend) return;
+    following.current = true;
+    void chat.send();
+  }
+
+  return (
+    <>
+      <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
+        <span
+          aria-hidden
+          className="grid size-8 shrink-0 place-items-center rounded-full bg-ai font-logo text-subtitle font-bold text-wine"
+        >
+          M
+        </span>
+        <div className="min-w-0 flex-1">
+          <Dialog.Title className="text-small font-semibold">{t("title")}</Dialog.Title>
+          <Dialog.Description className="text-caption text-muted">
+            {t("subtitle")}
+          </Dialog.Description>
+        </div>
+        <Dialog.Close asChild>
+          <Button variant="ghost" size="icon" aria-label={t("close")}>
+            <X aria-hidden className="size-5" />
+          </Button>
+        </Dialog.Close>
+      </div>
+      {topic?.name ? (
+        <p className="shrink-0 truncate border-b border-border px-4 py-2 text-caption text-muted">
+          {t.rich("about", {
+            name: topic.name,
+            link: (chunks) =>
+              topicHref ? (
+                <Link
+                  href={topicHref}
+                  prefetch={false}
+                  onClick={onLeave}
+                  className="text-foreground underline underline-offset-2"
+                >
+                  {chunks}
+                </Link>
+              ) : (
+                chunks
+              ),
+          })}
+        </p>
+      ) : null}
+
+      <div
+        ref={transcript}
+        role="log"
+        aria-label={t("transcript")}
+        // An answer is read once it is whole, not word by word.
+        aria-busy={busy}
+        tabIndex={0}
+        onScroll={(event) => {
+          const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+          following.current = scrollHeight - scrollTop - clientHeight < NEAR_END;
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4"
+      >
+        <AssistantBubble>{t("greeting")}</AssistantBubble>
+        {messages.map((entry) => (
+          <Message key={entry.id} entry={entry} onLeave={onLeave} />
+        ))}
+        {askingSize ? <AssistantBubble>{t("sizeHint")}</AssistantBubble> : null}
+        {status === "connecting" ? (
+          <p role="status" className="text-caption text-muted">
+            {t("connecting")}
+          </p>
+        ) : null}
+        {ready && !said && !askingSize ? (
+          <ul aria-label={t("suggestions")} className="flex flex-wrap gap-2">
+            {(topic ? ABOUT_PRODUCT : IN_GENERAL).map((key) => (
+              <li key={key}>
+                <button
+                  type="button"
+                  onClick={then(() => void chat.send(t(key)))}
+                  className="min-h-9 rounded-full border border-ai px-3 py-1.5 text-left text-small hover:bg-ai-light"
+                >
+                  {t(key)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
+      <div className="shrink-0 border-t border-border">
+        {ready && !busy && said && page && page !== topic?.slug ? (
+          <Notice text={t("offerText")}>
+            <NoticeButton onClick={then(() => chat.askAbout(page))}>{t("offer")}</NoticeButton>
+          </Notice>
+        ) : null}
+        {block ? (
+          <Blocked
+            block={block}
+            onRestart={then(() => chat.restart(page))}
+            onRetry={then(() => chat.retry(page))}
+            onLeave={onLeave}
+          />
+        ) : null}
+        {error && !block ? (
+          <div role="alert" className="bg-danger-soft px-4 py-2 text-caption text-danger">
+            <p>{errorMessage(errors, new ApiError(error, 0))}</p>
+            {status === "failed" ? (
+              <NoticeButton onClick={then(() => chat.retry(page))}>{t("retry")}</NoticeButton>
+            ) : null}
+          </div>
+        ) : null}
+        <form onSubmit={submit} className="flex items-center gap-2 px-4 py-3">
+          <input
+            ref={input}
+            data-chat-input
+            aria-label={t("field")}
+            placeholder={askingSize ? t("sizePlaceholder") : t("placeholder")}
+            maxLength={MESSAGE_LIMIT}
+            autoComplete="off"
+            enterKeyHint="send"
+            disabled={Boolean(block)}
+            value={draft}
+            onChange={(event) => chat.setDraft(event.target.value)}
+            className="h-11 min-w-0 flex-1 rounded-full border border-border px-4 text-body hover:border-muted disabled:bg-surface md:text-small"
+          />
+          <Button
+            type="submit"
+            size="icon"
+            aria-label={t("send")}
+            disabled={!canSend}
+            className="shrink-0 rounded-full"
+          >
+            <Send aria-hidden className="size-5" />
+          </Button>
+        </form>
+      </div>
+    </>
+  );
+}
+
+function Notice({ text, children }: { text: string; children?: ReactNode }) {
+  return (
+    <div role="status" className="bg-ai-light px-4 py-2 text-caption">
+      <p>{text}</p>
+      {children}
+    </div>
+  );
+}
+
+function NoticeButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <Button variant="link" size="sm" className="px-0 text-current underline" onClick={onClick}>
+      {children}
+    </Button>
+  );
+}
+
+/** Why nothing can be sent, and the way on if there is one. */
+function Blocked({
+  block,
+  onRestart,
+  onRetry,
+  onLeave,
+}: {
+  block: Block;
+  onRestart: () => void;
+  onRetry: () => void;
+  onLeave: () => void;
+}) {
+  const t = useTranslations("chat");
+  const errors = useTranslations("errors");
+  const format = useFormatter();
+  switch (block.kind) {
+    case "limit": {
+      const until = block.until ? new Date(block.until) : null;
+      return (
+        <Notice
+          text={
+            until && !Number.isNaN(until.getTime())
+              ? t("limitUntil", {
+                  time: format.dateTime(until, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hourCycle: "h23",
+                    day: "2-digit",
+                    month: "2-digit",
+                  }),
+                })
+              : errors("CHAT_LIMIT_REACHED")
+          }
+        />
+      );
+    }
+    case "expired":
+    case "closed":
+      return (
+        <Notice
+          text={errors(
+            block.kind === "expired" ? "GUEST_SESSION_INVALID" : "CONVERSATION_CLOSED",
+          )}
+        >
+          <NoticeButton onClick={onRestart}>{t("restart")}</NoticeButton>
+        </Notice>
+      );
+    case "disabled":
+      return (
+        <Notice text={t("disabled")}>
+          <div className="flex flex-wrap items-center gap-x-4">
+            <NoticeButton onClick={onRetry}>{t("retry")}</NoticeButton>
+            <Link
+              href="/faq"
+              prefetch={false}
+              onClick={onLeave}
+              className="py-2 text-small underline underline-offset-4"
+            >
+              {t("faq")}
+            </Link>
+          </div>
+        </Notice>
+      );
+  }
+}

@@ -24,6 +24,12 @@ export function productName(
   return locale === "vi" ? product.name_vi || product.name : product.name;
 }
 
+/** Whether two colour names are the same; like the API, it ignores the case. */
+export function sameColor(a: string, b: string): boolean {
+  const plain = (name: string) => name.normalize("NFC").toLocaleLowerCase("vi");
+  return plain(a) === plain(b);
+}
+
 const LETTER_SIZES = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
 function sizeRank(size: string): [number, number, string] {

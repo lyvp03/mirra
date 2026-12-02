@@ -13,9 +13,10 @@ const FREE_RULES = [
   { minSubtotal: 799_000, maxKm: null },
 ];
 
-function show(slug: string) {
+function show(slug: string, color?: string) {
   return renderApp(
     <ProductView
+      wantedColor={color}
       product={productBySlug(slug)}
       breadcrumb={<nav aria-label="crumbs" />}
       freeRules={FREE_RULES}
@@ -131,6 +132,47 @@ describe("product page", () => {
     for (const later of [/giỏ/i, /mua ngay/i, /thử đồ/i, /webcam/i, /Mirra/, /đánh giá/i]) {
       expect(screen.queryByRole("button", { name: later })).not.toBeInTheDocument();
     }
+  });
+
+  it.each([
+    ["Đen", "Đen", ["linh-lan-dress/1-0.svg"]],
+    ["xanh NAVY", "Xanh navy", ["linh-lan-dress/2-0.svg"]],
+    // A colour this product does not have: it opens as usual.
+    ["Hồng", "Kem", ["linh-lan-dress/0-0.svg", "linh-lan-dress/0-1.svg"]],
+  ])("opens on the colour asked for (%s)", (wanted, chosen, expected) => {
+    show("linh-lan-dress", wanted);
+
+    expect(colors().getByRole("radio", { name: new RegExp(`^${chosen}`) })).toBeChecked();
+    expect(photos()).toEqual(expected);
+  });
+
+  it("puts several photos in two columns from the desktop width", () => {
+    show("linh-lan-dress");
+
+    const list = screen.getByRole("list", { name: "Ảnh sản phẩm" });
+    expect(list).toHaveClass("md:grid", "md:grid-cols-2");
+  });
+
+  it.each(["linh-lan-dress", "may-silk-dress"])(
+    "keeps every photo of %s no taller than the window",
+    (slug) => {
+      show(slug);
+      const list = screen.getByRole("list", { name: "Ảnh sản phẩm" });
+      const photo = within(list).getAllByRole("listitem")[0];
+
+      // 4:5, so a height is limited through the width.
+      expect(photo.className).toContain("md:max-w-[calc((100dvh-8rem)*0.8)]");
+      expect(photo).toHaveClass("aspect-product");
+    },
+  );
+
+  it("centres a single photo in the column", () => {
+    show("linh-lan-dress", "Đen");
+
+    const list = screen.getByRole("list", { name: "Ảnh sản phẩm" });
+    expect(list).not.toHaveClass("md:grid-cols-2");
+    expect(list.parentElement!.className).toContain("md:max-w-[calc((100dvh-8rem)*0.8)]");
+    expect(list.parentElement).toHaveClass("md:mx-auto");
   });
 
   it("opens the product's size chart in a drawer", () => {

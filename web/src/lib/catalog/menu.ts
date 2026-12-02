@@ -1,4 +1,4 @@
-import type { CatalogFilters } from "./filters";
+import { NO_FILTERS, type CatalogFilters } from "./filters";
 import type { Category } from "./schemas";
 
 export type MenuEntry =
@@ -35,6 +35,25 @@ export function isMenuPage(filters: CatalogFilters, categories: Category[]): boo
   );
 }
 
+/** True on the "Sale" page of the menu: everything on sale, narrowed by nothing else of it. */
+export function isSalePage(filters: CatalogFilters): boolean {
+  return filters.onSale && !filters.q && filters.categories.length === 0;
+}
+
+/** What removing all filters leaves: the search words, the order and the page of the menu. */
+export function clearedFilters(
+  filters: CatalogFilters,
+  categories: Category[],
+): CatalogFilters {
+  return {
+    ...NO_FILTERS,
+    q: filters.q,
+    sort: filters.sort,
+    categories: isMenuPage(filters, categories) ? filters.categories : [],
+    onSale: isSalePage(filters),
+  };
+}
+
 /** What a list page is about, for its heading. */
 export function listSubject(filters: CatalogFilters, categories: Category[]): ListSubject {
   if (filters.q) return { kind: "search", q: filters.q };
@@ -43,6 +62,6 @@ export function listSubject(filters: CatalogFilters, categories: Category[]): Li
     const chosen = categories.find((category) => category.slug === filters.categories[0]);
     if (chosen) return { kind: "category", name: chosen.name };
   }
-  if (filters.onSale && filters.categories.length === 0) return { kind: "sale" };
+  if (isSalePage(filters)) return { kind: "sale" };
   return { kind: "all" };
 }

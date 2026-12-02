@@ -19,7 +19,10 @@
       "new": "New",
       "tops": "Tops",
       "sale": "Sale"
-    }
+    },
+    "support": "Customer support",
+    "faqLink": "Frequently asked questions",
+    "policiesLink": "Policies"
   },
   "home": {
     "hero": {
@@ -88,9 +91,11 @@
       "search": "Nothing matches \"{q}\". Try a shorter word or browse a category.",
       "filtered": "No product matches these filters. Try removing some.",
       "category": "This category has no products yet.",
+      "sale": "Nothing is on sale right now.",
       "catalog": "The shop has no products yet.",
       "clear": "Remove filters",
-      "viewAll": "View all products"
+      "viewAll": "View all products",
+      "ask": "Or ask Mirra: the assistant can suggest products for you."
     }
   },
   "filters": {
@@ -136,7 +141,8 @@
     "searching": "Searching…",
     "results": "{count, plural, one {# result} other {# results}} for \"{q}\"",
     "viewAll": "View all results",
-    "none": "No products found. Try a shorter word or browse a category."
+    "none": "No products found. Try a shorter word or browse a category.",
+    "ask": "Or ask Mirra: the assistant can suggest products for you."
   },
   "product": {
     "photos": "Product photos",
@@ -178,7 +184,9 @@
       "hip": "Hips: around the widest point.",
       "foot_length": "Foot: from the heel to the tip of the longest toe."
     },
-    "done": "Close the size guide"
+    "done": "Close the size guide",
+    "askText": "Not sure of your size? Tell Mirra your height and weight, and get a size from this item's chart.",
+    "ask": "Ask Mirra about sizes"
   },
   "language": {
     "label": "Language",
@@ -353,5 +361,65 @@
     "WEBCAM_BUDGET_EXHAUSTED": "Webcam try-on has no capacity left.",
     "SESSION_NOT_OPEN": "The webcam session has ended.",
     "REALTIME_PROVIDER_ERROR": "The webcam session could not start. Please try again later."
+  },
+  "faq": {
+    "title": "Help & policies",
+    "sections": "Sections",
+    "kinds": {
+      "FAQ": "Frequently asked questions",
+      "POLICY": "Policies"
+    },
+    "empty": "There is nothing here yet.",
+    "ask": "Did not find your answer? Ask Mirra: the assistant looks up the policies for you."
+  },
+  "chat": {
+    "launch": "Ask Mirra",
+    "title": "Mirra",
+    "subtitle": "Shopping assistant · answers are written by AI",
+    "close": "Close chat",
+    "transcript": "Conversation",
+    "you": "You",
+    "greeting": "Hi, I'm Mirra. Tell me the occasion, your body shape or your budget, and I'll suggest something.",
+    "sizeHint": "Tell Mirra your height (cm) and weight (kg) to get a size from this item's chart.",
+    "connecting": "Connecting…",
+    "typing": "Mirra is answering…",
+    "tools": {
+      "search_products": "Searching for products…",
+      "get_product": "Looking up the product…",
+      "faq_policy": "Checking the policies…",
+      "recommend_size": "Working out your size…",
+      "other": "Working on it…"
+    },
+    "suggestions": "Suggested questions",
+    "general": {
+      "party": "Find a dress for a wedding party",
+      "size": "How do I choose a size?",
+      "shipping": "How is the delivery fee worked out?"
+    },
+    "product": {
+      "stock": "Which colours and sizes are left?",
+      "size": "Help me choose a size for this item",
+      "returns": "What is the exchange policy?"
+    },
+    "about": "Asking about: <link>{name}</link>",
+    "offerText": "You are looking at another product.",
+    "offer": "Ask about this product",
+    "field": "Message Mirra",
+    "placeholder": "Message Mirra…",
+    "sizePlaceholder": "For example: 160 cm, 50 kg",
+    "send": "Send",
+    "interrupted": "The answer was cut off. Please send your message again.",
+    "limitUntil": "You have used all your messages. You can write again after {time}.",
+    "retry": "Try again",
+    "restart": "Start a new conversation",
+    "disabled": "The Mirra assistant is switched off for now.",
+    "faq": "Read the frequently asked questions",
+    "card": {
+      "title": "Suggested by Mirra",
+      "count": "{count, plural, one {# product} other {# products}}",
+      "view": "View",
+      "viewOf": "View {name}",
+      "soldOut": "Sold out"
+    }
   }
 }

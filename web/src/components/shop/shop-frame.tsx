@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { ChatWidget } from "@/components/chat/chat-widget";
 import type { Category } from "@/lib/catalog/schemas";
 import { UNKNOWN_SETTINGS, type ShopSettings } from "@/lib/catalog/settings";
 
@@ -28,6 +29,7 @@ export function ShopFrame({
       <VerifyEmailBanner />
       <main className="container-page flex-1">{children}</main>
       <Footer />
+      <ChatWidget />
     </div>
   );
 }

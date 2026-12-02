@@ -15,7 +15,10 @@ const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 128;
 const NAME_MAX = 100;
 const EMAIL_MAX = 255;
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+// core-api's pattern (`domain/accounts.py`): atoms joined by single dots on both sides of one
+// "@". Refused too: what a mail library reads as a list or a display name, and control characters.
+const ATOM = String.raw`[^@.\s,;:<>()\[\]\\"\x00-\x1f\x7f]+`;
+const EMAIL = new RegExp(String.raw`^${ATOM}(\.${ATOM})*@${ATOM}(\.${ATOM})+$`);
 const PHONE_OR_NOTHING = /^(\+?\d{9,14})?$/;
 
 // core-api counts characters (code points), not the UTF-16 units of `String.length`.

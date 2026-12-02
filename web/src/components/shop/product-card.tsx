@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { discountPercent, productName } from "@/lib/catalog/format";
+import { discountPercent, productName, sameColor } from "@/lib/catalog/format";
 import type { ProductCardData } from "@/lib/catalog/schemas";
 
 import { CatalogLink } from "./catalog-link";
@@ -17,6 +17,8 @@ export type ProductCardProps = {
   /** The heading level under the section the card is in. */
   heading?: "h2" | "h3";
   eager?: boolean;
+  /** The colour the list is filtered for: its photo is shown and the product opens on it. */
+  color?: string;
 };
 
 export function ProductCard({
@@ -25,10 +27,16 @@ export function ProductCard({
   isNew = false,
   heading: Heading = "h2",
   eager,
+  color,
 }: ProductCardProps) {
   const t = useTranslations("catalog");
   const locale = useLocale();
-  const photo = product.images[0];
+  const chosen = color
+    ? product.variants.find((variant) => sameColor(variant.color, color))?.color
+    : undefined;
+  const photo =
+    product.images.find((image) => chosen && image.color === chosen) ?? product.images[0];
+  const query = chosen ? `?${new URLSearchParams({ color: chosen })}` : "";
   const discount = discountPercent(product.price, product.sale_price);
   return (
     <article className="group relative flex h-full flex-col">
@@ -41,7 +49,7 @@ export function ProductCard({
         <Heading className="text-small font-normal">
           {/* The link covers the whole card. */}
           <CatalogLink
-            href={`/products/${product.slug}`}
+            href={`/products/${product.slug}${query}`}
             className="underline-offset-4 outline-none group-hover:underline after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-wine"
           >
             {productName(product, locale)}
