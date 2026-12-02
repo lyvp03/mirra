@@ -8,11 +8,19 @@ from alembic.migration import MigrationContext
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from core_api.models import catalog, faqs, identity, settings
+from core_api.models import addresses, admin_units, cart, catalog, faqs, identity, settings
 from core_api.models.base import SCHEMA, Base
 
 pytestmark = pytest.mark.integration
-MODELS = (catalog, faqs, identity, settings)  # importing them registers their tables
+MODELS = (
+    addresses,
+    admin_units,
+    cart,
+    catalog,
+    faqs,
+    identity,
+    settings,
+)  # importing them registers their tables
 
 CATEGORY = "11111111-1111-1111-1111-111111111111"
 PRODUCT = "22222222-2222-2222-2222-222222222222"
