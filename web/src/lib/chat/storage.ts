@@ -19,6 +19,8 @@ const savedSchema = z.object({
   limitUntil: z.string().nullable(),
   /** When the session began (milliseconds since 1970): it ends 24 hours later. */
   created: z.number(),
+  /** The guest has written in this conversation, so replacing it is worth a word. */
+  said: z.boolean().optional(),
 });
 
 const turnSchema = z.object({ tab: z.string(), until: z.number() });

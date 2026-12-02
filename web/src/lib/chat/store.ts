@@ -249,7 +249,7 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
       }
       if (mine !== run) return;
       const name = conversation.page_context?.product_name ?? null;
-      remember({ conversation: conversation.id, product, productName: name });
+      remember({ conversation: conversation.id, product, productName: name, said: undefined });
       publish({
         status: "ready",
         topic: product ? { slug: product, name } : null,
@@ -326,6 +326,17 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
       if (codeOf(error) === "GUEST_SESSION_INVALID") expire();
       else publish({ error: codeOf(error) });
     }
+  }
+
+  /**
+   * A message of this tab was accepted: other pages and tabs must know the conversation is not
+   * empty. Read fresh, not from the copy in memory: another tab may have moved to a new
+   * conversation while the answer was on its way, and that must not be written over.
+   */
+  function markSaid(conversation: string) {
+    const current = storage.read();
+    if (current?.conversation === conversation) storage.write({ ...current, said: true });
+    if (saved?.conversation === conversation) saved = { ...saved, said: true };
   }
 
   /** The chat in the storage is no longer what this tab shows: show that one. */
@@ -415,6 +426,7 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
         if (mine === run) refused(error, [question.id, reply.id], content);
         return;
       }
+      markSaid(conversation);
       let complete = false;
       try {
         if (!response.body) throw new Error("The answer has no body");
@@ -546,7 +558,8 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
       const stored = load();
       const resumable = state.status === "idle" && stored?.conversation;
       if (resumable && (stored.product === product || limit())) void resume(stored);
-      else void start(product, hasSaid(state)); // a conversation with messages is replaced
+      // A conversation with messages is replaced; after a reload only the storage knows it.
+      else void start(product, hasSaid(state) || stored?.said === true);
     },
     visit,
     close() {

@@ -137,7 +137,7 @@ test("two tabs share one guest session, and only one answers at a time", async (
   await openChat(first);
   await field(first).fill("Xin chào");
   await field(first).press("Enter");
-  await openChat(second);
+  await launcher(second).click(); // its input stays locked, so not openChat
 
   // The second tab joined the session of the first and cannot send while it waits.
   expect(ai.count("POST /chat/guest-sessions")).toBe(1);

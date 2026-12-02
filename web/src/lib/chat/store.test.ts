@@ -177,6 +177,28 @@ describe("the product page", () => {
     expect(chat.getState().messages).toEqual([]);
   });
 
+  it("says it replaced a conversation with messages also after a reload or in a new tab", async () => {
+    const { chat, storage, api } = await ready(fakeAi(), null);
+    await chat.send("Xin chào");
+
+    // Another page load: nothing of the conversation is in memory until the panel opens.
+    const later = newChat(api, storage).chat;
+    later.askAbout("may-silk-dress", { size: true });
+    await vi.waitFor(() => expect(later.getState().status).toBe("ready"));
+
+    expect(later.getState()).toMatchObject({ renewed: true, topic: { slug: "may-silk-dress" } });
+  });
+
+  it("does not call an empty conversation replaced after a reload", async () => {
+    const { storage, api } = await ready(fakeAi(), null);
+
+    const later = newChat(api, storage).chat;
+    later.askAbout("may-silk-dress", { size: true });
+    await vi.waitFor(() => expect(later.getState().status).toBe("ready"));
+
+    expect(later.getState().renewed).toBe(false);
+  });
+
   it("leaves what was said when the limit is used up", async () => {
     const api = fakeAi();
     const { chat } = await ready(api);
