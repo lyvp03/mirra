@@ -155,3 +155,22 @@ Resolved by this plan (one ADR for the shapes; change if the owner disagrees):
 | Fake: request order for `ids`, 18 settings, one inactive FAQ | section 3; the contract script reproduces the inactive one |
 | Containers: photo URLs use `127.0.0.1`, which ai containers cannot fetch (`tryon_image_url`) | host dev unaffected; give the worker a reachable media host in C10 |
 | `update_order_status` needs `is_guest`, `payment.method`, `phone_call_checked` in the staff order list | requirement for the C7 plan |
+
+## 9. Progress
+
+2026-12-02: done and committed on the owner's machine (not pushed, so CI has not run).
+
+- core_api: `faqs` with staff editing and the public list (ADR 0017), FAQ seed with the shipping correction, seed
+  events, `/internal/v1` behind the service key, service requests out of the rate limit (ADR 0018). 380+ tests.
+- ai_service: service key on public calls, search bounds as core, reindex retry, dev start on the real core,
+  outfit candidates in search order, plain-text answers, sizes per colour, `original_price` on cards (ADR 0019),
+  `on_sale` and `try_on` in `search_products` (ADR 0020). 902 tests.
+- Contract tests: 156 cases, 74 of them against the real core, pass (`scripts/contract_core.py`).
+- web: guest chat S24 (shared by the tabs of a browser, one answer at a time), FAQ page S25, English trade names
+  first (ADR 0019), room for the chat from 1280 px. 353 unit and 98 browser tests.
+- E2E on the owner's machine: the index rebuilt with Gemini embeddings (213 documents); a FAQ created, edited, hidden
+  and deleted through the admin API reached the index within 2 s each time (8 of 8 checks). Three click tests in a
+  real browser; their findings are fixed.
+- Open: the CI contract job waits for the object storage decision (D6, C2 D1); the guest session limit of 10 per
+  address and hour may be low behind shared mobile addresses (owner to decide before release).
+
