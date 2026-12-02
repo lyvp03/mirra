@@ -13,7 +13,8 @@ and a customer's chat already proposes outfits (UC31), which the roadmap puts in
 
 ## Decision
 
-1. A cart line also carries `available` (stock, for the warning) and `purchasable` (published and in stock);
+1. A cart line also carries `available` (the stock when it is below the quantity, for the warning) and
+   `purchasable` (the product is published and priced; a sold-out line stays, marked by `available`, as S06 shows);
    `POST /cart/merge` answers the lines it `skipped` and accepts an optional `Idempotency-Key`.
 2. `action.result` gains `ok` (boolean).
 3. The guest cart, kept in the browser, gets current prices from `GET /products/{slug}`; no public cart route.
