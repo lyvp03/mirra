@@ -32,7 +32,12 @@ export const productsCardSchema = z.object({
       slug: z.string(),
       name: z.string(),
       thumbnail_url: z.string(),
-      price: vnd, // what a customer pays; the price before a promotion is not sent
+      price: vnd, // what a customer pays
+      /**
+       * Core's price before a promotion, struck through beside `price` when higher. Optional:
+       * cards saved before ai-service sent it have none.
+       */
+      original_price: vnd.nullish(),
       sale_price: vnd.nullable(),
       in_stock: z.boolean(),
     }),

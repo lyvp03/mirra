@@ -16,14 +16,6 @@ export function discountPercent(price: number, salePrice: number | null): number
   return Math.round(((price - salePrice) / price) * 100);
 }
 
-/** Products have a Vietnamese name beside the original one. */
-export function productName(
-  product: { name: string; name_vi: string | null },
-  locale: string,
-): string {
-  return locale === "vi" ? product.name_vi || product.name : product.name;
-}
-
 /** Whether two colour names are the same; like the API, it ignores the case. */
 export function sameColor(a: string, b: string): boolean {
   const plain = (name: string) => name.normalize("NFC").toLocaleLowerCase("vi");

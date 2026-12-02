@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { BesideChat } from "@/components/chat/beside-chat";
 import { ChatWidget } from "@/components/chat/chat-widget";
 import type { Category } from "@/lib/catalog/schemas";
 import { UNKNOWN_SETTINGS, type ShopSettings } from "@/lib/catalog/settings";
@@ -24,11 +25,13 @@ export function ShopFrame({
 }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <PromoBar settings={settings} />
-      <Header categories={categories} showTryOn={settings.tryOnEnabled} />
-      <VerifyEmailBanner />
-      <main className="container-page flex-1">{children}</main>
-      <Footer />
+      <BesideChat>
+        <PromoBar settings={settings} />
+        <Header categories={categories} showTryOn={settings.tryOnEnabled} />
+        <VerifyEmailBanner />
+        <main className="container-page flex-1">{children}</main>
+        <Footer />
+      </BesideChat>
       <ChatWidget />
     </div>
   );

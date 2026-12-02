@@ -93,7 +93,7 @@ test("the filter drawer clears like the chip row does", async ({ page, isMobile 
 test("a colour filter shows that colour on the card and on the product page", async ({ page }) => {
   await page.goto("/products?color=Đen&category=dam-vay-lien");
 
-  const link = page.getByRole("main").getByRole("link", { name: "Đầm Ngắn Linh Lan", exact: true });
+  const link = page.getByRole("main").getByRole("link", { name: "Linh Lan Dress", exact: true });
   await expect(link).toHaveAttribute("href", /^\/products\/linh-lan-dress\?color=/);
   await expect(link.locator("xpath=ancestor::article").locator("img")).toHaveAttribute(
     "src",

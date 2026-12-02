@@ -8,8 +8,10 @@ import { useEffect, useRef } from "react";
 
 import { useChat, useChatAvailable, useChatState } from "@/lib/chat/context";
 import { productOfPath } from "@/lib/chat/links";
+import { cn } from "@/lib/utils";
 import { useCloseOnBack } from "@/lib/use-close-on-back";
-import { useWideScreen } from "@/lib/use-wide-screen";
+import { useKeepClear } from "@/lib/use-keep-clear";
+import { useRoomyScreen, useWideScreen } from "@/lib/use-wide-screen";
 
 import { ChatPanel } from "./chat-panel";
 
@@ -19,38 +21,50 @@ export function ChatWidget() {
 }
 
 /**
- * From the desktop width the chat stands beside the page, which stays usable. On a phone it
- * covers the screen, so it is modal and leaves when a link leads elsewhere.
+ * From 1280 px the chat stands beside the page, which makes room for it and stays usable
+ * (BesideChat). Narrower, it covers the page: a modal sheet over the dimmed page from the
+ * desktop width, the whole screen on a phone; it leaves when a link leads elsewhere.
  */
 function GuestChat() {
   const t = useTranslations("chat");
   const chat = useChat();
   const { open, status } = useChatState();
-  const page = productOfPath(usePathname());
+  const pathname = usePathname();
+  const page = productOfPath(pathname);
   const wide = useWideScreen();
+  const beside = useRoomyScreen() && wide;
   const launcher = useRef<HTMLButtonElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  // On a phone, where the page scrolls under it, the button steps aside while it would cover a
+  // link or a field. Wider, it keeps its corner (mockups S01, S04): a product page's column of
+  // controls stays in place (sticky), and a button that gave way to it would be gone.
+  const covering = useKeepClear(launcher, `${pathname} ${open}`, !wide);
   const leave = () => {
-    if (!wide) chat.close();
+    if (!beside) chat.close();
   };
   useCloseOnBack(() => open && leave());
   useEffect(() => chat.visit(page), [chat, page, open, status]);
 
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => !next && chat.close()} modal={!wide}>
+    <Dialog.Root open={open} onOpenChange={(next) => !next && chat.close()} modal={!beside}>
       <button
         ref={launcher}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => chat.open(page)}
-        className="fixed right-4 bottom-4 z-20 inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-foreground text-small font-medium text-white shadow-float md:right-6 md:bottom-6 md:pr-4 md:pl-3"
+        data-covering={covering || undefined}
+        className={cn(
+          "fixed right-4 bottom-4 z-20 inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-foreground text-small font-medium text-white shadow-float md:right-6 md:bottom-6 md:pr-4 md:pl-3",
+          // Below the edge of the screen, back as soon as the keyboard reaches it.
+          "transition-[translate,opacity] duration-200 motion-reduce:transition-none data-covering:not-focus-visible:translate-y-[calc(100%+2rem)] data-covering:not-focus-visible:opacity-0",
+        )}
       >
         <Sparkles aria-hidden className="size-5 text-ai" />
         <span className="max-md:sr-only">{t("launch")}</span>
       </button>
       <Dialog.Portal>
-        {wide ? null : <Dialog.Overlay className="fixed inset-0 z-30 bg-foreground/30" />}
+        {beside ? null : <Dialog.Overlay className="fixed inset-0 z-30 bg-foreground/30" />}
         <Dialog.Content
           ref={content}
           onOpenAutoFocus={(event) => {
@@ -64,8 +78,11 @@ function GuestChat() {
             event.preventDefault();
             launcher.current?.focus();
           }}
-          // Beside the page, working with the page does not dismiss the chat.
-          onInteractOutside={(event) => event.preventDefault()}
+          // Beside the page, working with the page does not dismiss the chat; over it, a press
+          // on the dimmed page does.
+          onInteractOutside={(event) => {
+            if (beside) event.preventDefault();
+          }}
           className="fixed inset-y-0 right-0 z-30 flex w-full flex-col bg-background shadow-float md:max-w-110"
         >
           <ChatPanel page={page} onLeave={leave} />

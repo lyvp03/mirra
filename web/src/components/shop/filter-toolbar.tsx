@@ -137,7 +137,7 @@ export function FilterToolbar({
       >
         {t("count", { count: total })}
       </p>
-      <div role="group" aria-label={t("columns")} className="hidden gap-1 xl:flex">
+      <div role="group" aria-label={t("columns")} className="hidden gap-1 page-xl:flex">
         {COLUMN_CHOICES.map((choice) => (
           <Chip
             key={choice}

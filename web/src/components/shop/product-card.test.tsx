@@ -18,17 +18,17 @@ const show = (props: ProductCardProps, locale: "vi" | "en" = "vi") =>
   renderApp(<ProductCard {...props} />, fakeCore(GUEST_ROUTES), locale);
 
 describe("ProductCard", () => {
-  it("links to the product by its Vietnamese name, with the price in dong", () => {
+  it("links to the product by its trade name, with the price in dong", () => {
     show({ product: productBySlug("linh-lan-dress") });
 
-    const link = screen.getByRole("link", { name: "Đầm Ngắn Linh Lan" });
+    const link = screen.getByRole("link", { name: "Linh Lan Dress" });
     expect(link).toHaveAttribute("href", "/products/linh-lan-dress");
     expect(screen.getByRole("heading", { level: 2 })).toContainElement(link);
     expect(screen.getByText("995.000đ")).toBeInTheDocument();
     expect(screen.getByText("Mirra")).toBeInTheDocument();
   });
 
-  it("uses the original name in English", () => {
+  it("uses the same trade name in English", () => {
     show({ product: productBySlug("linh-lan-dress"), heading: "h3" }, "en");
 
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Linh Lan Dress");

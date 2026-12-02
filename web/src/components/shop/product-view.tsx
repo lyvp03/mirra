@@ -1,18 +1,12 @@
 "use client";
 
 import { RotateCcw, Truck } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
 import { Accordion } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
-import {
-  compareSizes,
-  discountPercent,
-  formatVnd,
-  productName,
-  sameColor,
-} from "@/lib/catalog/format";
+import { compareSizes, discountPercent, formatVnd, sameColor } from "@/lib/catalog/format";
 import type { ProductDetail } from "@/lib/catalog/schemas";
 import type { FreeRule } from "@/lib/catalog/settings";
 
@@ -63,7 +57,6 @@ export function ProductView({
 }: ProductViewProps) {
   const t = useTranslations("product");
   const catalog = useTranslations("catalog");
-  const locale = useLocale();
   const { colors, sizes, find, photos, first } = variantsOf(product);
   const [color, setColor] = useState(
     () =>
@@ -77,7 +70,9 @@ export function ProductView({
   const wanted = picked ?? (sizes.length === 1 ? sizes[0] : null);
   const size = wanted && buyable(wanted) ? wanted : null;
   const variant = size ? find(color, size) : undefined;
-  const name = productName(product, locale);
+  // The trade name in both languages (B4); the Vietnamese one is a second line.
+  const name = product.name;
+  const nameVi = product.name_vi && product.name_vi !== name ? product.name_vi : null;
   const discount = discountPercent(product.price, product.sale_price);
   const soldOut = colors.every((option) => option.soldOut);
 
@@ -88,7 +83,7 @@ export function ProductView({
   );
 
   return (
-    <div className="grid gap-4 md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] md:items-start md:gap-8 md:pt-4 xl:gap-12">
+    <div className="grid gap-4 md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] md:items-start md:gap-8 md:pt-4 page-xl:gap-12">
       <div className="-mx-4 md:mx-0">
         <Gallery
           key={color}
@@ -103,7 +98,14 @@ export function ProductView({
       <div className="flex min-w-0 flex-col gap-4 md:sticky md:top-4">
         {breadcrumb}
         <div className="flex flex-col gap-2">
-          <h1 className="text-section">{name}</h1>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-section">{name}</h1>
+            {nameVi ? (
+              <p lang="vi" className="text-small text-muted">
+                {nameVi}
+              </p>
+            ) : null}
+          </div>
           <Price
             price={product.price}
             salePrice={product.sale_price}
@@ -149,7 +151,7 @@ export function ProductView({
           </p>
         </div>
 
-        <ul className="grid gap-2 text-small xl:grid-cols-2">
+        <ul className="grid gap-2 text-small page-xl:grid-cols-2">
           {freeShipping[0] ? (
             <li className="flex items-start gap-2">
               <Truck aria-hidden className="mt-0.5 size-4 shrink-0" />

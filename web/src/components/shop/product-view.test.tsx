@@ -38,7 +38,9 @@ describe("product page", () => {
   it("opens on the colour of the first photo, with that colour's photos", () => {
     show("linh-lan-dress");
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Đầm Ngắn Linh Lan");
+    // The trade name in both languages, the Vietnamese name under it (B4).
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Linh Lan Dress$/);
+    expect(screen.getByText("Đầm Ngắn Linh Lan")).toHaveAttribute("lang", "vi");
     expect(screen.getByText("995.000đ")).toBeInTheDocument();
     expect(colors().getByRole("radio", { name: "Kem" })).toBeChecked();
     expect(screen.getByRole("group", { name: "Màu sắc: Kem" })).toBeInTheDocument();

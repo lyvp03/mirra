@@ -59,7 +59,13 @@ test("a guest asks, reads a streamed answer with product cards, and opens a prod
         {
           type: "products",
           action: "view",
-          items: [card("linh-lan-dress", "Đầm Ngắn Linh Lan")],
+          items: [
+            card("linh-lan-dress", "Linh Lan Dress", {
+              price: 649_000,
+              sale_price: 649_000,
+              original_price: 995_000,
+            }),
+          ],
         },
       ],
       ["token", { text: "Mirra gợi ý " }],
@@ -77,7 +83,10 @@ test("a guest asks, reads a streamed answer with product cards, and opens a prod
   await expect(log.getByText("Mirra gợi ý <b>một mẫu</b> nhé.")).toBeVisible();
   await expect(log.getByText("Tìm đầm đi tiệc cưới")).toBeVisible();
   const cards = chat(page).getByRole("region", { name: vi.chat.card.title });
-  await expect(cards.getByText("Đầm Ngắn Linh Lan")).toBeVisible();
+  await expect(cards.getByText("Linh Lan Dress")).toBeVisible();
+  // As on the list's cards (mockup S24): the price paid, the earlier one struck through.
+  await expect(cards.locator(".text-sale")).toContainText("649.000đ");
+  await expect(cards.locator("s")).toHaveText("995.000đ");
   await expect(log.locator("b")).toHaveCount(0); // the model's text is never HTML
   expect(ai.count("POST /chat/guest-sessions")).toBe(1);
   expect(ai.calls.find((call) => call.route === SEND)).toMatchObject({
@@ -91,7 +100,7 @@ test("a guest asks, reads a streamed answer with product cards, and opens a prod
     .poll(() => cards.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0);
 
-  await cards.getByRole("link", { name: "Xem Đầm Ngắn Linh Lan" }).click();
+  await cards.getByRole("link", { name: "Xem Linh Lan Dress" }).click();
 
   await expect(page).toHaveURL(/\/products\/linh-lan-dress$/);
   // On a phone the chat gives way to the page; on a desktop it stays beside it.
@@ -173,7 +182,7 @@ test("the size chart says when it replaces a conversation that had messages", as
     .getByRole("button", { name: vi.sizeGuide.ask })
     .click();
 
-  await expect(chat(page).getByText("Đã mở cuộc trò chuyện mới về Đầm Ngắn Linh Lan")).toBeVisible();
+  await expect(chat(page).getByText("Đã mở cuộc trò chuyện mới về Linh Lan Dress")).toBeVisible();
   await expect(chat(page).getByText("Mirra chào bạn.")).toBeHidden();
 });
 
@@ -196,7 +205,7 @@ test("the chat opens on the product page, and the size chart asks about the size
   expect(ai.calls.find((call) => call.route === "POST /chat/conversations")?.body).toEqual({
     context: { product_slug: "linh-lan-dress" },
   });
-  await expect(chat(page).getByRole("link", { name: "Đầm Ngắn Linh Lan" })).toBeVisible();
+  await expect(chat(page).getByRole("link", { name: "Linh Lan Dress" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -255,6 +264,104 @@ test("the chat fits the screen and closes with Escape", async ({ page }) => {
 
   await expect(chat(page)).toBeHidden();
   await expect(launcher(page)).toBeFocused();
+});
+
+/** The size S of the product page, as it is pressed. */
+const sizeS = (page: Page) =>
+  page.getByRole("group", { name: vi.product.size, exact: true }).getByText("S", { exact: true });
+
+type Box = { x: number; y: number; width: number; height: number };
+/** How much of two boxes lies one over the other, in px². */
+const overlap = (a: Box | null, b: Box | null) =>
+  a && b
+    ? Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+      Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
+    : 0;
+
+test("from 1280 px the page makes room for the chat and stays usable beside it", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the desktop widths");
+  await mockAi(page);
+  for (const width of [1366, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/products/linh-lan-dress");
+    await openChat(page);
+
+    const panel = (await chat(page).boundingBox())!;
+    expect(panel.x).toBeGreaterThanOrEqual(width - 440 - 1);
+    const header = page.getByRole("banner");
+    // What the test at 1366 px found under the panel: the header's right end and the product.
+    for (const control of [
+      header.getByRole("button", { name: vi.search.open }),
+      header.getByRole("link", { name: vi.account.signIn }),
+      header.getByRole("button", { name: vi.shop.nav.open }),
+      page.getByRole("heading", { level: 1, name: "Linh Lan Dress" }),
+      page.getByRole("main").getByText("995.000đ", { exact: true }).first(),
+      page.getByRole("button", { name: vi.sizeGuide.open }),
+      sizeS(page),
+    ]) {
+      await expect(control).toBeVisible();
+      expect(overlap(await control.boundingBox(), panel)).toBe(0);
+    }
+    expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+    // The page is usable while the chat stays open.
+    await sizeS(page).click();
+    await expect(page.getByRole("radio", { name: "S", exact: true })).toBeChecked();
+    await expect(chat(page)).toBeVisible();
+
+    await chat(page).getByRole("button", { name: vi.chat.close }).click();
+    // Closed, the page has its whole width back, and the menu at 1440 px.
+    if (width === 1440) {
+      await expect(header.getByRole("navigation", { name: vi.shop.nav.label })).toBeVisible();
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+test("below 1280 px the chat is a modal over the page, closed by a press beside it", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a tablet width");
+  await mockAi(page);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/products/linh-lan-dress");
+  await openChat(page);
+
+  const panel = (await chat(page).boundingBox())!;
+  expect(panel.x).toBeGreaterThanOrEqual(1024 - 440 - 1);
+  // The page under the dimmed layer cannot be used while the chat is open.
+  await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
+  await page.mouse.click(100, 400);
+
+  await expect(chat(page)).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1, name: "Linh Lan Dress" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the chat button never lies over a control of the page", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the phone, where the page reaches the button's corner");
+  await mockAi(page);
+  await page.goto("/products/linh-lan-dress");
+  const guide = page.getByRole("button", { name: vi.sizeGuide.open });
+  await expect(guide).toBeVisible();
+
+  // The test at 390 x 844 px found it over "Hướng dẫn chọn size" when the page opens.
+  await expect
+    .poll(async () => overlap(await launcher(page).boundingBox(), await guide.boundingBox()))
+    .toBe(0);
+
+  // Back at the end of the page, where room is kept for it.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(launcher(page)).toBeInViewport();
+  for (const link of await page.getByRole("contentinfo").getByRole("link").all()) {
+    expect(overlap(await launcher(page).boundingBox(), await link.boundingBox())).toBe(0);
+  }
+  await launcher(page).click();
+  await expect(field(page)).toBeEnabled();
+  expect(errors).toEqual([]);
 });
 
 test("the footer leads to the questions and the policies", async ({ page }) => {

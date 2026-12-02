@@ -96,3 +96,14 @@
     padding-inline: 2.25rem;
   }
 }
+
+/*
+ * The desktop layout (`xl`, 1280 px) of what the shop frame holds, measured on the frame
+ * (BesideChat): the open chat stands beside the page from 1280 px and takes 440 px of it.
+ * Slightly under 80rem, so that a scrollbar does not take the layout from a 1280 px window.
+ */
+@custom-variant page-xl {
+  @container page (width >= 78.5rem) {
+    @slot;
+  }
+}

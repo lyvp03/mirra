@@ -45,12 +45,12 @@ describe("opening", () => {
 
   it("keeps the session of this tab for later conversations and after a reload", async () => {
     const { chat, storage, api } = await ready(fakeAi(), "linh-lan-dress");
-    expect(chat.getState().topic).toEqual({ slug: "linh-lan-dress", name: "Đầm Ngắn Linh Lan" });
+    expect(chat.getState().topic).toEqual({ slug: "linh-lan-dress", name: "Linh Lan Dress" });
     expect(storage.value).toEqual({
       session: "session-1",
       conversation: MESSAGE(1),
       product: "linh-lan-dress",
-      productName: "Đầm Ngắn Linh Lan",
+      productName: "Linh Lan Dress",
       limitUntil: null,
       created: expect.any(Number),
     });
@@ -67,7 +67,7 @@ describe("opening", () => {
     expect(api.createSession).toHaveBeenCalledTimes(1);
     expect(api.listMessages).toHaveBeenCalledWith("session-1", MESSAGE(1));
     expect(again.getState().messages.map((entry) => entry.role)).toEqual(["user", "assistant"]);
-    expect(again.getState().topic?.name).toBe("Đầm Ngắn Linh Lan");
+    expect(again.getState().topic?.name).toBe("Linh Lan Dress");
   });
 
   it("starts again when the stored conversation is gone", async () => {
@@ -224,7 +224,7 @@ describe("a message", () => {
             ["message.start", { message_id: MESSAGE(9) }],
             ["tool.start", { tool: "search_products", label: "Đang tìm sản phẩm" }],
             ["tool.end", { tool: "search_products", ok: true }],
-            productCard({}, { slug: "linh-lan-dress", name: "Đầm Ngắn Linh Lan" }),
+            productCard({}, { slug: "linh-lan-dress", name: "Linh Lan Dress" }),
             ["token", { text: "Mirra gợi ý " }],
             ["token", { text: "hai mẫu 🌸" }],
             ["message.end", { message_id: MESSAGE(9) }],

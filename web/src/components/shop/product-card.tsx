@@ -1,7 +1,7 @@
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { discountPercent, productName, sameColor } from "@/lib/catalog/format";
+import { discountPercent, sameColor } from "@/lib/catalog/format";
 import type { ProductCardData } from "@/lib/catalog/schemas";
 
 import { CatalogLink } from "./catalog-link";
@@ -30,7 +30,6 @@ export function ProductCard({
   color,
 }: ProductCardProps) {
   const t = useTranslations("catalog");
-  const locale = useLocale();
   const chosen = color
     ? product.variants.find((variant) => sameColor(variant.color, color))?.color
     : undefined;
@@ -52,7 +51,8 @@ export function ProductCard({
             href={`/products/${product.slug}${query}`}
             className="underline-offset-4 outline-none group-hover:underline after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-wine"
           >
-            {productName(product, locale)}
+            {/* The trade name in both languages (B4); no room for the Vietnamese one. */}
+            {product.name}
           </CatalogLink>
         </Heading>
         <Price price={product.price} salePrice={product.sale_price} />

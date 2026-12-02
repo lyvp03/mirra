@@ -57,7 +57,7 @@ describe("search overlay", () => {
     type("đầm ");
 
     expect(await dialog.findByText('1 kết quả cho "đầm"')).toBeInTheDocument();
-    expect(dialog.getByRole("link", { name: "Đầm Lụa Dài Mây" })).toHaveAttribute(
+    expect(dialog.getByRole("link", { name: "May Silk Dress" })).toHaveAttribute(
       "href",
       "/products/may-silk-dress",
     );

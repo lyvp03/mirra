@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import { Breadcrumb } from "@/components/shop/breadcrumb";
 import { CatalogError } from "@/components/shop/catalog-error";
@@ -9,7 +9,6 @@ import { ProductView } from "@/components/shop/product-view";
 import { SectionHeader } from "@/components/shop/section-header";
 import { ApiError } from "@/lib/api";
 import { apiQuery, listHref, NO_FILTERS } from "@/lib/catalog/filters";
-import { productName } from "@/lib/catalog/format";
 import type { ProductDetail } from "@/lib/catalog/schemas";
 import {
   getCategories,
@@ -36,8 +35,8 @@ export async function generateMetadata({
 }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const product = await read((await params).slug);
   if (product instanceof ApiError) return {};
-  const name = productName(product, await getLocale());
-  return { title: `${name} · Mirra`, description: product.description };
+  // The trade name is the product's name in both languages (B4).
+  return { title: `${product.name} · Mirra`, description: product.description };
 }
 
 // Screens S04 and S04b. No loading screen here: it would send "200" before an unknown product
@@ -87,7 +86,7 @@ export default async function ProductPage({
               ...(category
                 ? [{ label: category.name, href: listHref({ categories: [category.slug] }) }]
                 : []),
-              { label: productName(product, await getLocale()) },
+              { label: product.name },
             ]}
           />
         }
@@ -102,7 +101,7 @@ export default async function ProductPage({
             products={related}
             showTryOn={settings.tryOnEnabled}
             heading="h3"
-            className="md:grid-cols-3 xl:grid-cols-6"
+            className="md:grid-cols-3 page-xl:grid-cols-6"
           />
         </section>
       ) : null}

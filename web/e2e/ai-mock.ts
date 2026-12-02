@@ -45,7 +45,7 @@ export async function mockAi(page: Page | BrowserContext) {
         body: {
           id: CONVERSATION,
           created_at: "2026-12-02T00:00:00Z",
-          page_context: slug ? { product_slug: slug, product_name: "Đầm Ngắn Linh Lan" } : null,
+          page_context: slug ? { product_slug: slug, product_name: "Linh Lan Dress" } : null,
         },
       };
     },

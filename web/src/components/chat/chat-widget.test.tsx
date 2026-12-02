@@ -1,6 +1,6 @@
 // WAOC-02: the guest chat on screen: its states, its cards, and how it is reached.
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProductView } from "@/components/shop/product-view";
 import { productBySlug } from "@/test/catalog";
@@ -19,6 +19,7 @@ import { CUSTOMER, fakeCore, GUEST_ROUTES, signedInRoutes } from "@/test/core";
 import { renderApp } from "@/test/render";
 
 import vi_ from "../../../messages/vi.json";
+import { BesideChat } from "./beside-chat";
 import { ChatWidget } from "./chat-widget";
 
 const path = vi.hoisted(() => ({ current: "/" }));
@@ -169,8 +170,8 @@ describe("the panel", () => {
         answer([
           productCard(
             {},
-            { slug: "linh-lan-dress", name: "Đầm Ngắn Linh Lan", price: 995_000, in_stock: false },
-            { slug: "may-silk-dress", name: "Đầm Lụa Dài Mây", price: 649_000, sale_price: 649_000 },
+            { slug: "linh-lan-dress", name: "Linh Lan Dress", price: 995_000, in_stock: false },
+            { slug: "may-silk-dress", name: "May Silk Dress", price: 649_000, sale_price: 649_000 },
             // Tool data is not trusted: an address that is not one of ours leads nowhere.
             { slug: "../admin", name: "Lạ", thumbnail_url: "javascript:alert(1)" },
           ),
@@ -183,7 +184,7 @@ describe("the panel", () => {
 
     const card = within(await screen.findByRole("region", { name: "Gợi ý từ Mirra" }));
     expect(card.getByText("4 sản phẩm")).toBeInTheDocument();
-    expect(card.getByRole("link", { name: "Xem Đầm Ngắn Linh Lan" })).toHaveAttribute(
+    expect(card.getByRole("link", { name: "Xem Linh Lan Dress" })).toHaveAttribute(
       "href",
       "/products/linh-lan-dress",
     );
@@ -328,13 +329,150 @@ describe("the states that stop the chat", () => {
   });
 });
 
+/** A window `width` px wide, for the media queries of the chat. */
+function windowOf(width: number) {
+  const rem = (query: string) => Number(/min-width: ([\d.]+)rem/.exec(query)?.[1] ?? 0) * 16;
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({
+      matches: width >= rem(query),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  });
+}
+
+describe("beside the page or over it", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(window, "matchMedia");
+  });
+
+  function showOnPage() {
+    const { chat } = newChat(fakeAi());
+    renderApp(
+      <>
+        <BesideChat>
+          <button type="button">Trang</button>
+        </BesideChat>
+        <ChatWidget />
+      </>,
+      fakeCore(GUEST_ROUTES),
+      "vi",
+      chat,
+    );
+    return () => screen.getByText("Trang").parentElement!;
+  }
+
+  it("makes room for itself from 1280 px, and leaves the page usable", async () => {
+    windowOf(1366);
+    const frame = showOnPage();
+    expect(frame()).not.toHaveAttribute("data-chat");
+
+    fireEvent.click(await launcher());
+    await waitFor(() => expect(field()).toBeEnabled());
+
+    expect(frame()).toHaveAttribute("data-chat", "open");
+    expect(frame()).toHaveClass("xl:data-[chat=open]:pr-110", "@container/page");
+    expect(frame().closest("[aria-hidden=true]")).toBeNull();
+
+    fireEvent.click(panel().getByRole("button", { name: "Đóng trò chuyện" }));
+    await waitFor(() => expect(frame()).not.toHaveAttribute("data-chat"));
+  });
+
+  it.each([1024, 390])("covers the page as a modal at %i px", async (width) => {
+    windowOf(width);
+    const frame = showOnPage();
+
+    fireEvent.click(await launcher());
+    await screen.findByRole("dialog", { name: "Mirra" });
+
+    // Out of reach while the chat is over it, as nothing makes room for it.
+    await waitFor(() => expect(frame().closest("[aria-hidden=true]")).not.toBeNull());
+  });
+
+  it("keeps the room at the end of a page on a phone for a guest only", async () => {
+    const { chat } = newChat(fakeAi());
+    const { container } = renderApp(<BesideChat>x</BesideChat>, fakeCore(GUEST_ROUTES), "vi", chat);
+    await waitFor(() => expect(container.querySelector("[data-chat-room]")).not.toBeNull());
+    expect(container.querySelector("[data-chat-room]")).toHaveClass("h-16", "md:hidden");
+  });
+});
+
+describe("the chat button over the page", () => {
+  const rect = (left: number, top: number, right: number, bottom: number) =>
+    ({ left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top }) as DOMRect;
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+    Reflect.deleteProperty(window, "matchMedia");
+    vi.restoreAllMocks();
+  });
+
+  /** The button rests at 960-1008 x 704-752 of the window; `under` lies beneath it. */
+  async function showOver(under: DOMRect, width = 390) {
+    windowOf(width);
+    show();
+    const button = await launcher();
+    for (const [name, value] of [
+      ["offsetLeft", 960],
+      ["offsetTop", 704],
+      ["offsetWidth", 48],
+      ["offsetHeight", 48],
+    ] as const) {
+      Object.defineProperty(button, name, { configurable: true, value });
+    }
+    const link = document.createElement("a");
+    link.href = "/size";
+    document.body.append(link);
+    vi.spyOn(link, "getBoundingClientRect").mockReturnValue(under);
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => [button, link, document.body],
+    });
+    // The page moves under the button.
+    act(() => {
+      window.dispatchEvent(new Event("scroll"));
+    });
+    return button;
+  }
+
+  it("steps aside while it would cover a link of the page", async () => {
+    // A link at the right end of a line, as "Hướng dẫn chọn size" on a phone.
+    const button = await showOver(rect(880, 700, 1000, 724));
+
+    await waitFor(() => expect(button).toHaveAttribute("data-covering", "true"));
+    expect(button).toHaveClass("data-covering:not-focus-visible:translate-y-[calc(100%+2rem)]");
+  });
+
+  const frames = async () => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  };
+
+  it("stays over a product card, which only loses a corner", async () => {
+    const button = await showOver(rect(700, 300, 1010, 760));
+
+    await frames();
+    expect(button).not.toHaveAttribute("data-covering");
+  });
+
+  it("stays in its corner on a wider screen, where the page does not scroll under it", async () => {
+    // A product page keeps its column of controls in place (sticky) while it scrolls: a button
+    // that stepped aside for them would be gone for the whole page.
+    const button = await showOver(rect(880, 700, 1000, 724), 1366);
+
+    await frames();
+    expect(button).not.toHaveAttribute("data-covering");
+  });
+});
+
 describe("a product", () => {
   it("opens the conversation on the product page, and says which product it is about", async () => {
     path.current = "/products/linh-lan-dress";
     const { api } = await open();
 
     expect(api.createConversation).toHaveBeenCalledWith("session-1", "linh-lan-dress");
-    expect(panel().getByRole("link", { name: "Đầm Ngắn Linh Lan" })).toHaveAttribute(
+    expect(panel().getByRole("link", { name: "Linh Lan Dress" })).toHaveAttribute(
       "href",
       "/products/linh-lan-dress",
     );
@@ -413,7 +551,7 @@ describe("a product", () => {
     act(() => chat.askAbout("linh-lan-dress", { size: true }));
 
     expect(
-      await within(log()).findByText("Đã mở cuộc trò chuyện mới về Đầm Ngắn Linh Lan"),
+      await within(log()).findByText("Đã mở cuộc trò chuyện mới về Linh Lan Dress"),
     ).toBeInTheDocument();
     expect(within(log()).queryByText(/Còn size S không/)).not.toBeInTheDocument();
     await waitFor(() => expect(field()).toBeEnabled());

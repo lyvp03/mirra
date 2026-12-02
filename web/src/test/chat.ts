@@ -57,7 +57,7 @@ export const productCard = (...items: object[]): Frame => [
     items: items.map((item) => ({
       product_id: MESSAGE(1),
       slug: "may-silk-dress",
-      name: "Đầm Lụa Dài Mây",
+      name: "May Silk Dress",
       thumbnail_url: "http://media.test/may-silk-dress/0-0.svg",
       price: 649_000,
       sale_price: null,
@@ -136,7 +136,7 @@ export function fakeAi(routes: Partial<Mocked> = {}): Mocked {
     createSession: vi.fn<ChatApi["createSession"]>(async () => `session-${++sessions}`),
     createConversation: vi.fn<ChatApi["createConversation"]>(async (_session, product) => ({
       id: MESSAGE(1),
-      page_context: product ? { product_slug: product, product_name: "Đầm Ngắn Linh Lan" } : null,
+      page_context: product ? { product_slug: product, product_name: "Linh Lan Dress" } : null,
     })),
     listMessages: vi.fn<ChatApi["listMessages"]>(async () => []),
     send: vi.fn<ChatApi["send"]>(async () => answer(says("Chào bạn"))),

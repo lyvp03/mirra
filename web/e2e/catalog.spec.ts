@@ -67,7 +67,7 @@ test("the home page shows the new products and the categories", async ({ page, r
     "Chân váy",
     "Quần",
   ]);
-  await expect(card(page, "Đầm Ngắn Linh Lan").first()).toBeVisible();
+  await expect(card(page, "Linh Lan Dress").first()).toBeVisible();
   await photosLoaded(page);
   await expectClean(page);
 
@@ -169,8 +169,8 @@ test("loading more keeps the place, also after visiting a product", async ({ pag
   expect(await page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(before - 50);
   await expect(more).toHaveCount(0);
 
-  await card(page, "Đầm Công Sở Số 28").click();
-  await expect(heading(page, "Đầm Công Sở Số 28")).toBeVisible();
+  await card(page, "Dress 28").click();
+  await expect(heading(page, "Dress 28")).toBeVisible();
   await page.goBack();
   await expect(cards(page)).toHaveCount(ALL);
   await expectClean(page);
@@ -202,10 +202,12 @@ test("the wide list switches between six and four columns", async ({ page, isMob
 test("a product shows colours, sizes, stock and its size chart", async ({ page }) => {
   await page.goto("/products?category=dam-vay-lien");
 
-  await card(page, "Đầm Ngắn Linh Lan").click();
+  await card(page, "Linh Lan Dress").click();
 
-  await expect(heading(page, "Đầm Ngắn Linh Lan")).toBeVisible();
-  await expect(page).toHaveTitle("Đầm Ngắn Linh Lan · Mirra");
+  await expect(heading(page, "Linh Lan Dress")).toBeVisible();
+  // The trade name in both languages, the Vietnamese name as a second line (B4).
+  await expect(page.getByRole("main").getByText("Đầm Ngắn Linh Lan", { exact: true })).toBeVisible();
+  await expect(page).toHaveTitle("Linh Lan Dress · Mirra");
   await photosLoaded(page);
   const sizes = page.getByRole("group", { name: vi.product.size, exact: true });
   const radio = (name: string) => sizes.getByRole("radio", { name, exact: true });
@@ -250,7 +252,7 @@ test("search previews, goes to the results and remembers the words", async ({ pa
   await field.fill("lụa dài");
 
   await expect(overlay.getByText('1 kết quả cho "lụa dài"')).toBeVisible();
-  await expect(overlay.getByRole("link", { name: "Đầm Lụa Dài Mây" })).toBeVisible();
+  await expect(overlay.getByRole("link", { name: "May Silk Dress" })).toBeVisible();
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
   await field.press("Enter");
 

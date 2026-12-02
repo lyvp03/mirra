@@ -13,7 +13,7 @@ export default function ProductsLoading() {
       <Skeleton className="h-4 w-40" />
       <Skeleton className="my-4 h-9 w-64 max-w-full" />
       <Skeleton className="h-16 md:h-14" />
-      <div className="grid grid-cols-2 gap-x-2 gap-y-6 pt-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-x-2 gap-y-6 pt-4 md:grid-cols-3 lg:grid-cols-4 page-xl:grid-cols-6">
         {Array.from({ length: 12 }, (_, index) => (
           <div key={index}>
             <Skeleton className="aspect-product" />

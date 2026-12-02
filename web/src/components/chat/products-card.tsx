@@ -2,6 +2,7 @@ import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import { Price } from "@/components/shop/price";
 import { ProductPhoto } from "@/components/shop/product-photo";
 import { Button } from "@/components/ui/button";
 import { formatVnd } from "@/lib/catalog/format";
@@ -52,16 +53,22 @@ function Item({ item, onLeave }: { item: ProductCardItem; onLeave: () => void })
   const photo = photoUrl(item.thumbnail_url);
   const href = productHref(item.slug);
   const onSale = item.sale_price !== null;
+  const before = item.original_price ?? null;
   return (
     <>
       <div className="relative aspect-product bg-image">
         {photo ? <ProductPhoto src={photo} alt="" /> : null}
       </div>
       <p className="line-clamp-2 wrap-anywhere">{item.name}</p>
-      <p className={cn(onSale && "text-sale")}>
-        {onSale ? <span className="sr-only">{catalog("salePrice")} </span> : null}
-        {formatVnd(item.price)}
-      </p>
+      {before !== null && before > item.price ? (
+        // As on the list's cards (mockup S24): the price paid, then the earlier one struck through.
+        <Price price={before} salePrice={item.price} className="text-caption" />
+      ) : (
+        <p className={cn(onSale && "text-sale")}>
+          {onSale ? <span className="sr-only">{catalog("salePrice")} </span> : null}
+          {formatVnd(item.price)}
+        </p>
+      )}
       {item.in_stock ? null : <p className="text-muted">{t("soldOut")}</p>}
       {href ? (
         <Button asChild variant="outline" size="sm" className="mt-auto">
