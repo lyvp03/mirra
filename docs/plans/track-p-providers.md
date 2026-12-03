@@ -1,4 +1,4 @@
-# Plan: try-on providers, track P (rev 1, 2026-12-03, proposal)
+# Plan: try-on providers, track P (rev 2, 2026-12-03, approved: ADR 0023)
 
 Roadmap track P: "choose and benchmark try-on and webcam providers; start now, needed by C10". The owner
 picked **Decart** for the webcam (UC33). This plan covers the Decart integration and recommends a provider for
@@ -25,7 +25,7 @@ Network: the browser needs TCP 443 and UDP 7882/3478/19302 to `api.decart.ai`, `
 and Google's STUN; ~4 Mbps each way. Caddy is not involved (the media never touches our servers), but the web's
 CSP (when C11 adds one) must allow `connect-src` to those hosts and `wss:`.
 
-## 2. Design deviations to record (ADR 0023, needs the owner's decision)
+## 2. Design deviations recorded in ADR 0023 (owner approved all three on 2026-12-03; for item 3 the owner tested Decart with on-model photos by hand and they work, so no extractor)
 
 1. **No provider stop call and no provider figure for used seconds.** `DecartRealtimeProvider.stop_session` is
    a no-op and `used_seconds` returns `None`; the 20 s cut-off is enforced by the token's `maxSessionDuration`,

@@ -137,7 +137,7 @@ supervisor.
 
 | Item | Needed before |
 | --- | --- |
-| Choose and benchmark try-on and webcam providers (track P). If a set cannot be tried on in one run, UC32 must be redesigned. Also check whether the webcam provider reports used seconds | C10; start now |
+| Track P: providers chosen on 2026-12-03 (ADR 0023: Decart for the webcam, FASHN for photo and video; `docs/plans/track-p-providers.md`). Decart reports no used seconds (browser figure, capped by the token); FASHN swaps a full outfit in one run. Left: the B9 benchmark numbers once the keys and the FASHN top-up exist | C10 |
 | Review the evaluation cases, run the frozen test split, 20 % human re-scoring, end-to-end cases, 20 outfit requests | The thesis results |
 | Evaluation harness judges empty answers of blocked turns; the scope check sometimes refuses a staff stock question; English questions sometimes answered in Vietnamese | The frozen test run |
 | First-token latency (NFR03; options in the evaluation report) | C11 |
