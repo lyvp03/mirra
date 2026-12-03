@@ -1,4 +1,5 @@
-"""RT-01..RT-07, RT-09: recommend_size, start_tryon, get_my_orders and the staff read tools."""
+"""RT-01..RT-07, RT-09, RT-10: recommend_size, start_tryon, get_my_orders, the staff read tools
+and get_cart (ADR 0024)."""
 
 from __future__ import annotations
 
@@ -10,7 +11,8 @@ from pydantic import ValidationError
 
 from ai_service.agent.state import AgentContext
 from ai_service.agent.tools.base import ToolRuntime
-from ai_service.agent.tools.catalog import StartTryonArgs, StartTryonTool
+from ai_service.agent.tools.cart import GetCartArgs, GetCartTool
+from ai_service.agent.tools.catalog import StartTryonArgs, StartTryonTool, vnd
 from ai_service.agent.tools.orders import GetMyOrdersArgs, GetMyOrdersTool
 from ai_service.agent.tools.size import RecommendSizeArgs, RecommendSizeTool
 from ai_service.agent.tools.staff import (
@@ -27,6 +29,7 @@ from ai_service.domain.guardrail import OutputVerifier
 from ai_service.domain.roles import Role
 from ai_service.domain.size import Measurements, SizeAdvisor, SizeChart
 from ai_service.eval.fake_core_api import FakeCoreApiClient
+from tests.catalog_data import user_id, variant_id
 
 
 @pytest.fixture
@@ -283,3 +286,82 @@ def test_hg01_a_receiver_name_is_not_a_price_source() -> None:
     verify = OutputVerifier().verify
     assert not verify("Tổng 250.000đ.", [_staff_line(order)], "").blocked
     assert verify("Tổng 1.000đ.", [_staff_line(order)], "").blocked
+
+
+# --------------------------------------------------------------------- RT-10 get_cart (ADR 0024)
+
+GRACE_S = variant_id("grace-top", "Trắng", "S")  # cus_lan's only cart line in the fixtures
+
+
+async def test_rt10_one_line_with_the_line_total_and_the_subtotal(core) -> None:
+    result = await GetCartTool(core).run(GetCartArgs(), runtime(core))
+    assert result.content == (
+        "- 1 x Grace Top (màu Trắng, size S): 370.000đ/chiếc, 370.000đ\n"
+        "Tạm tính: 370.000đ (1 sản phẩm)"
+    )
+    assert result.card is None  # the cart page already shows the lines
+    assert core.calls == [("GET", "/cart", core.token_for("cus_lan"))]  # BR17: the user's token
+
+
+async def test_rt10_empty_cart(core) -> None:
+    result = await GetCartTool(core).run(GetCartArgs(), runtime(core, "cus_new"))
+    assert result.content == "Giỏ hàng đang trống."
+
+
+async def test_rt10_out_of_stock_and_low_stock_markers(core) -> None:
+    daisy = variant_id("daisy-skirt", "Kem hoa nhí", "S")  # cus_mai has 10 of these
+    core.store.variants[daisy][1]["stock"] = 3
+    low = await GetCartTool(core).run(GetCartArgs(), runtime(core, "cus_mai"))
+    assert low.content.splitlines()[0] == (
+        "- 10 x Daisy Skirt (màu Kem hoa nhí, size S): 615.000đ/chiếc, 6.150.000đ — chỉ còn 3"
+    )
+    core.store.variants[daisy][1]["stock"] = 0
+    out = await GetCartTool(core).run(GetCartArgs(), runtime(core, "cus_mai"))
+    assert out.content.splitlines()[0].endswith("6.150.000đ — hết hàng")
+    assert "Tạm tính: 6.150.000đ (10 sản phẩm)" in out.content  # core still counts the line
+
+
+async def test_rt10_a_hidden_product_has_no_price_and_stays_out_of_the_subtotal(core) -> None:
+    core.store.variants[GRACE_S][0]["status"] = "HIDDEN"
+    result = await GetCartTool(core).run(GetCartArgs(), runtime(core))
+    assert result.content == (
+        "- 1 x Grace Top (màu Trắng, size S): ngừng bán, không tính vào tạm tính\n"
+        "Tạm tính: 0đ (1 sản phẩm)"
+    )
+
+
+async def test_rt10_at_most_eight_lines_then_the_rest_is_counted(core) -> None:
+    lines = core.store.carts[user_id("cus_lan")]
+    published = [
+        v["id"]
+        for v in (variant for product, variant in core.store.variants.values()
+                  if product["status"] == "PUBLISHED" and variant["stock"] >= 2)
+        if v["id"] != GRACE_S
+    ]  # fmt: skip
+    lines += [{"variant_id": v, "quantity": 2} for v in published[:10]]  # 11 lines in all
+    result = await GetCartTool(core).run(GetCartArgs(), runtime(core))
+    content = result.content.splitlines()
+    assert len(content) == 10 and sum(line.startswith("- ") for line in content) == 8
+    assert content[8] == "… và 3 món khác"
+    cart = await core.request("GET", "/cart", core.token_for("cus_lan"))
+    assert content[9] == f"Tạm tính: {vnd(cart['subtotal'])} (21 sản phẩm)"
+
+
+@pytest.mark.parametrize(("key", "role", "code"), [
+    ("staff_hoa", Role.STAFF, "FORBIDDEN"),
+    (None, Role.GUEST, "UNAUTHENTICATED"),
+])  # fmt: skip
+async def test_rt10_core_errors_are_passed_on(core, key, role, code) -> None:
+    """Layer 0 (B7 6-2): the registry never gives get_cart to these roles; should a call reach
+    core anyway, its refusal reaches the model unchanged."""
+    context = AgentContext(
+        conversation_id=uuid4(),
+        role=role,
+        user_id=uuid4() if key else None,
+        guest_session_id=None if key else "guest-1",
+        access_token=core.token_for(key) if key else None,
+        trace_id="t",
+    )
+    with pytest.raises(AppError) as exc:
+        await GetCartTool(core).run(GetCartArgs(), ToolRuntime(context))
+    assert exc.value.code == code

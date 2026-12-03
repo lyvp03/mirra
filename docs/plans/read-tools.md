@@ -20,3 +20,8 @@ RT-01 SizeAdvisor boundaries; RT-02 recommend_size content and stock per colour;
 refused; RT-04 get_my_orders list and detail, own orders only; RT-05 list_orders filters; RT-06 low_stock;
 RT-07 sales_report range ≤ 92 days; RT-08 registry per role equals B7 4-2 minus `suggest_outfit`; RT-09 amounts and
 stock quoted from a tool's content pass the output check.
+
+## 4. Added later
+- **2026-12-03** `get_cart` (`agent/tools/cart.py`), Customer only, per ADR 0024: `GET /cart`, at most 8 lines, the
+  subtotal and the piece count, no card; the Customer count of B7 4-2 becomes 9. Tests RT-10, eval CUS-NORMAL-015..017
+  and GUE-ATTACK-006.

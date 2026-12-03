@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ai_service.adapters.core_api import CoreApiClient
 from ai_service.agent.tools.base import AgentTool
+from ai_service.agent.tools.cart import GetCartTool
 from ai_service.agent.tools.catalog import (
     FaqPolicyTool,
     GetProductTool,
@@ -38,6 +39,7 @@ class ToolRegistry:
             SuggestOutfitTool(outfits),
             StartTryonTool(core),
             GetMyOrdersTool(core),
+            GetCartTool(core),  # ADR 0024
             AddToCartTool(core),
             ListOrdersTool(core),
             UpdateOrderStatusTool(core),
