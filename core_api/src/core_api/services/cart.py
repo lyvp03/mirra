@@ -119,19 +119,14 @@ class CartService:
                 await repo.add_or_increase(user.id, variant_id, quantity)
             cart = await self._view(uow, user.id)
             out = MergeOut(**cart.model_dump(), skipped=skipped)
-            if idem_key is None:
-                await uow.commit()
-                return out
-            # Saved while the lock is held, so a repeat waiting for it finds the answer; dropped
-            # again when the commit fails, so a retry merges then.
+            await uow.commit()
+        if idem_key is not None:
+            # After the commit (ADR 0025 D6): a crash in between repeats the merge once more
+            # instead of answering a merge that was never written. The lock above keeps that
+            # window to the instant between the commit and this save.
             await self._idempotency.save(
                 idem_key, scope, out.model_dump(mode="json"), IDEMPOTENCY_TTL
             )
-            try:
-                await uow.commit()
-            except BaseException:
-                await self._idempotency.forget(idem_key, scope)
-                raise
         return out
 
     async def _view(self, uow: UnitOfWork, user_id: UUID) -> CartOut:

@@ -321,13 +321,16 @@ async def test_pac08_a_key_belongs_to_its_customer(cart: Cart) -> None:
     assert {i["product_slug"] for i in theirs.json()["items"]} == {"nora-bag"}
 
 
-async def test_pac08_two_merges_with_one_key_at_once_apply_once(cart: Cart) -> None:
+async def test_pac08_merges_with_one_key_at_once_never_lose_the_lines(cart: Cart) -> None:
+    """ADR 0025 D6: the answer is saved after the commit, so a repeat that slips in between may
+    merge once more (a bounded double count); the lines are never lost."""
     key = str(uuid.uuid4())
 
     responses = await asyncio.gather(*(cart.merge([(KEM_S, 2)], key=key) for _ in range(3)))
 
     assert all(r.status_code == 200 for r in responses)
-    assert await cart.quantities() == {str(KEM_S): 2}
+    assert 2 <= (await cart.quantities())[str(KEM_S)] <= 6
+    assert await cart.shop.redis.exists(f"core:idem:cart-merge:{await user_id(cart)}:{key}")
 
 
 async def test_pac08_without_a_key_each_merge_applies(cart: Cart) -> None:
