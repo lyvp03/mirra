@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -61,6 +62,47 @@ def cart(answer: dict[str, Any]) -> dict[str, Any]:
         assert type(line["unit_price"]) is int or line["unit_price"] is None, line
         lines[line["variant_id"]] = {**line, "thumbnail_url": image_path(line["thumbnail_url"])}
     return {**answer, "items": lines}
+
+
+def instant(iso: str | None) -> datetime | None:
+    """A timestamp as a point in time: both cores write ISO 8601 with a zone, not the same way."""
+    if iso is None:
+        return None
+    parsed = datetime.fromisoformat(iso)
+    assert parsed.tzinfo is not None, f"a naive timestamp: {iso}"
+    return parsed
+
+
+def order_summary(answer: dict[str, Any]) -> dict[str, Any]:
+    """An `OrderSummary` (plan c5 section 2, ADR 0025 D5). Every key stays."""
+    for key in ("subtotal", "total", "item_count"):
+        assert type(answer[key]) is int, answer  # integer VND, a count
+    return {
+        **answer,
+        "created_at": instant(answer["created_at"]),
+        "thumbnail_url": image_path(answer["thumbnail_url"]),
+    }
+
+
+def order_detail(answer: dict[str, Any]) -> dict[str, Any]:
+    """An `OrderDetail`: lines by variant (their order is not part of the contract), the history
+    as it comes (oldest first is), timestamps as instants."""
+    assert type(answer["shipping_fee"]) is int and type(answer["payment"]["amount"]) is int, answer
+    lines = {}
+    for line in answer["items"]:
+        assert type(line["unit_price"]) is int and type(line["quantity"]) is int, line
+        lines[line["variant_id"]] = {**line, "thumbnail_url": image_path(line["thumbnail_url"])}
+    return {
+        **order_summary(answer),
+        "items": lines,
+        "payment": {**answer["payment"], "paid_at": instant(answer["payment"]["paid_at"])},
+        "history": [{**row, "created_at": instant(row["created_at"])} for row in answer["history"]],
+    }
+
+
+def order_page(answer: dict[str, Any]) -> dict[str, Any]:
+    """A B5 1-3 page of summaries, in the order given (newest first is part of the contract)."""
+    return {**answer, "items": [order_summary(item) for item in answer["items"]]}
 
 
 def index_document(answer: dict[str, Any]) -> dict[str, Any]:

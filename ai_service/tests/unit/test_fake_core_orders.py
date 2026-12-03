@@ -236,22 +236,112 @@ async def test_pac20_merge_is_for_customers(core) -> None:
 # --------------------------------------------------------------------------- FC-06 own orders
 
 
+# Plan c5 section 2, ADR 0025 D5 (ORD-20: fake parity).
+
+SUMMARY_KEYS = {
+    "id", "code", "status", "created_at", "subtotal", "total", "item_count", "thumbnail_url",
+    "payment", "tracking_no",
+}  # fmt: skip
+DETAIL_KEYS = SUMMARY_KEYS | {
+    "items", "shipping_fee", "receiver_name", "receiver_phone", "street", "ward_code",
+    "ward_name", "province_name", "history", "can_cancel",
+}  # fmt: skip
+ITEM_KEYS = {
+    "variant_id", "product_slug", "product_name", "color", "size", "unit_price", "quantity",
+    "thumbnail_url",
+}  # fmt: skip
+
+
 async def test_fc06_own_orders_newest_first(core: FakeCoreApiClient) -> None:
     page = await core.request("GET", "/orders?page_size=3", core.token_for("cus_lan"))
+    assert set(page) == {"items", "page", "page_size", "total"}  # B5 1-3
     assert [o["code"] for o in page["items"]] == ["2611030001", "2611030002", "2611030003"]
-    assert page["total"] == 5
-    assert set(page["items"][0]) == {
-        "code", "status", "created_at", "total", "payment", "tracking_no",
-    }  # fmt: skip
+    assert (page["page"], page["page_size"], page["total"]) == (1, 3, 5)
+    second = await core.request("GET", "/orders?page_size=3&page=2", core.token_for("cus_lan"))
+    assert [o["code"] for o in second["items"]] == ["2611030004", "2611030005"]
+    assert second["page"] == 2
 
 
-async def test_fc06_order_detail_and_ownership(core: FakeCoreApiClient) -> None:
+async def test_fc06_summary_fields(core: FakeCoreApiClient) -> None:
+    page = await core.request("GET", "/orders?status=SHIPPING", core.token_for("cus_lan"))
+    [order] = page["items"]
+    assert set(order) == SUMMARY_KEYS
+    assert set(order["payment"]) == {"method", "status"}  # the summary says no amount
+    product = core.store.slugs["lily-mini-dress"]
+    assert order["id"] == order_id("2611030004")
+    assert (order["subtotal"], order["total"]) == (910_000, 940_000)
+    assert order["item_count"] == 1 and order["tracking_no"] == "VD0000000004"
+    assert order["thumbnail_url"] in {i["url"] for i in product["images"] if i["color"] == "Kem"}
+    assert all(type(order[k]) is int for k in ("subtotal", "total", "item_count"))
+
+
+async def test_fc06_status_filter(core: FakeCoreApiClient) -> None:
     lan = core.token_for("cus_lan")
-    order = await core.request("GET", "/orders/2611030005", lan)
-    goods = sum(i["unit_price"] * i["quantity"] for i in order["items"])
-    assert order["total"] == goods + order["shipping_fee"]
-    assert order["history"]
+    delivered = await core.request("GET", "/orders?status=DELIVERED", lan)
+    assert [o["code"] for o in delivered["items"]] == ["2611030005"] and delivered["total"] == 1
+    none = await core.request("GET", "/orders?status=RETURNED", lan)
+    assert none["items"] == [] and none["total"] == 0
+    assert await code_of(core.request("GET", "/orders?status=LOST", lan)) == "VALIDATION_ERROR"
+
+
+async def test_fc06_a_new_customer_has_no_orders(core: FakeCoreApiClient) -> None:
+    page = await core.request("GET", "/orders", core.token_for("cus_new"))
+    assert page == {"items": [], "page": 1, "page_size": 20, "total": 0}
+
+
+async def test_fc06_order_detail_fields(core: FakeCoreApiClient) -> None:
+    order = await core.request("GET", "/orders/2611030005", core.token_for("cus_lan"))
+    assert set(order) == DETAIL_KEYS
+    assert set(order["payment"]) == {"method", "status", "amount", "paid_at"}
+    [item] = order["items"]
+    assert set(item) == ITEM_KEYS
+    assert (item["product_slug"], item["quantity"], item["unit_price"]) == ("grace-top", 2, 370_000)
+    assert item["thumbnail_url"] == order["thumbnail_url"]
+    assert order["subtotal"] == 740_000 and order["total"] == 740_000 + order["shipping_fee"]
+    assert order["payment"]["amount"] == order["total"]
+    assert (
+        order["payment"]["paid_at"] == order["history"][-1]["created_at"]
+    )  # COD, paid on delivery
+    assert (order["ward_code"], order["ward_name"]) == ("00004", "Phường Ba Đình")
+    assert order["province_name"] == "Thành phố Hà Nội" and order["street"] == "12 Phố Huế"
+    assert (order["receiver_name"], order["receiver_phone"]) == ("Nguyễn Thị Lan", "0900000001")
+
+
+async def test_fc06_history_is_oldest_first_with_b4_keys(core: FakeCoreApiClient) -> None:
+    order = await core.request("GET", "/orders/2611030007", core.token_for("cus_mai"))
+    assert [h["status"] for h in order["history"]] == [
+        "AWAITING_PAYMENT", "AWAITING_CONFIRMATION", "CANCELLED",
+    ]  # fmt: skip
+    assert all(set(h) == {"status", "created_at", "note"} for h in order["history"])
+    stamps = [h["created_at"] for h in order["history"]]
+    assert stamps == sorted(stamps) and stamps[0] == order["created_at"]
+    assert order["history"][-1]["note"] == "Khách đổi ý, không cần nữa"
+    assert order["history"][0]["note"] is None
+
+
+@pytest.mark.parametrize(
+    ("code", "can_cancel"),
+    [
+        ("2611030001", True),  # AWAITING_PAYMENT
+        ("2611030002", True),  # AWAITING_CONFIRMATION
+        ("2611030003", False),  # CONFIRMED: UC10 1a, "liên hệ shop"
+        ("2611030004", False),  # SHIPPING
+        ("2611030005", False),  # DELIVERED
+    ],
+)
+async def test_fc06_can_cancel_is_the_buyer_row(core, code, can_cancel) -> None:
+    order = await core.request("GET", f"/orders/{code}", core.token_for("cus_lan"))
+    assert order["can_cancel"] is can_cancel
+
+
+async def test_fc06_ownership_and_roles(core: FakeCoreApiClient) -> None:
+    lan = core.token_for("cus_lan")
     assert await code_of(core.request("GET", "/orders/2611030006", lan)) == "NOT_FOUND"
+    assert await code_of(core.request("GET", "/orders/2611030010", lan)) == "NOT_FOUND"  # guest
+    assert await code_of(core.request("GET", "/orders/2611030001", None)) == "UNAUTHENTICATED"
+    staff = core.token_for("staff_hoa")
+    assert await code_of(core.request("GET", "/orders", staff)) == "FORBIDDEN"
+    assert await code_of(core.request("GET", "/orders/2611030001", staff)) == "FORBIDDEN"
 
 
 # --------------------------------------------------------------------------- FC-07 admin orders
@@ -288,6 +378,10 @@ async def test_fc07_delivery_path_collects_cod(core: FakeCoreApiClient) -> None:
     assert (shipped["status"], shipped["tracking_no"]) == ("SHIPPING", "VD1")
     done = await admin_action(core, "2611030002", "deliver")
     assert (done["status"], done["payment"]["status"]) == ("DELIVERED", "PAID")
+    # The staff write path appends B4 rows too (ADR 0025 D5): COD is paid when delivered.
+    assert [h["status"] for h in done["history"][-3:]] == ["CONFIRMED", "SHIPPING", "DELIVERED"]
+    assert set(done["history"][-1]) == {"status", "created_at", "note"}
+    assert done["payment"]["paid_at"] == done["history"][-1]["created_at"]
 
 
 @pytest.mark.parametrize(
@@ -316,6 +410,7 @@ async def test_fc07_cancelling_a_paid_order_restocks_and_asks_for_a_refund(core)
     order = await admin_action(core, "2611030003", "cancel", "admin_minh", {"reason": "hết vải"})
     assert order["payment"]["status"] == "REFUND_REQUIRED"
     assert stock(core, item["variant_id"]) == before + item["quantity"]
+    assert order["history"][-1]["note"] == "hết vải"  # the reason is the row's `note` (D7)
 
 
 async def test_fc07_goods_in_transit_are_not_restocked_until_returned(core) -> None:

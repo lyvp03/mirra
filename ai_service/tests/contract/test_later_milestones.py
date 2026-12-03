@@ -1,6 +1,6 @@
-"""Calls ai_service makes that core serves only after C4 (docs/plans/c3-agent-on-core.md section
+"""Calls ai_service makes that core serves only after C5 (docs/plans/c3-agent-on-core.md section
 4): fake only. A case moves to the `core` fixture with its milestone, and is then compared as the
-catalog is; the cart did with C4 (test_cart.py)."""
+catalog is; the cart did with C4 (test_cart.py), the customer's orders with C5 (test_orders.py)."""
 
 from __future__ import annotations
 
@@ -17,8 +17,6 @@ ORDER = {"code", "status", "items", "shipping_fee", "history"}
 
 # milestone, method, path, fixture user, body, keys the answer has at least
 CASES: tuple[tuple[str, str, str, str, dict[str, Any] | None, set[str]], ...] = (
-    ("C5", "GET", "/orders", "cus_lan", None, PAGE),
-    ("C5", "GET", "/orders/2611030002", "cus_lan", None, ORDER),
     ("C7", "GET", "/admin/orders?status=AWAITING_CONFIRMATION&q=26110300", "staff_hoa", None, PAGE),
     (
         "C7",

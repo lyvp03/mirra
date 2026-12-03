@@ -82,6 +82,26 @@ def test_fx02_orders_cover_every_status_and_reference_real_rows(store: FakeStore
     assert all(user["email"].endswith("@example.com") for user in store.users.values())
 
 
+def test_fx02_orders_hold_what_the_core_tables_hold(store: FakeStore) -> None:
+    """Plan c5 section 6, ADR 0025 D5: B4 column names, a real ward, a payment of the total and a
+    history that ends in the order's status, so scripts/contract_core.py can insert the orders."""
+    for order in store.orders:
+        assert order["street"] and len(order["ward_code"]) == 5 and order["ward_code"].isdigit()
+        assert order["ward_name"].startswith(("Phường", "Xã")) and order["province_name"]
+        payment = order["payment"]
+        assert set(payment) == {"method", "status", "amount", "paid_at"}
+        goods = sum(i["unit_price"] * i["quantity"] for i in order["items"])
+        assert payment["amount"] == goods + order["shipping_fee"]
+        assert (payment["paid_at"] is None) is (payment["status"] == "UNPAID")
+        history = order["history"]
+        assert all(set(h) == {"status", "created_at", "note"} for h in history)
+        assert [h["created_at"] for h in history] == sorted(h["created_at"] for h in history)
+        assert history[0]["created_at"] == order["created_at"]
+        assert history[-1]["status"] == order["status"]
+        assert (history[0]["status"] == "AWAITING_PAYMENT") is (payment["method"] == "VIETQR")
+    assert any(h["note"] for o in store.orders for h in o["history"])
+
+
 def test_hg04_the_shipping_policy_follows_b5() -> None:
     faqs = json.loads((FIXTURES_DIR / "faqs.json").read_text(encoding="utf-8"))["faqs"]
     texts = " ".join(f"{f['question']} {f['answer']}" for f in faqs)

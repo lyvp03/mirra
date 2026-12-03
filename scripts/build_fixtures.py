@@ -7,16 +7,19 @@ Output is deterministic: ids are UUIDv5 of slugs, SKUs and keys.
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import sys
 import uuid
 import zipfile
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 SEED_ZIP = REPO / "ai_service" / "data" / "seed" / "mirra-data.zip"
+ADMIN_UNITS = REPO / "core_api" / "src" / "core_api" / "data" / "admin_units.csv"
 OUT_DIR = REPO / "ai_service" / "src" / "ai_service" / "eval" / "fixtures"
 
 NAMESPACE = uuid.UUID("b7e0c1d2-5a4f-4e8b-9c3d-1f2a6b8d0e11")
@@ -107,8 +110,53 @@ ORDERS: tuple[tuple[Any, ...], ...] = (
 )  # fmt: skip
 
 
+# Delivery address of each fixture buyer (plan C5 section 6): a real ward of core's admin units
+# (ADR 0022), so the real core can hold the same orders. Owner key -> (ward code, street).
+ADDRESSES: dict[str | None, tuple[str, str]] = {
+    "cus_lan": ("00004", "12 Phố Huế"),  # Phường Ba Đình, Hà Nội
+    "cus_mai": ("00025", "45 Giảng Võ"),  # Phường Giảng Võ, Hà Nội
+    None: ("26740", "8 Nguyễn Huệ"),  # Phường Sài Gòn, Hồ Chí Minh
+}
+# The statuses an order went through to reach each final one (B6 3-3-1), oldest first.
+HISTORY_PATHS: dict[str, list[str]] = {
+    "AWAITING_PAYMENT": ["AWAITING_PAYMENT"],
+    "AWAITING_CONFIRMATION": ["AWAITING_PAYMENT", "AWAITING_CONFIRMATION"],
+    "CONFIRMED": ["AWAITING_PAYMENT", "AWAITING_CONFIRMATION", "CONFIRMED"],
+    "SHIPPING": ["AWAITING_PAYMENT", "AWAITING_CONFIRMATION", "CONFIRMED", "SHIPPING"],
+    "DELIVERED": ["AWAITING_PAYMENT", "AWAITING_CONFIRMATION", "CONFIRMED", "SHIPPING",
+                  "DELIVERED"],
+    "CANCELLED": ["AWAITING_PAYMENT", "AWAITING_CONFIRMATION", "CANCELLED"],
+    "DELIVERY_FAILED": ["AWAITING_PAYMENT", "AWAITING_CONFIRMATION", "CONFIRMED", "SHIPPING",
+                        "DELIVERY_FAILED"],
+    "RETURNED": ["AWAITING_PAYMENT", "AWAITING_CONFIRMATION", "CONFIRMED", "SHIPPING",
+                 "DELIVERY_FAILED", "RETURNED"],
+}  # fmt: skip
+HISTORY_NOTES = {  # B4 `order_status_history.note`: the buyer's cancel reason, the failure
+    "CANCELLED": "Khách đổi ý, không cần nữa",
+    "DELIVERY_FAILED": "Không liên lạc được với người nhận",
+}
+
+
 def uid(*parts: str) -> str:
     return str(uuid.uuid5(NAMESPACE, ":".join(parts)))
+
+
+def _ward_names(path: Path = ADMIN_UNITS) -> dict[str, tuple[str, str]]:
+    """Ward code -> (ward name, province name) of the wards the fixture orders ship to, read from
+    core's admin units so the names are the ones the real core answers."""
+    with path.open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    provinces = {r["code"]: r["name"] for r in rows if r["level"] == "province"}
+    wanted = {code for code, _ in ADDRESSES.values()}
+    names = {
+        r["code"]: (r["name"], provinces[r["province_code"]])
+        for r in rows
+        if r["level"] == "ward" and r["code"] in wanted
+    }
+    missing = wanted - set(names)
+    if missing:
+        raise ValueError(f"not wards of {path}: {sorted(missing)}")
+    return names
 
 
 def _read(archive: zipfile.ZipFile, name: str) -> Any:
@@ -227,7 +275,9 @@ SHIPPING_CORRECTIONS = {
 }
 
 
-def _correct_shipping(entries: list[tuple[str, str, str, str]]) -> list[tuple[str, str, str, str]]:
+def _correct_shipping(
+    entries: list[tuple[str, str, str, str]],
+) -> list[tuple[str, str, str, str]]:
     for wrong, right in SHIPPING_CORRECTIONS.items():
         if sum(wrong in content for *_, content in entries) != 1:
             raise ValueError(f"The seed changed, check the shipping correction: {wrong!r}")
@@ -284,13 +334,53 @@ def _line(products: dict[str, Any], slug: str, index: int, quantity: int) -> dic
     }
 
 
+def _timestamp(day: int, step: int) -> str:
+    """Status changes of a fixture order are a day apart, placed at 03:00 UTC (10:00 Vietnam)."""
+    return (datetime(2026, 11, day, 3, tzinfo=UTC) + timedelta(days=step)).strftime(
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
+
+
+def _history(status: str, method: str, day: int) -> list[dict[str, Any]]:
+    """The rows `order_status_history` would hold: the path B6 3-3-1 takes to `status`, oldest
+    first, with B4 keys (`created_at`, `note`; ADR 0025 D5). Only a VietQR order starts in
+    AWAITING_PAYMENT (plan C5 section 4, row "(new)")."""
+    path = HISTORY_PATHS[status]
+    if method == "COD":
+        path = [s for s in path if s != "AWAITING_PAYMENT"]
+    return [
+        {
+            "status": step,
+            "created_at": _timestamp(day, index),
+            "note": HISTORY_NOTES.get(step),
+        }
+        for index, step in enumerate(path)
+    ]
+
+
+def _payment(method: str, status: str, amount: int, history: list[dict[str, Any]]) -> dict:
+    """B4 `payments` as the detail shows it: VietQR is paid when the order leaves AWAITING_PAYMENT,
+    COD when it is delivered; a refund-required payment was paid first."""
+    paid_at = None
+    if status in ("PAID", "REFUND_REQUIRED", "REFUNDED"):
+        paid_step = "DELIVERED" if method == "COD" else "AWAITING_CONFIRMATION"
+        paid_at = next(row["created_at"] for row in history if row["status"] == paid_step)
+    return {"method": method, "status": status, "amount": amount, "paid_at": paid_at}
+
+
 def build_orders(catalog: dict[str, Any]) -> dict[str, Any]:
     products = {p["slug"]: p for p in catalog["products"]}
     users = {u["key"]: u for u in build_users()["users"]}
+    wards = _ward_names()
     orders = []
     for suffix, owner, status, method, paid, day, lines, extra in ORDERS:
         user = users.get(owner)
-        created = f"2026-11-{day:02d}T03:00:00Z"
+        ward_code, street = ADDRESSES[owner]
+        ward_name, province_name = wards[ward_code]
+        items = [_line(products, *line) for line in lines]
+        history = _history(status, method, day)
+        shipping_fee = 30_000
+        total = sum(i["unit_price"] * i["quantity"] for i in items) + shipping_fee
         orders.append(
             {
                 "id": uid("order", suffix),
@@ -299,14 +389,18 @@ def build_orders(catalog: dict[str, Any]) -> dict[str, Any]:
                 "email": user["email"] if user else "guest.thu@example.com",
                 "receiver_name": user["full_name"] if user else "Vũ Thị Thu",
                 "receiver_phone": user["phone"] if user else "0900000099",
+                "street": street,
+                "ward_code": ward_code,
+                "ward_name": ward_name,
+                "province_name": province_name,
                 "status": status,
-                "payment": {"method": method, "status": paid},
-                "shipping_fee": 30_000,
+                "payment": _payment(method, paid, total, history),
+                "shipping_fee": shipping_fee,
                 "tracking_no": extra.get("tracking_no"),
                 "phone_call_checked": extra.get("phone_call_checked", False),
-                "created_at": created,
-                "history": [{"status": status, "at": created, "reason": None}],
-                "items": [_line(products, *line) for line in lines],
+                "created_at": history[0]["created_at"],
+                "history": history,
+                "items": items,
             }
         )
     return {

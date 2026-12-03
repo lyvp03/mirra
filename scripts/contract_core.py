@@ -4,10 +4,11 @@ docs/plans/c3-agent-on-core.md).
 
 Migrates core, loads the seed archive, gives the rows the fake core's fixtures treat specially the
 same state (a hidden product, try-on switched off, sold-out variants, an inactive FAQ), adds the
-fixture users (same ids, e-mails and roles, one throwaway password) and their carts (roadmap C4,
-docs/plans/c4-profile-addresses-cart.md section 6), starts core-api with a throwaway service key
-and runs `pytest -m contract` in ai_service against it; the cart cases sign those users in. It
-fails if no case passed against the real core.
+fixture users (same ids, e-mails and roles, one throwaway password), their carts (roadmap C4,
+docs/plans/c4-profile-addresses-cart.md section 6) and their orders (roadmap C5,
+docs/plans/c5-checkout-orders.md section 6; by SQL, stock untouched), starts core-api with a
+throwaway service key and runs `pytest -m contract` in ai_service against it; the cart and order
+cases sign those users in. It fails if no case passed against the real core.
 
 Needs `docker compose up -d`, `uv sync` in both services and the dev key pair (scripts/dev_keys.py:
 core signs the users' tokens). Throwaway data only: Postgres database
@@ -27,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import secrets
 import shutil
@@ -35,6 +37,7 @@ import sys
 import tempfile
 import traceback
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -144,6 +147,67 @@ def fixture_cart_lines(fixtures_dir: Path = FIXTURES_DIR) -> list[tuple[str, str
     ]
 
 
+def fixture_orders(fixtures_dir: Path = FIXTURES_DIR) -> list[dict]:
+    """The orders of the fake core (ids, codes, lines, history, payment), which the C5 contract
+    cases read on the real one too."""
+    return _load(fixtures_dir, "orders.json")["orders"]
+
+
+def _instant(iso: str | None) -> datetime | None:
+    return None if iso is None else datetime.fromisoformat(iso)
+
+
+def _guest_token_hash(code: str) -> str:
+    """B4 `orders.guest_token_hash` (CHECK: a guest order has one). Nobody holds the token behind
+    it: guest access through `X-Order-Token` is core's own test (plan c5 section 9)."""
+    return hashlib.sha256(f"contract-fixture:{code}".encode()).hexdigest()
+
+
+def _order_rows(order: dict) -> tuple[tuple, list[tuple], list[tuple], tuple]:
+    """The rows of core.orders, order_items, order_status_history and payments for one fixture
+    order (B4 4.11-4.14; migration 0008). History rows are system rows (`actor_id` NULL)."""
+    guest = order["user_id"] is None
+    history = order["history"]
+    order_row = (
+        order["id"],
+        _instant(order["created_at"]),
+        order["code"],
+        order["user_id"],
+        order["email"] if guest else None,
+        _guest_token_hash(order["code"]) if guest else None,
+        order["receiver_name"],
+        order["receiver_phone"],
+        order["ward_code"],
+        order["street"],
+        order["shipping_fee"],
+        order["status"],
+        order["tracking_no"],
+        _instant(history[-1]["created_at"]),  # updated_at: the last status change
+    )
+    items = [
+        (
+            order["id"],
+            i["variant_id"],
+            i["product_name"],
+            i["color"],
+            i["size"],
+            i["unit_price"],
+            i["quantity"],
+        )
+        for i in order["items"]
+    ]
+    rows = [(order["id"], _instant(h["created_at"]), h["status"], None, h["note"]) for h in history]
+    payment = order["payment"]
+    payment_row = (
+        order["id"],
+        payment["method"],
+        payment["status"],
+        payment["amount"],
+        _instant(payment["paid_at"]),
+    )
+    return order_row, items, rows, payment_row
+
+
 def passed_real_cases(junit_xml: Path) -> int:
     """Test cases of a pytest JUnit report that asked the real core and passed."""
     passed = 0
@@ -239,6 +303,56 @@ async def add_fixture_users(report: Report, password: str) -> None:
     )
 
 
+async def add_fixture_orders(report: Report) -> None:
+    """The fixture orders (orders, lines, status history, payment) by SQL, as placed in the past:
+    stock and the inventory ledger are left alone (plan c5 section 6). Idempotent: an order
+    whose code is already there is skipped."""
+    orders = fixture_orders()
+    codes = [o["code"] for o in orders]
+    connection = await asyncpg.connect(CORE_DATABASE_URL.replace("+asyncpg", ""))
+    try:
+        present = {
+            row["code"]
+            for row in await connection.fetch(
+                "SELECT code FROM core.orders WHERE code = ANY($1::text[])", codes
+            )
+        }
+        rows = [_order_rows(o) for o in orders if o["code"] not in present]
+        async with connection.transaction():
+            await connection.executemany(
+                "INSERT INTO core.orders (id, created_at, code, user_id, guest_email, "
+                "guest_token_hash, receiver_name, receiver_phone, ward_code, street, "
+                "shipping_fee, status, tracking_no, updated_at) "
+                "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
+                [order_row for order_row, *_ in rows],
+            )
+            await connection.executemany(
+                "INSERT INTO core.order_items (order_id, variant_id, product_name, color, size, "
+                "unit_price, quantity) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+                [item for _, items, *_ in rows for item in items],
+            )
+            await connection.executemany(
+                "INSERT INTO core.order_status_history (order_id, created_at, status, actor_id, "
+                "note) VALUES ($1, $2, $3, $4, $5)",
+                [row for *_, history, _ in rows for row in history],
+            )
+            await connection.executemany(
+                "INSERT INTO core.payments (order_id, method, status, amount, paid_at) "
+                "VALUES ($1, $2, $3, $4, $5)",
+                [payment for *_, payment in rows],
+            )
+        stored = await connection.fetchval(
+            "SELECT count(*) FROM core.orders WHERE code = ANY($1::text[])", codes
+        )
+    finally:
+        await connection.close()
+    report.require(
+        f"{len(rows)} fixture orders added, {len(present)} already there",
+        stored == len(orders),
+        f"{stored} of {len(orders)} fixture orders in core.orders",
+    )
+
+
 def prepare(report: Report, port: int, env: dict[str, str], password: str) -> None:
     for path in (interpreter(CORE_DIR), interpreter(AI_DIR)):
         report.require(f"{path} exists", path.is_file(), "run `uv sync` in that service")
@@ -258,6 +372,7 @@ def prepare(report: Report, port: int, env: dict[str, str], password: str) -> No
     report.require("the seed archive is loaded", seeded.returncode == 0, seeded.stdout[-3000:])
     asyncio.run(apply_special_rows(report, special_rows()))
     asyncio.run(add_fixture_users(report, password))
+    asyncio.run(add_fixture_orders(report))
 
 
 # --------------------------------------------------------------------------- run
@@ -275,7 +390,9 @@ def run_contract_tests(
         ],
         cwd=AI_DIR,
         env=child_env(
-            CONTRACT_CORE_URL=url, CONTRACT_SERVICE_KEY=service_key, **{PASSWORD_VAR: password}
+            CONTRACT_CORE_URL=url,
+            CONTRACT_SERVICE_KEY=service_key,
+            **{PASSWORD_VAR: password},
         ),
         timeout=600,
         check=False,

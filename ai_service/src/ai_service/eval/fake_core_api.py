@@ -159,21 +159,22 @@ class FakeCoreApiClient(CoreApiClient):
         return orders.merge_cart(self.store, call.user_id, call.body)
 
     def _orders(self, call: Call) -> dict[str, Any]:
-        found = orders.own_orders(self.store, call.user_id)
-        return _page([orders.order_summary(o) for o in found], call.params)
+        found = orders.own_orders(self.store, call.user_id, call.params.get("status"))
+        return _page([orders.order_summary(self.store, o) for o in found], call.params)
 
     def _order(self, call: Call) -> dict[str, Any]:
         order = orders.own_order(self.store, call.user_id, call.args["code"])
-        return orders.order_detail(order)
+        return orders.order_detail(self.store, order)
 
     # ------------------------------------------------------------------ staff, admin
 
     def _admin_orders(self, call: Call) -> dict[str, Any]:
         found = orders.admin_orders(self.store, call.params)
-        return _page([orders.admin_summary(o) for o in found], call.params)
+        return _page([orders.admin_summary(self.store, o) for o in found], call.params)
 
     def _admin_order(self, call: Call) -> dict[str, Any]:
-        return orders.admin_detail(orders.admin_order(self.store, call.args["id"]))
+        order = orders.admin_order(self.store, call.args["id"])
+        return orders.admin_detail(self.store, order)
 
     def _admin_action(self, call: Call) -> dict[str, Any]:
         order = orders.admin_order(self.store, call.args["id"])

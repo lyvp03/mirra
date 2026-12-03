@@ -141,35 +141,91 @@ def _merge_lines(body: dict[str, Any]) -> list[tuple[str, int]]:
 # ---------------------------------------------------------------------- order views
 
 
+# Shapes of docs/plans/c5-checkout-orders.md section 2, ADR 0025 D5. Subtotal and total are not
+# stored (B4 4.11): they are summed from the lines. The items carry what `order_items` snapshots;
+# slug and thumbnail come from the catalogue, as the cart line's do.
+
+CANCELLABLE = frozenset({"AWAITING_PAYMENT", "AWAITING_CONFIRMATION"})  # B6 3-3-1, BUYER rows
+ORDER_STATUSES = frozenset(
+    {
+        "AWAITING_PAYMENT",
+        "AWAITING_CONFIRMATION",
+        "CONFIRMED",
+        "SHIPPING",
+        "DELIVERED",
+        "DELIVERY_FAILED",
+        "RETURNED",
+        "CANCELLED",
+    }
+)
+
+
+def order_subtotal(order: dict[str, Any]) -> int:
+    return sum(i["unit_price"] * i["quantity"] for i in order["items"])
+
+
 def order_total(order: dict[str, Any]) -> int:
-    return sum(i["unit_price"] * i["quantity"] for i in order["items"]) + order["shipping_fee"]
+    return order_subtotal(order) + order["shipping_fee"]
 
 
-def order_summary(order: dict[str, Any]) -> dict[str, Any]:
+def order_item(store: FakeStore, item: dict[str, Any]) -> dict[str, Any]:
+    """One line of `OrderDetail.items`: the snapshot plus the product's slug and the photo of the
+    colour bought (the cart line's rule), looked up on the catalogue of today."""
+    product, _variant = store.variants[item["variant_id"]]
     return {
+        "variant_id": item["variant_id"],
+        "product_slug": product["slug"],
+        "product_name": item["product_name"],
+        "color": item["color"],
+        "size": item["size"],
+        "unit_price": item["unit_price"],
+        "quantity": item["quantity"],
+        "thumbnail_url": _thumbnail(product, item["color"]),
+    }
+
+
+def order_summary(store: FakeStore, order: dict[str, Any]) -> dict[str, Any]:
+    """`OrderSummary` (S17): `item_count` counts pieces, as the cart page does (S06);
+    `thumbnail_url` is the first line's photo."""
+    payment = order["payment"]
+    items = order["items"]
+    return {
+        "id": order["id"],
         "code": order["code"],
         "status": order["status"],
         "created_at": order["created_at"],
+        "subtotal": order_subtotal(order),
         "total": order_total(order),
-        "payment": dict(order["payment"]),
+        "item_count": sum(i["quantity"] for i in items),
+        "thumbnail_url": order_item(store, items[0])["thumbnail_url"] if items else None,
+        "payment": {"method": payment["method"], "status": payment["status"]},
         "tracking_no": order["tracking_no"],
     }
 
 
-def order_detail(order: dict[str, Any]) -> dict[str, Any]:
+def order_detail(store: FakeStore, order: dict[str, Any]) -> dict[str, Any]:
+    """`OrderDetail` (S18, S10): history oldest first (B4 4.13: the previous row is the previous
+    status); `can_cancel` is the buyer's row of the transition table."""
     return {
-        **order_summary(order),
-        "items": [dict(i) for i in order["items"]],
+        **order_summary(store, order),
+        "items": [order_item(store, i) for i in order["items"]],
         "shipping_fee": order["shipping_fee"],
         "receiver_name": order["receiver_name"],
-        "history": [dict(h) for h in order["history"]],
+        "receiver_phone": order["receiver_phone"],
+        "street": order["street"],
+        "ward_code": order["ward_code"],
+        "ward_name": order["ward_name"],
+        "province_name": order["province_name"],
+        "payment": dict(order["payment"]),
+        "history": [dict(h) for h in sorted(order["history"], key=lambda h: h["created_at"])],
+        "can_cancel": order["status"] in CANCELLABLE,
     }
 
 
-def admin_summary(order: dict[str, Any]) -> dict[str, Any]:
+def admin_summary(store: FakeStore, order: dict[str, Any]) -> dict[str, Any]:
+    """Provisional until roadmap C7 fixes the staff shapes."""
     return {
-        **order_summary(order),
-        "id": order["id"],
+        **order_summary(store, order),
         "receiver_name": order["receiver_name"],
         "receiver_phone": order["receiver_phone"],
         "email": order["email"],
@@ -178,16 +234,22 @@ def admin_summary(order: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def admin_detail(order: dict[str, Any]) -> dict[str, Any]:
-    return {**order_detail(order), **admin_summary(order)}
+def admin_detail(store: FakeStore, order: dict[str, Any]) -> dict[str, Any]:
+    return {**admin_summary(store, order), **order_detail(store, order)}
 
 
 def newest_first(orders: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(orders, key=lambda o: (o["created_at"], o["code"]), reverse=True)
 
 
-def own_orders(store: FakeStore, user_id: str) -> list[dict[str, Any]]:
-    return newest_first([o for o in store.orders if o["user_id"] == user_id])
+def own_orders(store: FakeStore, user_id: str, status: str | None) -> list[dict[str, Any]]:
+    """GET /orders: the customer's orders, newest first, `?status=` as B5 1-3 filters (a value
+    outside the 8 statuses is refused, as a typed query parameter is)."""
+    if status is not None and status not in ORDER_STATUSES:
+        raise _invalid("status", "not an order status")
+    return newest_first(
+        [o for o in store.orders if o["user_id"] == user_id and status in (None, o["status"])]
+    )
 
 
 def own_order(store: FakeStore, user_id: str, code: str) -> dict[str, Any]:
@@ -257,11 +319,12 @@ def transition(
         _check_phone(order, body)
     elif action == "ship":
         order["tracking_no"] = body.get("tracking_no") or order["tracking_no"]
-    _side_effects(store, order, action)
-    order["status"] = rule.target
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    order["history"].append({"status": rule.target, "at": now, "reason": reason})
-    return admin_detail(order)
+    _side_effects(store, order, action, now)
+    order["status"] = rule.target
+    # B4 `order_status_history` row: the reason goes into `note` (ADR 0025 D5, D7).
+    order["history"].append({"status": rule.target, "created_at": now, "note": reason})
+    return admin_detail(store, order)
 
 
 def _check_phone(order: dict[str, Any], body: dict[str, Any]) -> None:
@@ -272,7 +335,7 @@ def _check_phone(order: dict[str, Any], body: dict[str, Any]) -> None:
     order["phone_call_checked"] = checked or order["phone_call_checked"]
 
 
-def _side_effects(store: FakeStore, order: dict[str, Any], action: str) -> None:
+def _side_effects(store: FakeStore, order: dict[str, Any], action: str, now: str) -> None:
     payment = order["payment"]
     restock = action == "return" or (action == "cancel" and order["status"] != "SHIPPING")
     if restock:
@@ -281,7 +344,7 @@ def _side_effects(store: FakeStore, order: dict[str, Any], action: str) -> None:
     if action in ("cancel", "return") and payment["status"] == "PAID":
         payment["status"] = "REFUND_REQUIRED"
     if action == "deliver" and payment["method"] == "COD":
-        payment["status"] = "PAID"
+        payment["status"], payment["paid_at"] = "PAID", now  # COD_PAID (B6 3-3-1)
 
 
 # ---------------------------------------------------------------------- inventory, reports
