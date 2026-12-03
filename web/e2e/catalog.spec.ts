@@ -106,7 +106,8 @@ test("the header menu opens the tops and the sale", async ({ page, isMobile }) =
 test("filters and the order live in the address, and back returns", async ({ page, isMobile }) => {
   await page.goto("/products?category=dam-vay-lien");
   await expect(heading(page, "Đầm & váy liền")).toBeVisible();
-  const count = (n: number) => page.getByText(`${n} sản phẩm`, { exact: true });
+  // Inside main: while the list streams in, Next keeps a hidden copy of it under body.
+  const count = (n: number) => page.getByRole("main").getByText(`${n} sản phẩm`, { exact: true });
   await expect(count(30)).toBeVisible();
   await expect(cards(page)).toHaveCount(24);
   await photosLoaded(page);
@@ -186,14 +187,15 @@ test("the wide list switches between six and four columns", async ({ page, isMob
       return boxes.filter((top) => top === boxes[0]).length;
     });
 
+  // The list streams in after the shell: poll instead of measuring at once.
   if (isMobile) {
-    expect(await columns()).toBe(2);
+    await expect.poll(columns).toBe(2);
     await expect(button(page, "4 cột")).toBeHidden();
     return;
   }
-  expect(await columns()).toBe(6);
+  await expect.poll(columns).toBe(6);
   await button(page, "4 cột").click();
-  expect(await columns()).toBe(4);
+  await expect.poll(columns).toBe(4);
   await page.reload();
   await expect.poll(columns).toBe(4);
   await expectClean(page);
