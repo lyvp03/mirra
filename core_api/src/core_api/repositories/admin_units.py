@@ -36,6 +36,16 @@ class AdminUnitRepository:
         query = select(Ward).where(Ward.code == ward_code, Ward.province_code == province_code)
         return await self._session.scalar(query)
 
+    async def ward_with_names(self, code: str) -> tuple[Ward, str] | None:
+        """The ward (centre included, for the shipping distance) and its province's name."""
+        query = (
+            select(Ward, Province.name)
+            .join(Province, Province.code == Ward.province_code)
+            .where(Ward.code == code)
+        )
+        row = (await self._session.execute(query)).one_or_none()
+        return None if row is None else (row[0], row[1])
+
     async def get_wards(self, codes: Sequence[str]) -> dict[str, Ward]:
         found = await self._session.scalars(select(Ward).where(Ward.code.in_(codes)))
         return {ward.code: ward for ward in found}

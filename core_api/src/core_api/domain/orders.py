@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from enum import StrEnum
 from typing import Protocol
 from uuid import UUID
@@ -207,10 +207,11 @@ class OrderCodeGenerator:
 
 @dataclass(frozen=True)
 class Buyer:
-    """Who places the order: a Customer (`user_id`) or a guest (`user_id` None)."""
+    """Who places the order: a Customer (`user_id`; the e-mail is the account's) or a guest
+    (`user_id` None, `email` given)."""
 
     user_id: UUID | None
-    email: str
+    email: str | None = None
 
 
 @dataclass(frozen=True)
@@ -283,5 +284,10 @@ class OrderAccessPolicy:
             token_hash(access.token), order.guest_token_hash
         ):
             raise OrderAccessDenied("NOT_FOUND", "wrong order token")
-        if closed_at is not None and now >= closed_at + timedelta(days=link_days):
-            raise OrderAccessDenied("ORDER_TOKEN_EXPIRED", f"closed on {closed_at.astimezone(UTC)}")
+        if self.link_expired(closed_at, now, link_days):
+            raise OrderAccessDenied("ORDER_TOKEN_EXPIRED", f"closed on {closed_at}")
+
+    @staticmethod
+    def link_expired(closed_at: datetime | None, now: datetime, link_days: int) -> bool:
+        """The guest link lives `link_days` from the moment the order closed (B5 2-3)."""
+        return closed_at is not None and now >= closed_at + timedelta(days=link_days)

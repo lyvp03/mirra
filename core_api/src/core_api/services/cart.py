@@ -67,7 +67,7 @@ class CartService:
             if not found:
                 raise AppError("NOT_FOUND", "No such variant")
             [(variant, product)] = found
-            if not _purchasable(product):
+            if not purchasable(product):
                 raise AppError("PRODUCT_UNAVAILABLE", f"{product.name} is not sold any more")
             lines = CartItemRepository(uow.session)
             old = await lines.quantity_of(user.id, variant_id)
@@ -110,10 +110,10 @@ class CartService:
                     reason="NOT_FOUND" if v not in products else "PRODUCT_UNAVAILABLE",
                 )
                 for v in wanted
-                if v not in products or not _purchasable(products[v])
+                if v not in products or not purchasable(products[v])
             ]
             kept = [line for line in lines if line.variant_id in products]
-            kept = [line for line in kept if _purchasable(products[line.variant_id])]
+            kept = [line for line in kept if purchasable(products[line.variant_id])]
             repo = CartItemRepository(uow.session)
             for variant_id, quantity in self._rules.merged({}, kept).items():
                 await repo.add_or_increase(user.id, variant_id, quantity)
@@ -138,7 +138,7 @@ class CartService:
         rows = await CartItemRepository(uow.session).lines(user_id)
         # B4 cart_items has no time column: lines are kept in catalog order.
         rows.sort(key=lambda r: (r[2].name, r[2].id, r[1].color, size_order(r[1].size), r[1].id))
-        priced = {p.id: p.price for _, _, p in rows if _purchasable(p) and p.price is not None}
+        priced = {p.id: p.price for _, _, p in rows if purchasable(p) and p.price is not None}
         prices = await self._pricing.of_products(uow, priced, self._clock())
         items = [
             self._line(item.quantity, variant, product, prices.get(product.id))
@@ -150,32 +150,46 @@ class CartService:
     def _line(
         self, quantity: int, variant: ProductVariant, product: Product, price: int | None
     ) -> CartLineOut:
-        purchasable = _purchasable(product)
-        return CartLineOut(
-            variant_id=variant.id,
-            product_id=product.id,
-            product_slug=product.slug,
-            product_name=product.name,
-            color=variant.color,
-            size=variant.size,
-            quantity=quantity,
-            unit_price=price if purchasable else None,
-            original_price=product.price,
-            in_stock=variant.stock >= quantity,
-            available=variant.stock if variant.stock < quantity else None,
-            purchasable=purchasable,
-            thumbnail_url=self._thumbnail(variant, product),
-        )
-
-    def _thumbnail(self, variant: ProductVariant, product: Product) -> str | None:
-        """The first photo of the colour in the product's order, else the product's first."""
-        images = ordered_images(product.images, colour_order(product.variants))
-        own = [i for i in images if i.color == variant.color]
-        chosen = (own or images or [None])[0]
-        if chosen is None:
-            return None
-        return self._storage.public_url(PRODUCTS_BUCKET, chosen.object_key)
+        return line_out(self._storage, quantity, variant, product, price)
 
 
-def _purchasable(product: Product) -> bool:
+def line_out(
+    storage: ObjectStorage,
+    quantity: int,
+    variant: ProductVariant,
+    product: Product,
+    price: int | None,
+) -> CartLineOut:
+    """A cart or quote line (ADR 0021; the quote reuses the shape, plan C5 section 2)."""
+    sellable = purchasable(product)
+    return CartLineOut(
+        variant_id=variant.id,
+        product_id=product.id,
+        product_slug=product.slug,
+        product_name=product.name,
+        color=variant.color,
+        size=variant.size,
+        quantity=quantity,
+        unit_price=price if sellable else None,
+        original_price=product.price,
+        in_stock=variant.stock >= quantity,
+        available=variant.stock if variant.stock < quantity else None,
+        purchasable=sellable,
+        thumbnail_url=variant_thumbnail(storage, variant, product),
+    )
+
+
+def variant_thumbnail(
+    storage: ObjectStorage, variant: ProductVariant, product: Product
+) -> str | None:
+    """The first photo of the colour in the product's order, else the product's first."""
+    images = ordered_images(product.images, colour_order(product.variants))
+    own = [i for i in images if i.color == variant.color]
+    chosen = (own or images or [None])[0]
+    if chosen is None:
+        return None
+    return storage.public_url(PRODUCTS_BUCKET, chosen.object_key)
+
+
+def purchasable(product: Product) -> bool:
     return product.status == ProductStatus.PUBLISHED and product.price is not None

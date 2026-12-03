@@ -74,14 +74,39 @@ class VariantRepository(Repository[ProductVariant]):
     model = ProductVariant
 
     async def get_many(self, ids: Sequence[UUID]) -> list[tuple[ProductVariant, Product]]:
-        """Each variant found, with its product, its category and its photos."""
+        """Each variant found, with its product, its category, its photos and its sibling
+        variants (the thumbnail rule needs the colour order)."""
         query = (
             select(ProductVariant, Product)
             .join(Product, Product.id == ProductVariant.product_id)
             .where(ProductVariant.id.in_(ids))
-            .options(selectinload(Product.category), selectinload(Product.images))
+            .options(
+                selectinload(Product.category),
+                selectinload(Product.images),
+                selectinload(Product.variants),
+            )
         )
         return [(row[0], row[1]) for row in await self._session.execute(query)]
+
+    async def lock_many(self, ids: Sequence[UUID]) -> list[tuple[ProductVariant, Product]]:
+        """The variants `SELECT ... FOR UPDATE`, in id order so two orders never deadlock, each
+        with its product, photos and sibling variants (B6 7-2: Ordering's one use of Catalog).
+        Only the variant rows are locked; `StockPolicy` changes their `stock`."""
+        locked = (
+            select(ProductVariant)
+            .where(ProductVariant.id.in_(ids))
+            .order_by(ProductVariant.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        variants = list(await self._session.scalars(locked))
+        products = await self._session.scalars(
+            select(Product)
+            .where(Product.id.in_({v.product_id for v in variants}))
+            .options(selectinload(Product.images), selectinload(Product.variants))
+        )
+        by_id = {p.id: p for p in products}
+        return [(variant, by_id[variant.product_id]) for variant in variants]
 
     async def base_prices(self, ids: Sequence[UUID]) -> list[tuple[UUID, UUID, int]]:
         """(variant, product, price before promotions) of the variants that have a price."""

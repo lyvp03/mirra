@@ -27,6 +27,8 @@ from core_api.services.auth import AuthDeps, AuthService
 from core_api.services.cart import CartService
 from core_api.services.catalog import CatalogService
 from core_api.services.faqs import FaqService
+from core_api.services.orders import OrderDeps, OrderService
+from core_api.services.payments import PaymentService
 from core_api.services.pricing import PricingService
 from core_api.services.profile import ProfileService
 from core_api.services.settings import DbSettingsProvider, SettingsService
@@ -102,6 +104,23 @@ def create_cart_service(
     return CartService(
         factory, PricingService(factory), create_storage(settings), RedisIdempotencyStore(redis)
     )
+
+
+def create_order_service(
+    settings: Settings, sessionmaker: async_sessionmaker[AsyncSession], redis: Redis
+) -> OrderService:
+    factory = uow_factory(sessionmaker)
+    deps = OrderDeps(
+        uow_factory=factory,
+        pricing=PricingService(factory),
+        storage=create_storage(settings),
+        idempotency=RedisIdempotencyStore(redis),
+        settings=DbSettingsProvider(factory),
+        emails=RedisEmailQueue(RedisStreamPublisher(redis)),
+        payments=PaymentService(),  # the payOS gateway arrives with C6
+        web_url=settings.public_web_url,
+    )
+    return OrderService(deps)
 
 
 def create_faq_service(sessionmaker: async_sessionmaker[AsyncSession], redis: Redis) -> FaqService:

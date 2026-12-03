@@ -14,7 +14,17 @@ from fastapi.telemetry import TelemetryConfig
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SpanExporter
 
-from core_api.api import addresses, admin_units, auth, cart, catalog, faqs, health, internal
+from core_api.api import (
+    addresses,
+    admin_units,
+    auth,
+    cart,
+    catalog,
+    faqs,
+    health,
+    internal,
+    orders,
+)
 from core_api.api.rate_limit import RateLimitMiddleware
 from core_api.composition import (
     check_public_web_url,
@@ -22,6 +32,7 @@ from core_api.composition import (
     create_account_services,
     create_cart_service,
     create_faq_service,
+    create_order_service,
     create_shop_services,
     create_signer,
     uow_factory,
@@ -52,6 +63,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     app.state.faq_service = create_faq_service(app.state.sessionmaker, app.state.redis)
     app.state.cart_service = create_cart_service(settings, app.state.sessionmaker, app.state.redis)
+    app.state.order_service = create_order_service(
+        settings, app.state.sessionmaker, app.state.redis
+    )
     if app.state.signer is not None:
         app.state.auth_service, app.state.profile_service = create_account_services(
             settings, app.state.sessionmaker, app.state.redis, app.state.signer
@@ -126,6 +140,8 @@ def create_app(
     app.include_router(admin_units.router, prefix=API_PREFIX)
     app.include_router(catalog.router, prefix=API_PREFIX)
     app.include_router(cart.router, prefix=API_PREFIX)
+    app.include_router(orders.checkout, prefix=API_PREFIX)
+    app.include_router(orders.router, prefix=API_PREFIX)
     app.include_router(faqs.public, prefix=API_PREFIX)
     app.include_router(faqs.admin, prefix=API_PREFIX)
     app.include_router(internal.router)

@@ -55,6 +55,11 @@ class IdempotencyStore(ABC):
     async def save(self, key: str, scope: str, response: dict[str, Any], ttl: int) -> None: ...
 
     @abstractmethod
+    async def replace(self, key: str, scope: str, response: dict[str, Any], ttl: int) -> None:
+        """Overwrite what is saved: the answer that takes the place of a placeholder (ADR 0025
+        D6)."""
+
+    @abstractmethod
     async def forget(self, key: str, scope: str) -> None:
         """Drop a saved response whose work was not committed after all."""
 
@@ -126,6 +131,9 @@ class RedisIdempotencyStore(IdempotencyStore):
     async def save(self, key: str, scope: str, response: dict[str, Any], ttl: int) -> None:
         # NX: a second save of the same key never replaces the first response.
         await self._redis.set(_idempotency_key(key, scope), json.dumps(response), ex=ttl, nx=True)
+
+    async def replace(self, key: str, scope: str, response: dict[str, Any], ttl: int) -> None:
+        await self._redis.set(_idempotency_key(key, scope), json.dumps(response), ex=ttl)
 
     async def forget(self, key: str, scope: str) -> None:
         await self._redis.delete(_idempotency_key(key, scope))

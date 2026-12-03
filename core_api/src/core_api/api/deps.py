@@ -19,6 +19,7 @@ from core_api.services.auth import AuthService
 from core_api.services.cart import CartService
 from core_api.services.catalog import CatalogService
 from core_api.services.faqs import FaqService
+from core_api.services.orders import OrderService
 from core_api.services.profile import ProfileService
 from core_api.services.settings import SettingsService
 
@@ -65,6 +66,10 @@ def get_settings_service(request: Request) -> SettingsService:
     return request.app.state.settings_service
 
 
+def get_order_service(request: Request) -> OrderService:
+    return request.app.state.order_service
+
+
 async def get_current_user(
     signer: Annotated[TokenSigner, Depends(get_signer)],
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
@@ -76,7 +81,19 @@ async def get_current_user(
     return signer.verify_access(credentials.credentials)
 
 
+async def get_optional_user(
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> CurrentUser | None:
+    """Public routes a Customer may also use signed in (B5 2-3): None without a token, else
+    the token must be ours and valid."""
+    if credentials is None:
+        return None
+    return get_signer(request).verify_access(credentials.credentials)
+
+
 UserDep = Annotated[CurrentUser, Depends(get_current_user)]
+OptionalUser = Annotated[CurrentUser | None, Depends(get_optional_user)]
 AuthDep = Annotated[AuthService, Depends(get_auth_service)]
 
 
