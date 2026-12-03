@@ -1,4 +1,4 @@
-# Plan: checkout and orders, cash on delivery (roadmap C5, UC07, UC09, UC10, UC29, rev 1, 2026-12-03, draft)
+# Plan: checkout and orders, cash on delivery (roadmap C5, UC07, UC09, UC10, UC29, rev 1, 2026-12-03, approved)
 
 Design: B1 `2-2`, `5-1`, `6-2`, `6-3`, `UC09`, `UC10`, `UC29` (UC07's full text is in the SRS, B1 `1-1`); B2 `UC07`,
 `UC09`, `UC10`, `UC29`, `8-3`; B4 `orders`, `order-items`, `order-status-history`, `payments`, `inventory-ledger`,
@@ -7,7 +7,7 @@ Design: B1 `2-2`, `5-1`, `6-2`, `6-3`, `UC09`, `UC10`, `UC29` (UC07's full text 
 S17, S18, M-Checkout; B9 test table C1–C5, D1; ADRs 0021, 0022. Class, method and error names follow B6 and
 B5 `7-1`. Needs C4 committed; the real provinces and wards (ADR 0022) are in.
 
-Owner decisions: section 9, D1–D12, open as of this revision.
+Owner decisions (2026-12-03): D1–D12 of section 9 approved as proposed, recorded in ADR 0025; D1 keeps the approximate warehouse point until exact coordinates are given.
 
 ## 1. core_api
 
