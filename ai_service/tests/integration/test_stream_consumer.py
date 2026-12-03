@@ -200,3 +200,30 @@ async def test_kn31_consumer_client_survives_idle_blocks(redis, stream_names) ->
         await asyncio.wait_for(task, timeout=block_ms / 1000 + 2)  # returns cleanly
         await client.aclose()
         await redis.delete(stream, dead)
+
+
+async def test_kn32_a_redis_timeout_is_waited_out_not_fatal(
+    redis, stream_names, running, monkeypatch
+) -> None:
+    """A blocking read that times out (a slow or restarting Redis) must not end the worker: the
+    loop logs, waits and reads again, and the next message is still handled."""
+    from ai_service.core import streams
+
+    monkeypatch.setattr(streams, "RECONNECT_SECONDS", 0.05)
+    stream, _dead = stream_names
+    consumer = await running()
+    original = consumer._read_new
+    failures = {"left": 2}
+
+    async def flaky_read() -> None:
+        if failures["left"]:
+            failures["left"] -= 1
+            raise RedisTimeoutError("Timeout reading from 127.0.0.1:6379")
+        await original()
+
+    monkeypatch.setattr(consumer, "_read_new", flaky_read)
+    await asyncio.sleep(0.3)  # both failures happen while the stream is idle
+    await redis.xadd(stream, {"type": "ping", "data": json.dumps({"n": 1})})
+
+    await wait_until(lambda: consumer.handled == [("ping", {"n": 1})])
+    assert failures["left"] == 0

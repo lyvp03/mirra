@@ -19,7 +19,9 @@ from abc import ABC, abstractmethod
 from typing import Any
 
 from redis.asyncio import Redis
+from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.exceptions import ResponseError
+from redis.exceptions import TimeoutError as RedisTimeoutError
 
 from core_api.core.telemetry import consumer_span
 
@@ -28,6 +30,11 @@ logger = logging.getLogger(__name__)
 CLAIM_INTERVAL_SECONDS = 30.0  # B5 6-2: look for stuck messages every 30 s
 
 MAX_REMEMBERED_ERRORS = 1000
+# A lost or slow Redis is waited out, not fatal: the first retry comes after RECONNECT_SECONDS,
+# then the wait doubles up to RECONNECT_MAX_SECONDS (seen 2026-12-03: a blocking read timed out
+# under load and both workers exited).
+RECONNECT_SECONDS = 1.0
+RECONNECT_MAX_SECONDS = 30.0
 
 Fields = dict[str, str]
 
@@ -67,16 +74,31 @@ class StreamConsumer(ABC):
         """Process one event. Raise to have it retried."""
 
     async def run(self) -> None:
-        """Consume until `stop()`. Redis errors propagate, so the supervisor restarts the worker."""
-        await self._ensure_group()
+        """Consume until `stop()`. A Redis connection error or timeout is logged and retried with
+        a growing wait; any other error propagates, so the supervisor restarts the worker."""
         self._stopping = False
         next_claim = 0.0
+        delay = RECONNECT_SECONDS
         loop_time = asyncio.get_running_loop().time
         while not self._stopping:
-            if loop_time() >= next_claim:
-                await self._claim_stale()
-                next_claim = loop_time() + self._claim_interval
-            await self._read_new()
+            try:
+                await self._ensure_group()
+                while not self._stopping:
+                    if loop_time() >= next_claim:
+                        await self._claim_stale()
+                        next_claim = loop_time() + self._claim_interval
+                    await self._read_new()
+                    delay = RECONNECT_SECONDS  # a read that came back resets the wait
+            except (RedisConnectionError, RedisTimeoutError) as exc:
+                logger.warning(
+                    "Redis unavailable for %s (%s: %s); retrying in %.0f s",
+                    self.stream,
+                    type(exc).__name__,
+                    exc,
+                    delay,
+                )
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, RECONNECT_MAX_SECONDS)
 
     def stop(self) -> None:
         """Ask `run()` to return after the current read (at most `block_ms`)."""
