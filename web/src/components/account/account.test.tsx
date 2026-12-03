@@ -310,9 +310,13 @@ describe("the address book", () => {
     expect(screen.queryByRole("button", { name: t.add })).not.toBeInTheDocument();
   });
 
-  it("says when core-api finds the book full", async () => {
-    show([address(1, { is_default: true })], {
-      "POST /me/addresses": () => problem(409, "ADDRESS_LIMIT_REACHED"),
+  it("says when core-api finds the book full, and shows the book as it is now", async () => {
+    // The other four were added in another tab while the form was open.
+    const { core, set } = show([address(1, { is_default: true })], {
+      "POST /me/addresses": () => {
+        set([1, 2, 3, 4, 5].map((n) => address(n, { is_default: n === 1 })));
+        return problem(409, "ADDRESS_LIMIT_REACHED");
+      },
     });
 
     fireEvent.click(await screen.findByRole("button", { name: t.add }));
@@ -327,6 +331,13 @@ describe("the address book", () => {
     fireEvent.click(form.getByRole("button", { name: t.save }));
 
     expect(await form.findByText(vi_.errors.ADDRESS_LIMIT_REACHED)).toBeInTheDocument();
+    await waitFor(() => expect(core.count("GET /me/addresses")).toBe(2));
+    expect(await screen.findByText(t.limit.replace("{max}", "5"))).toBeInTheDocument();
+
+    fireEvent.click(form.getByRole("button", { name: t.cancel }));
+
+    expect(screen.getAllByRole("article")).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: t.add })).not.toBeInTheDocument();
   });
 
   it("makes another address the default", async () => {

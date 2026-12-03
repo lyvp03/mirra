@@ -64,6 +64,8 @@ describe("who sees the chat", () => {
     expect(await launcher()).toHaveAttribute("aria-haspopup", "dialog");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(api.createSession).not.toHaveBeenCalled();
+    // It rests above a bar fixed to the bottom of a phone, such as the cart's summary.
+    expect(await launcher()).toHaveClass("bottom-[calc(var(--bottom-bar,0px)+1rem)]");
   });
 
   it("does not show it to Staff, whose own chat comes later (C7)", async () => {
@@ -409,7 +411,7 @@ describe("the chat button over the page", () => {
   });
 
   /** The button rests at 960-1008 x 704-752 of the window; `under` lies beneath it. */
-  async function showOver(under: DOMRect, width = 390) {
+  async function showOver(under: DOMRect, width = 390, tag: "a" | "input" = "a") {
     windowOf(width);
     show();
     const button = await launcher();
@@ -421,8 +423,8 @@ describe("the chat button over the page", () => {
     ] as const) {
       Object.defineProperty(button, name, { configurable: true, value });
     }
-    const link = document.createElement("a");
-    link.href = "/size";
+    const link = document.createElement(tag);
+    if (link instanceof HTMLAnchorElement) link.href = "/size";
     document.body.append(link);
     vi.spyOn(link, "getBoundingClientRect").mockReturnValue(under);
     Object.defineProperty(document, "elementsFromPoint", {
@@ -441,13 +443,22 @@ describe("the chat button over the page", () => {
     const button = await showOver(rect(880, 700, 1000, 724));
 
     await waitFor(() => expect(button).toHaveAttribute("data-covering", "true"));
-    expect(button).toHaveClass("data-covering:not-focus-visible:translate-y-[calc(100%+2rem)]");
+    expect(button).toHaveClass(
+      "data-covering:not-focus-visible:translate-y-[calc(100%+2rem+var(--bottom-bar,0px))]",
+    );
   });
 
   const frames = async () => {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     await new Promise((resolve) => requestAnimationFrame(resolve));
   };
+
+  it("steps aside while it covers the edge of a text field, however little", async () => {
+    // "Địa chỉ cụ thể" of the address form on a phone: 32 of its 324 px lie under the button.
+    const button = await showOver(rect(640, 704, 966, 748), 390, "input");
+
+    await waitFor(() => expect(button).toHaveAttribute("data-covering", "true"));
+  });
 
   it("stays over a product card, which only loses a corner", async () => {
     const button = await showOver(rect(700, 300, 1010, 760));

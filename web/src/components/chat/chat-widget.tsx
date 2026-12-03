@@ -58,9 +58,10 @@ function ChatDialog() {
         onClick={() => chat.open(page)}
         data-covering={covering || undefined}
         className={cn(
-          "fixed right-4 bottom-4 z-20 inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-foreground text-small font-medium text-white shadow-float md:right-6 md:bottom-6 md:pr-4 md:pl-3",
+          // Above a bar fixed to the bottom of a phone, if there is one (`useBottomBar`).
+          "fixed right-4 bottom-[calc(var(--bottom-bar,0px)+1rem)] z-20 inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-foreground text-small font-medium text-white shadow-float md:right-6 md:bottom-6 md:pr-4 md:pl-3",
           // Below the edge of the screen, back as soon as the keyboard reaches it.
-          "transition-[translate,opacity] duration-200 motion-reduce:transition-none data-covering:not-focus-visible:translate-y-[calc(100%+2rem)] data-covering:not-focus-visible:opacity-0",
+          "transition-[translate,opacity] duration-200 motion-reduce:transition-none data-covering:not-focus-visible:translate-y-[calc(100%+2rem+var(--bottom-bar,0px))] data-covering:not-focus-visible:opacity-0",
         )}
       >
         <Sparkles aria-hidden className="size-5 text-ai" />

@@ -136,6 +136,8 @@ function Book({ user }: { user: string }) {
           address={editing.address}
           first={!items.length}
           onCancel={close}
+          // The list then shows the five, and the add button goes, without a reload.
+          onBookFull={() => void reload()}
           onSaved={async () => {
             await reload();
             close();

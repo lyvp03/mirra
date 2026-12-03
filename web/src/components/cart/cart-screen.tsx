@@ -3,7 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { AskMirra } from "@/components/chat/ask-mirra";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { isSelectable, type CartLine } from "@/lib/cart/schemas";
 import { formatVnd } from "@/lib/catalog/format";
 import { useChat, useChatAvailable } from "@/lib/chat/context";
 import type { FreeRule } from "@/lib/catalog/settings";
+import { useBottomBar } from "@/lib/use-bottom-bar";
 
 import { CartLineView } from "./cart-line";
 import { FreeShippingLine } from "./free-shipping-line";
@@ -198,9 +199,13 @@ function Summary({
 }) {
   const t = useTranslations("cart");
   const subtotal = subtotalOf(chosen);
+  // On a phone the summary is fixed to the bottom: the chat button must not cover the amount.
+  const bar = useRef<HTMLElement>(null);
+  useBottomBar(bar);
   return (
     <div className="flex flex-col gap-4 md:sticky md:top-4">
       <section
+        ref={bar}
         aria-label={t("summary")}
         className="flex flex-col gap-3 bg-surface p-4 text-small max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:border-t max-md:border-border max-md:bg-background md:p-6"
       >

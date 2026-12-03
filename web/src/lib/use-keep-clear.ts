@@ -23,6 +23,13 @@ const CONTROL = [
  */
 const COVERED = 0.1;
 
+/** A field one types in: the button over its edge hides what is typed, however little of it. */
+const FIELD = [
+  'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])',
+  "textarea",
+  "select",
+].join(",");
+
 type Box = { left: number; top: number; right: number; bottom: number };
 
 const area = (box: Box) =>
@@ -57,7 +64,8 @@ export function coversControl(button: HTMLElement): boolean {
       if (!control || seen.has(control)) continue;
       seen.add(control);
       const box = overlap(control.getBoundingClientRect(), screen);
-      if (area(box) > 0 && area(overlap(box, rest)) >= COVERED * area(box)) return true;
+      const under = area(overlap(box, rest));
+      if (area(box) > 0 && under >= (control.matches(FIELD) ? 1 : COVERED * area(box))) return true;
     }
   }
   return false;

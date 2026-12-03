@@ -69,6 +69,7 @@ export function AddressForm({
   first,
   onSaved,
   onCancel,
+  onBookFull,
 }: {
   api: AccountApi;
   /** The address being edited; a new one otherwise. */
@@ -77,6 +78,8 @@ export function AddressForm({
   first: boolean;
   onSaved: () => void;
   onCancel: () => void;
+  /** Core-api found the book full: another tab added the fifth address while this was open. */
+  onBookFull?: () => void;
 }) {
   const t = useTranslations("addresses");
   const errors = useTranslations("errors");
@@ -108,6 +111,9 @@ export function AddressForm({
       if (Object.keys(change).length) await api.updateAddress(address.id, change);
     },
     onSuccess: onSaved,
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === "ADDRESS_LIMIT_REACHED") onBookFull?.();
+    },
   });
 
   const form = useRef<HTMLFormElement>(null);
