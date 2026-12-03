@@ -18,6 +18,17 @@ MODEL_MAX_SIDE = 1536  # pictures sent to a vision model
 CONTENT_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 
+
+def sniff_content_type(image: bytes) -> str:
+    """The type by its magic bytes alone, for files that were validated before (JPEG when
+    unsure): what the provider adapters label a stored or inlined picture with."""
+    if image[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if image[:4] == b"RIFF" and image[8:12] == b"WEBP":
+        return "image/webp"
+    return "image/jpeg"
+
+
 FILE_TOO_LARGE = "FILE_TOO_LARGE"
 UNSUPPORTED_FILE_TYPE = "UNSUPPORTED_FILE_TYPE"
 INVALID_PERSON_PHOTO = "INVALID_PERSON_PHOTO"

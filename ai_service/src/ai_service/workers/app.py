@@ -311,7 +311,7 @@ def main(
     # psycopg cannot use Windows' ProactorEventLoop (assistant plan D2).
     loop_factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None
     with suppress(KeyboardInterrupt):
-        realtime = realtime or create_realtime_provider(settings)
+        realtime = realtime or create_realtime_provider(settings, create_storage(settings))
         job = execute(command, settings, core, embedder, tryon, realtime)
         asyncio.run(job, loop_factory=loop_factory)
     return 0

@@ -97,7 +97,9 @@ class FakeTryOnProvider(TryOnProvider):
         self.submitted.append({"ref": ref, "kind": kind, **inputs})
         return ref
 
-    def parse_callback(self, body: bytes, headers: Mapping[str, str]) -> ProviderResult:
+    def parse_callback(
+        self, body: bytes, headers: Mapping[str, str], query: Mapping[str, str] | None = None
+    ) -> ProviderResult:
         if headers.get(SIGNATURE_HEADER) != SIGNATURE:
             raise AppError("INVALID_SIGNATURE", "Bad callback signature")
         data = json.loads(body)
@@ -139,11 +141,15 @@ class FakeRealtimeProvider(RealtimeTryOnProvider):
         self.reported: int | None = None  # what `used_seconds` answers
         self.fail_create: Exception | None = None
 
-    async def create_session(self, reference_image: bytes, max_seconds: int) -> ProviderSession:
+    async def create_session(
+        self, reference_image: bytes, max_seconds: int, *, prompt: str = ""
+    ) -> ProviderSession:
         if self.fail_create is not None:
             raise self.fail_create
         ref = f"rt-{len(self.created) + 1}-{id(self):x}"
-        self.created.append({"ref": ref, "image": reference_image, "max_seconds": max_seconds})
+        self.created.append(
+            {"ref": ref, "image": reference_image, "max_seconds": max_seconds, "prompt": prompt}
+        )
         return ProviderSession(ref, {"token": f"token-{ref}", "url": "wss://realtime.example"})
 
     async def stop_session(self, ref: str) -> None:

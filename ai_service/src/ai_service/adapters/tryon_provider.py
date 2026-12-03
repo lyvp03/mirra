@@ -1,7 +1,9 @@
 """TryOnProvider (B6 4-2, 6-1): the external try-on service, chosen by configuration.
 
-The paid or self-hosted adapter follows the provider benchmark (roadmap track P, M9).
-`supports_webhook` is an addition to B6: without a webhook the worker polls `fetch_result`.
+The real adapter is `FashnTryOnProvider` (roadmap track P, ADR 0023). Additions to B6:
+`supports_webhook` (without it the worker polls `fetch_result`), the `query` of the callback
+(providers that do not sign webhooks are checked by a secret in the callback URL) and
+`resolve` (a provider that answers with a URL downloads the file before the result is applied).
 """
 
 from __future__ import annotations
@@ -24,11 +26,19 @@ class TryOnProvider(ABC):
     async def submit_video(self, image: bytes, callback_url: str) -> str: ...
 
     @abstractmethod
-    def parse_callback(self, body: bytes, headers: Mapping[str, str]) -> ProviderResult:
-        """AppError INVALID_SIGNATURE when the callback is not from the provider (B5 2-5)."""
+    def parse_callback(
+        self, body: bytes, headers: Mapping[str, str], query: Mapping[str, str] | None = None
+    ) -> ProviderResult:
+        """AppError INVALID_SIGNATURE when the callback is not from the provider (B5 2-5).
+        `query`: the callback request's query parameters."""
 
     @abstractmethod
-    async def fetch_result(self, ref: str) -> ProviderResult: ...
+    async def fetch_result(self, ref: str) -> ProviderResult:
+        """The job's state now, with its file already downloaded when it is COMPLETED."""
+
+    async def resolve(self, result: ProviderResult) -> ProviderResult:
+        """Download `media_url` into `media`; the default has nothing to download."""
+        return result
 
     async def aclose(self) -> None:  # noqa: B027 - default: nothing to release
         """Release HTTP clients."""

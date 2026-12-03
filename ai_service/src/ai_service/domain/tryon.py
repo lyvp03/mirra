@@ -69,6 +69,9 @@ class ProviderResult:
     state: ProviderState
     media: bytes | None = None  # the result file when COMPLETED
     error: str = ""
+    # Where the provider keeps the file when it did not send it; `TryOnProvider.resolve`
+    # downloads it into `media` before the result is applied (ADR 0023).
+    media_url: str | None = None
 
 
 class OutfitComposer:

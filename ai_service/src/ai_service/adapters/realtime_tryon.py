@@ -1,5 +1,6 @@
 """RealtimeTryOnProvider (B6 4-3): the browser streams straight to this service (WebRTC); the
-server only opens, limits and stops sessions. The real adapter follows roadmap track P."""
+server only opens, limits and stops sessions. The real adapter is `DecartRealtimeProvider`
+(roadmap track P, ADR 0023)."""
 
 from __future__ import annotations
 
@@ -18,7 +19,11 @@ class RealtimeTryOnProvider(ABC):
     model_id: str = "unknown:webcam"  # key of cost records and unit prices (per second)
 
     @abstractmethod
-    async def create_session(self, reference_image: bytes, max_seconds: int) -> ProviderSession: ...
+    async def create_session(
+        self, reference_image: bytes, max_seconds: int, *, prompt: str = ""
+    ) -> ProviderSession:
+        """`prompt` tells the provider what to swap (domain.webcam.garment_prompt); a provider
+        that needs none ignores it."""
 
     @abstractmethod
     async def stop_session(self, ref: str) -> None:

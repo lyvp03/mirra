@@ -54,6 +54,19 @@
     the quick check with Decart was done by the owner by hand. Until then both adapters are covered by unit tests
     against mocked HTTP and by the fakes.
 
+## Interface additions made while implementing (same day)
+
+- `RealtimeTryOnProvider.create_session(reference_image, max_seconds, *, prompt="")`: the prompt is built by the
+  pure `garment_prompt` in `domain/webcam.py` from the slot and colour of the item(s) and travels in
+  `provider_session.prompt`.
+- `TryOnProvider.parse_callback(body, headers, query=None)` and a new non-abstract `resolve(result)`: FASHN
+  delivers the result as a CDN URL, so `ProviderResult` gains `media_url` and the service downloads it (30 MiB cap)
+  for the job it knows. The webhook route forwards its query string.
+- `create_realtime_provider(settings, storage)`: the Decart adapter stores the reference image behind a presigned
+  URL. The token path is `DECART_TOKENS_PATH` (default `/v1/tokens`) until confirmed against the SDK.
+- Unit prices live in `AI_UNIT_PRICES` with defaults `fashn:tryon-v1.6` 0.075 per image or 5 s video and
+  `decart:lucy-vton-3.6` 0.02 per second.
+
 ## Consequences
 
 - The consent text (`tryon.terms_version`) must name Decart (camera stream) and FASHN (photos, results kept up

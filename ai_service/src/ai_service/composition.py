@@ -10,7 +10,9 @@ from pathlib import Path
 
 from ai_service.adapters.core_api import CoreApiClient
 from ai_service.adapters.core_http import HttpCoreApiClient
+from ai_service.adapters.decart_realtime import DecartRealtimeProvider
 from ai_service.adapters.embedding import EmbeddingProvider
+from ai_service.adapters.fashn_tryon import FashnTryOnProvider
 from ai_service.adapters.gemini_embedding import GeminiEmbeddingProvider
 from ai_service.adapters.image_moderation import (
     ImageModerator,
@@ -19,7 +21,7 @@ from ai_service.adapters.image_moderation import (
     UnconfiguredImageModerator,
 )
 from ai_service.adapters.llm import GeminiLLMProvider, LLMProvider, OpenAILLMProvider
-from ai_service.adapters.object_storage import MinioStorage
+from ai_service.adapters.object_storage import MinioStorage, ObjectStorage
 from ai_service.adapters.person_detector import MediaPipePersonDetector
 from ai_service.adapters.realtime_tryon import RealtimeTryOnProvider
 from ai_service.adapters.trace_store import LangfuseTraceStore, NullTraceStore, TraceStore
@@ -90,7 +92,9 @@ def create_trace_store(settings: Settings) -> TraceStore:
     """Langfuse Cloud when both keys are set, else no tracing (plan D9)."""
     secret = settings.langfuse_secret_key.get_secret_value()
     if not (settings.langfuse_public_key and secret):
+        logger.warning("Tracing disabled: LANGFUSE_PUBLIC_KEY or LANGFUSE_SECRET_KEY is not set")
         return NullTraceStore()
+    logger.info("Tracing to Langfuse at %s", settings.langfuse_base_url)
     return LangfuseTraceStore(
         settings.langfuse_public_key,
         secret,
@@ -132,13 +136,49 @@ def create_image_moderator(settings: Settings) -> ImageModerator:
 
 
 def create_tryon_provider(settings: Settings) -> TryOnProvider | None:
-    """None until a real provider is chosen (roadmap track P, M9)."""
-    return None
+    """TRYON_PROVIDER=fashn with FASHN_API_KEY (ADR 0023); otherwise None, and try-on jobs
+    answer FEATURE_DISABLED. Refuses to start without the webhook secret: a callback nobody
+    can check would let anyone finish a job."""
+    if settings.tryon_provider != "fashn":
+        return None
+    key = settings.fashn_api_key.get_secret_value()
+    if not key:
+        logger.warning("TRYON_PROVIDER=fashn without FASHN_API_KEY: photo try-on is off")
+        return None
+    secret = settings.fashn_webhook_secret.get_secret_value()
+    if not secret:
+        raise ValueError(
+            "TRYON_PROVIDER=fashn needs FASHN_WEBHOOK_SECRET: FASHN does not sign webhooks, "
+            "the secret in the callback URL is what keeps INVALID_SIGNATURE (B5 2-5)"
+        )
+    return FashnTryOnProvider(
+        key, secret, base_url=settings.fashn_base_url, mode=settings.fashn_mode
+    )
 
 
-def create_realtime_provider(settings: Settings) -> RealtimeTryOnProvider | None:
-    """None until a real provider is chosen (roadmap track P)."""
-    return None
+def create_realtime_provider(
+    settings: Settings, storage: ObjectStorage | None
+) -> RealtimeTryOnProvider | None:
+    """REALTIME_PROVIDER=decart with DECART_API_KEY and MinIO (the garment picture is handed to
+    the browser by a presigned URL); otherwise None and the webcam is unavailable."""
+    if settings.realtime_provider != "decart":
+        return None
+    key = settings.decart_api_key.get_secret_value()
+    if not key:
+        logger.warning("REALTIME_PROVIDER=decart without DECART_API_KEY: webcam try-on is off")
+        return None
+    if storage is None:
+        logger.warning("REALTIME_PROVIDER=decart without MinIO: webcam try-on is off")
+        return None
+    return DecartRealtimeProvider(
+        key,
+        storage,
+        web_origin=settings.web_origin,
+        bucket=settings.minio_tryon_bucket,
+        base_url=settings.decart_base_url,
+        token_seconds=settings.decart_token_seconds,
+        tokens_path=settings.decart_tokens_path,
+    )
 
 
 def tryon_callback_url(settings: Settings) -> str:
@@ -166,6 +206,8 @@ __all__ = [
     "create_llm_provider",
     "create_person_detector",
     "create_price_table",
+    "create_realtime_provider",
     "create_storage",
     "create_trace_store",
+    "create_tryon_provider",
 ]

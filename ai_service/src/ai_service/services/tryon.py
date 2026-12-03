@@ -484,16 +484,19 @@ class TryOnService:
 
     # ------------------------------------------------------------------ webhook and progress
 
-    async def handle_callback(self, body: bytes, headers: Mapping[str, str]) -> None:
+    async def handle_callback(
+        self, body: bytes, headers: Mapping[str, str], query: Mapping[str, str] | None = None
+    ) -> None:
         deps = self._job_deps()
-        result = deps.provider.parse_callback(body, headers)  # INVALID_SIGNATURE
+        result = deps.provider.parse_callback(body, headers, query)  # INVALID_SIGNATURE
         async with self._uow_factory() as uow:
             job = await TryOnJobRepository(uow.session).get_by_provider_ref(result.ref)
             job_id = job.id if job else None
         if job_id is None:
             logger.warning("Callback for unknown provider job %s", result.ref)
             return
-        await deps.results.apply(job_id, result)
+        # After the lookup: nobody makes us download a file for a job that is not ours.
+        await deps.results.apply(job_id, await deps.provider.resolve(result))
 
     async def stream(self, user: CurrentUser, id: UUID) -> AsyncIterator[JobEvent]:
         """The job's state at once, then every change until it finishes (B5 6-1)."""

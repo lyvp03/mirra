@@ -99,7 +99,13 @@ class Settings(BaseSettings):
         "openai:gpt-5-nano": (Decimal("0.05"), Decimal("0.40")),
         "gemini:gemini-embedding-001": (Decimal("0.15"), Decimal("0")),
     }
-    ai_unit_prices: dict[str, Decimal] = {}
+    # Per image (FASHN: 1 credit, also a 5 s 480p video) and per second (Decart, 720p);
+    # help.fashn.ai/plans-and-pricing/api-pricing and docs.platform.decart.ai/getting-started/
+    # pricing, read 2026-12-03 (docs/plans/track-p-providers.md).
+    ai_unit_prices: dict[str, Decimal] = {
+        "fashn:tryon-v1.6": Decimal("0.075"),
+        "decart:lucy-vton-3.6": Decimal("0.02"),
+    }
 
     # Sensitive photos (UC12.2, ADR 0014): OpenAI moderation with OPENAI_API_KEY. With
     # "openai" and no key, photo uploads are refused; "off" accepts every photo.
@@ -116,5 +122,22 @@ class Settings(BaseSettings):
     # polled (stale jobs are checked at the same pace).
     public_base_url: str = "http://127.0.0.1:8001"
     tryon_poll_seconds: int = 15
+
+    # Photo and video try-on (UC12, UC13, UC32): FASHN (ADR 0023). "" = no provider, the routes
+    # answer FEATURE_DISABLED. FASHN does not sign webhooks: the secret goes into the callback
+    # URL and is required when the provider is on.
+    tryon_provider: Literal["", "fashn"] = ""
+    fashn_api_key: SecretStr = SecretStr("")
+    fashn_base_url: str = "https://api.fashn.ai/v1"
+    fashn_webhook_secret: SecretStr = SecretStr("")
+    fashn_mode: Literal["performance", "balanced", "quality"] = "balanced"
+
+    # Webcam try-on (UC33): Decart `lucy-vton-3.6` (ADR 0023). The base URL and the token path
+    # are configurable because the REST path behind the SDK's `tokens.create` is unconfirmed.
+    realtime_provider: Literal["", "decart"] = ""
+    decart_api_key: SecretStr = SecretStr("")
+    decart_base_url: str = "https://api.decart.ai"
+    decart_tokens_path: str = "/v1/tokens"
+    decart_token_seconds: int = Field(default=120, ge=1, le=3600)  # Decart's `expiresIn` range
     # MediaPipe pose model: python scripts/fetch_models.py
     person_model_path: str = ".models/pose_landmarker_lite.task"

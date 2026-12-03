@@ -171,6 +171,9 @@ async def test_wc03_a_set_sends_one_composed_reference(booth: Booth, sessionmake
     urls = [booth.atelier.core.store.variant_info(v)["tryon_image_url"] for v in (TOP, BOTTOM)]
     assert booth.atelier.fetcher.fetched == urls  # the top first
     assert opened(booth.provider.created[0]["image"]).size == (120, 480)  # stacked
+    prompt = booth.provider.created[0]["prompt"]  # ADR 0023: top first, both garments
+    assert prompt.startswith("Substitute the current top with the ")
+    assert " and the current bottoms with the " in prompt
     [(target,)] = await rows(sessionmaker, "SELECT target FROM ai.webcam_sessions")
     assert target["variant_ids"] == [TOP, BOTTOM]
 
@@ -232,10 +235,10 @@ async def test_wc05_a_provider_slower_than_the_session_is_stopped(booth, session
     lan = await booth.customer()
     create = booth.provider.create_session
 
-    async def slow(reference_image: bytes, max_seconds: int):
+    async def slow(reference_image: bytes, max_seconds: int, *, prompt: str = ""):
         booth.offset = timedelta(seconds=31)
         await booth.service.sweep_stale()  # runs while the provider is still answering
-        return await create(reference_image, max_seconds)
+        return await create(reference_image, max_seconds, prompt=prompt)
 
     booth.provider.create_session = slow
 

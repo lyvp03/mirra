@@ -469,8 +469,14 @@ def create_app(
     app.state.reindex_on_start = reindex_on_start
     app.state.storage = storage
     app.state.person_detector = person_detector
-    app.state.tryon_provider = tryon_provider or create_tryon_provider(settings)
-    app.state.realtime_provider = realtime_provider or create_realtime_provider(settings)
+    if tryon_provider is None and (tryon_provider := create_tryon_provider(settings)):
+        app.state.owned_clients.append(tryon_provider)
+    if realtime_provider is None and (
+        realtime_provider := create_realtime_provider(settings, storage or create_storage(settings))
+    ):
+        app.state.owned_clients.append(realtime_provider)
+    app.state.tryon_provider = tryon_provider
+    app.state.realtime_provider = realtime_provider
     app.state.image_fetcher = image_fetcher
     app.state.image_moderator = image_moderator
     app.state.jwks_provider = JwksProvider(

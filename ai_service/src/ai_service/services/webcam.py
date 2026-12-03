@@ -34,6 +34,7 @@ from ai_service.domain.webcam import (
     SessionStatus,
     WebcamBudgetPolicy,
     WebcamLimits,
+    garment_prompt,
 )
 from ai_service.models.tryon import TryOnJob
 from ai_service.models.webcam import WebcamSession
@@ -138,7 +139,7 @@ class WebcamService:
         session = await self._reserve(user, infos)
         try:
             provider_session = await self._deps.provider.create_session(
-                reference, session.max_seconds
+                reference, session.max_seconds, prompt=garment_prompt(infos)
             )
         except Exception as exc:
             logger.exception("Realtime provider refused session %s", session.id)
