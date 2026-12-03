@@ -188,3 +188,17 @@ Resolved by this plan (one ADR for the shapes):
 - Known gap, for C5 to look at: the merge saves its idempotent answer before the commit under the user lock; a
   process dying between the two would make a retry with the same key answer without merging.
 
+
+2026-12-03: click tests of the real services done (three agents, accounts `uitest*@example.com` only).
+
+- Cart (guest, merge on sign-in, quantities, stock warnings, a phone): all steps pass. Profile and address book:
+  36 of 36 steps. Signed-in chat (register, verify, Bearer, confirmation card add, reject, card kept across a
+  reload, outfit sets with "Thêm cả set", phone, EN): all steps pass with 4 of the 5 allowed messages.
+- Fixed from the findings: the chat button over the cart total on phones and over the street field, the address
+  book after ADDRESS_LIMIT_REACHED, the EN empty-bag text. Added on the owner's request: the product card shows
+  its colour swatches and, on hover, the sizes with a quick add (commit `3822c98`). 473 unit and 136 browser
+  tests.
+- Decided from the findings (ADR 0024): `get_cart` read tool for Customers; products cards that precede a
+  confirmation card in the same turn render collapsed.
+- Seen, not changed: the size box on an outfit set preselects the variant the assistant chose; "Đã thêm cả set" is
+  not kept across a reload (consistent with decided cards); some seed products share a photo.
