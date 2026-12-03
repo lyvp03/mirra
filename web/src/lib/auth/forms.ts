@@ -26,7 +26,8 @@ const characters = (value: string) => [...value].length;
 const message = (key: ValidationKey) => key;
 
 // A field may collect several issues; `check` reports the first.
-const email = z
+/** An e-mail address as core-api accepts one; also the guest's at checkout (C5). */
+export const emailSchema = z
   .string()
   .trim()
   .min(1, message("emailRequired"))
@@ -46,7 +47,7 @@ const mismatch = () => ({
 });
 
 export const loginSchema = z.object({
-  email,
+  email: emailSchema,
   // No minimum: the rule for new passwords must not tell anything about existing ones.
   password: z
     .string()
@@ -61,7 +62,7 @@ export const registerSchema = z
       .trim()
       .min(1, message("fullNameRequired"))
       .refine((value) => characters(value) <= NAME_MAX, message("fullNameTooLong")),
-    email,
+    email: emailSchema,
     phone: z.string().trim().regex(PHONE_OR_NOTHING, message("phoneInvalid")),
     password: newPassword,
     confirm_password: z.string(),
@@ -69,7 +70,7 @@ export const registerSchema = z
   })
   .refine((values) => values.password === values.confirm_password, mismatch());
 
-export const forgotPasswordSchema = z.object({ email });
+export const forgotPasswordSchema = z.object({ email: emailSchema });
 
 export const newPasswordSchema = z
   .object({ new_password: newPassword, confirm_password: z.string() })

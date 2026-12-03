@@ -2,7 +2,15 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
@@ -26,6 +34,10 @@ const UNITS_STALE_MS = 24 * 60 * 60 * 1000;
 
 type Field = keyof AddressFormValues;
 type Problems = Partial<Record<Field, AddressValidationKey>>;
+
+/** The fields every address has; the default flag is S16's alone. */
+export type AddressFieldValues = Omit<AddressFormValues, "is_default">;
+export type AddressField = keyof AddressFieldValues;
 
 // What core-api may refuse by field (`VALIDATION_ERROR`); its own texts are for developers.
 const REFUSED: Partial<Record<string, [Field, AddressValidationKey]>> = {
@@ -91,19 +103,7 @@ export function AddressForm({
     street: address?.street ?? "",
     is_default: address?.is_default ?? first,
   });
-  const [search, setSearch] = useState("");
   const [invalid, setInvalid] = useState<Problems>({});
-  const provinces = useQuery({
-    queryKey: ["provinces"],
-    queryFn: () => api.provinces(),
-    staleTime: UNITS_STALE_MS,
-  });
-  const wards = useQuery({
-    queryKey: ["wards", values.province_code],
-    queryFn: () => api.wards(values.province_code),
-    enabled: values.province_code !== "",
-    staleTime: UNITS_STALE_MS,
-  });
   const save = useMutation({
     mutationFn: async (input: AddressInput) => {
       if (!address) return void (await api.addAddress(input));
@@ -135,26 +135,11 @@ export function AddressForm({
   }
 
   const wrong: Problems = { ...refused(save.error), ...invalid };
-  const fieldError = (field: Field) => {
-    const key = wrong[field];
-    return key ? t(`validation.${key}`) : undefined;
-  };
+  const fieldErrors = Object.fromEntries(
+    Object.entries(wrong).map(([field, key]) => [field, t(`validation.${key}`)]),
+  ) as Partial<Record<Field, string>>;
   const shownAtAField = Object.keys(refused(save.error)).length > 0;
-  const text = (field: "receiver_name" | "phone" | "street") => ({
-    name: field,
-    value: values[field],
-    onChange: (event: { target: { value: string } }) =>
-      setValues({ ...values, [field]: event.target.value }),
-    error: fieldError(field),
-  });
-
-  const shownWards = searchUnits(wards.data ?? [], search);
-  const chosenWard = (wards.data ?? []).find((ward) => ward.code === values.ward_code);
-  // The chosen ward stays an option while the search hides it, or the choice would be lost.
-  const wardOptions =
-    chosenWard && !shownWards.includes(chosenWard) ? [chosenWard, ...shownWards] : shownWards;
   const fixedDefault = first || address?.is_default === true;
-  const loading = t("loadingUnits");
 
   return (
     <form
@@ -170,6 +155,88 @@ export function AddressForm({
       {save.error && !shownAtAField ? (
         <Banner tone="danger">{errorMessage(errors, save.error)}</Banner>
       ) : null}
+      <AddressFields
+        api={api}
+        values={values}
+        errors={fieldErrors}
+        firstField={firstField}
+        onChange={(change) => setValues({ ...values, ...change })}
+      />
+      <div className="flex flex-col gap-1">
+        <Checkbox
+          name="is_default"
+          label={t("makeDefaultBox")}
+          checked={fixedDefault || values.is_default}
+          disabled={fixedDefault}
+          onChange={(event) => setValues({ ...values, is_default: event.target.checked })}
+        />
+        {fixedDefault ? (
+          <p className="pl-6 text-caption text-muted">
+            {first ? t("firstIsDefault") : t("defaultStays")}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={save.isPending} aria-busy={save.isPending}>
+          {t("save")}
+        </Button>
+        <Button variant="outline" onClick={onCancel}>
+          {t("cancel")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Receiver, phone, province → ward (with a search) and street: the fields of S16 and of the
+ * checkout (S07). `errors` holds the text to show under a field.
+ */
+export function AddressFields({
+  api,
+  values,
+  errors,
+  firstField,
+  onChange,
+}: {
+  api: AccountApi;
+  values: AddressFieldValues;
+  errors: Partial<Record<AddressField, string>>;
+  /** Wraps the first field, so the form can focus it. */
+  firstField?: RefObject<HTMLDivElement | null>;
+  onChange: (change: Partial<AddressFieldValues>) => void;
+}) {
+  const t = useTranslations("addresses");
+  const errorTexts = useTranslations("errors");
+  const [search, setSearch] = useState("");
+  const provinces = useQuery({
+    queryKey: ["provinces"],
+    queryFn: () => api.provinces(),
+    staleTime: UNITS_STALE_MS,
+  });
+  const wards = useQuery({
+    queryKey: ["wards", values.province_code],
+    queryFn: () => api.wards(values.province_code),
+    enabled: values.province_code !== "",
+    staleTime: UNITS_STALE_MS,
+  });
+
+  const text = (field: "receiver_name" | "phone" | "street") => ({
+    name: field,
+    value: values[field],
+    onChange: (event: { target: { value: string } }) => onChange({ [field]: event.target.value }),
+    error: errors[field],
+  });
+
+  const shownWards = searchUnits(wards.data ?? [], search);
+  const chosenWard = (wards.data ?? []).find((ward) => ward.code === values.ward_code);
+  // The chosen ward stays an option while the search hides it, or the choice would be lost.
+  const wardOptions =
+    chosenWard && !shownWards.includes(chosenWard) ? [chosenWard, ...shownWards] : shownWards;
+  const loading = t("loadingUnits");
+
+  return (
+    <>
       <div className="grid gap-4 md:grid-cols-2">
         <div ref={firstField}>
           <TextField {...text("receiver_name")} label={t("receiver")} autoComplete="name" />
@@ -179,11 +246,11 @@ export function AddressForm({
           label={t("province")}
           name="province_code"
           value={values.province_code}
-          error={fieldError("province_code")}
+          error={errors.province_code}
           disabled={!provinces.data}
           onChange={(code) => {
             setSearch("");
-            setValues({ ...values, province_code: code, ward_code: "" });
+            onChange({ province_code: code, ward_code: "" });
           }}
         >
           <option value="">{provinces.data ? t("chooseProvince") : loading}</option>
@@ -197,9 +264,9 @@ export function AddressForm({
           label={t("ward")}
           name="ward_code"
           value={values.ward_code}
-          error={fieldError("ward_code")}
+          error={errors.ward_code}
           disabled={!wards.data}
-          onChange={(code) => setValues({ ...values, ward_code: code })}
+          onChange={(code) => onChange({ ward_code: code })}
           search={
             <input
               type="search"
@@ -229,32 +296,10 @@ export function AddressForm({
         </SelectField>
       </div>
       {provinces.error || wards.error ? (
-        <Banner tone="danger">{errorMessage(errors, provinces.error ?? wards.error)}</Banner>
+        <Banner tone="danger">{errorMessage(errorTexts, provinces.error ?? wards.error)}</Banner>
       ) : null}
       <TextField {...text("street")} label={t("street")} autoComplete="street-address" />
-      <div className="flex flex-col gap-1">
-        <Checkbox
-          name="is_default"
-          label={t("makeDefaultBox")}
-          checked={fixedDefault || values.is_default}
-          disabled={fixedDefault}
-          onChange={(event) => setValues({ ...values, is_default: event.target.checked })}
-        />
-        {fixedDefault ? (
-          <p className="pl-6 text-caption text-muted">
-            {first ? t("firstIsDefault") : t("defaultStays")}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={save.isPending} aria-busy={save.isPending}>
-          {t("save")}
-        </Button>
-        <Button variant="outline" onClick={onCancel}>
-          {t("cancel")}
-        </Button>
-      </div>
-    </form>
+    </>
   );
 }
 

@@ -27,7 +27,15 @@ export async function mockCore(target: Page | BrowserContext, signedIn = false) 
   const core = {
     signedIn,
     user: { ...USER },
-    calls: [] as { route: string; token: string | null; body: unknown }[],
+    calls: [] as {
+      route: string;
+      token: string | null;
+      body: unknown;
+      /** `Idempotency-Key` (cart merge, orders) and `X-Order-Token` (a guest's order), if sent. */
+      key: string | null;
+      orderToken: string | null;
+      query: string;
+    }[],
     unexpected: [] as string[],
     routes: {} as Record<string, Handler>,
     count: (route: string) => core.calls.filter((call) => call.route === route).length,
@@ -61,7 +69,14 @@ export async function mockCore(target: Page | BrowserContext, signedIn = false) 
     const name = `${request.method()} ${path}`;
     const body: unknown = request.postDataJSON();
     const bearer = (await request.headerValue("authorization"))?.replace("Bearer ", "") ?? null;
-    core.calls.push({ route: name, token: bearer, body });
+    core.calls.push({
+      route: name,
+      token: bearer,
+      body,
+      key: await request.headerValue("idempotency-key"),
+      orderToken: await request.headerValue("x-order-token"),
+      query: url.search,
+    });
     const handler = core.routes[name];
     if (!handler) core.unexpected.push(name);
     const answer = handler ? await handler(body, url) : problem(404, "NOT_FOUND");

@@ -256,7 +256,8 @@ describe("the cart screen (S06)", () => {
     expect(summary.getByText("Tạm tính (1 sản phẩm)")).toBeInTheDocument();
     expect(summary.getAllByText("445.000đ")).not.toHaveLength(0);
     expect(summary.getByText(/Đăng nhập/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Thanh toán/ })).not.toBeInTheDocument();
+    // The chosen line goes to checkout (C5).
+    expect(summary.getByRole("button", { name: "Thanh toán (1)" })).toBeEnabled();
     // The variant that no longer exists was dropped from the browser.
     await waitFor(() => expect(storage.value.lines).toHaveLength(2));
   });

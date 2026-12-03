@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -15,6 +16,7 @@ import { isSelectable, type CartLine } from "@/lib/cart/schemas";
 import { formatVnd } from "@/lib/catalog/format";
 import { useChat, useChatAvailable } from "@/lib/chat/context";
 import type { FreeRule } from "@/lib/catalog/settings";
+import { writeSelection } from "@/lib/orders/storage";
 import { useBottomBar } from "@/lib/use-bottom-bar";
 
 import { CartLineView } from "./cart-line";
@@ -23,7 +25,7 @@ import { SkippedNotice } from "./skipped-notice";
 
 /**
  * Screen S06 and M-Cart (UC06.2). The lines chosen for checkout are chosen here, in the browser
- * (plan C4 rule 10); "Thanh toán" comes with checkout (C5).
+ * (plan C4 rule 10), and "Thanh toán (n)" takes them to S07 (C5).
  */
 export function CartScreen({ freeRules }: { freeRules: FreeRule[] | null }) {
   const t = useTranslations("cart");
@@ -198,10 +200,16 @@ function Summary({
   guest: boolean;
 }) {
   const t = useTranslations("cart");
+  const router = useRouter();
   const subtotal = subtotalOf(chosen);
   // On a phone the summary is fixed to the bottom: the chat button must not cover the amount.
   const bar = useRef<HTMLElement>(null);
   useBottomBar(bar);
+  // The chosen lines go to the checkout through this tab's storage (plan C5 section 5).
+  const checkout = () => {
+    writeSelection(chosen.map((line) => line.variant_id));
+    router.push("/checkout");
+  };
   return (
     <div className="flex flex-col gap-4 md:sticky md:top-4">
       <section
@@ -224,7 +232,9 @@ function Summary({
           <span className="text-body">{t("total")}</span>
           <span className="text-subtitle font-semibold">{formatVnd(subtotal)}</span>
         </p>
-        {/* "Thanh toán (n)" comes with checkout (C5). */}
+        <Button className="w-full" disabled={!chosen.length} onClick={checkout}>
+          {t("checkout", { count: chosen.length })}
+        </Button>
         {guest ? (
           <p className="text-caption text-muted max-md:hidden">
             {t.rich("guestHint", {

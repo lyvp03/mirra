@@ -26,6 +26,7 @@ export function givenName(fullName: string): string {
 export function AccountFrame({ children }: { children: ReactNode }) {
   const t = useTranslations("account");
   const catalog = useTranslations("catalog");
+  const orders = useTranslations("orders");
   const { status, user } = useSession();
   const router = useRouter();
   const pathname = usePathname();
@@ -45,16 +46,20 @@ export function AccountFrame({ children }: { children: ReactNode }) {
     );
   }
 
-  const onAddresses = pathname.startsWith("/account/addresses");
+  // The section after the account, and the order code below the orders (S18).
+  const section = SECTIONS.find((item) => pathname.startsWith(item.href));
+  const code = /^\/account\/orders\/([^/]+)$/.exec(pathname)?.[1];
+  const crumbs = [
+    { label: catalog("home"), href: "/" },
+    section ? { label: t("title"), href: "/account/profile" } : { label: t("title") },
+    ...(section
+      ? [code ? { label: t(section.label), href: section.href } : { label: t(section.label) }]
+      : []),
+    ...(code ? [{ label: orders("code", { code: decodeURIComponent(code) }) }] : []),
+  ];
   return (
     <div className="flex flex-col gap-4 pt-4 pb-12 md:gap-6">
-      <Breadcrumb
-        crumbs={[
-          { label: catalog("home"), href: "/" },
-          onAddresses ? { label: t("title"), href: "/account/profile" } : { label: t("title") },
-          ...(onAddresses ? [{ label: t("addresses") }] : []),
-        ]}
-      />
+      <Breadcrumb crumbs={crumbs} />
       <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-12">
         <AccountNav user={user} pathname={pathname} />
         <div className="min-w-0">{children}</div>
@@ -62,6 +67,12 @@ export function AccountFrame({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+/** The sections beside the profile, which is where "Tài khoản" opens. */
+const SECTIONS = [
+  { href: "/account/addresses", label: "addresses" },
+  { href: "/account/orders", label: "orders" },
+] as const;
 
 const ITEM = "flex min-h-11 shrink-0 items-center px-3 text-small hover:bg-surface";
 
@@ -72,8 +83,13 @@ function AccountNav({ user, pathname }: { user: User; pathname: string }) {
   const logout = useMutation({ mutationFn: () => session.logout() });
   const links = [
     { href: "/account/profile", label: t("profile") },
-    // Addresses are a Customer's (B5 3-1); Staff and Admin have none.
-    ...(user.role === "CUSTOMER" ? [{ href: "/account/addresses", label: t("addresses") }] : []),
+    // Addresses and orders are a Customer's (B5 3-1, 3-2); Staff and Admin have none.
+    ...(user.role === "CUSTOMER"
+      ? [
+          { href: "/account/addresses", label: t("addresses") },
+          { href: "/account/orders", label: t("orders") },
+        ]
+      : []),
   ];
   return (
     <nav aria-label={t("menu")} className="flex min-w-0 flex-col gap-2">
@@ -82,7 +98,7 @@ function AccountNav({ user, pathname }: { user: User; pathname: string }) {
       </p>
       <ul className="flex gap-1 overflow-x-auto md:flex-col">
         {links.map((link) => {
-          const current = pathname === link.href;
+          const current = pathname === link.href || pathname.startsWith(`${link.href}/`);
           return (
             <li key={link.href}>
               <Link

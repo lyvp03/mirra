@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -10,6 +11,7 @@ import { useSession } from "@/lib/auth/context";
 import { useCart, useCartActions } from "@/lib/cart/context";
 import { LINE_LIMIT } from "@/lib/cart/guest";
 import { LINE_MAX } from "@/lib/cart/schemas";
+import { writeSelection } from "@/lib/orders/storage";
 
 import { QuantityStepper } from "./quantity-stepper";
 
@@ -30,8 +32,9 @@ export function useAddProblemText(): (error: unknown) => string {
 }
 
 /**
- * The quantity and "Thêm vào giỏ" of S04 (UC06.1). "Mua ngay" comes with checkout (C5). Staff and
- * Admin have no cart, so nothing is shown to them.
+ * The quantity, "Thêm vào giỏ" (UC06.1) and "Mua ngay" of S04: the latter adds the line too and
+ * opens the checkout with that line alone chosen (plan C5 section 5). Staff and Admin have no
+ * cart, so nothing is shown to them.
  */
 export function AddToCart({
   product,
@@ -46,29 +49,41 @@ export function AddToCart({
   const { status } = useSession();
   const { mode } = useCart();
   const actions = useCartActions();
+  const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const [missingSize, setMissingSize] = useState(false);
+  type Input = { id: string; color: string; size: string; quantity: number };
+  const addLine = (input: Input) =>
+    actions.add({ variant_id: input.id, product_slug: product.slug, quantity: input.quantity });
   const add = useMutation({
-    mutationFn: (input: { id: string; color: string; size: string; quantity: number }) =>
-      actions.add({ variant_id: input.id, product_slug: product.slug, quantity: input.quantity }),
+    mutationFn: addLine,
     onSuccess: (_answer, input) => {
       setQuantity(1);
       actions.showAdded({ name: product.name, color: input.color, size: input.size });
     },
   });
+  const buy = useMutation({
+    mutationFn: async (input: Input) => {
+      await addLine(input);
+      writeSelection([input.id]);
+    },
+    onSuccess: () => router.push("/checkout"),
+  });
+  const busy = add.isPending || buy.isPending;
 
   // While the session is restored the place is kept; Staff and Admin never get it.
   if (status === "restoring") return <div aria-hidden className="h-26" />;
   if (mode === "none") return null;
 
-  function submit() {
+  function submit(action: typeof add | typeof buy) {
     if (!variant) {
       setMissingSize(true);
       add.reset();
+      buy.reset();
       return;
     }
     setMissingSize(false);
-    add.mutate({ ...variant, quantity });
+    action.mutate({ ...variant, quantity });
   }
 
   return (
@@ -83,15 +98,20 @@ export function AddToCart({
           onChange={setQuantity}
         />
       </div>
-      <Button className="w-full" disabled={add.isPending} onClick={submit}>
-        {add.isPending ? t("adding") : t("addToCart")}
-      </Button>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Button variant="outline" disabled={busy} onClick={() => submit(add)}>
+          {add.isPending ? t("adding") : t("addToCart")}
+        </Button>
+        <Button disabled={busy} onClick={() => submit(buy)}>
+          {buy.isPending ? t("buying") : t("buyNow")}
+        </Button>
+      </div>
       {/* Always there, so a screen reader hears the message appear. */}
       <p role="alert" className="text-caption text-danger empty:hidden">
         {missingSize && !variant
           ? t("pickSize")
-          : add.error
-            ? problemText(add.error)
+          : (add.error ?? buy.error)
+            ? problemText(add.error ?? buy.error)
             : null}
       </p>
     </div>

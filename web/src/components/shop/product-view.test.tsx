@@ -1,12 +1,18 @@
 // WCAT-03: colours, sizes, the low-stock line and the size chart of a product.
 import { fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { productBySlug } from "@/test/catalog";
 import { fakeCore, GUEST_ROUTES } from "@/test/core";
 import { renderApp } from "@/test/render";
 
 import { ProductView } from "./product-view";
+
+// "Mua ngay" opens the checkout through the router (C5).
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/products/linh-lan-dress",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 
 const FREE_RULES = [
   { minSubtotal: 499_000, maxKm: 30 },
@@ -131,7 +137,7 @@ describe("product page", () => {
   it("offers nothing of the later milestones", () => {
     show("linh-lan-dress");
 
-    for (const later of [/giỏ/i, /mua ngay/i, /thử đồ/i, /webcam/i, /Mirra/, /đánh giá/i]) {
+    for (const later of [/thử đồ/i, /webcam/i, /Mirra/, /đánh giá/i]) {
       expect(screen.queryByRole("button", { name: later })).not.toBeInTheDocument();
     }
   });

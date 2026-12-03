@@ -83,7 +83,7 @@ test("a guest adds to the browser's cart, sees the mini-cart and the cart screen
   await expect(page.getByRole("heading", { name: "Giỏ hàng (1)" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Chọn tất cả (1/1)" })).toBeChecked();
   await expect(page.getByRole("region", { name: vi.cart.summary })).toContainText("1.990.000đ");
-  await expect(page.getByRole("button", { name: /Thanh toán/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Thanh toán (1)" })).toBeEnabled();
   await expectClean(page);
 
   // Kept in the browser: a reload finds it, priced again from the catalog.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { LogOut, MapPin, User, UserRound } from "lucide-react";
+import { LogOut, MapPin, Package, User, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { DropdownMenu } from "radix-ui";
@@ -64,14 +64,22 @@ export function AccountMenu() {
                 {t("profile")}
               </Link>
             </DropdownMenu.Item>
-            {/* Addresses are a Customer's (B5 3-1). */}
+            {/* Addresses and orders are a Customer's (B5 3-1, 3-2). */}
             {user.role === "CUSTOMER" ? (
-              <DropdownMenu.Item asChild className={ITEM}>
-                <Link href="/account/addresses">
-                  <MapPin aria-hidden className="size-4" />
-                  {t("addresses")}
-                </Link>
-              </DropdownMenu.Item>
+              <>
+                <DropdownMenu.Item asChild className={ITEM}>
+                  <Link href="/account/addresses">
+                    <MapPin aria-hidden className="size-4" />
+                    {t("addresses")}
+                  </Link>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item asChild className={ITEM}>
+                  <Link href="/account/orders">
+                    <Package aria-hidden className="size-4" />
+                    {t("orders")}
+                  </Link>
+                </DropdownMenu.Item>
+              </>
             ) : null}
             <DropdownMenu.Item
               disabled={logout.isPending}
