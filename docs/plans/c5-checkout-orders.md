@@ -200,4 +200,25 @@ Resolved by this plan (in the ADR):
 
 ## 10. Progress
 
-(empty)
+2026-12-03: built, tested and pushed the same day (branch `feat/core-api-foundation`).
+
+- core_api: migration 0008, the order domain (shipping tiers, StockPolicy, state machine, codes, access), quote,
+  idempotent COD placement, list/detail/cancel/tracking-link, order e-mails, the merge save-after-commit. 1312
+  tests; the 20-buyers-for-5-units test holds. Contract run on the real core: 214 cases, 105 of them real
+  (CON-13..15 included).
+- ai_service: fake orders with the real shapes (D5), contract cases, `get_my_orders` without the no-orders
+  fallback. 1034 tests. Both stream consumers now wait out a Redis timeout instead of exiting (found when the
+  workers died under the test load).
+- web: /checkout, /checkout/success/[code], /account/orders, /account/orders/[code], /orders/[code]; "Thanh toán
+  (n)" and "Mua ngay". 520 unit and 152 browser tests.
+- Click tests on the real services (five agents, accounts `uitest7*`/`uitest8*@example.com`, orders 2612030001–9):
+  guest order → e-mail → tracking link → cancel → resend link; Customer order from the bag with the address book
+  → S17/S18 → cancel with a typed reason; out-of-stock refusal with "Cập nhật giỏ"; double click; 390 px flow with
+  the summary bar and the chat launcher measured; validation; regression of the earlier screens; chat
+  `get_my_orders` and the confirmation card with the folded lookups. All steps passed. Fixed from the findings:
+  a double click sent two POST /orders (same order, but two requests) and the greeting kept "Thị".
+- Not covered by a click test: PRICE_CHANGED (needs Staff to change a price, C8; covered by API and mocked
+  browser tests), Staff/Admin on the order routes (API tests only), the idempotent retry after a network failure
+  (mocked browser test and API tests), EN on the new pages beyond a key scan.
+- Observed, left as is: guests see a console 401 from /auth/refresh on every page; the card swatches are 24 px
+  tap targets; a message typed while the chat still connects stays in the box until the chat is ready.
