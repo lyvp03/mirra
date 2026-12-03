@@ -234,9 +234,15 @@ function CheckoutForm({
   const form = useRef<HTMLFormElement>(null);
   const firstField = useRef<HTMLDivElement>(null);
 
+  // A second click in the same tick (a double click) must not send a second order: the
+  // mutation's pending flag only changes on the next render, so a ref guards the gap.
+  const inFlight = useRef(false);
   const place = useMutation({
     mutationFn: ({ body, key }: { body: PlaceOrderBody; key: string; save: AddressInput | null }) =>
       api.placeOrder(body, key),
+    onSettled: () => {
+      inFlight.current = false;
+    },
     onSuccess: (answer, { body, save }) => {
       rememberPlaced(answer);
       clearSelection();
@@ -296,7 +302,17 @@ function CheckoutForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (place.isPending) return;
+    if (place.isPending || inFlight.current) return;
+    inFlight.current = true;
+    try {
+      await attempt();
+    } finally {
+      if (!place.isPending) inFlight.current = false; // released at once unless an order is on its way
+    }
+  }
+
+  /** One attempt at placing the order; ends with `place.mutate` when everything checks out. */
+  async function attempt() {
     setNotice(null);
     const problems: CheckoutProblems = {};
     let guestEmail: string | undefined;

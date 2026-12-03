@@ -271,6 +271,20 @@ describe("placing a guest's order (UC07)", () => {
     expect(screen.getByText(t.redirecting)).toBeInTheDocument();
   });
 
+  it("sends one order for a double click", async () => {
+    const { core } = guestCheckout({
+      "POST /orders": () => json(201, placedOrder({ order_token: "guest-token" })),
+    });
+    await fillAddress({ email: "thuha.ng@gmail.com" });
+    await waitFor(() => expect(summary().getByText("463.000đ")).toBeInTheDocument());
+
+    fireEvent.click(placeButton());
+    fireEvent.click(placeButton());
+
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(`/checkout/success/${ORDER_CODE}`));
+    expect(orderCalls(core)).toHaveLength(1);
+  });
+
   it("mints a new key once the body changes", async () => {
     const { core } = guestCheckout({ "POST /orders": () => problem(503, "INTERNAL_ERROR") });
     await fillAddress({ email: "thuha.ng@gmail.com" });

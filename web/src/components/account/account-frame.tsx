@@ -13,11 +13,19 @@ import { loginHref } from "@/lib/auth/next";
 import type { User } from "@/lib/auth/schemas";
 import { cn } from "@/lib/utils";
 
-/** "Nguyễn Thu Hà" is greeted as "Thu Hà": the family name comes first. */
+/**
+ * "Nguyễn Thu Hà" is greeted as "Thu Hà": the family name comes first. The gender fillers "Thị"
+ * and "Văn" are not part of the name people are called by ("Trần Thị Bảy" is "Bảy").
+ */
 export function givenName(fullName: string): string {
   const words = fullName.trim().split(/\s+/);
-  return words.length > 1 ? words.slice(1).join(" ") : fullName.trim();
+  if (words.length < 2) return fullName.trim();
+  const given = words.slice(1);
+  if (given.length > 1 && FILLERS.has(given[0].toLowerCase())) given.shift();
+  return given.join(" ");
 }
+
+const FILLERS = new Set(["thị", "văn"]);
 
 /**
  * The frame of the account screens (S15, S16). The session lives in the browser only, so the

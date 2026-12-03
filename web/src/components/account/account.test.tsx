@@ -84,6 +84,10 @@ describe("the account frame", () => {
   it("knows the given name of a Vietnamese full name", () => {
     expect(givenName("Nguyễn Thu Hà")).toBe("Thu Hà");
     expect(givenName("Hà")).toBe("Hà");
+    expect(givenName("Trần Thị Bảy")).toBe("Bảy");
+    expect(givenName("Nguyễn Văn An")).toBe("An");
+    expect(givenName("Nguyễn Thị Lan Anh")).toBe("Lan Anh");
+    expect(givenName("Lê Thị")).toBe("Thị");
   });
 });
 
