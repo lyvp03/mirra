@@ -8,7 +8,7 @@ from alembic.migration import MigrationContext
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from core_api.models import addresses, admin_units, cart, catalog, faqs, identity, settings
+from core_api.models import addresses, admin_units, cart, catalog, faqs, identity, orders, settings
 from core_api.models.base import SCHEMA, Base
 
 pytestmark = pytest.mark.integration
@@ -19,6 +19,7 @@ MODELS = (
     catalog,
     faqs,
     identity,
+    orders,
     settings,
 )  # importing them registers their tables
 
