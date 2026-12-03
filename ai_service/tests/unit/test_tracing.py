@@ -5,6 +5,7 @@ A recording store stands in for Langfuse: no network in unit tests.
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 from uuid import uuid4
 
@@ -144,8 +145,12 @@ async def run(runner: AgentRunner, text: str, actor: ChatActor | None = None) ->
 # --------------------------------------------------------------------------- store selection
 
 
-def test_tr01_null_store_without_keys_and_langfuse_with_keys() -> None:
-    assert isinstance(create_trace_store(build_settings()), NullTraceStore)
+def test_tr01_null_store_without_keys_and_langfuse_with_keys(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="ai_service.composition"):
+        assert isinstance(create_trace_store(build_settings()), NullTraceStore)
+    assert "Tracing disabled" in caplog.text  # a silent null store cost a debugging session
     store = create_trace_store(
         build_settings(langfuse_public_key="pk-lf-test", langfuse_secret_key="sk-lf-test")
     )
