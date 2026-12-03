@@ -29,6 +29,10 @@ TEMPLATE_DIR = Path(__file__).with_name("email_templates")
 SUBJECTS: dict[EmailTemplate, str] = {
     EmailTemplate.VERIFY_EMAIL: "Xác thực email của bạn tại Mirra",
     EmailTemplate.RESET_PASSWORD: "Đặt lại mật khẩu Mirra",
+    EmailTemplate.ORDER_PLACED: "Mirra đã nhận đơn hàng của bạn",
+    EmailTemplate.ORDER_CANCELLED: "Đơn hàng Mirra của bạn đã hủy",
+    EmailTemplate.ORDER_STATUS_CHANGED: "Đơn hàng Mirra của bạn có cập nhật",
+    EmailTemplate.ORDER_TRACKING_LINK: "Link theo dõi đơn hàng Mirra",
 }
 SMTP_TIMEOUT_SECONDS = 20
 
@@ -59,12 +63,18 @@ class TemplateRenderer:
         self._environment = Environment(
             loader=FileSystemLoader(directory), autoescape=True, undefined=StrictUndefined
         )
+        self._environment.filters["vnd"] = format_vnd
 
     def render(self, template: EmailTemplate, params: Mapping[str, Any]) -> RenderedEmail:
         if template not in SUBJECTS:
             raise ValueError(f"No e-mail template for {template.value}")
         page = self._environment.get_template(f"{template.value.lower()}.html")
         return RenderedEmail(SUBJECTS[template], page.render(**params))
+
+
+def format_vnd(amount: int) -> str:
+    """268000 -> "268.000 đ" (B5 1-2: money is an integer in VND)."""
+    return f"{int(amount):,}".replace(",", ".") + " đ"
 
 
 class EmailSender(ABC):

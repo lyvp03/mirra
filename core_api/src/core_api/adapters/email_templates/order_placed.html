@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi">
+  <body style="font-family: sans-serif; color: #111111">
+    <p>Chào {{ name }},</p>
+    <p>Mirra đã nhận đơn hàng <strong>{{ code }}</strong> của bạn. Cảm ơn bạn!</p>
+    <table style="border-collapse: collapse">
+      {% for item in items %}
+      <tr>
+        <td style="padding: 2px 8px 2px 0">{{ item.name }} ({{ item.color }}, {{ item.size }})</td>
+        <td style="padding: 2px 8px">× {{ item.quantity }}</td>
+        <td style="padding: 2px 0; text-align: right">{{ item.unit_price | vnd }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p>Tiền hàng: {{ subtotal | vnd }}<br>
+      Phí giao hàng: {{ shipping_fee | vnd }}<br>
+      <strong>Tổng cộng: {{ total | vnd }}</strong></p>
+    <p>Thanh toán: {% if payment_method == "COD" %}tiền mặt khi nhận hàng{% else %}chuyển khoản VietQR{% endif %}.
+      Shop sẽ gọi xác nhận trước khi giao.</p>
+    <p><a href="{{ link }}" style="color: #840725">Xem đơn hàng</a></p>
+    <p>Mirra</p>
+  </body>
+</html>
