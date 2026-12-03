@@ -178,9 +178,9 @@ async def test_rt04_detail_and_ownership(core) -> None:
     assert "chưa có đơn hàng" in empty.content
 
 
-async def test_rt04_before_c5_core_has_no_orders_route_so_there_is_no_order() -> None:
-    """Plan c4 section 6: the real core serves /orders from C5; until then it answers 404 to the
-    route, and the customer has no order either."""
+async def test_rt04_a_404_from_core_is_an_error_not_an_empty_list() -> None:
+    """Core serves /orders since C5 (plan c5 section 6, ORD-20): the fallback of commit 86f8ad3
+    that read a 404 as "no orders" is gone, so a missing route or order surfaces."""
     from ai_service.adapters.core_http import HttpCoreApiClient
 
     def unknown_route(request: httpx.Request) -> httpx.Response:
@@ -197,11 +197,18 @@ async def test_rt04_before_c5_core_has_no_orders_route_so_there_is_no_order() ->
         trace_id="t",
     )
     try:
-        result = await GetMyOrdersTool(real).run(GetMyOrdersArgs(), ToolRuntime(context))
+        with pytest.raises(AppError) as exc:
+            await GetMyOrdersTool(real).run(GetMyOrdersArgs(), ToolRuntime(context))
     finally:
         await real.aclose()
 
+    assert exc.value.code == "NOT_FOUND"
+
+
+async def test_rt04_an_empty_page_says_no_orders(core) -> None:
+    result = await GetMyOrdersTool(core).run(GetMyOrdersArgs(), runtime(core, "cus_new"))
     assert result.content == "Khách chưa có đơn hàng nào."
+    assert core.calls[-1][:2] == ("GET", "/orders?page_size=5")
 
 
 # --------------------------------------------------------------------------- RT-05..RT-07 staff

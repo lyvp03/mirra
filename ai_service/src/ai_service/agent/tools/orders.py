@@ -10,7 +10,6 @@ from pydantic import BaseModel, Field
 from ai_service.agent.tools.base import CoreBackedTool, ToolRuntime
 from ai_service.agent.tools.catalog import vnd
 from ai_service.agent.tools.writes import ORDER_CODE_PATTERN
-from ai_service.core.errors import AppError
 from ai_service.domain.cards import ToolResult
 from ai_service.domain.chat import VN_TZ
 
@@ -74,14 +73,8 @@ class GetMyOrdersTool(CoreBackedTool):
         if args.order_code:
             order = await self._core.request("GET", f"/orders/{args.order_code}", token)
             return ToolResult(content=_detail(order))
-        try:
-            page = await self._core.request("GET", f"/orders?page_size={RECENT_ORDERS}", token)
-        except AppError as exc:
-            # Core serves /orders from roadmap C5 and answers 404 to the route before; no order
-            # can exist then either (plan c4 section 6). A list never answers 404 otherwise.
-            if exc.code != "NOT_FOUND":
-                raise
-            page = {"items": []}
+        # Core serves GET /orders (roadmap C5): any error, a 404 included, is a real one.
+        page = await self._core.request("GET", f"/orders?page_size={RECENT_ORDERS}", token)
         if not page["items"]:
             return ToolResult(content=NO_ORDERS)
         return ToolResult(content="\n".join(order_line(o) for o in page["items"]))
