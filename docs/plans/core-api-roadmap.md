@@ -141,6 +141,7 @@ supervisor.
 | Review the evaluation cases, run the frozen test split, 20 % human re-scoring, end-to-end cases, 20 outfit requests | The thesis results |
 | Evaluation harness judges empty answers of blocked turns; the scope check sometimes refuses a staff stock question; English questions sometimes answered in Vietnamese | The frozen test run |
 | First-token latency (NFR03; options in the evaluation report) | C11 |
+| Both workers (core e-mails, ai index) exit on a transient Redis read timeout (seen 2026-12-03 under load); they should reconnect with a backoff instead | C11 |
 | Load run on staging | C11 |
 | `IdempotencyStore` methods are `get`/`put`; B6 `2` says `get`/`save` with a scope | C11 |
 | **CI is red** (deferred by the owner, 2026-11-30): the "Start MinIO" step fails and `minio/minio` is no longer on Docker Hub, so the integration tests do not run in CI, and a machine without the cached image cannot start the stack. Replacing the image departs from B3 `5-2` and needs an ADR | C0 (its exit is a green CI) |
