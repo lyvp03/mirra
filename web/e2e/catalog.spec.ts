@@ -201,6 +201,10 @@ test("the wide list switches between six and four columns", async ({ page, isMob
 
 test("a product shows colours, sizes, stock and its size chart", async ({ page }) => {
   await page.goto("/products?category=dam-vay-lien");
+  // The card already shows the colours (e2e/product-card.spec.ts has the rest).
+  await expect(
+    page.getByRole("group", { name: "Màu của Linh Lan Dress" }).getByRole("button"),
+  ).toHaveCount(3);
 
   await card(page, "Linh Lan Dress").click();
 
@@ -224,7 +228,8 @@ test("a product shows colours, sizes, stock and its size chart", async ({ page }
   const photo = page.getByRole("list", { name: vi.product.photos }).locator("img").first();
   await expect(photo).toHaveAttribute("src", /linh-lan-dress\/0-0/);
   await expect(photo).toHaveCSS("object-fit", "contain");
-  await page.getByTitle("Đen", { exact: true }).click();
+  // Inside the fieldset: the related cards below carry the same colour names.
+  await page.locator("fieldset").getByTitle("Đen", { exact: true }).click();
   await expect(photo).toHaveAttribute("src", /linh-lan-dress\/1-0/);
 
   const guide = button(page, vi.sizeGuide.open);

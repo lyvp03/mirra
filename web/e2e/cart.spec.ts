@@ -189,6 +189,14 @@ test("a Customer's cart warns about stock, refuses nothing it should not, and fi
     // M-Cart: the summary stays at the bottom of the screen.
     const box = await summary.boundingBox();
     expect(box && box.y + box.height).toBeGreaterThan(800);
+    // The floating chat button stands above it: the amount stays readable.
+    const chat = await page
+      .getByRole("button", { name: vi.chat.launch, exact: true })
+      .boundingBox();
+    expect(chat!.y + chat!.height).toBeLessThanOrEqual(box!.y + 1);
+    // The total line is hidden on phones; the subtotal is the amount shown.
+    await expect(summary.getByText("2.985.000đ").first()).toBeVisible();
+    await expect(summary.getByText("2.985.000đ").first()).toBeInViewport({ ratio: 1 });
   }
   await expect(page.getByRole("button", { name: vi.cart.askButton })).toBeVisible();
   expect(mock.unexpected).toEqual([]);
@@ -204,5 +212,8 @@ test("staff see no cart", async ({ page }) => {
   await expect(page.getByRole("banner").getByRole("button", { name: USER.full_name })).toBeVisible();
   await expect(cartButton(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: vi.product.addToCart })).toHaveCount(0);
+  // The related cards keep their swatches, but have no sizes to add with.
+  await expect(page.getByRole("group", { name: /^Màu của/ }).first()).toBeAttached();
+  await expect(page.getByRole("group", { name: /^Chọn size/ })).toHaveCount(0);
   expect(mock.calls.some((call) => call.route.includes("/cart"))).toBe(false);
 });

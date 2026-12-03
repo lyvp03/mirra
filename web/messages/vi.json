@@ -50,7 +50,12 @@
     "viewAllOf": "Xem tất cả: {title}",
     "retry": "Thử lại",
     "errorTitle": "Chưa tải được trang này",
-    "loading": "Đang tải sản phẩm…"
+    "loading": "Đang tải sản phẩm…",
+    "colorsOf": "Màu của {name}",
+    "sizesOf": "Chọn size để thêm {name} vào giỏ",
+    "addToCart": "Thêm {name} vào giỏ",
+    "previousPhoto": "Ảnh trước",
+    "nextPhoto": "Ảnh sau"
   },
   "list": {
     "all": "Tất cả sản phẩm",

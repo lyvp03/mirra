@@ -50,7 +50,12 @@
     "viewAllOf": "View all: {title}",
     "retry": "Try again",
     "errorTitle": "This page could not be loaded",
-    "loading": "Loading products…"
+    "loading": "Loading products…",
+    "colorsOf": "Colours of {name}",
+    "sizesOf": "Choose a size to add {name} to the bag",
+    "addToCart": "Add {name} to the bag",
+    "previousPhoto": "Previous photo",
+    "nextPhoto": "Next photo"
   },
   "list": {
     "all": "All products",
@@ -395,7 +400,7 @@
     "view": "View bag",
     "empty": "Your bag is empty.",
     "emptyTitle": "Your bag is empty",
-    "emptyText": "Your bag is empty. Browse what is new or ask Mirra for ideas for the occasion.",
+    "emptyText": "Nothing in it yet. Browse what is new or ask Mirra for ideas for the occasion.",
     "browseNew": "See what is new",
     "continue": "← Continue shopping",
     "lines": "Items in the bag",

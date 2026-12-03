@@ -95,10 +95,18 @@ test("a colour filter shows that colour on the card and on the product page", as
 
   const link = page.getByRole("main").getByRole("link", { name: "Linh Lan Dress", exact: true });
   await expect(link).toHaveAttribute("href", /^\/products\/linh-lan-dress\?color=/);
-  await expect(link.locator("xpath=ancestor::article").locator("img")).toHaveAttribute(
-    "src",
-    /linh-lan-dress\/1-0/,
+  const card = link.locator("xpath=ancestor::article");
+  await expect(card.locator("img")).toHaveAttribute("src", /linh-lan-dress\/1-0/);
+  // The card's swatch of that colour is the chosen one; another swatch wins over the filter.
+  await expect(card.getByRole("button", { name: "Đen", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
+  await card.getByRole("button", { name: "Kem", exact: true }).click();
+  await expect(card.locator("img")).toHaveAttribute("src", /linh-lan-dress\/0-0/);
+  await expect(link).toHaveAttribute("href", /\?color=Kem$/);
+  await card.getByRole("button", { name: "Đen", exact: true }).click();
+  await expect(card.locator("img")).toHaveAttribute("src", /linh-lan-dress\/1-0/);
 
   await link.click();
 

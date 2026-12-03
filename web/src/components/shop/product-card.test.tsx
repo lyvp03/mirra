@@ -1,7 +1,9 @@
-// WCAT-01: the product card and its price.
-import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+// WCAT-01: the product card and its price; its swatches and the quick add of its hover bar.
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
+import { Header } from "@/components/shop/header";
+import { memoryGuestStorage } from "@/lib/cart/guest";
 import {
   compareSizes,
   discountPercent,
@@ -9,13 +11,32 @@ import {
   formatVnd,
 } from "@/lib/catalog/format";
 import { productBySlug } from "@/test/catalog";
-import { fakeCore, GUEST_ROUTES } from "@/test/core";
+import { CUSTOMER, fakeCore, GUEST_ROUTES, json, signedInRoutes } from "@/test/core";
 import { renderApp } from "@/test/render";
 
 import { ProductCard, type ProductCardProps } from "./product-card";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/products",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
+
 const show = (props: ProductCardProps, locale: "vi" | "en" = "vi") =>
   renderApp(<ProductCard {...props} />, fakeCore(GUEST_ROUTES), locale);
+
+const dress = productBySlug("linh-lan-dress");
+const idOf = (color: string, size: string) =>
+  dress.variants.find((item) => item.color === color && item.size === size)!.id;
+const catalogRoutes = {
+  "GET /products/linh-lan-dress": () => json(200, dress),
+  "GET /products/kep-bag": () => json(200, productBySlug("kep-bag")),
+};
+const swatch = (name: string) => screen.getByRole("button", { name });
+// The bar comes once the session is known (a guest, a Customer): never for Staff.
+const sizes = async () =>
+  within(await screen.findByRole("group", { name: /^Chọn size để thêm/ }));
+const bag = (name = "Linh Lan Dress") =>
+  screen.findByRole("button", { name: `Thêm ${name} vào giỏ` });
 
 describe("ProductCard", () => {
   it("links to the product by its trade name, with the price in dong", () => {
@@ -108,6 +129,180 @@ describe("ProductCard", () => {
     expect(photo.contains(badge)).toBe(false);
     expect(badge.closest(".absolute")).toBeNull();
     expect(badge.parentElement).toContainElement(screen.getByText("Mirra"));
+  });
+});
+
+describe("the colours of a card", () => {
+  it("shows every colour as a swatch, in the product's order, sold-out ones said so", () => {
+    show({ product: dress });
+
+    const group = within(screen.getByRole("group", { name: "Màu của Linh Lan Dress" }));
+    const names = group.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+    expect(names).toEqual(["Kem", "Đen", "Xanh navy, hết hàng"]);
+    expect(group.getByRole("button", { name: "Kem" })).toHaveAttribute("aria-pressed", "true");
+    expect(group.getByRole("button", { name: "Đen" })).toHaveAttribute("aria-pressed", "false");
+    // The dot carries the colour; the name is in the label, not in the colour alone.
+    expect(group.getByRole("button", { name: "Đen" }).firstElementChild).toHaveStyle({
+      backgroundColor: "#1a1a1a",
+    });
+  });
+
+  it("switches the photo and the link to the colour clicked, staying on the page", () => {
+    const { container } = show({ product: dress });
+
+    fireEvent.click(swatch("Đen"));
+
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      "http://media.test/linh-lan-dress/1-0.svg",
+    );
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      "/products/linh-lan-dress?color=%C4%90en",
+    );
+    expect(swatch("Đen")).toHaveAttribute("aria-pressed", "true");
+    expect(swatch("Kem")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("marks the colour of the filter as chosen", () => {
+    show({ product: dress, color: "xanh NAVY" });
+
+    expect(swatch("Xanh navy, hết hàng")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("pages through the photos of a colour that has several, and starts again on another", () => {
+    const { container } = show({ product: dress });
+    const photo = () => container.querySelector("img")!.getAttribute("src");
+
+    fireEvent.click(screen.getByRole("button", { name: "Ảnh sau" }));
+    expect(photo()).toBe("http://media.test/linh-lan-dress/0-1.svg");
+    fireEvent.click(screen.getByRole("button", { name: "Ảnh sau" }));
+    expect(photo()).toBe("http://media.test/linh-lan-dress/0-0.svg");
+    fireEvent.click(screen.getByRole("button", { name: "Ảnh trước" }));
+    expect(photo()).toBe("http://media.test/linh-lan-dress/0-1.svg");
+
+    // Black has one photo: nothing to page through.
+    fireEvent.click(swatch("Đen"));
+    expect(photo()).toBe("http://media.test/linh-lan-dress/1-0.svg");
+    expect(screen.queryByRole("button", { name: "Ảnh sau" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the whole card as one link, which comes before the controls for the keyboard", () => {
+    show({ product: dress });
+
+    const link = screen.getByRole("link", { name: "Linh Lan Dress" });
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(link.compareDocumentPosition(swatch("Đen")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("the quick add of the hover bar", () => {
+  function card(
+    core: ReturnType<typeof fakeCore>,
+    product = dress,
+    storage = memoryGuestStorage(),
+  ) {
+    renderApp(
+      <>
+        <Header categories={[]} showTryOn freeRules={[]} />
+        <ProductCard product={product} />
+      </>,
+      core,
+      "vi",
+      undefined,
+      storage,
+    );
+    return storage;
+  }
+
+  it("lists the sizes of the chosen colour, striking out what is sold out", async () => {
+    card(fakeCore({ ...GUEST_ROUTES, ...catalogRoutes }));
+
+    const group = await sizes();
+    expect(group.getByRole("button", { name: "S" })).toBeEnabled();
+    expect(group.getByRole("button", { name: "L, hết hàng" })).toBeDisabled();
+    expect(group.getByRole("button", { name: "L, hết hàng" })).toHaveClass("line-through");
+
+    fireEvent.click(swatch("Đen"));
+    expect(group.getByRole("button", { name: "M, hết hàng" })).toBeDisabled();
+    expect(group.getByRole("button", { name: "L" })).toBeEnabled();
+  });
+
+  it("adds one of the size clicked to a guest's cart and opens the mini-cart", async () => {
+    const core = fakeCore({ ...GUEST_ROUTES, ...catalogRoutes });
+    const storage = card(core);
+    fireEvent.click(swatch("Đen"));
+
+    fireEvent.click((await sizes()).getByRole("button", { name: "S" }));
+
+    expect(await screen.findByText("Đã thêm Linh Lan Dress · Đen · S")).toBeInTheDocument();
+    expect(storage.value.lines).toEqual([
+      { variant_id: idOf("Đen", "S"), product_slug: "linh-lan-dress", quantity: 1 },
+    ]);
+    expect(screen.getByRole("dialog", { name: /^Giỏ hàng \(/ })).toBeInTheDocument();
+    expect(core.calls.some((call) => call.route.startsWith("PUT"))).toBe(false);
+  });
+
+  it("asks for a size when the bag is pressed first, and moves the focus to the sizes", async () => {
+    card(fakeCore({ ...GUEST_ROUTES, ...catalogRoutes }));
+
+    fireEvent.click(await bag());
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Bạn chọn size trước nhé.");
+    expect((await sizes()).getByRole("button", { name: "S" })).toHaveFocus();
+  });
+
+  it("adds a product with one size from the bag button", async () => {
+    const storage = card(fakeCore({ ...GUEST_ROUTES, ...catalogRoutes }), productBySlug("kep-bag"));
+
+    fireEvent.click(await bag("Kep Shoulder Bag"));
+
+    expect(await screen.findByText("Đã thêm Kep Shoulder Bag · Kem · Freesize")).toBeInTheDocument();
+    expect(storage.value.lines).toHaveLength(1);
+  });
+
+  it("shows a refusal by its code and leaves the mini-cart closed", async () => {
+    // Two of Kem S are left, and two are in the bag already.
+    const storage = memoryGuestStorage({
+      lines: [{ variant_id: idOf("Kem", "S"), product_slug: "linh-lan-dress", quantity: 2 }],
+      merge_key: null,
+    });
+    card(fakeCore({ ...GUEST_ROUTES, ...catalogRoutes }), dress, storage);
+
+    fireEvent.click((await sizes()).getByRole("button", { name: "S" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sản phẩm không đủ số lượng.");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(storage.value.lines[0].quantity).toBe(2);
+  });
+
+  it("adds to a Customer's cart through core-api, by the same codes", async () => {
+    const core = fakeCore({
+      ...signedInRoutes(),
+      ...catalogRoutes,
+      "GET /cart": () => json(200, { items: [], subtotal: 0 }),
+      [`PUT /cart/items/${idOf("Kem", "M")}`]: () => json(409, { code: "OUT_OF_STOCK", status: 409 }),
+    });
+    card(core);
+    await screen.findByRole("button", { name: "Giỏ hàng, chưa có sản phẩm" });
+
+    fireEvent.click((await sizes()).getByRole("button", { name: "M" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sản phẩm không đủ số lượng.");
+    expect(core.calls.find((call) => call.route.startsWith("PUT"))).toMatchObject({
+      body: { quantity: 1 },
+    });
+  });
+
+  it("gives Staff the swatches but no way to add", async () => {
+    const core = fakeCore({ ...signedInRoutes({ ...CUSTOMER, role: "STAFF" }), ...catalogRoutes });
+    card(core);
+
+    await waitFor(() => expect(core.count("GET /me")).toBe(1));
+    expect(swatch("Đen")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /^Chọn size/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /vào giỏ$/ })).not.toBeInTheDocument();
+    expect(core.calls.some((call) => call.route.includes("/cart"))).toBe(false);
   });
 });
 

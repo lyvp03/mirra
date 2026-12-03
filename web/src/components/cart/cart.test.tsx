@@ -3,7 +3,7 @@
 // the merge after a sign-in.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Header } from "@/components/shop/header";
 import { ProductView } from "@/components/shop/product-view";
@@ -334,6 +334,51 @@ describe("the cart screen (S06)", () => {
       "href",
       "/products",
     );
+  });
+
+  describe("the summary bar on a phone", () => {
+    /** A window `width` px wide, for the media query of the bar. */
+    function windowOf(width: number) {
+      const rem = (query: string) => Number(/min-width: ([\d.]+)rem/.exec(query)?.[1] ?? 0) * 16;
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        value: (query: string) => ({
+          matches: width >= rem(query),
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }),
+      });
+    }
+
+    afterEach(() => {
+      Reflect.deleteProperty(window, "matchMedia");
+      vi.restoreAllMocks();
+    });
+
+    it("tells the page its height on a phone, so the chat button stands clear of the amount", async () => {
+      windowOf(390);
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(72);
+      const storage = memoryGuestStorage(guestCart([KEM_M, 2]));
+      const { unmount } = cartScreen(fakeCore({ ...GUEST_ROUTES, ...catalogRoutes }), storage);
+      await screen.findByRole("heading", { name: "Giỏ hàng (1)" });
+
+      await waitFor(() =>
+        expect(document.documentElement.style.getPropertyValue("--bottom-bar")).toBe("72px"),
+      );
+      expect(screen.getByRole("region", { name: "Tóm tắt đơn" })).toHaveClass("max-md:fixed");
+
+      unmount();
+      expect(document.documentElement.style.getPropertyValue("--bottom-bar")).toBe("");
+    });
+
+    it("says nothing on a wider screen, where the summary is in the page", async () => {
+      windowOf(1024);
+      const storage = memoryGuestStorage(guestCart([KEM_M, 2]));
+      cartScreen(fakeCore({ ...GUEST_ROUTES, ...catalogRoutes }), storage);
+      await screen.findByRole("heading", { name: "Giỏ hàng (1)" });
+
+      expect(document.documentElement.style.getPropertyValue("--bottom-bar")).toBe("");
+    });
   });
 
   it("tells Staff the cart is for customers, asking nothing", async () => {

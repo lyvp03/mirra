@@ -227,6 +227,11 @@ function useCartContext(): CartContextValue {
   return value;
 }
 
+/** Whether there is a cart to add to, without reading it: for the many cards of a list. */
+export function useCartMode(): CartMode {
+  return useCartContext().mode;
+}
+
 export type CartState = {
   mode: CartMode;
   /** Undefined until it has been read. */

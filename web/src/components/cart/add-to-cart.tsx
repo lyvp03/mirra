@@ -14,6 +14,22 @@ import { LINE_MAX } from "@/lib/cart/schemas";
 import { QuantityStepper } from "./quantity-stepper";
 
 /**
+ * The text of a refused add, by code. The cap says how many are in the bag already: refused,
+ * never cut down (owner, C4). Shared with the product card's quick add.
+ */
+export function useAddProblemText(): (error: unknown) => string {
+  const t = useTranslations("product");
+  const errors = useTranslations("errors");
+  return (error) => {
+    const count = error instanceof ApiError ? error.problem.count : null;
+    if (error instanceof ApiError && error.code === LINE_LIMIT && typeof count === "number" && count) {
+      return t("lineLimit", { count, max: LINE_MAX });
+    }
+    return errorMessage(errors, error);
+  };
+}
+
+/**
  * The quantity and "Thêm vào giỏ" of S04 (UC06.1). "Mua ngay" comes with checkout (C5). Staff and
  * Admin have no cart, so nothing is shown to them.
  */
@@ -26,7 +42,7 @@ export function AddToCart({
   variant: { id: string; color: string; size: string } | null;
 }) {
   const t = useTranslations("product");
-  const errors = useTranslations("errors");
+  const problemText = useAddProblemText();
   const { status } = useSession();
   const { mode } = useCart();
   const actions = useCartActions();
@@ -44,15 +60,6 @@ export function AddToCart({
   // While the session is restored the place is kept; Staff and Admin never get it.
   if (status === "restoring") return <div aria-hidden className="h-26" />;
   if (mode === "none") return null;
-
-  /** The cap says how many are in the bag already: refused, never cut down (owner, C4). */
-  function problemText(error: unknown): string {
-    const count = error instanceof ApiError ? error.problem.count : null;
-    if (error instanceof ApiError && error.code === LINE_LIMIT && typeof count === "number" && count) {
-      return t("lineLimit", { count, max: LINE_MAX });
-    }
-    return errorMessage(errors, error);
-  }
 
   function submit() {
     if (!variant) {
