@@ -563,7 +563,10 @@
       "count": "{count} sản phẩm",
       "view": "Xem",
       "viewOf": "Xem {name}",
-      "soldOut": "Hết hàng"
+      "soldOut": "Hết hàng",
+      "lookedUp": "Đã tra cứu {count} sản phẩm",
+      "expand": "Xem",
+      "collapse": "Ẩn"
     },
     "elsewhere": "Mirra đang trả lời bạn ở một thẻ khác. Bạn chờ một chút nhé.",
     "renewedAbout": "Đã mở cuộc trò chuyện mới về {product}",

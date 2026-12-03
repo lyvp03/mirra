@@ -160,7 +160,7 @@ export function ChatPanel({
         ) : null}
         {arranged(messages, actions).map((item) =>
           item.kind === "entry" ? (
-            <Message key={item.entry.id} entry={item.entry} onLeave={onLeave} />
+            <Message key={item.entry.id} entry={item.entry} steps={item.steps} onLeave={onLeave} />
           ) : (
             <ActionCardView
               key={item.action.id}
@@ -250,11 +250,20 @@ export function ChatPanel({
   );
 }
 
-type Line = { kind: "entry"; entry: Entry } | { kind: "action"; action: ActionCard };
+type Line =
+  | {
+      kind: "entry";
+      entry: Entry;
+      /** A confirmation card follows the entry at once: its turn ended in that action. */
+      steps: boolean;
+    }
+  | { kind: "action"; action: ActionCard };
 
 /**
  * The entries with the confirmation cards among them: a card stands after the shown entries
- * that came before it; one whose place is gone ends the list.
+ * that came before it; one whose place is gone ends the list. The entry right before a card is
+ * the turn that asked for it (`at` counts the shown entries up to and including it), whether
+ * the entries came from the stream or were read back from the saved messages.
  */
 function arranged(messages: Entry[], actions: ActionCard[]): Line[] {
   const lines: Line[] = [];
@@ -270,11 +279,14 @@ function arranged(messages: Entry[], actions: ActionCard[]): Line[] {
   let shown = 0;
   cardsAt(0);
   for (const entry of messages) {
-    lines.push({ kind: "entry", entry });
+    lines.push({ kind: "entry", entry, steps: false });
     if (isShown(entry)) cardsAt(++shown);
   }
   for (const action of actions) {
     if (!placed.has(action.id)) lines.push({ kind: "action", action });
+  }
+  for (const [index, line] of lines.entries()) {
+    if (line.kind === "entry" && lines[index + 1]?.kind === "action") line.steps = true;
   }
   return lines;
 }

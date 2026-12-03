@@ -563,7 +563,10 @@
       "count": "{count, plural, one {# product} other {# products}}",
       "view": "View",
       "viewOf": "View {name}",
-      "soldOut": "Sold out"
+      "soldOut": "Sold out",
+      "lookedUp": "{count, plural, one {Looked up # product} other {Looked up # products}}",
+      "expand": "Show",
+      "collapse": "Hide"
     },
     "elsewhere": "Mirra is answering you in another tab. Please wait a moment.",
     "renewedAbout": "Started a new conversation about {product}",

@@ -1,9 +1,10 @@
 // The bubbles of the chat. What the assistant says is text from a model: it is written into the
 // page as text, never read as HTML or turned into links.
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { ApiError, errorMessage } from "@/lib/api";
+import type { ProductsCard } from "@/lib/chat/schemas";
 import { INTERRUPTED, type AssistantEntry, type Entry } from "@/lib/chat/store";
 
 import { OutfitCardView } from "./outfit-card";
@@ -30,7 +31,19 @@ export function AssistantBubble({ children }: { children: ReactNode }) {
   );
 }
 
-export function Message({ entry, onLeave }: { entry: Entry; onLeave: () => void }) {
+export function Message({
+  entry,
+  steps = false,
+  onLeave,
+}: {
+  entry: Entry;
+  /**
+   * The turn ended with a confirmation card: the products it looked up on the way were steps
+   * towards it, so they fold into one line (owner's decision 2026-12-03). Outfits never fold.
+   */
+  steps?: boolean;
+  onLeave: () => void;
+}) {
   const t = useTranslations("chat");
   if (entry.role === "user") {
     return (
@@ -40,18 +53,56 @@ export function Message({ entry, onLeave }: { entry: Entry; onLeave: () => void 
       </p>
     );
   }
+  const folded = steps ? entry.cards.filter((card) => card.type === "products") : [];
   return (
     <>
       {entry.text ? <AssistantBubble>{entry.text}</AssistantBubble> : null}
       {entry.cards.map((card, index) =>
         card.type === "outfit" ? (
           <OutfitCardView key={index} card={card} onLeave={onLeave} />
-        ) : (
+        ) : steps ? null : (
           <ProductsCardView key={index} card={card} onLeave={onLeave} />
         ),
       )}
+      {folded.length ? <Lookups cards={folded} onLeave={onLeave} /> : null}
       {entry.pending ? <Working entry={entry} /> : null}
       {entry.error ? <Failure code={entry.error} /> : null}
+    </>
+  );
+}
+
+/**
+ * The products cards of a turn that went on to a confirmation, as one quiet line with the number
+ * of products looked up; a press shows the cards where they were, another hides them again. The
+ * line stays once the action is decided: the lookup was only a step either way.
+ */
+function Lookups({ cards, onLeave }: { cards: ProductsCard[]; onLeave: () => void }) {
+  const t = useTranslations("chat.card");
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+  const count = cards.reduce((sum, card) => sum + card.items.length, 0);
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={id}
+        onClick={() => setExpanded((open) => !open)}
+        className="min-h-9 self-start px-1 py-1 text-left text-caption text-muted hover:text-foreground"
+      >
+        {t("lookedUp", { count })}
+        {" · "}
+        <span className="underline underline-offset-4">
+          {t(expanded ? "collapse" : "expand")}
+        </span>
+      </button>
+      <div id={id} hidden={!expanded} className={expanded ? "flex flex-col gap-3" : undefined}>
+        {expanded
+          ? cards.map((card, index) => (
+              <ProductsCardView key={index} card={card} onLeave={onLeave} />
+            ))
+          : null}
+      </div>
     </>
   );
 }
