@@ -1,7 +1,8 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+# The script lives in the repository's scripts/, two levels up from web/tests/.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 import split_design as sd
 
