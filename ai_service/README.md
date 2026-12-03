@@ -93,10 +93,12 @@ docker compose --profile app up -d --build
 This builds `mirra/ai:dev`, migrates the database, then starts `ai-service` (port 8001),
 `ai-worker` and Caddy, which serves `/ai` on <http://127.0.0.1:8080> without buffering server-sent
 events (`docker/caddy/Caddyfile`). Both read `ai_service/.env` for secrets; compose sets the addresses. They run the real
-application, so without `CORE_API_BASE_URL` chat and jobs are off and the worker exits.
-In containers `JWKS_URL` is compose's `AI_JWKS_URL` (shell or root `.env`), by default the dev key
-file; for tokens of the core-api container set
-`AI_JWKS_URL=http://core-api:8000/api/v1/.well-known/jwks.json`.
+application against the core-api container: compose sets `CORE_API_BASE_URL=http://core-api:8000`
+and gives `CORE_SERVICE_KEY` the key core accepts. Chat and the worker also need `GEMINI_API_KEY`
+(without it the worker exits); build the index once with
+`docker compose --profile app run --rm ai-worker python -m ai_service.workers reindex`.
+In containers `JWKS_URL` is compose's `AI_JWKS_URL` (shell or root `.env`), by default the keys of
+the core-api container. The AI containers do not mount the signing key (B3 5-4).
 
 ## Checks
 

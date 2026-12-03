@@ -1,5 +1,5 @@
-# Reverse proxy in front of ai-service (B3 5-2, `app` profile). web, core-api and TLS come with the
-# production file, once core-api and web exist.
+# The reverse proxy in front of the web and both APIs (B3 5-2, `app` profile). TLS and the media
+# subdomain come with the production file.
 {
 	auto_https off
 }
@@ -12,8 +12,18 @@
 		}
 	}
 
-	# Everything else, /internal included, never leaves the Docker network (B5 2-5).
-	handle {
+	handle /api/* {
+		reverse_proxy {$CORE_UPSTREAM:core-api:8000} {
+			flush_interval -1
+		}
+	}
+
+	# Service-to-service routes never leave the Docker network (B5 2-5).
+	handle /internal/* {
 		respond 404
+	}
+
+	handle {
+		reverse_proxy {$WEB_UPSTREAM:web:3000}
 	}
 }

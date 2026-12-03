@@ -1,5 +1,5 @@
-# Dev infrastructure for Mirra (B3 5-2 container table). ai_service runs on the host with `uv run`,
-# or in containers: docker compose --profile app up -d --build
+# Dev infrastructure for Mirra (B3 5-2 container table). The services run on the host (`uv run`,
+# `pnpm dev`), or in containers: docker compose --profile app up -d --build
 # Every variable has a default, so `docker compose up -d` works without a .env file (see .env.example).
 name: mirra
 
@@ -21,11 +21,37 @@ x-ai: &ai
     MINIO_PUBLIC_ENDPOINT: 127.0.0.1:${MINIO_PORT:-9000}
     MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-mirra_minio}
     MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-mirra_minio_dev}
-    JWKS_URL: ${AI_JWKS_URL:-file:///keys/jwks.json}  # dev keys: scripts/dev_keys.py
+    # Only core holds the signing key (B3 5-4); the AI service reads the public keys from it.
+    JWKS_URL: ${AI_JWKS_URL:-http://core-api:8000/api/v1/.well-known/jwks.json}
     OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
     PUBLIC_BASE_URL: http://ai-service:8001
+    CORE_API_BASE_URL: http://core-api:8000
+    CORE_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-mirra_internal_dev}  # core checks it (B5 2-5)
+
+# core-migrate, core-api and core-worker: one image (B3 5-2). Secrets come from core_api/.env when
+# it exists; the settings below win over it. Create the signing key first (scripts/dev_keys.py).
+x-core: &core
+  image: mirra/core:dev
+  profiles: ["app"]
+  env_file:
+    - path: ./core_api/.env
+      required: false
+  environment: &core-env
+    DATABASE_URL: postgresql+asyncpg://mirra_core:${CORE_DB_PASSWORD:-mirra_core_dev}@postgres:5432/${POSTGRES_DB:-mirra}
+    REDIS_URL: redis://redis:6379/0
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+    # Local containers run in dev mode: without SMTP the mails are files in core_api/.outbox/.
+    ENV: ${CORE_ENV:-dev}
+    PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:8080}  # links in e-mails: through Caddy
+    JWT_PRIVATE_KEY_PATH: /keys/private.pem
+    INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-mirra_internal_dev}
+    MINIO_ENDPOINT: minio:9000
+    MINIO_PUBLIC_ENDPOINT: 127.0.0.1:${MINIO_PORT:-9000}  # photo URLs, as the browser reaches them
+    MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-mirra_minio}
+    MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-mirra_minio_dev}
   volumes:
     - ./.dev-keys:/keys:ro
+    - ./core_api/.outbox:/app/core_api/.outbox
 
 services:
   postgres:
@@ -120,6 +146,8 @@ services:
     depends_on:
       ai-migrate:
         condition: service_completed_successfully
+      core-api:  # the AI service waits for core (plan C3)
+        condition: service_healthy
       redis:
         condition: service_healthy
       minio:
@@ -129,18 +157,92 @@ services:
   ai-worker:
     <<: *ai
     networks: [backend]
-    # Needs CORE_API_BASE_URL and GEMINI_API_KEY (ai_service/.env); without them it exits.
+    # Needs GEMINI_API_KEY (ai_service/.env); without it it exits.
     command: ["python", "-m", "ai_service.workers", "run"]
     healthcheck:
       disable: true
     depends_on:
       ai-migrate:
         condition: service_completed_successfully
+      core-api:  # the AI service waits for core (plan C3)
+        condition: service_healthy
       redis:
         condition: service_healthy
       minio:
         condition: service_healthy
     restart: on-failure:5  # not forever when it is not configured
+
+  core-migrate:
+    <<: *core
+    networks: [backend]
+    build: ./core_api
+    command: ["alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  core-api:
+    <<: *core
+    networks: [edge, backend]
+    environment:
+      <<: *core-env
+      # Trust X-Forwarded-For from Caddy; port 8000 is bound to this machine only.
+      FORWARDED_ALLOW_IPS: "*"
+    ports:
+      - "127.0.0.1:${CORE_PORT:-8000}:8000"
+    depends_on:
+      core-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Loads the catalog and the default settings; adds only what is missing, so every start may
+  # run it (B3 5-3).
+  core-seed:
+    <<: *core
+    networks: [backend]
+    command: ["python", "-m", "core_api.workers", "seed", "--zip", "/seed/mirra-data.zip"]
+    volumes:
+      - ./ai_service/data/seed/mirra-data.zip:/seed/mirra-data.zip:ro
+    healthcheck:
+      disable: true
+    depends_on:
+      core-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    restart: on-failure:3
+
+  core-worker:
+    <<: *core
+    networks: [backend]
+    command: ["python", "-m", "core_api.workers", "run"]
+    healthcheck:
+      disable: true
+    depends_on:
+      core-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: on-failure:5  # not forever when it is not configured
+
+  # Browse through Caddy (port 8080): the built web calls /api and /ai on its own address.
+  web:
+    image: mirra/web:dev
+    build: ./web
+    profiles: ["app"]
+    networks: [edge]
+    environment:
+      CORE_API_INTERNAL_URL: http://core-api:8000/api/v1
+      AI_API_INTERNAL_URL: http://ai-service:8001/ai/v1
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    restart: unless-stopped
 
   caddy:
     image: caddy:2.10-alpine
@@ -152,6 +254,10 @@ services:
       - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:
       ai-service:
+        condition: service_healthy
+      core-api:
+        condition: service_healthy
+      web:
         condition: service_healthy
     restart: unless-stopped
 

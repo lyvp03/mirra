@@ -27,6 +27,7 @@ roadmap lists to come back to.
 
 ## Commands
 - Dev infrastructure (postgres + pgvector, redis, minio): `docker compose up -d`
+- All containers: `docker compose --profile app up -d --build` (web through Caddy on :8080)
 - Inside `web/`: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build && pnpm e2e`
 - Inside `ai_service/` and `core_api/`:
   - `uv run pytest -x`

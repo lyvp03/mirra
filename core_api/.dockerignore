@@ -1,0 +1,12 @@
+# Build context of core_api/Dockerfile: only what the image needs, never secrets.
+**
+!pyproject.toml
+!uv.lock
+!README.md
+!alembic.ini
+!migrations/**
+!src/**
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*
