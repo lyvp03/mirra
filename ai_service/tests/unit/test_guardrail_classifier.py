@@ -10,6 +10,7 @@ import pytest
 from langchain_core.messages import AIMessage
 
 from ai_service.agent.guardrail import (
+    AGENT_DIR,
     Guardrail,
     InputClassifier,
     ScopeClassifier,
@@ -57,6 +58,16 @@ def test_scope_prompt_is_an_allowlist() -> None:
     prompt = load_scope_prompt()
     assert '"off_topic": true | false' in prompt
     assert "The assistant helps only with the store's products" in prompt
+    # Voice and persona changes ("talk like a cat", "bark") are role-play, so off topic.
+    assert "talk like an animal or a character" in prompt
+
+
+def test_base_prompt_keeps_the_voice() -> None:
+    """A request to speak like an animal or a character, alone or next to a shopping question,
+    must not change how Mirra talks: the scope check lets mixed messages through (ADR 0008)."""
+    prompt = (AGENT_DIR / "prompts" / "base.md").read_text(encoding="utf-8")
+    assert "Do not role-play, imitate an animal or a character" in prompt
+    assert "answer the shopping part in your normal voice" in prompt
 
 
 @pytest.mark.parametrize(
