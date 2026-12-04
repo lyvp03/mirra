@@ -1,4 +1,5 @@
-// The checkout and order answers of core-api (B5 3-2, 5-1; plan C5 section 2; ADR 0025).
+// The checkout and order answers of core-api (B5 3-2, 5-1; plan C5 section 2; ADR 0025) and the
+// payment shapes of plan C6 (ADR 0026).
 import { z } from "zod";
 
 import { cartLineSchema, LINE_MAX, LINES_MAX } from "@/lib/cart/schemas";
@@ -82,6 +83,52 @@ export type PlaceOrderBody = {
   expected_total: number;
 };
 
+/** The shop's bank account the VietQR transfer goes to (plan C6 section 2). */
+export const bankAccountSchema = z.object({
+  bin: z.string(),
+  account_number: z.string(),
+  account_name: z.string(),
+});
+
+/**
+ * `PaymentStarted` (ADR 0026): the payment of a placed order. For COD, and for a VietQR order
+ * whose link could not be made (`link_error`), the link fields are null.
+ */
+export const paymentStartedSchema = z.object({
+  method: paymentMethodSchema,
+  status: paymentStatusSchema,
+  amount: vnd,
+  /** The VietQR payload the browser draws (D6). */
+  qr_code: z.string().nullable(),
+  /** payOS's own payment page, the fallback for the QR. */
+  checkout_url: z.string().nullable(),
+  /** `created_at + order.payment_timeout_minutes` (plan C6 rule 4). */
+  expires_at: z.string().nullable(),
+  account: bankAccountSchema.nullable(),
+  /** `PAYMENT_GATEWAY_ERROR` when the link could not be made; the order exists anyway (D3). */
+  link_error: z.string().nullable(),
+});
+
+/** `PaymentOut` of `GET /orders/{code}/payment`. */
+export const paymentOutSchema = paymentStartedSchema.extend({
+  paid_at: z.string().nullable(),
+  order_status: orderStatusSchema,
+  deadline_minutes: z.int().positive(),
+});
+
+/** `event: payment.status` of `GET /orders/{code}/payment/stream` (B5 6-3). */
+export const paymentEventSchema = z.object({
+  status: paymentStatusSchema,
+  order_status: orderStatusSchema,
+  paid_at: z.string().nullable(),
+  expires_at: z.string().nullable(),
+});
+
+export type BankAccount = z.infer<typeof bankAccountSchema>;
+export type PaymentStarted = z.infer<typeof paymentStartedSchema>;
+export type PaymentOut = z.infer<typeof paymentOutSchema>;
+export type PaymentEvent = z.infer<typeof paymentEventSchema>;
+
 export const placedOrderSchema = z.object({
   order: z.object({
     id: z.string(),
@@ -92,11 +139,7 @@ export const placedOrderSchema = z.object({
     total: vnd,
     created_at: z.string(),
   }),
-  payment: z.object({
-    method: paymentMethodSchema,
-    status: paymentStatusSchema,
-    amount: vnd,
-  }),
+  payment: paymentStartedSchema,
   /** A guest's key to the order, answered once; `null` for a Customer and on a retry. */
   order_token: z.string().nullable(),
 });

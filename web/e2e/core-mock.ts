@@ -10,13 +10,21 @@ export const USER = {
   email_verified: false,
 };
 
-type Answer = { status: number; body?: unknown };
+type Answer = {
+  status: number;
+  body?: unknown;
+  /** A `text/event-stream` body instead of JSON (`GET /orders/{code}/payment/stream`). */
+  sse?: string;
+};
 type Handler = (body: unknown, url?: URL) => Answer | Promise<Answer>;
 
 export const problem = (status: number, code: string, extra: object = {}): Answer => ({
   status,
   body: { code, status, ...extra },
 });
+
+/** A stream of `payment.status` frames that then ends (the browser opens it again after 1 s). */
+export const stream = (frames: string): Answer => ({ status: 200, sse: frames });
 
 /**
  * A guest until `signedIn` is set (as a successful login does). Change `routes` to script an
@@ -80,6 +88,10 @@ export async function mockCore(target: Page | BrowserContext, signedIn = false) 
     const handler = core.routes[name];
     if (!handler) core.unexpected.push(name);
     const answer = handler ? await handler(body, url) : problem(404, "NOT_FOUND");
+    if (answer.sse !== undefined) {
+      await route.fulfill({ status: answer.status, contentType: "text/event-stream", body: answer.sse });
+      return;
+    }
     await route.fulfill({
       status: answer.status,
       contentType: answer.status < 400 ? "application/json" : "application/problem+json",

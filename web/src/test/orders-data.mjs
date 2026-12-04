@@ -69,10 +69,69 @@ export function placedOrder(change = {}) {
       total: 995000,
       created_at: "2026-12-03T07:20:00Z",
     },
-    payment: { method: "COD", status: "UNPAID", amount: 995000 },
+    payment: paymentStarted(),
     order_token: null,
     ...change,
   };
+}
+
+/** `PaymentStarted` (ADR 0026): COD answers the nulls; `vietqr` gives the fake gateway's link. */
+export function paymentStarted(change = {}) {
+  return {
+    method: "COD",
+    status: "UNPAID",
+    amount: 995000,
+    qr_code: null,
+    checkout_url: null,
+    expires_at: null,
+    account: null,
+    link_error: null,
+    ...change,
+  };
+}
+
+/** The VietQR payload the fake gateway makes for `ORDER_CODE` (an EMVCo string, any text draws). */
+export const QR_CODE =
+  "00020101021238570010A00000072701270006970422011300000FAKE000" + ORDER_CODE + "0208QRIBFTTA5303704540699500" +
+  "05802VN62140810" + ORDER_CODE + "6304ABCD";
+
+/** `PaymentStarted` of a VietQR order whose link was made (plan C6 section 1, the fake gateway). */
+export function vietqrStarted(expiresAt, change = {}) {
+  return paymentStarted({
+    method: "VIETQR",
+    qr_code: QR_CODE,
+    checkout_url: `http://localhost:3000/dev/payos/${ORDER_CODE}`,
+    expires_at: expiresAt,
+    account: { bin: "970422", account_number: `FAKE000${ORDER_CODE}`, account_name: "MIRRA FAKE" },
+    ...change,
+  });
+}
+
+/** `PaymentOut` of `GET /orders/{code}/payment` for a VietQR order waiting for its money. */
+export function paymentOut(expiresAt, change = {}) {
+  return {
+    ...vietqrStarted(expiresAt),
+    paid_at: null,
+    order_status: "AWAITING_PAYMENT",
+    deadline_minutes: 15,
+    ...change,
+  };
+}
+
+/** `data` of one `payment.status` frame (B5 6-3). */
+export function paymentEvent(change = {}) {
+  return {
+    status: "UNPAID",
+    order_status: "AWAITING_PAYMENT",
+    paid_at: null,
+    expires_at: null,
+    ...change,
+  };
+}
+
+/** The text of SSE frames, one `payment.status` event each, as `core_api/api/sse.py` writes them. */
+export function sseFrames(events) {
+  return events.map((event) => `event: payment.status\ndata: ${JSON.stringify(event)}\n\n`).join("");
 }
 
 export function orderSummary(media, change = {}) {

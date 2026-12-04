@@ -56,7 +56,11 @@ describe("shop frame", () => {
   it("announces the free-shipping threshold of the settings", () => {
     renderApp(
       <ShopFrame
-        settings={{ freeRules: [{ minSubtotal: 650_000, maxKm: null }], tryOnEnabled: false }}
+        settings={{
+          freeRules: [{ minSubtotal: 650_000, maxKm: null }],
+          tryOnEnabled: false,
+          paymentTimeoutMinutes: 15,
+        }}
       >
         content
       </ShopFrame>,
@@ -70,7 +74,9 @@ describe("shop frame", () => {
 
   it("announces no free shipping when no rule gives any", () => {
     renderApp(
-      <ShopFrame settings={{ freeRules: [], tryOnEnabled: true }}>content</ShopFrame>,
+      <ShopFrame settings={{ freeRules: [], tryOnEnabled: true, paymentTimeoutMinutes: 15 }}>
+        content
+      </ShopFrame>,
       fakeCore(GUEST_ROUTES),
     );
 

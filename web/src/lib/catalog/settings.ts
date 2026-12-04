@@ -7,9 +7,18 @@ export type ShopSettings = {
   /** `null`: core-api could not say. An empty list: nothing ships free. */
   freeRules: FreeRule[] | null;
   tryOnEnabled: boolean;
+  /** How long a VietQR order waits for its payment (`order.payment_timeout_minutes`, B5 7-2). */
+  paymentTimeoutMinutes: number;
 };
 
-export const UNKNOWN_SETTINGS: ShopSettings = { freeRules: null, tryOnEnabled: true };
+/** B5 7-2 default: 15 minutes. */
+export const DEFAULT_PAYMENT_TIMEOUT_MINUTES = 15;
+
+export const UNKNOWN_SETTINGS: ShopSettings = {
+  freeRules: null,
+  tryOnEnabled: true,
+  paymentTimeoutMinutes: DEFAULT_PAYMENT_TIMEOUT_MINUTES,
+};
 
 /** The rule the shop announced before it could read its settings (B5 7-2 default). */
 export const DEFAULT_FREE_RULE: FreeRule = { minSubtotal: 499_000, maxKm: 30 };
@@ -31,6 +40,9 @@ export function readSettings(settings: Record<string, unknown>): ShopSettings {
           .sort((a, b) => a.minSubtotal - b.minSubtotal)
       : null,
     tryOnEnabled: settings["tryon.enabled"] !== false,
+    paymentTimeoutMinutes:
+      z.int().positive().safeParse(settings["order.payment_timeout_minutes"]).data ??
+      DEFAULT_PAYMENT_TIMEOUT_MINUTES,
   };
 }
 

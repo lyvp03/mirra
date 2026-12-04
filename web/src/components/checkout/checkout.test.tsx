@@ -18,7 +18,14 @@ import {
   signedInRoutes,
   type Call,
 } from "@/test/core";
-import { ORDER_CODE, placedOrder, quoteLine, quoteOf, UNIT_ROUTES } from "@/test/orders";
+import {
+  ORDER_CODE,
+  placedOrder,
+  quoteLine,
+  quoteOf,
+  UNIT_ROUTES,
+  vietqrStarted,
+} from "@/test/orders";
 import { renderApp } from "@/test/render";
 import { watchScrolling } from "@/test/scroll";
 
@@ -285,6 +292,39 @@ describe("placing a guest's order (UC07)", () => {
     expect(orderCalls(core)).toHaveLength(1);
   });
 
+  it("places a VietQR order and opens the payment screen (WPAY-01)", async () => {
+    const { core } = guestCheckout({
+      "POST /orders": () =>
+        json(
+          201,
+          placedOrder({
+            order: { ...placedOrder().order, status: "AWAITING_PAYMENT" },
+            payment: vietqrStarted("2026-12-03T07:35:00Z"),
+            order_token: "guest-token",
+          }),
+        ),
+    });
+    await fillAddress({ email: "thuha.ng@gmail.com" });
+    await waitFor(() => expect(summary().getByText("463.000đ")).toBeInTheDocument());
+
+    fireEvent.click(form().getByRole("radio", { name: /VietQR/ }));
+    expect(form().getByRole("radio", { name: /VietQR/ })).toBeChecked();
+    expect(form().getByRole("radio", { name: /COD/ })).not.toBeChecked();
+    fireEvent.click(placeButton());
+
+    await waitFor(() =>
+      expect(navigation.push).toHaveBeenCalledWith(`/checkout/payment/${ORDER_CODE}`),
+    );
+    expect(orderCalls(core)[0].body).toMatchObject({ payment_method: "VIETQR", expected_total: 463_000 });
+    // S09 and S08 find the answer and the guest's token in the tab, as for COD.
+    expect(JSON.parse(sessionStorage.getItem(`mirra.order.${ORDER_CODE}`)!)).toMatchObject({
+      order: { status: "AWAITING_PAYMENT" },
+      payment: { method: "VIETQR", qr_code: expect.stringContaining(ORDER_CODE) },
+    });
+    expect(sessionStorage.getItem(`mirra.order_token.${ORDER_CODE}`)).toBe("guest-token");
+    expect(screen.getByText(t.redirectingPayment)).toBeInTheDocument();
+  });
+
   it("mints a new key once the body changes", async () => {
     const { core } = guestCheckout({ "POST /orders": () => problem(503, "INTERNAL_ERROR") });
     await fillAddress({ email: "thuha.ng@gmail.com" });
@@ -355,13 +395,13 @@ describe("placing a guest's order (UC07)", () => {
     expect(orderCalls(core)).toHaveLength(1);
   });
 
-  it("offers only cash on delivery; VietQR waits", async () => {
+  it("offers cash on delivery first, and VietQR with the shop's deadline", async () => {
     guestCheckout();
     await screen.findByRole("form", { name: t.title });
 
     expect(form().getByRole("radio", { name: /COD/ })).toBeChecked();
-    expect(form().getByRole("radio", { name: /VietQR/ })).toBeDisabled();
-    expect(form().getByText(t.comingSoon)).toBeInTheDocument();
+    expect(form().getByRole("radio", { name: /VietQR/ })).toBeEnabled();
+    expect(form().getByText("Quét QR ngân hàng, thanh toán trong 15 phút.")).toBeInTheDocument();
     expect(form().getByRole("link", { name: "Đăng nhập" })).toHaveAttribute(
       "href",
       "/login?next=%2Fcheckout",

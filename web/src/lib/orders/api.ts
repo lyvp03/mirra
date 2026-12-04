@@ -1,22 +1,26 @@
 "use client";
 
-// The checkout and order routes of core-api (B5 3-2, 5-1; plan C5 section 2) and the queries the
-// screens read them with.
+// The checkout and order routes of core-api (B5 3-2, 5-1; plan C5 section 2), the payment routes
+// of plan C6 (ADR 0026), and the queries the screens read them with.
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import type { ApiClient } from "@/lib/api/client";
 import { useAuth, useSession } from "@/lib/auth/context";
 
+import { followPayment, type FollowOptions, type StreamEnd } from "./payment-stream";
 import {
   orderDetailSchema,
   orderPageSchema,
+  paymentOutSchema,
   placedOrderSchema,
   quoteSchema,
   type OrderDetail,
   type OrderLineInput,
   type OrderPage,
   type OrderStatus,
+  type PaymentEvent,
+  type PaymentOut,
   type PlacedOrder,
   type PlaceOrderBody,
   type Quote,
@@ -39,6 +43,20 @@ export type OrdersApi = {
   cancelOrder(code: string, reason: string, orderToken?: string | null): Promise<void>;
   /** UC09 1a: a new link by e-mail, when the e-mail matches (ADR 0025 D2). Always 202. */
   requestTrackingLink(code: string, email: string): Promise<void>;
+  /** S08: the payment of an order, its link re-created when missing (plan C6 section 2). */
+  getPayment(code: string, orderToken?: string | null): Promise<PaymentOut>;
+  /**
+   * S08: follows `GET /orders/{code}/payment/stream` (headers, never a token in the address)
+   * until `PAID`, `CANCELLED`, the deadline + 60 s, a refusal or `signal`; drops are retried
+   * with a growing pause (`payment-stream.ts`).
+   */
+  openPaymentStream(
+    code: string,
+    orderToken: string | null | undefined,
+    onEvent: (event: PaymentEvent) => void,
+    signal: AbortSignal,
+    options?: Omit<FollowOptions, "signal">,
+  ): Promise<StreamEnd>;
 };
 
 const tokenHeader = (orderToken?: string | null): Record<string, string> =>
@@ -91,6 +109,24 @@ export function createOrdersApi(client: ApiClient): OrdersApi {
         signal: signal(),
       });
     },
+    getPayment: (code, orderToken) =>
+      client.request(`${order(code)}/payment`, {
+        headers: tokenHeader(orderToken),
+        schema: paymentOutSchema,
+        // The link may be re-created on the way (B6 5-1): one call to payOS.
+        signal: signal(PLACE_TIMEOUT_MS),
+      }),
+    openPaymentStream: (code, orderToken, onEvent, streamSignal, options = {}) =>
+      followPayment(
+        (attemptSignal) =>
+          client.request<Response>(`${order(code)}/payment/stream`, {
+            headers: { ...tokenHeader(orderToken), Accept: "text/event-stream" },
+            signal: attemptSignal,
+            raw: true,
+          }),
+        onEvent,
+        { ...options, signal: streamSignal },
+      ),
   };
 }
 
@@ -106,6 +142,7 @@ export const QUOTE_KEY = ["checkout", "quote"] as const;
 export const orderListKey = (user: string, status: OrderStatus | undefined, page: number) =>
   [...ORDERS_KEY, "list", user, status ?? "", page] as const;
 export const orderKey = (code: string) => [...ORDERS_KEY, "detail", code] as const;
+export const paymentKey = (code: string) => [...ORDERS_KEY, "payment", code] as const;
 
 /** The options of the quote of exactly these lines and ward, shared by the form and its submit. */
 export function quoteQuery(api: OrdersApi, lines: OrderLineInput[], wardCode: string | null) {
@@ -145,5 +182,24 @@ export function useOrder(code: string, orderToken: string | null | undefined) {
     enabled: orderToken !== undefined,
     // Not found and an expired token are answers, not glitches.
     retry: false,
+  });
+}
+
+/**
+ * Screen S08: the payment of one order. `orderToken` as in `useOrder`. `refetchInterval` is
+ * set while the deadline has passed and the order is not yet cancelled (plan C6 section 5).
+ */
+export function usePayment(
+  code: string,
+  orderToken: string | null | undefined,
+  refetchInterval: number | false = false,
+) {
+  const api = useOrdersApi();
+  return useQuery({
+    queryKey: [...paymentKey(code), orderToken ?? ""] as const,
+    queryFn: () => api.getPayment(code, orderToken),
+    enabled: orderToken !== undefined,
+    retry: false,
+    refetchInterval,
   });
 }

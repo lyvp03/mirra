@@ -106,7 +106,7 @@ describe("catalog on the server", () => {
     await expect(getCategories()).rejects.toMatchObject({ code: "NETWORK_ERROR" });
     await expect(getFrameData()).resolves.toEqual({
       categories: [],
-      settings: { freeRules: null, tryOnEnabled: true },
+      settings: { freeRules: null, tryOnEnabled: true, paymentTimeoutMinutes: 15 },
     });
     expect(logged).toHaveBeenCalled();
   });

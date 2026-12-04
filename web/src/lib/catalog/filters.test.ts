@@ -157,5 +157,8 @@ describe("public settings", () => {
     expect(announcedRule(readSettings({ "shipping.free_rules": "soon" }))).not.toBeNull();
     expect(announcedRule(readSettings({ "shipping.free_rules": [] }))).toBeNull();
     expect(readSettings({ "tryon.enabled": false }).tryOnEnabled).toBe(false);
+    expect(readSettings({}).paymentTimeoutMinutes).toBe(15);
+    expect(readSettings({ "order.payment_timeout_minutes": 20 }).paymentTimeoutMinutes).toBe(20);
+    expect(readSettings({ "order.payment_timeout_minutes": "20" }).paymentTimeoutMinutes).toBe(15);
   });
 });

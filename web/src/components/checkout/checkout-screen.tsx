@@ -7,7 +7,6 @@ import { useTranslations } from "next-intl";
 import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { AddressFields } from "@/components/account/address-form";
-import { Badge } from "@/components/ui/badge";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,6 +20,7 @@ import { check } from "@/lib/auth/forms";
 import { loginHref } from "@/lib/auth/next";
 import type { User } from "@/lib/auth/schemas";
 import { CART_KEY, useCart, useCartActions } from "@/lib/cart/context";
+import { DEFAULT_PAYMENT_TIMEOUT_MINUTES } from "@/lib/catalog/settings";
 import type { CartLine } from "@/lib/cart/schemas";
 import { quoteQuery, QUOTE_KEY, useOrdersApi } from "@/lib/orders/api";
 import {
@@ -35,7 +35,12 @@ import {
   type CheckoutProblems,
   type KeyKeeper,
 } from "@/lib/orders/forms";
-import type { AddressSnapshot, OrderLineInput, PlaceOrderBody } from "@/lib/orders/schemas";
+import type {
+  AddressSnapshot,
+  OrderLineInput,
+  PaymentMethod,
+  PlaceOrderBody,
+} from "@/lib/orders/schemas";
 import {
   CHECKOUT_KEY,
   clearSelection,
@@ -52,12 +57,25 @@ import { CheckoutLines, CheckoutSummary, type LineProblem } from "./checkout-sum
 /** The quote follows the form after this long without a change. */
 export const QUOTE_DEBOUNCE_MS = 300;
 
+/** Where a placed order goes: S09 for COD, S08 for a VietQR order to pay (plan C6 section 5). */
+export function placedHref(code: string, method: PaymentMethod): string {
+  const path = method === "VIETQR" ? "/checkout/payment" : "/checkout/success";
+  return `${path}/${encodeURIComponent(code)}`;
+}
+
 /**
  * Screen S07 and M-Checkout (UC07): the lines chosen on S06 (or the one of "Mua ngay"), read from
  * the cart as it is now, go to the order form. Guests and Customers alike; Staff and Admin have
  * no cart.
  */
-export function CheckoutScreen({ newKey }: { newKey?: () => string }) {
+export function CheckoutScreen({
+  newKey,
+  paymentTimeoutMinutes = DEFAULT_PAYMENT_TIMEOUT_MINUTES,
+}: {
+  newKey?: () => string;
+  /** `order.payment_timeout_minutes` of the public settings (B5 7-2), for the VietQR hint. */
+  paymentTimeoutMinutes?: number;
+}) {
   const t = useTranslations("checkout");
   const router = useRouter();
   const { status, user } = useSession();
@@ -66,13 +84,13 @@ export function CheckoutScreen({ newKey }: { newKey?: () => string }) {
   const raw = useSessionItem(CHECKOUT_KEY);
   const chosen = useMemo(() => new Set(parseSelection(raw)), [raw]);
   // Once placed, the lines leave the cart: the form must not say "nothing chosen" meanwhile.
-  const [placed, setPlaced] = useState(false);
+  const [placed, setPlaced] = useState<PaymentMethod | null>(null);
 
   if (placed) {
     return (
       <Frame>
         <p role="status" className="text-small text-muted">
-          {t("redirecting")}
+          {placed === "VIETQR" ? t("redirectingPayment") : t("redirecting")}
         </p>
       </Frame>
     );
@@ -128,9 +146,10 @@ export function CheckoutScreen({ newKey }: { newKey?: () => string }) {
         guest={mode === "guest"}
         user={user}
         newKey={newKey}
-        onPlaced={(code) => {
-          setPlaced(true);
-          router.push(`/checkout/success/${encodeURIComponent(code)}`);
+        paymentTimeoutMinutes={paymentTimeoutMinutes}
+        onPlaced={(code, method) => {
+          setPlaced(method);
+          router.push(placedHref(code, method));
         }}
       />
     </Frame>
@@ -169,13 +188,15 @@ function CheckoutForm({
   guest,
   user,
   newKey,
+  paymentTimeoutMinutes,
   onPlaced,
 }: {
   lines: CartLine[];
   guest: boolean;
   user: User | null;
   newKey?: () => string;
-  onPlaced: (code: string) => void;
+  paymentTimeoutMinutes: number;
+  onPlaced: (code: string, method: PaymentMethod) => void;
 }) {
   const t = useTranslations("checkout");
   const errors = useTranslations("errors");
@@ -195,6 +216,8 @@ function CheckoutForm({
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [address, setAddress] = useState<CheckoutAddressValues>(EMPTY_ADDRESS);
   const [saveToBook, setSaveToBook] = useState<boolean | null>(null);
+  // COD first (ADR 0025 D4); VietQR since C6.
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("COD");
   const [invalid, setInvalid] = useState<CheckoutProblems>({});
   const [notice, setNotice] = useState<Notice>(null);
   const [refused, setRefused] = useState<Set<string>>(() => new Set());
@@ -246,7 +269,7 @@ function CheckoutForm({
     onSuccess: (answer, { body, save }) => {
       rememberPlaced(answer);
       clearSelection();
-      onPlaced(answer.order.code);
+      onPlaced(answer.order.code, answer.payment.method);
       const variants = body.lines.map((line) => line.variant_id);
       if (guest) {
         // The browser's cart drops the ordered lines (ADR 0025 D8).
@@ -358,7 +381,7 @@ function CheckoutForm({
       lines: lineInputs,
       address: snapshot,
       ...(guestEmail ? { guest_email: guestEmail } : {}),
-      payment_method: "COD",
+      payment_method: paymentMethod,
       expected_total: total,
     };
     place.mutate({ body, key: keeper.current!.for(body), save });
@@ -462,7 +485,7 @@ function CheckoutForm({
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-small font-medium">{t("pickAddress")}</legend>
               {addresses.map((item) => (
-                <AddressOption
+                <RadioOption
                   key={item.id}
                   name={`${id}-address`}
                   checked={addressMode === "book" && picked?.id === item.id}
@@ -476,15 +499,15 @@ function CheckoutForm({
                     phone: item.phone,
                     address: addressLine(item),
                   })}
-                </AddressOption>
+                </RadioOption>
               ))}
-              <AddressOption
+              <RadioOption
                 name={`${id}-address`}
                 checked={addressMode === "new"}
                 onChange={() => setMode("new")}
               >
                 {t("newAddress")}
-              </AddressOption>
+              </RadioOption>
             </fieldset>
           ) : null}
           {addressMode === "new" ? (
@@ -515,34 +538,24 @@ function CheckoutForm({
         <Section title={t("payment")}>
           <fieldset className="flex flex-col gap-2">
             <legend className="sr-only">{t("payment")}</legend>
-            <label className="flex cursor-pointer items-start gap-3 border border-foreground p-3 text-small">
-              <input
-                type="radio"
-                name="payment_method"
-                value="COD"
-                checked
-                readOnly
-                className="mt-1 size-4 accent-foreground"
-              />
-              <span className="flex flex-col gap-0.5">
-                <span className="font-medium">{t("cod")}</span>
-                <span className="text-caption text-muted">{t("codHint")}</span>
-              </span>
-            </label>
-            {/* VietQR arrives with C6 (ADR 0025 D4): shown, not offered. */}
-            <label className="flex items-start gap-3 border border-border p-3 text-small text-muted">
-              <input
-                type="radio"
-                name="payment_method"
-                value="VIETQR"
-                disabled
-                className="mt-1 size-4"
-              />
-              <span className="flex flex-wrap items-center gap-2">
-                {t("vietqr")}
-                <Badge>{t("comingSoon")}</Badge>
-              </span>
-            </label>
+            <RadioOption
+              name="payment_method"
+              value="COD"
+              checked={paymentMethod === "COD"}
+              onChange={() => setPaymentMethod("COD")}
+              hint={t("codHint")}
+            >
+              {t("cod")}
+            </RadioOption>
+            <RadioOption
+              name="payment_method"
+              value="VIETQR"
+              checked={paymentMethod === "VIETQR"}
+              onChange={() => setPaymentMethod("VIETQR")}
+              hint={t("vietqrHint", { minutes: paymentTimeoutMinutes })}
+            >
+              {t("vietqr")}
+            </RadioOption>
           </fieldset>
         </Section>
       </div>
@@ -577,15 +590,21 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function AddressOption({
+/** One choice of a list (an address, a payment method): the whole box is the radio's label. */
+function RadioOption({
   name,
+  value,
   checked,
   onChange,
+  hint,
   children,
 }: {
   name: string;
+  value?: string;
   checked: boolean;
   onChange: () => void;
+  /** Under the choice, in small print. */
+  hint?: string;
   children: ReactNode;
 }) {
   return (
@@ -599,11 +618,15 @@ function AddressOption({
       <input
         type="radio"
         name={name}
+        value={value}
         checked={checked}
         onChange={onChange}
         className="mt-1 size-4 shrink-0 accent-foreground"
       />
-      <span className="min-w-0 wrap-anywhere">{children}</span>
+      <span className="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
+        <span className={hint ? "font-medium" : undefined}>{children}</span>
+        {hint ? <span className="text-caption text-muted">{hint}</span> : null}
+      </span>
     </label>
   );
 }

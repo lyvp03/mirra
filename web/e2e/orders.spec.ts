@@ -108,8 +108,8 @@ test("WORD-01: a guest buys now, sees the fee once the ward is chosen and places
   expect(quotes()[0].body).toEqual({ lines: [{ variant_id: BLOUSE_M, quantity: 1 }] });
 
   await expect(form(page).getByRole("radio", { name: /COD/ })).toBeChecked();
-  await expect(form(page).getByRole("radio", { name: /VietQR/ })).toBeDisabled();
-  await expect(form(page).getByText(t.comingSoon)).toBeVisible();
+  // VietQR is offered since C6 (e2e/payment.spec.ts takes that path); COD stays the default.
+  await expect(form(page).getByRole("radio", { name: /VietQR/ })).toBeEnabled();
 
   await fillGuestForm(page);
   await expect.poll(() => quotes().length).toBe(2);
