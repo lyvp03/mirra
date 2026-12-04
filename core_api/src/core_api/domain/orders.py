@@ -57,6 +57,57 @@ class ActorKind(StrEnum):
     SYSTEM = "SYSTEM"  # payOS webhook, payment expiry (UC08, UC29)
 
 
+class StaffAction(StrEnum):
+    """The staff routes of B5 3-3 (`POST /admin/orders/{id}/{action}`); `OrderService.
+    staff_transition` maps each to its target status (B6 8)."""
+
+    CONFIRM = "confirm"
+    SHIP = "ship"
+    DELIVER = "deliver"
+    CANCEL = "cancel"
+    DELIVERY_FAILED = "delivery-failed"
+    RETURN = "return"
+
+
+STAFF_TARGETS: dict[StaffAction, OrderStatus] = {
+    StaffAction.CONFIRM: OrderStatus.CONFIRMED,
+    StaffAction.SHIP: OrderStatus.SHIPPING,
+    StaffAction.DELIVER: OrderStatus.DELIVERED,
+    StaffAction.CANCEL: OrderStatus.CANCELLED,
+    StaffAction.DELIVERY_FAILED: OrderStatus.DELIVERY_FAILED,
+    StaffAction.RETURN: OrderStatus.RETURNED,
+}
+
+# What the buyer reads on S18 and in the ORDER_STATUS_CHANGED mail (Vietnamese on purpose).
+STATUS_LABELS: dict[OrderStatus, str] = {
+    OrderStatus.AWAITING_PAYMENT: "Chờ thanh toán",
+    OrderStatus.AWAITING_CONFIRMATION: "Chờ xác nhận",
+    OrderStatus.CONFIRMED: "Đã xác nhận",
+    OrderStatus.SHIPPING: "Đang giao",
+    OrderStatus.DELIVERED: "Đã giao",
+    OrderStatus.DELIVERY_FAILED: "Giao thất bại",
+    OrderStatus.RETURNED: "Đã hoàn hàng",
+    OrderStatus.CANCELLED: "Đã hủy",
+}
+
+# B4 has no column for BR13's phone call: the CONFIRMED history row says so in its note.
+NOTE_PHONE_CHECKED = "Đã gọi xác nhận khách"
+
+
+@dataclass(frozen=True)
+class OrderFilter:
+    """`GET /admin/orders` (B5 3-3; UC20.1; plan C7): status, payment status and method, a range
+    of Vietnam days on `created_at`, and `q`: the code or the phone by prefix, the buyer's
+    e-mail exactly."""
+
+    status: OrderStatus | None = None
+    payment_status: PaymentStatus | None = None
+    payment_method: PaymentMethod | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    q: str = ""
+
+
 class SideEffect(StrEnum):
     """What `OrderService` does in the same transaction (B6 3-3-1 column "Hành động phụ")."""
 

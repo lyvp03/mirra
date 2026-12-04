@@ -208,7 +208,7 @@ def test_id09_a_missing_value_or_template_is_an_error() -> None:
     with pytest.raises(Exception, match="link"):
         renderer.render(EmailTemplate.RESET_PASSWORD, {"name": "Lan"})
     with pytest.raises(ValueError, match="No e-mail template"):
-        renderer.render(EmailTemplate.REFUNDED, {})  # arrives with C7
+        renderer.render(EmailTemplate.STAFF_INVITE, {})  # arrives with C9
 
 
 async def test_id09_the_dev_outbox_writes_files(tmp_path) -> None:

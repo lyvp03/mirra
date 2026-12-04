@@ -20,6 +20,8 @@ from core_api.adapters.email import EmailQueue
 from core_api.adapters.payments import PaymentGateway, PaymentLink, PaymentLinkCache, PaymentNotice
 from core_api.core.errors import AppError, FieldError
 from core_api.core.jobs import Notifier
+from core_api.core.repository import Page
+from core_api.core.security import CurrentUser
 from core_api.core.settings_provider import SettingsProvider
 from core_api.core.uow import UnitOfWork
 from core_api.domain.accounts import EmailTemplate
@@ -33,6 +35,7 @@ from core_api.domain.payments import (
 )
 from core_api.models.orders import Order, Payment
 from core_api.repositories.orders import OrderRepository, PaymentRepository
+from core_api.schemas.admin import RefundCmd, RefundRow
 from core_api.schemas.orders import AccountOut, PaymentOut, PaymentStarted
 from core_api.services.order_access import buyer_email, order_link, owned_order
 from core_api.services.transitions import SystemTransitions
@@ -346,6 +349,82 @@ class PaymentService:
         """`mirra:payment:{code}` `{status, order_status}` (B5 6-3); the stream re-reads."""
         await self._notifier.notify(
             payment_channel(code), {"status": str(status), "order_status": str(order_status)}
+        )
+
+    # ------------------------------------------------------------------ refunds (UC23.2)
+
+    async def list_refunds(
+        self, status: PaymentStatus, page: int, page_size: int
+    ) -> Page[RefundRow]:
+        """`GET /admin/refunds` (B5 3-4): REFUND_REQUIRED by default, REFUNDED for the done
+        ones, the payment paid longest ago first."""
+        async with self._uow_factory() as uow:
+            payments, total = await PaymentRepository(uow.session).refunds(status, page, page_size)
+            items = [await self._refund_row(uow, payment) for payment in payments]
+        return Page(items, page, page_size, total)
+
+    async def record_refund(
+        self, payment_id: UUID, cmd: RefundCmd, actor: CurrentUser
+    ) -> RefundRow:
+        """UC23.2: the Admin transferred the money outside the system; the payment becomes
+        REFUNDED with the reference and the moment, the buyer gets the `REFUNDED` mail. The note
+        is mailed and logged, not stored (B4 has no column)."""
+        async with self._uow_factory() as uow:
+            payment = await PaymentRepository(uow.session).get_locked(payment_id)
+            if payment is None:
+                raise AppError("NOT_FOUND", "No such payment")
+            if payment.status != PaymentStatus.REFUND_REQUIRED:
+                raise AppError(
+                    "INVALID_TRANSITION", f"Payment is {payment.status}, not REFUND_REQUIRED"
+                )
+            order = await OrderRepository(uow.session).get(payment.order_id)
+            if order is None:
+                raise RuntimeError(f"payment {payment_id} has no order")
+            payment.status = PaymentStatus.REFUNDED
+            payment.refund_txn_ref = cmd.refund_txn_ref
+            payment.refunded_at = self._clock()
+            await uow.session.flush()
+            to = await buyer_email(uow, order)
+            self._queue(
+                uow,
+                order,
+                payment.status,
+                to,
+                EmailTemplate.REFUNDED,
+                amount=payment.amount,
+                refund_txn_ref=cmd.refund_txn_ref,
+                note=cmd.note,
+            )
+            logger.info(
+                "Refund of order %s recorded by %s (ref %s)%s",
+                order.code,
+                actor.id,
+                cmd.refund_txn_ref,
+                "" if cmd.note is None else f": {cmd.note}",
+            )
+            row = await self._refund_row(uow, payment, order)
+            await uow.commit()
+        return row
+
+    async def _refund_row(
+        self, uow: UnitOfWork, payment: Payment, order: Order | None = None
+    ) -> RefundRow:
+        order = order or await OrderRepository(uow.session).get(payment.order_id)
+        if order is None:
+            raise RuntimeError(f"payment {payment.id} has no order")
+        return RefundRow(
+            payment_id=payment.id,
+            order_id=order.id,
+            order_code=order.code,
+            method=payment.method,
+            status=payment.status,
+            amount=payment.amount,
+            paid_at=payment.paid_at,
+            email=await buyer_email(uow, order),
+            receiver_name=order.receiver_name,
+            order_status=order.status,
+            refund_txn_ref=payment.refund_txn_ref,
+            refunded_at=payment.refunded_at,
         )
 
     # ------------------------------------------------------------------ reconcile (B6 3-5)

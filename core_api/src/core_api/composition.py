@@ -34,6 +34,7 @@ from core_api.services.auth import AuthDeps, AuthService
 from core_api.services.cart import CartService
 from core_api.services.catalog import CatalogService
 from core_api.services.faqs import FaqService
+from core_api.services.inventory import InventoryService
 from core_api.services.orders import OrderDeps, OrderService
 from core_api.services.payments import PaymentService
 from core_api.services.pricing import PricingService
@@ -179,6 +180,11 @@ def create_order_service(
         web_url=settings.public_web_url,
     )
     return OrderService(deps), payments
+
+
+def create_inventory_service(sessionmaker: async_sessionmaker[AsyncSession]) -> InventoryService:
+    factory = uow_factory(sessionmaker)
+    return InventoryService(factory, DbSettingsProvider(factory))
 
 
 def create_faq_service(sessionmaker: async_sessionmaker[AsyncSession], redis: Redis) -> FaqService:

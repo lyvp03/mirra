@@ -125,3 +125,13 @@ def test_pay10_a_cod_mail_needs_no_payment_link() -> None:
     )
 
     assert "tiền mặt khi nhận hàng" in mail.html and "Thanh toán ngay" not in mail.html
+
+
+def test_c7_the_refunded_mail_names_the_amount_and_the_reference() -> None:
+    params = {"name": "An", "code": "2612030002", "link": LINK, "amount": 318_000}
+    params["refund_txn_ref"], params["note"] = "FT-REFUND-1", None
+
+    mail = TemplateRenderer().render(EmailTemplate.REFUNDED, params)
+
+    assert mail.subject == "Mirra đã hoàn tiền đơn hàng của bạn"
+    assert "318.000 đ" in mail.html and "FT-REFUND-1" in mail.html and f'href="{LINK}"' in mail.html

@@ -5,6 +5,7 @@ FAR one degree north (about 144.6 km, third tier)."""
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import AsyncIterator, Sequence
 
@@ -204,6 +205,37 @@ class Checkout:
         await self.shop.register(email=email)
         headers, _ = await self.shop.session(email)
         return headers
+
+    async def admin(self) -> dict[str, str]:
+        await self.shop.register(email="admin@example.com")
+        await self.shop.sql(
+            "UPDATE core.users SET role = 'ADMIN' WHERE email = 'admin@example.com'"
+        )
+        headers, _ = await self.shop.session("admin@example.com")
+        return headers
+
+    # ------------------------------------------------------------------ staff (C7)
+
+    async def act(self, order_id: str, action: str, headers: dict[str, str], body=None):
+        return await self.client.post(
+            f"{API}/admin/orders/{order_id}/{action}", headers=headers, json=body
+        )
+
+    async def admin_order(self, order_id: str, headers: dict[str, str]):
+        return await self.client.get(f"{API}/admin/orders/{order_id}", headers=headers)
+
+    async def admin_orders(self, headers: dict[str, str], **params):
+        return await self.client.get(f"{API}/admin/orders", headers=headers, params=params)
+
+    async def set_status(self, code: str, status: str) -> None:
+        """Puts an order into a status directly (a test's starting point, not a transition)."""
+        await self.shop.sql(
+            "UPDATE core.orders SET status = :status WHERE code = :code", status=status, code=code
+        )
+
+    async def events(self, stream: str = "mirra:events:catalog") -> list[dict]:
+        entries = await self.shop.redis.xrange(stream)
+        return [{"type": fields["type"], **json.loads(fields["data"])} for _, fields in entries]
 
     async def staff(self) -> dict[str, str]:
         await self.shop.register(email="staff@example.com")

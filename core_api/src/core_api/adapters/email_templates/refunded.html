@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="vi">
+  <body style="font-family: sans-serif; color: #111111">
+    <p>Chào {{ name }},</p>
+    <p>Mirra đã hoàn {{ amount | vnd }} cho đơn hàng <strong>{{ code }}</strong>.</p>
+    <p>Mã giao dịch hoàn tiền: {{ refund_txn_ref }}. Tiền về tài khoản của bạn tùy ngân hàng,
+      thường trong 1–3 ngày làm việc.</p>
+    {% if note %}<p>Ghi chú: {{ note }}</p>{% endif %}
+    <p><a href="{{ link }}" style="color: #840725">Xem đơn hàng</a></p>
+    <p>Mirra</p>
+  </body>
+</html>

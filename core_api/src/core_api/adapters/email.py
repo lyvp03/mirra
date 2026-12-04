@@ -34,6 +34,7 @@ SUBJECTS: dict[EmailTemplate, str] = {
     EmailTemplate.ORDER_STATUS_CHANGED: "Đơn hàng Mirra của bạn có cập nhật",
     EmailTemplate.ORDER_TRACKING_LINK: "Link theo dõi đơn hàng Mirra",
     EmailTemplate.LATE_PAYMENT: "Thanh toán đến muộn cho đơn hàng Mirra",
+    EmailTemplate.REFUNDED: "Mirra đã hoàn tiền đơn hàng của bạn",
 }
 SMTP_TIMEOUT_SECONDS = 20
 

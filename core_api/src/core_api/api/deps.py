@@ -19,6 +19,7 @@ from core_api.services.auth import AuthService
 from core_api.services.cart import CartService
 from core_api.services.catalog import CatalogService
 from core_api.services.faqs import FaqService
+from core_api.services.inventory import InventoryService
 from core_api.services.orders import OrderService
 from core_api.services.payments import PaymentService
 from core_api.services.profile import ProfileService
@@ -73,6 +74,10 @@ def get_order_service(request: Request) -> OrderService:
 
 def get_payment_service(request: Request) -> PaymentService:
     return request.app.state.payment_service
+
+
+def get_inventory_service(request: Request) -> InventoryService:
+    return request.app.state.inventory_service
 
 
 async def get_current_user(

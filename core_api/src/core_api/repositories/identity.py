@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
@@ -14,6 +15,13 @@ from core_api.models.identity import AuthToken, User
 
 class UserRepository(Repository[User]):
     model = User
+
+    async def emails(self, ids: Sequence[UUID]) -> dict[UUID, str]:
+        rows = await self._session.execute(select(User.id, User.email).where(User.id.in_(ids)))
+        return dict(rows.all())
+
+    async def get_many(self, ids: Sequence[UUID]) -> list[User]:
+        return list(await self._session.scalars(select(User).where(User.id.in_(ids))))
 
     async def get_by_email(self, email: str) -> User | None:
         return await self._session.scalar(select(User).where(User.email == email))

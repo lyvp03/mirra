@@ -31,12 +31,17 @@ from core_api.domain.cart import CartLine
 from core_api.domain.inventory import InsufficientStock, LedgerReason, StockPolicy
 from core_api.domain.orders import (
     FINAL_STATUSES,
+    NOTE_PHONE_CHECKED,
+    STAFF_TARGETS,
+    STATUS_LABELS,
     ActorKind,
     Buyer,
     CannotCancel,
+    InvalidTransition,
     OrderAccess,
     OrderAccessPolicy,
     OrderCodeGenerator,
+    OrderFilter,
     OrderStateMachine,
     OrderStatus,
     PaymentMethod,
@@ -44,9 +49,11 @@ from core_api.domain.orders import (
     PlaceOrderCmd,
     QuoteCmd,
     SideEffect,
+    StaffAction,
     token_hash,
 )
 from core_api.domain.payments import NOTE_PAYMENT_TIMEOUT, PaymentDeadline
+from core_api.domain.roles import Role
 from core_api.domain.shipping import DistanceTierStrategy, ShippingLimits, ShippingQuote
 from core_api.models.admin_units import Ward
 from core_api.models.catalog import Product, ProductVariant
@@ -56,6 +63,14 @@ from core_api.repositories.cart import CartItemRepository
 from core_api.repositories.catalog import VariantRepository
 from core_api.repositories.identity import UserRepository
 from core_api.repositories.orders import LedgerRepository, OrderRepository, PaymentRepository
+from core_api.schemas.admin import (
+    AdminActor,
+    AdminHistoryOut,
+    AdminOrderDetail,
+    AdminOrderSummary,
+    AdminPaymentOut,
+    TransitionCmd,
+)
 from core_api.schemas.orders import (
     HistoryOut,
     OrderDetail,
@@ -662,6 +677,208 @@ class OrderService:
             )
             await uow.commit()
 
+    # ------------------------------------------------------------------ UC20, UC23.1 staff
+
+    async def search(self, f: OrderFilter, page: int, page_size: int) -> Page[AdminOrderSummary]:
+        """UC20.1: every order, newest first, with the buyer's e-mail and BR13's flag."""
+        async with self._deps.uow_factory() as uow:
+            found = await OrderRepository(uow.session).search(f, page, page_size)
+            summaries = await self._admin_summaries(uow, found.items)
+        return Page(summaries, found.page, found.page_size, found.total)
+
+    async def admin_detail(self, order_id: UUID, actor: CurrentUser) -> AdminOrderDetail:
+        async with self._deps.uow_factory() as uow:
+            order = await OrderRepository(uow.session).get(order_id)
+            if order is None:
+                raise AppError("NOT_FOUND", "No such order")
+            return await self._admin_detail(uow, order, actor)
+
+    async def staff_transition(
+        self, order_id: UUID, action: StaffAction, actor: CurrentUser, cmd: TransitionCmd
+    ) -> AdminOrderDetail:
+        """B5 3-3's six routes through one method (B6 8): the row of B6 3-3-1 for STAFF or
+        ADMIN decides, its effects run here, the history row names the actor, the buyer gets
+        `ORDER_STATUS_CHANGED` or `ORDER_CANCELLED` and S08 is told when the payment changes."""
+        kind = ActorKind.ADMIN if actor.role is Role.ADMIN else ActorKind.STAFF
+        to = STAFF_TARGETS[action]
+        async with self._deps.uow_factory() as uow:
+            orders = OrderRepository(uow.session)
+            order = await orders.get_locked(order_id)
+            if order is None:
+                raise AppError("NOT_FOUND", "No such order")
+            try:
+                effects = self._machine.transition(OrderStatus(order.status), to, kind)
+            except InvalidTransition as exc:
+                raise AppError("INVALID_TRANSITION", exc.detail) from exc
+            payment = await PaymentRepository(uow.session).get_by_order(order.id, for_update=True)
+            if payment is None:
+                raise RuntimeError(f"order {order.code} has no payment row")
+            note = _check_input(action, cmd, order, payment, effects)
+            payment_changed = await self._run_staff_effects(
+                uow, order, payment, effects, actor, cmd
+            )
+            order.status = to
+            order.updated_at = self._clock()
+            await orders.add_history(order.id, to, actor.id, note)
+            to_address = await buyer_email(uow, order)
+            self._queue_staff_mail(uow, order, to_address, action, note)
+            if payment_changed:
+                code_, payment_status = order.code, str(payment.status)
+                uow.after_commit(lambda: self._deps.payments.notify(code_, payment_status, str(to)))
+            detail = await self._admin_detail(uow, order, actor)
+            await uow.commit()
+        return detail
+
+    async def _run_staff_effects(
+        self,
+        uow: UnitOfWork,
+        order: Order,
+        payment: Payment,
+        effects: Sequence[SideEffect],
+        actor: CurrentUser,
+        cmd: TransitionCmd,
+    ) -> bool:
+        """The side effects of a STAFF/ADMIN row; answers whether the payment changed."""
+        changed = False
+        if SideEffect.SAVE_TRACKING_NO in effects and cmd.tracking_no:
+            order.tracking_no = cmd.tracking_no
+        give_back = {
+            SideEffect.GIVE_BACK_STOCK: LedgerReason.ORDER_CANCELLED,
+            SideEffect.GIVE_BACK_STOCK_RETURNED: LedgerReason.RETURNED,
+        }
+        for effect, reason in give_back.items():
+            if effect in effects:
+                lines = await OrderRepository(uow.session).items_of([order.id])
+                items = [item for item, _, _ in lines]
+                locked = await VariantRepository(uow.session).lock_many(
+                    [item.variant_id for item in items]
+                )
+                drafts = self._stock.give_back(
+                    [variant for variant, _ in locked],
+                    items,
+                    reason,
+                    order_id=order.id,
+                    actor_id=actor.id,
+                )
+                await uow.session.flush()
+                await LedgerRepository(uow.session).add_all(drafts)
+        if SideEffect.REFUND_REQUIRED_IF_PAID in effects and payment.status == PaymentStatus.PAID:
+            await self._mark_refund_required(uow, payment)
+            changed = True
+        if (
+            SideEffect.COD_PAID in effects
+            and payment.method == PaymentMethod.COD
+            and payment.status == PaymentStatus.UNPAID
+        ):
+            payment.status = PaymentStatus.PAID
+            payment.paid_at = self._clock()
+            await uow.session.flush()
+            changed = True
+        return changed
+
+    def _queue_staff_mail(
+        self, uow: UnitOfWork, order: Order, to: str, action: StaffAction, note: str | None
+    ) -> None:
+        link = self._link(order, None)
+        if action is StaffAction.CANCEL:
+            params: dict[str, Any] = {
+                "name": order.receiver_name,
+                "code": order.code,
+                "link": link,
+                "reason": note,
+            }
+            template = EmailTemplate.ORDER_CANCELLED
+        else:
+            params = {
+                "name": order.receiver_name,
+                "code": order.code,
+                "link": link,
+                "status_label": STATUS_LABELS[STAFF_TARGETS[action]],
+                "tracking_no": order.tracking_no if action is StaffAction.SHIP else None,
+                "note": None if action is StaffAction.CONFIRM else note,
+            }
+            template = EmailTemplate.ORDER_STATUS_CHANGED
+        uow.after_commit(lambda: self._deps.emails.enqueue(template, to, params))
+
+    async def _admin_summaries(
+        self, uow: UnitOfWork, orders: Sequence[Order]
+    ) -> list[AdminOrderSummary]:
+        summaries = await self._summaries(uow, orders)
+        ids = [order.id for order in orders]
+        checked = await OrderRepository(uow.session).phone_checked(ids)
+        emails = await UserRepository(uow.session).emails(
+            [order.user_id for order in orders if order.user_id is not None]
+        )
+        return [
+            AdminOrderSummary(
+                **summary.model_dump(),
+                receiver_name=order.receiver_name,
+                receiver_phone=order.receiver_phone,
+                email=order.guest_email or emails.get(order.user_id, ""),
+                is_guest=order.user_id is None,
+                phone_call_checked=order.id in checked,
+            )
+            for order, summary in zip(orders, summaries, strict=True)
+        ]
+
+    async def _admin_detail(
+        self, uow: UnitOfWork, order: Order, actor: CurrentUser
+    ) -> AdminOrderDetail:
+        detail = await self._detail(uow, order)
+        [summary] = await self._admin_summaries(uow, [order])
+        payment = await PaymentRepository(uow.session).get_by_order(order.id)
+        if payment is None:
+            raise RuntimeError(f"order {order.code} has no payment row")
+        history = await OrderRepository(uow.session).history_of(order.id)
+        users = UserRepository(uow.session)
+        actors = {
+            user.id: user
+            for user in await users.get_many(
+                [row.actor_id for row in history if row.actor_id is not None]
+            )
+        }
+        kind = ActorKind.ADMIN if actor.role is Role.ADMIN else ActorKind.STAFF
+        status = OrderStatus(order.status)
+        return AdminOrderDetail(
+            **detail.model_dump(exclude={"payment", "history", "receiver_name", "receiver_phone"}),
+            receiver_name=summary.receiver_name,
+            receiver_phone=summary.receiver_phone,
+            email=summary.email,
+            is_guest=summary.is_guest,
+            phone_call_checked=summary.phone_call_checked,
+            payment=AdminPaymentOut(
+                id=payment.id,
+                method=payment.method,
+                status=payment.status,
+                amount=payment.amount,
+                paid_at=payment.paid_at,
+                gateway_ref=payment.gateway_ref,
+                txn_id=payment.txn_id,
+                refund_txn_ref=payment.refund_txn_ref,
+                refunded_at=payment.refunded_at,
+            ),
+            history=[
+                AdminHistoryOut(
+                    status=row.status,
+                    created_at=row.created_at,
+                    note=row.note,
+                    actor=None
+                    if row.actor_id not in actors
+                    else AdminActor(
+                        id=actors[row.actor_id].id,
+                        full_name=actors[row.actor_id].full_name,
+                        role=actors[row.actor_id].role,
+                    ),
+                )
+                for row in history
+            ],
+            actions=[
+                action
+                for action, target in STAFF_TARGETS.items()
+                if self._machine.can(status, target, kind)
+            ],
+        )
+
     # ------------------------------------------------------------------ settings
 
     async def _strategy(self) -> DistanceTierStrategy:
@@ -724,3 +941,24 @@ def _placed(
         payment=payment,
         order_token=token,
     )
+
+
+def _check_input(
+    action: StaffAction,
+    cmd: TransitionCmd,
+    order: Order,
+    payment: Payment,
+    effects: Sequence[SideEffect],
+) -> str | None:
+    """The input rules of B5 3-3 (plan C7 D3: the tracking number is optional); answers the
+    history note of the transition."""
+    if action in (StaffAction.CANCEL, StaffAction.DELIVERY_FAILED):
+        if not cmd.reason:
+            raise AppError("VALIDATION_ERROR", errors=[FieldError("reason", "needed")])
+        return cmd.reason
+    if action is StaffAction.CONFIRM and SideEffect.REQUIRE_PHONE_CHECK in effects:
+        guest_cod = order.user_id is None and payment.method == PaymentMethod.COD
+        if guest_cod and not cmd.phone_call_checked:  # BR13
+            raise AppError("PHONE_CHECK_REQUIRED", "Call the guest before confirming a COD order")
+        return NOTE_PHONE_CHECKED if cmd.phone_call_checked else None
+    return None

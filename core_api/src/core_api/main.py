@@ -16,6 +16,8 @@ from opentelemetry.sdk.trace.export import SpanExporter
 
 from core_api.api import (
     addresses,
+    admin_inventory,
+    admin_orders,
     admin_units,
     auth,
     cart,
@@ -35,6 +37,7 @@ from core_api.composition import (
     create_account_services,
     create_cart_service,
     create_faq_service,
+    create_inventory_service,
     create_order_service,
     create_shop_services,
     create_signer,
@@ -69,6 +72,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.order_service, app.state.payment_service = create_order_service(
         settings, app.state.sessionmaker, app.state.redis
     )
+    app.state.inventory_service = create_inventory_service(app.state.sessionmaker)
     if app.state.signer is not None:
         app.state.auth_service, app.state.profile_service = create_account_services(
             settings, app.state.sessionmaker, app.state.redis, app.state.signer
@@ -147,6 +151,9 @@ def create_app(
     app.include_router(orders.checkout, prefix=API_PREFIX)
     app.include_router(orders.router, prefix=API_PREFIX)
     app.include_router(payments.router, prefix=API_PREFIX)
+    app.include_router(admin_orders.staff, prefix=API_PREFIX)
+    app.include_router(admin_orders.admin, prefix=API_PREFIX)
+    app.include_router(admin_inventory.router, prefix=API_PREFIX)
     if is_dev and settings.payment_gateway == "fake":
         app.include_router(dev.router, prefix=API_PREFIX)  # ADR 0026 D1
     app.include_router(faqs.public, prefix=API_PREFIX)

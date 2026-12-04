@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, false, func, select
+from sqlalchemy import ColumnElement, Select, false, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from core_api.core.repository import Page, Repository
@@ -107,6 +107,49 @@ class VariantRepository(Repository[ProductVariant]):
         )
         by_id = {p.id: p for p in products}
         return [(variant, by_id[variant.product_id]) for variant in variants]
+
+    async def stock_rows(
+        self,
+        *,
+        low_only: bool,
+        threshold: int,
+        q: str,
+        category: str | None,
+        page: int,
+        size: int,
+    ) -> tuple[list[tuple[ProductVariant, Product]], int]:
+        """UC19.1: every variant with its product, lowest stock first then by SKU; `low_only`
+        keeps those at or below the threshold; `q` matches the SKU or the product's names;
+        `category` is a slug."""
+        query = select(ProductVariant, Product).join(
+            Product, Product.id == ProductVariant.product_id
+        )
+        if category:
+            wanted = select(Category.id).where(Category.slug == category)
+            query = query.where(Product.category_id.in_(wanted))
+        if low_only:
+            query = query.where(ProductVariant.stock <= threshold)
+        if q.strip():
+            needle = f"%{q.strip()}%"
+            query = query.where(
+                or_(
+                    ProductVariant.sku.ilike(needle),
+                    Product.name.ilike(needle),
+                    Product.name_vi.ilike(needle),
+                )
+            )
+        total = await self._session.scalar(select(func.count()).select_from(query.subquery()))
+        rows = await self._session.execute(
+            query.order_by(ProductVariant.stock, ProductVariant.sku)
+            .offset((page - 1) * size)
+            .limit(size)
+        )
+        return [(row[0], row[1]) for row in rows], int(total or 0)
+
+    async def get_locked(self, variant_id: UUID) -> tuple[ProductVariant, Product] | None:
+        """One variant `FOR UPDATE` with its product (UC19.2)."""
+        found = await self.lock_many([variant_id])
+        return found[0] if found else None
 
     async def base_prices(self, ids: Sequence[UUID]) -> list[tuple[UUID, UUID, int]]:
         """(variant, product, price before promotions) of the variants that have a price."""
