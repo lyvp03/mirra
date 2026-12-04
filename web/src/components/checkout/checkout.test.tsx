@@ -504,6 +504,39 @@ describe("a Customer's checkout", () => {
     });
   });
 
+  it("shows a quiet loading state for the address block until the book arrives", async () => {
+    let release: () => void = () => {};
+    const core = customerCheckout([], {
+      "GET /me/addresses": () =>
+        new Promise<Response>((resolve) => {
+          release = () => resolve(json(200, { items: [address(1)] }));
+        }),
+    });
+    await screen.findByRole("form", { name: t.title });
+
+    // Nothing to type into yet: the fields would vanish when the book replaces them.
+    expect(await form().findByText(t.loadingAddresses)).toBeInTheDocument();
+    expect(form().queryByLabelText(a.receiver)).not.toBeInTheDocument();
+    expect(form().queryByRole("radio", { name: /Người nhận/ })).not.toBeInTheDocument();
+    expect(core.count("GET /me/addresses")).toBe(1);
+
+    release();
+
+    expect(await form().findByRole("radio", { name: /Người nhận 1/ })).toBeChecked();
+    expect(form().queryByText(t.loadingAddresses)).not.toBeInTheDocument();
+    expect(form().queryByLabelText(a.receiver)).not.toBeInTheDocument();
+  });
+
+  it("falls back to the form when the book cannot be read", async () => {
+    customerCheckout([], { "GET /me/addresses": () => problem(503, "INTERNAL_ERROR") });
+    await screen.findByRole("form", { name: t.title });
+
+    // One retry after a second (the query's `retry: 1`), then the error and the form.
+    expect(await form().findByText(vi_.errors.INTERNAL_ERROR, {}, { timeout: 4_000 })).toBeInTheDocument();
+    expect(form().getByLabelText(a.receiver)).toBeInTheDocument();
+    expect(form().queryByText(t.loadingAddresses)).not.toBeInTheDocument();
+  });
+
   it("starts with the form when the book is empty", async () => {
     customerCheckout([]);
     await screen.findByRole("form", { name: t.title });

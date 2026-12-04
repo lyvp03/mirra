@@ -74,12 +74,14 @@ export function PaymentScreen({
   const read = (payment: PaymentOut | undefined) => ({
     paid: latest?.status === "PAID" || payment?.status === "PAID",
     cancelled: latest?.order_status === "CANCELLED" || payment?.order_status === "CANCELLED",
+    // A payment that landed after the order was cancelled and found no stock (plan C6 rule 7).
+    refundDue: latest?.status === "REFUND_REQUIRED" || payment?.status === "REFUND_REQUIRED",
     expiresAt: latest?.expires_at ?? payment?.expires_at ?? null,
   });
   // Past the deadline the shop's clock cancels the order within a minute: read until it did.
   const [expiredBefore, setExpiredBefore] = useState(false);
   const payment = usePayment(code, orderToken, expiredBefore ? pollMs : false);
-  const { paid, cancelled, expiresAt } = read(payment.data);
+  const { paid, cancelled, refundDue, expiresAt } = read(payment.data);
   const vietqr = payment.data?.method === "VIETQR";
   const waiting = vietqr && !paid && !cancelled;
   const remainingMs = expiresAt ? Math.max(0, Date.parse(expiresAt) - now) : null;
@@ -167,6 +169,9 @@ export function PaymentScreen({
     body = (
       <>
         <Banner tone="info">{t("cancelled")}</Banner>
+        {refundDue && payment.data ? (
+          <p className="text-small">{t("refundDue", { amount: formatVnd(payment.data.amount) })}</p>
+        ) : null}
         <div className="flex flex-col gap-3 sm:flex-row">
           {viewOrder}
           <Button asChild variant="outline">
@@ -386,7 +391,8 @@ function CopyButton({ text }: { text: string }) {
   const copied = outcome === "copied";
   return (
     <>
-      <Button variant="outline" size="sm" aria-label={t("copyOf")} onClick={() => void copy()}>
+      {/* The default height (44 px) is the touch target; the small text keeps the row tidy. */}
+      <Button variant="outline" className="px-3 text-small" aria-label={t("copyOf")} onClick={() => void copy()}>
         {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
         {copied ? t("copied") : t("copy")}
       </Button>

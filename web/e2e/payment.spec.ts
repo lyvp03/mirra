@@ -168,8 +168,11 @@ test("WPAY-01: a guest pays by VietQR: S07 → S08 with the QR, the stream says 
   await expect.poll(() => mock.count(STREAM)).toBeGreaterThan(0);
   expect(mock.calls.find((call) => call.route === STREAM)?.orderToken).toBe("guest-token");
   expect(mock.calls.find((call) => call.route === STREAM)?.query).toBe("");
+  // The main actions are touch targets: 44 px at least (B8), the copy button too.
   const box = await page.getByRole("button", { name: o.cancel.action }).boundingBox();
   expect(box!.height).toBeGreaterThanOrEqual(44);
+  const copyBox = await page.getByRole("button", { name: p.copyOf }).boundingBox();
+  expect(copyBox!.height).toBeGreaterThanOrEqual(44);
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
 
   // The money arrives: the next opening of the stream (a second after the last one ended) says

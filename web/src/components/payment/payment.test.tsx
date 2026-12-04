@@ -182,6 +182,7 @@ describe("the payment screen (S08)", () => {
     stream.push(sseFrames([paymentEvent({ order_status: "CANCELLED" })]));
 
     expect(await screen.findByText(t.cancelled)).toBeInTheDocument();
+    expect(screen.queryByText(/sẽ hoàn lại/)).not.toBeInTheDocument(); // unpaid: nothing to refund
     expect(screen.getByRole("link", { name: t.viewOrder })).toHaveAttribute(
       "href",
       `/account/orders/${CODE}`,
@@ -189,6 +190,21 @@ describe("the payment screen (S08)", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(navigation.replace).not.toHaveBeenCalled();
     expect(core.calls.find((call) => call.route === PAYMENT)?.token).toMatch(/^token-/);
+  });
+
+  it("says the money will be refunded when it landed after the order was cancelled", async () => {
+    const stream = openStream(
+      sseFrames([paymentEvent({ status: "REFUND_REQUIRED", order_status: "CANCELLED" })]),
+    );
+    guestScreen({
+      [PAYMENT]: () => json(200, paymentOut(inMinutes(5), { order_status: "CANCELLED", status: "REFUND_REQUIRED" })),
+      [STREAM]: stream.route,
+    });
+
+    expect(await screen.findByText(t.cancelled)).toBeInTheDocument();
+    expect(screen.getByText("Mirra đã nhận 995.000đ và sẽ hoàn lại cho bạn.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: t.viewOrder })).toHaveAttribute("href", `/orders/${CODE}`);
+    expect(screen.getByRole("link", { name: t.backToShop })).toBeInTheDocument();
   });
 
   it("past the deadline says the order will cancel itself, and reads it again until it did", async () => {

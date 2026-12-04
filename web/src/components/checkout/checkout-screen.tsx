@@ -10,6 +10,7 @@ import { AddressFields } from "@/components/account/address-form";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TextField } from "@/components/ui/text-field";
 import { ApiError, errorMessage } from "@/lib/api";
 import { createAccountApi } from "@/lib/account/api";
@@ -228,11 +229,15 @@ function CheckoutForm({
     queryKey: ["addresses", customer],
     queryFn: () => accountApi.listAddresses(),
     enabled: customer !== null,
+    // One more try, then the form: the buyer should not wait on the skeleton for long.
+    retry: 1,
   });
   const addresses: Address[] = book.data ?? [];
+  // A Customer's block waits for the book (nothing to type into meanwhile, so nothing vanishes
+  // when it arrives); when the book cannot be read, the form is the way on.
   const addressMode: AddressMode | null = guest
     ? "new"
-    : (mode ?? (book.data ? (addresses.length ? "book" : "new") : null));
+    : (mode ?? (book.data ? (addresses.length ? "book" : "new") : book.error ? "new" : null));
   // Default first (plan C4 section 2), unless another one was picked.
   const picked = addresses.find((item) => item.id === pickedId) ?? addresses[0] ?? null;
   const bookFull = addresses.length >= ADDRESS_LIMIT;
@@ -476,9 +481,13 @@ function CheckoutForm({
 
         <Section title={t("shipping")}>
           {addressMode === null ? (
-            <p role="status" className="text-small text-muted">
-              {t("loading")}
-            </p>
+            <div aria-busy className="flex flex-col gap-2">
+              <p role="status" className="text-small text-muted">
+                {t("loadingAddresses")}
+              </p>
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
           ) : null}
           {book.error ? <Banner tone="danger">{errorMessage(errors, book.error)}</Banner> : null}
           {!guest && addresses.length ? (
