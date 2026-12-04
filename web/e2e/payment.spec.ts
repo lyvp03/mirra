@@ -120,18 +120,21 @@ test("WPAY-01: a guest pays by VietQR: S07 → S08 with the QR, the stream says 
   page,
 }) => {
   const mock = await core(page);
-  let opened = 0;
+  // Every opening of the stream says "still waiting" until the test lets the money arrive: the
+  // page must not leave S08 while its state is being checked (the first version flipped on the
+  // second opening, one second after the first, and lost the race under load).
+  let paid = false;
   mock.routes[STREAM] = () =>
     stream(
       sseFrames([
-        ++opened === 1
-          ? paymentEvent({ expires_at: inMinutes(15) })
-          : paymentEvent({
+        paid
+          ? paymentEvent({
               status: "PAID",
               order_status: "AWAITING_CONFIRMATION",
               paid_at: new Date().toISOString(),
               expires_at: inMinutes(15),
-            }),
+            })
+          : paymentEvent({ expires_at: inMinutes(15) }),
       ]),
     );
   mock.routes[`GET /orders/${CODE}`] = () => ({
@@ -169,7 +172,9 @@ test("WPAY-01: a guest pays by VietQR: S07 → S08 with the QR, the stream says 
   expect(box!.height).toBeGreaterThanOrEqual(44);
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
 
-  // The stream, opened again after a second, says PAID: S09 reads the order again and says so.
+  // The money arrives: the next opening of the stream (a second after the last one ended) says
+  // PAID, S08 goes to S09, which reads the order again and says so.
+  paid = true;
   await expect(page).toHaveURL(`/checkout/success/${CODE}`, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: o.placed.title })).toBeVisible();
   await expect(page.getByText("Đã thanh toán 463.000đ qua VietQR.")).toBeVisible();
