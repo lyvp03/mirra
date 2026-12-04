@@ -88,7 +88,7 @@ Track P (provider benchmark, ai_service): start now, independent of core.
 - web: S07, S09, S10, S17, S18.
 - Exit: concurrent orders never oversell; every transition of the table tested; chat shows the customer's orders.
 
-### C6 — VietQR payment (M): UC08, UC29
+### C6 — VietQR payment (M): UC08, UC29 — done on the fake gateway 2026-12-04 (`c6-vietqr-payment.md`); live payOS check waits for D2
 - payOS adapter (fake gateway first), signed and idempotent webhook, payment status over SSE, expiry job with
   reconciliation, late payment (B6 `5-2`).
 - web: S08.

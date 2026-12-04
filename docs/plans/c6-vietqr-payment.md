@@ -184,4 +184,22 @@ as the last guard for concurrent deliveries; `order.payment_timeout_minutes` rea
 
 ## 10. Progress
 
-(empty)
+2026-12-04: built, tested and pushed (branch `feat/core-api-foundation`).
+
+- core_api (`e1c4638`, `482e700`): payOS signatures and gateway, the fake gateway, VietQR placement with the link
+  after the commit, `GET /orders/{code}/payment`, the signed idempotent webhook with both late-payment branches,
+  the status stream over SSE, the expiry job every minute in core-worker, dev routes to pay and to expire. 1403
+  tests; contract run on the real core: 107 real cases (CON-16 included).
+- web (`678cdea`, `d742ce9`, `08f32ff`): VietQR at checkout, S08 with the QR, countdown, stream and cancel, payment
+  state on S09/S17/S18/S10. 555 unit and 170 browser tests.
+- Click tests on the fake gateway (two agents, accounts `uitest9*@example.com`, orders 2612040042–48): pay in time
+  (S08 → S09 in ~100 ms after the webhook), duplicate webhook, expiry with the note and the mail, late payment
+  reopening the order, late payment with the stock gone → REFUND_REQUIRED, cancel from S08, Customer "Thanh toán
+  ngay" from S17/S18, 390 px flow, bad signature → 400. All steps passed except the late-payment e-mail, which
+  the worker dropped because the template wanted `amount` and the service did not pass it: fixed, and the order
+  tests now render every queued mail.
+- Left open: the live payOS check (account, keys, webhook confirmation: owner), the `[payOS: verify]` facts, a
+  mail-queue dead letter is still silent for the buyer (worker log only).
+- Observed, small, fixed in the follow-up commit: the address block of S07 flashed the new-address form before the
+  address book loaded; S08 of a cancelled-but-paid order said nothing about the refund; the copy button was 36 px
+  on phones.
