@@ -158,4 +158,17 @@ fields beyond the fake; Vietnam-day date filters; the `REFUNDED` subject and par
 
 ## 10. Progress
 
-(empty)
+2026-12-04: built, tested and pushed (branch `feat/core-api-foundation`).
+
+- core_api (`fdd3a28`^): staff order list and detail with `actions`, the six transitions with the phone check, optional
+  tracking, stock and ledger, COD paid on delivery and refunds due; refunds list and recording with the REFUNDED
+  e-mail; inventory list, adjustments and ledger. 1444 tests.
+- ai_service (`fdd3a28`): fake parity for every admin shape, CON-17..20 with mutable fixture orders; contract run on
+  the real core: 143 real cases, 0 failed. Seven mismatches were reconciled by the plan: the phone-check note text,
+  the line order behind thumbnails, a stray `threshold` key, the stock of the variants outside the fixtures, the
+  ledger actor shape and the note rule of adjustments (D11). 1101 tests.
+- web (`d5d536e`): admin shell with the role guard, order list and detail with the actions, refunds, inventory and
+  ledger. 594 unit tests; Playwright 166 + the 5 admin cases on desktop.
+- Not done: click tests of the admin screens on the real services need an Admin login, which the assistant may not
+  create (owner-todo row 8). Staff-only refusals are covered by the API tests (no Staff account can be made before
+  C9's invitations).

@@ -94,7 +94,7 @@ Track P (provider benchmark, ai_service): start now, independent of core.
 - web: S08.
 - Exit: a paid order moves on by itself; a lost webhook never cancels a paid order. Live check needs D2.
 
-### C7 — Staff operations (M): UC19, UC20, UC23
+### C7 — Staff operations (M): UC19, UC20, UC23 — done 2026-12-04 (`c7-staff-operations.md`); admin click test waits for an Admin login
 - Order transitions, refunds, stock list, adjustments and ledger.
 - web: A01, A02, A05, A06.
 - Exit: chat for staff works on real orders and stock (list, update with confirmation, low stock).
