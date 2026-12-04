@@ -1,4 +1,4 @@
-# Plan: VietQR payment (roadmap C6, UC08, UC29, rev 1, 2026-12-03, draft)
+# Plan: VietQR payment (roadmap C6, UC08, UC29, rev 1, 2026-12-03, approved)
 
 Design: B1 `2-2`, `5-1`, `UC29`, `6-2`; B2 `UC08`, `UC29`; B3 `3-3` (`PaymentGateway → PayOSAdapter`, APScheduler in
 `workers`), `4-5`; B4 `payments`, `7`; B5 `1-5`, `2-5`, `3-2` (`/orders/{code}/payment`, `/payment/stream`,
@@ -12,7 +12,7 @@ handle_payos_webhook/reconcile/stream`, `PaymentGateway`, `PayOSGateway`, `Order
 **[payOS: verify]** were read from payos.vn/docs on 2026-12-03 and must be re-checked against docs.payos.vn before
 the live run (roadmap D2).
 
-Owner decisions: section 9, D1–D13, open as of this revision.
+Owner decisions (2026-12-03): D1–D13 of section 9 approved as proposed, recorded in ADR 0026.
 
 ## 1. core_api
 
