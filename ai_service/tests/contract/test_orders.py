@@ -171,6 +171,46 @@ async def test_con14_staff_and_admin_have_no_orders_of_their_own(core, sign_in, 
     assert await refused(order(core, token, "2611030002")) == "FORBIDDEN"
 
 
+# --------------------------------------------------------------------------- CON-16
+# Plan c6 sections 6-7, ADR 0026 D10: the payment of a VietQR order as the detail shows it. On the
+# real core the cases also prove the expiry job left the fixtures alone (ORDER_EXPIRY_ENABLED=false
+# in scripts/contract_core.py): order 2611030001 is still awaiting its payment.
+
+
+async def test_con16_an_unpaid_vietqr_order_awaits_payment(core, sign_in, reference) -> None:
+    answer = await order(core, await sign_in("cus_lan"), "2611030001")
+    expected = await order(reference, reference.token_for("cus_lan"), "2611030001")
+
+    assert comparable.order_detail(answer) == comparable.order_detail(expected)
+    assert answer["status"] == "AWAITING_PAYMENT" and answer["can_cancel"] is True
+    assert answer["payment"] == {
+        "method": "VIETQR",
+        "status": "UNPAID",
+        "amount": answer["total"],
+        "paid_at": None,
+    }
+    assert [h["status"] for h in answer["history"]] == ["AWAITING_PAYMENT"]
+
+
+async def test_con16_a_paid_vietqr_order_has_its_paid_at(core, sign_in, reference) -> None:
+    answer = await order(core, await sign_in("cus_lan"), "2611030003")
+    expected = await order(reference, reference.token_for("cus_lan"), "2611030003")
+
+    assert comparable.order_detail(answer) == comparable.order_detail(expected)
+    assert answer["status"] == "CONFIRMED" and answer["can_cancel"] is False
+    payment = answer["payment"]
+    assert (payment["method"], payment["status"], payment["amount"]) == (
+        "VIETQR",
+        "PAID",
+        1_180_000,
+    )
+    paid_at = comparable.instant(payment["paid_at"])
+    assert paid_at is not None
+    # Paid when the order left AWAITING_PAYMENT (plan c6: MARK_PAID on the SYSTEM row).
+    confirmed = next(h for h in answer["history"] if h["status"] == "AWAITING_CONFIRMATION")
+    assert paid_at == comparable.instant(confirmed["created_at"])
+
+
 # --------------------------------------------------------------------------- CON-15
 
 

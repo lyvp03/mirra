@@ -231,6 +231,12 @@ def core_env(service_key: str) -> dict[str, str]:
         JWT_PRIVATE_KEY_PATH=str(PRIVATE_KEY),  # the cart cases sign the fixture users in
         JWT_PREVIOUS_PUBLIC_KEY_PATHS="[]",
         RATE_LIMIT_PER_MINUTE="0",  # limits are core's own tests
+        # ADR 0026 D10: the expiry job would cancel fixture order 2611030001 (VietQR, still
+        # AWAITING_PAYMENT) on its first tick, so it is off for every process this script starts
+        # (core only: the seed is a one-shot command and no worker runs here). The gateway is
+        # the deterministic fake (ADR 0026 D1); no payOS keys exist on this machine.
+        ORDER_EXPIRY_ENABLED="false",
+        PAYMENT_GATEWAY="fake",
         MINIO_ENDPOINT="127.0.0.1:9000",
         MINIO_PUBLIC_ENDPOINT="",
         MINIO_ACCESS_KEY="mirra_minio",
