@@ -1,4 +1,5 @@
-"""ai-worker with the fake try-on and webcam providers, until the real ones exist.
+"""ai-worker with the configured try-on and webcam providers (FASHN, Decart) when their keys
+are set, else the fakes (plan c10 section 6).
 
 Run with: uv run python -m ai_service.eval.dev_worker [run|reindex|cleanup|purge]
 Core is the real one when CORE_API_BASE_URL is set, else the fake core over the fixtures.
@@ -17,13 +18,10 @@ import sys
 from ai_service.adapters.image_fetcher import HttpImageFetcher
 from ai_service.composition import create_core, create_embedder, create_storage
 from ai_service.core.config import Settings
+from ai_service.eval.dev_providers import dev_realtime_provider, dev_tryon_provider
 from ai_service.eval.fake_core_api import FakeCoreApiClient
 from ai_service.eval.fake_embedding import FakeEmbeddingProvider
-from ai_service.eval.fake_tryon import (
-    FakeImageFetcher,
-    FakeRealtimeProvider,
-    FakeTryOnProvider,
-)
+from ai_service.eval.fake_tryon import FakeImageFetcher
 from ai_service.workers.app import TryOnAdapters, main
 
 
@@ -36,13 +34,13 @@ def run(argv: list[str] | None = None) -> int:
     if storage is not None:
         # The fixtures' photos are in no store; core's are.
         fetcher = HttpImageFetcher() if real else FakeImageFetcher()
-        tryon = TryOnAdapters(storage, FakeTryOnProvider(), fetcher)
+        tryon = TryOnAdapters(storage, dev_tryon_provider(settings), fetcher)
     return main(
         argv,
         core=real or FakeCoreApiClient(),
         embedder=embedder,
         tryon=tryon,
-        realtime=FakeRealtimeProvider(),
+        realtime=dev_realtime_provider(settings, storage),
     )
 
 

@@ -469,6 +469,8 @@ class TryOnService:
                             variant_id=v,
                             product_name=infos[v].product_name if v in infos else "",
                             color=infos[v].color if v in infos else "",
+                            product_id=infos[v].product_id if v in infos else None,
+                            size=infos[v].size if v in infos else None,
                         )
                         for v in items[job.id]
                     ],

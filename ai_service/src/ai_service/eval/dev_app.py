@@ -1,4 +1,5 @@
-"""Dev/demo entry point: the real app with fake try-on and webcam providers.
+"""Dev/demo entry point: the real app; try-on and webcam providers are the configured ones
+(FASHN, Decart) when their keys are set, else the fakes (plan c10 section 6).
 
 Core is the real one when CORE_API_BASE_URL is set, else FakeCoreApiClient over the fixtures.
 
@@ -27,17 +28,13 @@ from fastapi import FastAPI
 from ai_service.adapters.embedding import EmbeddingProvider
 from ai_service.adapters.gemini_embedding import GeminiEmbeddingProvider
 from ai_service.adapters.image_fetcher import HttpImageFetcher
-from ai_service.composition import create_core
+from ai_service.composition import create_core, create_storage
 from ai_service.core.config import Settings
+from ai_service.eval.dev_providers import dev_realtime_provider, dev_tryon_provider
 from ai_service.eval.dev_routes import build_dev_router
 from ai_service.eval.fake_core_api import FakeCoreApiClient
 from ai_service.eval.fake_embedding import FakeEmbeddingProvider
-from ai_service.eval.fake_tryon import (
-    FakeImageFetcher,
-    FakeImageModerator,
-    FakeRealtimeProvider,
-    FakeTryOnProvider,
-)
+from ai_service.eval.fake_tryon import FakeImageFetcher, FakeImageModerator
 from ai_service.main import create_app
 
 
@@ -60,8 +57,8 @@ def create_dev_app() -> FastAPI:
         embedder=embedder,
         # Rebuilding core's whole catalog would block the first chat.
         reindex_on_start=real is None,
-        tryon_provider=FakeTryOnProvider(),  # until a real one (M9)
-        realtime_provider=FakeRealtimeProvider(),
+        tryon_provider=dev_tryon_provider(settings),
+        realtime_provider=dev_realtime_provider(settings, create_storage(settings)),
         image_fetcher=fetcher,
         # The real moderation when there is a key, else every photo passes.
         image_moderator=None

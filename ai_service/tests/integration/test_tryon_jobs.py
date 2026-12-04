@@ -56,7 +56,16 @@ async def test_f1_a_job_runs_completes_and_uses_one_quota(atelier, sessionmaker)
     assert created.status_code == 202, created.text
     job = created.json()
     assert job["status"] == "PENDING" and job["result_url"] is None
-    assert job["items"] == [{"variant_id": TOP, "product_name": "Aurelia Top", "color": "Đỏ"}]
+    info = atelier.core.store.variant_info(TOP)
+    assert job["items"] == [
+        {
+            "variant_id": TOP,
+            "product_name": "Aurelia Top",
+            "color": "Đỏ",
+            "product_id": info["product_id"],  # S23 "Thêm vào giỏ" (ADR 0029 D6)
+            "size": info["size"],
+        }
+    ]
     assert await atelier.queued() == [job["id"]]
     assert await atelier.quota(lan) == 4  # in flight counts (ADR 0012)
 
@@ -197,6 +206,10 @@ async def test_f4_a_set_is_composed_run_once_and_costs_one_use(atelier) -> None:
     done = await atelier.finish(lan, photo, [BOTTOM, TOP], "SET_IMAGE")
 
     assert done["status"] == "COMPLETED" and len(done["items"]) == 2
+    infos = [atelier.core.store.variant_info(v) for v in (BOTTOM, TOP)]
+    assert [(i["product_id"], i["size"]) for i in done["items"]] == [
+        (info["product_id"], info["size"]) for info in infos
+    ]
     urls = [atelier.core.store.variant_info(v)["tryon_image_url"] for v in (TOP, BOTTOM)]
     assert atelier.fetcher.fetched == urls  # the top first
     assert len(atelier.provider.submitted) == 1 and await atelier.quota(lan) == 4
@@ -295,6 +308,8 @@ async def test_jb10_the_stream_follows_the_job_to_its_end(atelier) -> None:
     assert [kind for kind, _ in events] == ["job.status", "job.status", "job.completed"]
     assert [data["status"] for _, data in events[:2]] == ["PENDING", "PROCESSING"]
     assert events[-1][1]["job"]["result_url"]
+    [item] = events[-1][1]["job"]["items"]  # the stream carries the same item fields
+    assert item["product_id"] and item["size"] and item["variant_id"]
     # Opening it again afterwards answers at once with the final state.
     again = await atelier.client.get(f"{BASE}/jobs/{job['id']}/stream", headers=lan)
     assert [kind for kind, _ in sse_events(again.text)] == ["job.completed"]

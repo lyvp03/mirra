@@ -141,7 +141,11 @@ async def test_wc02_open_use_and_the_day_is_spent(booth: Booth, sessionmaker) ->
     assert opened_.status_code == 201, opened_.text
     session = opened_.json()
     assert (session["status"], session["max_seconds"]) == ("OPEN", 20)
-    assert session["provider_session"]["token"].startswith("token-")
+    client = session["provider_session"]  # what the browser's fake client reads (ADR 0029)
+    assert client["token"].startswith("token-")
+    assert (client["provider"], client["model"], client["image_url"]) == ("fake", "fake", None)
+    assert client["prompt"] == booth.provider.created[0]["prompt"]
+    assert set(client) == {"provider", "model", "token", "prompt", "image_url"}
     assert booth.provider.created[0]["max_seconds"] == 20
     assert not (await booth.available(lan))["has_session_today"]
 

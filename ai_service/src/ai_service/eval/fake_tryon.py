@@ -150,7 +150,16 @@ class FakeRealtimeProvider(RealtimeTryOnProvider):
         self.created.append(
             {"ref": ref, "image": reference_image, "max_seconds": max_seconds, "prompt": prompt}
         )
-        return ProviderSession(ref, {"token": f"token-{ref}", "url": "wss://realtime.example"})
+        # What the browser gets (plan c10 section 6, ADR 0029): the same keys as the Decart
+        # adapter, so the web's fake client can tell the two apart by `provider`.
+        client = {
+            "provider": "fake",
+            "model": "fake",
+            "token": f"token-{ref}",
+            "prompt": prompt,
+            "image_url": None,
+        }
+        return ProviderSession(ref, client)
 
     async def stop_session(self, ref: str) -> None:
         self.stopped.append(ref)

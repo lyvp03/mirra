@@ -35,9 +35,14 @@ class CreateJobCmd(BaseModel):
 
 
 class JobItemOut(BaseModel):
+    """One garment of a job. `product_id` and `size` let the history add the result to the cart
+    (S23 "Thêm vào giỏ", ADR 0029 D6); they are null when core no longer knows the variant."""
+
     variant_id: UUID
     product_name: str
     color: str
+    product_id: UUID | None = None
+    size: str | None = None
 
 
 class TryOnJobOut(BaseModel):
