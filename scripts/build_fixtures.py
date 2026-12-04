@@ -1,7 +1,8 @@
 """Build the fake-core fixtures from the real seed data (docs/plans/fixtures.md).
 
 Usage: python scripts/build_fixtures.py
-Reads ai_service/data/seed/mirra-data.zip and writes ai_service/src/ai_service/eval/fixtures/.
+Reads ai_service/data/seed/mirra-data.zip and writes ai_service/src/ai_service/eval/fixtures/
+(the fake core loads all of them but `mutable_orders.json`, which the staff contract cases use).
 Output is deterministic: ids are UUIDv5 of slugs, SKUs and keys.
 """
 
@@ -135,6 +136,10 @@ HISTORY_NOTES = {  # B4 `order_status_history.note`: the buyer's cancel reason, 
     "CANCELLED": "Khách đổi ý, không cần nữa",
     "DELIVERY_FAILED": "Không liên lạc được với người nhận",
 }
+# Rows a staff member writes (B6 3-3-1 actors STAFF/ADMIN); the others are the buyer's or the
+# system's and have no actor (ADR 0027).
+STAFF_STATUSES = frozenset({"CONFIRMED", "SHIPPING", "DELIVERED", "DELIVERY_FAILED", "RETURNED"})
+PHONE_CHECK_NOTE = "Đã gọi xác nhận khách"  # the confirm tick of BR13 is this note (ADR 0027)
 
 
 def uid(*parts: str) -> str:
@@ -334,38 +339,177 @@ def _line(products: dict[str, Any], slug: str, index: int, quantity: int) -> dic
     }
 
 
-def _timestamp(day: int, step: int) -> str:
+def _variant_index(product: dict[str, Any], color: str, size: str) -> int:
+    return next(
+        i for i, v in enumerate(product["variants"]) if (v["color"], v["size"]) == (color, size)
+    )
+
+
+def _timestamp(day: int, step: int, hour: int = 3) -> str:
     """Status changes of a fixture order are a day apart, placed at 03:00 UTC (10:00 Vietnam)."""
-    return (datetime(2026, 11, day, 3, tzinfo=UTC) + timedelta(days=step)).strftime(
+    return (datetime(2026, 11, day, hour, tzinfo=UTC) + timedelta(days=step)).strftime(
         "%Y-%m-%dT%H:%M:%SZ"
     )
 
 
-def _history(status: str, method: str, day: int) -> list[dict[str, Any]]:
+def _staff_actor() -> dict[str, str]:
+    """The `actor` of a staff history row: the fixture staff member (ADR 0027)."""
+    staff = next(u for u in build_users()["users"] if u["key"] == "staff_hoa")
+    return {"id": staff["id"], "full_name": staff["full_name"], "role": staff["role"]}
+
+
+def _history(
+    status: str, method: str, day: int, hour: int = 3, *, phone_checked: bool = False
+) -> list[dict[str, Any]]:
     """The rows `order_status_history` would hold: the path B6 3-3-1 takes to `status`, oldest
-    first, with B4 keys (`created_at`, `note`; ADR 0025 D5). Only a VietQR order starts in
-    AWAITING_PAYMENT (plan C5 section 4, row "(new)")."""
+    first, with B4 keys (`created_at`, `note`; ADR 0025 D5) and the staff actor of the rows a
+    staff member wrote. Only a VietQR order starts in AWAITING_PAYMENT (plan C5 section 4, row
+    "(new)"). A phoned guest COD order carries the tick as the CONFIRMED row's note."""
     path = HISTORY_PATHS[status]
     if method == "COD":
         path = [s for s in path if s != "AWAITING_PAYMENT"]
-    return [
-        {
-            "status": step,
-            "created_at": _timestamp(day, index),
-            "note": HISTORY_NOTES.get(step),
-        }
-        for index, step in enumerate(path)
-    ]
+    rows = []
+    for index, step in enumerate(path):
+        note = HISTORY_NOTES.get(step)
+        if step == "CONFIRMED" and phone_checked:
+            note = PHONE_CHECK_NOTE
+        rows.append(
+            {
+                "status": step,
+                "created_at": _timestamp(day, index, hour),
+                "note": note,
+                "actor": _staff_actor() if step in STAFF_STATUSES else None,
+            }
+        )
+    return rows
 
 
-def _payment(method: str, status: str, amount: int, history: list[dict[str, Any]]) -> dict:
-    """B4 `payments` as the detail shows it: VietQR is paid when the order leaves AWAITING_PAYMENT,
-    COD when it is delivered; a refund-required payment was paid first."""
+def _payment(
+    payment_id: str, code: str, method: str, status: str, amount: int, history: list[dict[str, Any]]
+) -> dict:
+    """B4 `payments` (every column, as the staff detail shows it): VietQR is paid when the order
+    leaves AWAITING_PAYMENT, COD when it is delivered; a refund-required payment was paid first. A
+    VietQR order has the fake gateway's link (`fake-{code}`, ADR 0026 D1) and, once paid, a
+    transaction id. Nothing is refunded yet."""
     paid_at = None
     if status in ("PAID", "REFUND_REQUIRED", "REFUNDED"):
         paid_step = "DELIVERED" if method == "COD" else "AWAITING_CONFIRMATION"
         paid_at = next(row["created_at"] for row in history if row["status"] == paid_step)
-    return {"method": method, "status": status, "amount": amount, "paid_at": paid_at}
+    vietqr = method == "VIETQR"
+    return {
+        "id": payment_id,
+        "method": method,
+        "status": status,
+        "amount": amount,
+        "paid_at": paid_at,
+        "gateway_ref": f"fake-{code}" if vietqr else None,
+        "txn_id": f"FAKE{code}" if vietqr and paid_at else None,
+        "refund_txn_ref": None,
+        "refunded_at": None,
+    }
+
+
+# Guest buyers: (name, phone, e-mail) of the fixture orders and of the orders the staff contract
+# cases change (`mutable_orders.json`, roadmap C7): the fake core never loads the latter, the
+# contract tests add them to it, and scripts/contract_core.py inserts them fresh on every run.
+GUEST_THU = ("Vũ Thị Thu", "0900000099", "guest.thu@example.com")
+GUEST_MUTABLE = ("Hoàng Thị Thảo", "0900000098", "guest.mutable@example.com")
+
+# code suffix, status, method, payment status, (slug, colour, size, quantity) lines, extras; all
+# guest COD orders placed on 2026-11-30 (one per hour, so no two share a `created_at`), each used
+# by exactly one contract case: confirm (01), ship (02), deliver (03), delivery-failed + return
+# (04), staff cancel (05), admin cancel (06), update_order_status tool (07), refund (08). Lines
+# are variants with plenty of stock, so giving it back never puts them on the low-stock list.
+MUTABLE_ORDERS: tuple[tuple[Any, ...], ...] = (
+    ("01", "AWAITING_CONFIRMATION", "COD", "UNPAID", (("fleur-top", "Kem", "S", 1),), {}),
+    ("02", "CONFIRMED", "COD", "UNPAID", (("aurelia-top", "Vàng bơ", "M", 1),),
+     {"phone_call_checked": True}),
+    ("03", "SHIPPING", "COD", "UNPAID", (("ophelia-blouse", "Đen", "S", 2),),
+     {"tracking_no": "VD2611300003", "phone_call_checked": True}),
+    ("04", "SHIPPING", "COD", "UNPAID", (("aurelia-top", "Vàng bơ", "L", 1),),
+     {"tracking_no": "VD2611300004", "phone_call_checked": True}),
+    ("05", "AWAITING_CONFIRMATION", "COD", "UNPAID", (("daisy-top", "Kem hoa nhí", "M", 1),), {}),
+    ("06", "CONFIRMED", "COD", "UNPAID", (("ophelia-blouse", "Kem", "XL", 1),),
+     {"phone_call_checked": True}),
+    ("07", "SHIPPING", "COD", "UNPAID", (("fleur-top", "Kem", "M", 1),),
+     {"tracking_no": "VD2611300007", "phone_call_checked": True}),
+    ("08", "CANCELLED", "VIETQR", "REFUND_REQUIRED", (("daisy-top", "Kem hoa nhí", "L", 1),), {}),
+)  # fmt: skip
+
+
+def _fixture_order(
+    products: dict[str, Any],
+    user: dict[str, Any] | None,
+    guest: tuple[str, str, str],
+    wards: dict[str, tuple[str, str]],
+    *,
+    id: str,
+    code: str,
+    owner: str | None,
+    status: str,
+    method: str,
+    paid: str,
+    items: list[dict[str, Any]],
+    day: int,
+    hour: int = 3,
+    extra: dict[str, Any],
+) -> dict[str, Any]:
+    """One fixture order as the fake core stores it (B4 4.11-4.14 plus the names it answers)."""
+    ward_code, street = ADDRESSES[owner]
+    ward_name, province_name = wards[ward_code]
+    phoned = extra.get("phone_call_checked", False)
+    history = _history(status, method, day, hour, phone_checked=phoned)
+    shipping_fee = 30_000
+    total = sum(i["unit_price"] * i["quantity"] for i in items) + shipping_fee
+    name, phone, email = guest
+    return {
+        "id": id,
+        "code": code,
+        "user_id": user["id"] if user else None,
+        "email": user["email"] if user else email,
+        "receiver_name": user["full_name"] if user else name,
+        "receiver_phone": user["phone"] if user else phone,
+        "street": street,
+        "ward_code": ward_code,
+        "ward_name": ward_name,
+        "province_name": province_name,
+        "status": status,
+        "payment": _payment(uid("payment", code), code, method, paid, total, history),
+        "shipping_fee": shipping_fee,
+        "tracking_no": extra.get("tracking_no"),
+        "created_at": history[0]["created_at"],
+        "history": history,
+        "items": items,
+    }
+
+
+def build_mutable_orders(catalog: dict[str, Any]) -> dict[str, Any]:
+    """`mutable_orders.json`: the orders the staff contract cases move through B6 3-3-1."""
+    products = {p["slug"]: p for p in catalog["products"]}
+    wards = _ward_names()
+    orders = [
+        _fixture_order(
+            products,
+            None,
+            GUEST_MUTABLE,
+            wards,
+            id=uid("mutable-order", suffix),
+            code=f"26113000{suffix}",
+            owner=None,
+            status=status,
+            method=method,
+            paid=paid,
+            items=[
+                _line(products, slug, _variant_index(products[slug], color, size), quantity)
+                for slug, color, size, quantity in lines
+            ],
+            day=30,
+            hour=int(suffix),
+            extra=extra,
+        )
+        for suffix, status, method, paid, lines, extra in MUTABLE_ORDERS
+    ]
+    return {"orders": orders}
 
 
 def build_orders(catalog: dict[str, Any]) -> dict[str, Any]:
@@ -374,34 +518,22 @@ def build_orders(catalog: dict[str, Any]) -> dict[str, Any]:
     wards = _ward_names()
     orders = []
     for suffix, owner, status, method, paid, day, lines, extra in ORDERS:
-        user = users.get(owner)
-        ward_code, street = ADDRESSES[owner]
-        ward_name, province_name = wards[ward_code]
-        items = [_line(products, *line) for line in lines]
-        history = _history(status, method, day)
-        shipping_fee = 30_000
-        total = sum(i["unit_price"] * i["quantity"] for i in items) + shipping_fee
         orders.append(
-            {
-                "id": uid("order", suffix),
-                "code": f"26110300{suffix}",
-                "user_id": user["id"] if user else None,
-                "email": user["email"] if user else "guest.thu@example.com",
-                "receiver_name": user["full_name"] if user else "Vũ Thị Thu",
-                "receiver_phone": user["phone"] if user else "0900000099",
-                "street": street,
-                "ward_code": ward_code,
-                "ward_name": ward_name,
-                "province_name": province_name,
-                "status": status,
-                "payment": _payment(method, paid, total, history),
-                "shipping_fee": shipping_fee,
-                "tracking_no": extra.get("tracking_no"),
-                "phone_call_checked": extra.get("phone_call_checked", False),
-                "created_at": history[0]["created_at"],
-                "history": history,
-                "items": items,
-            }
+            _fixture_order(
+                products,
+                users.get(owner),
+                GUEST_THU,
+                wards,
+                id=uid("order", suffix),
+                code=f"26110300{suffix}",
+                owner=owner,
+                status=status,
+                method=method,
+                paid=paid,
+                items=[_line(products, *line) for line in lines],
+                day=day,
+                extra=extra,
+            )
         )
     return {
         "orders": orders,
@@ -427,6 +559,7 @@ def build(zip_path: Path = SEED_ZIP) -> dict[str, str]:
             "faqs.json": build_faqs(archive),
             "users.json": build_users(),
             "orders.json": build_orders(catalog),
+            "mutable_orders.json": build_mutable_orders(catalog),
         }
     return {
         name: json.dumps(value, ensure_ascii=False, indent=1) + "\n" for name, value in data.items()

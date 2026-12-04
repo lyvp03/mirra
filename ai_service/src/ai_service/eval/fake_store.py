@@ -69,6 +69,9 @@ class FakeStore:
         self.users: dict[str, dict[str, Any]] = {u["id"]: u for u in load("users.json")["users"]}
         self.orders: list[dict[str, Any]] = orders["orders"]
         self.carts: dict[str, list[dict[str, Any]]] = orders["carts"]
+        # B4 `inventory_ledger` rows written while the fake runs (roadmap C7): the fixture orders
+        # were placed "in the past" without ledger rows, as scripts/contract_core.py inserts them.
+        self.ledger: list[dict[str, Any]] = []
 
     def user_by_key(self, key: str) -> dict[str, Any]:
         return next(u for u in self.users.values() if u["key"] == key)

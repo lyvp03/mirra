@@ -6,7 +6,7 @@ import pytest
 
 from ai_service.core.errors import AppError
 from ai_service.eval.fake_core_api import FakeCoreApiClient
-from tests.catalog_data import order_id, variant_id
+from tests.catalog_data import order_id, user_id, variant_id
 
 GRACE_S = variant_id("grace-top", "Trắng", "S")
 UNKNOWN_VARIANT = "99999999-0000-4000-8000-000000000000"
@@ -369,7 +369,77 @@ async def test_fc07_guest_cod_needs_the_phone_check(core: FakeCoreApiClient) -> 
     assert await code_of(admin_action(core, "2611030010", "confirm")) == "PHONE_CHECK_REQUIRED"
     order = await admin_action(core, "2611030010", "confirm", body={"phone_call_checked": True})
     assert order["status"] == "CONFIRMED" and order["phone_call_checked"] is True
-    assert order["history"][-1]["status"] == "CONFIRMED"
+    # ADR 0027: the tick is the CONFIRMED row's note, written by the staff member; no flag.
+    assert order["history"][-1] | {"created_at": None} == {
+        "status": "CONFIRMED",
+        "created_at": None,
+        "note": "Đã gọi xác nhận khách",
+        "actor": {"id": user_id("staff_hoa"), "full_name": "Phạm Thị Hoa", "role": "STAFF"},
+    }
+    assert "phone_call_checked" not in core.store.orders[9]
+
+
+async def test_fc07_a_member_order_is_confirmed_without_the_tick(core) -> None:
+    order = await admin_action(core, "2611030002", "confirm")
+    assert order["phone_call_checked"] is False and order["history"][-1]["note"] is None
+
+
+# Staff shapes of plan c7 / ADR 0027.
+STAFF_DETAIL_KEYS = DETAIL_KEYS | {
+    "receiver_name", "receiver_phone", "email", "is_guest", "phone_call_checked", "actions",
+}  # fmt: skip
+PAYMENT_KEYS = {
+    "id", "method", "status", "amount", "paid_at", "gateway_ref", "txn_id", "refund_txn_ref",
+    "refunded_at",
+}  # fmt: skip
+
+
+async def test_fc07_the_staff_detail_shape(core: FakeCoreApiClient) -> None:
+    staff = core.token_for("staff_hoa")
+    order = await core.request("GET", f"/admin/orders/{order_id('2611030003')}", staff)
+    assert set(order) == STAFF_DETAIL_KEYS
+    assert set(order["payment"]) == PAYMENT_KEYS
+    assert (order["payment"]["gateway_ref"], order["payment"]["txn_id"]) == (
+        "fake-2611030003",
+        "FAKE2611030003",
+    )  # a paid VietQR order
+    assert all(set(h) == {"status", "created_at", "note", "actor"} for h in order["history"])
+    assert [h["actor"] and h["actor"]["role"] for h in order["history"]] == [None, None, "STAFF"]
+    # The customer's detail keeps the C5 shape: no actor, four payment fields.
+    own = await core.request("GET", "/orders/2611030003", core.token_for("cus_lan"))
+    assert set(own["payment"]) == {"method", "status", "amount", "paid_at"}
+    assert all(set(h) == {"status", "created_at", "note"} for h in own["history"])
+
+
+@pytest.mark.parametrize(
+    ("code", "who", "actions"),
+    [
+        ("2611030002", "staff_hoa", ["confirm", "cancel"]),
+        ("2611030003", "staff_hoa", ["ship"]),
+        ("2611030003", "admin_minh", ["ship", "cancel"]),  # B6 3-3-1: Admin cancels CONFIRMED
+        ("2611030004", "staff_hoa", ["deliver", "delivery-failed"]),
+        ("2611030004", "admin_minh", ["deliver", "cancel", "delivery-failed"]),
+        ("2611030008", "staff_hoa", ["return"]),
+        ("2611030001", "staff_hoa", []),  # awaiting payment: the system moves it
+        ("2611030005", "admin_minh", []),  # delivered is final
+    ],
+)
+async def test_fc07_actions_follow_the_table_for_the_role(core, code, who, actions) -> None:
+    order = await core.request("GET", f"/admin/orders/{order_id(code)}", core.token_for(who))
+    assert order["actions"] == actions
+
+
+@pytest.mark.parametrize(
+    ("query", "codes"),
+    [
+        ("payment_status=REFUND_REQUIRED", ["2611030007", "2611030009"]),
+        ("payment_method=VIETQR&status=DELIVERED", ["2611030006"]),
+        ("payment_method=COD&payment_status=PAID", ["2611030005", "2611030011"]),
+    ],
+)
+async def test_fc07_payment_filters(core, query, codes) -> None:
+    page = await core.request("GET", f"/admin/orders?{query}", core.token_for("staff_hoa"))
+    assert [o["code"] for o in page["items"]] == codes
 
 
 async def test_fc07_delivery_path_collects_cod(core: FakeCoreApiClient) -> None:
@@ -380,7 +450,7 @@ async def test_fc07_delivery_path_collects_cod(core: FakeCoreApiClient) -> None:
     assert (done["status"], done["payment"]["status"]) == ("DELIVERED", "PAID")
     # The staff write path appends B4 rows too (ADR 0025 D5): COD is paid when delivered.
     assert [h["status"] for h in done["history"][-3:]] == ["CONFIRMED", "SHIPPING", "DELIVERED"]
-    assert set(done["history"][-1]) == {"status", "created_at", "note"}
+    assert set(done["history"][-1]) == {"status", "created_at", "note", "actor"}
     assert done["payment"]["paid_at"] == done["history"][-1]["created_at"]
 
 
@@ -396,6 +466,12 @@ async def test_fc07_delivery_path_collects_cod(core: FakeCoreApiClient) -> None:
 async def test_fc07_transitions_outside_the_table_are_rejected(core, code, action, who) -> None:
     call = admin_action(core, code, action, who, {"reason": "x"})
     assert await code_of(call) == "INVALID_TRANSITION"
+
+
+async def test_fc07_ship_without_a_tracking_number(core: FakeCoreApiClient) -> None:
+    """ADR 0027: `tracking_no` is optional on ship (a shop hand-delivering has none)."""
+    order = await admin_action(core, "2611030003", "ship", body={})
+    assert (order["status"], order["tracking_no"]) == ("SHIPPING", None)
 
 
 @pytest.mark.parametrize("action", ["cancel", "delivery-failed"])
@@ -420,9 +496,54 @@ async def test_fc07_goods_in_transit_are_not_restocked_until_returned(core) -> N
     assert stock(core, item["variant_id"]) == before
     await admin_action(core, "2611030004", "return")
     assert stock(core, item["variant_id"]) == before + item["quantity"]
+    # The stock movement is a ledger row with the order and the staff member (B4 4.15).
+    query = f"/admin/inventory/ledger?variant_id={item['variant_id']}"
+    [row] = (await core.request("GET", query, core.token_for("staff_hoa")))["items"]
+    assert (row["delta"], row["reason"]) == (item["quantity"], "RETURNED")
+    assert row["order_code"] == "2611030004" and row["sku"]
+    assert set(row["actor"]) == {"id", "full_name"}  # LedgerRow of plan C7: no role
+    assert row["actor"]["full_name"] == "Phạm Thị Hoa"
+
+
+async def test_fc07_an_admin_cancelling_goods_in_transit_keeps_the_stock(core) -> None:
+    item = core.store.orders[3]["items"][0]  # 2611030004, shipping, COD unpaid
+    before = stock(core, item["variant_id"])
+    order = await admin_action(core, "2611030004", "cancel", "admin_minh", {"reason": "mất hàng"})
+    assert order["status"] == "CANCELLED" and stock(core, item["variant_id"]) == before
+    assert order["payment"]["status"] == "UNPAID"  # nothing was paid, nothing to refund
+
+
+async def test_fc07_returning_a_paid_order_asks_for_a_refund(core) -> None:
+    admin = core.token_for("admin_minh")
+    # 2611030006: delivered, VietQR paid. Only RETURNED (from DELIVERY_FAILED) refunds; take
+    # 2611030008 (delivery failed, COD unpaid) through return first to see the unpaid case.
+    unpaid = await admin_action(core, "2611030008", "return")
+    assert unpaid["payment"]["status"] == "UNPAID"
+    # A paid order to the same place: ship, fail, return.
+    core.store.orders[2]["payment"]["status"] = "PAID"  # 2611030003 is confirmed and paid already
+    await admin_action(core, "2611030003", "ship", body={"tracking_no": "VD3"})
+    await admin_action(core, "2611030003", "delivery-failed", body={"reason": "x"})
+    returned = await admin_action(core, "2611030003", "return")
+    assert returned["payment"]["status"] == "REFUND_REQUIRED"
+    due = await core.request("GET", "/admin/refunds", admin)
+    assert "2611030003" in {r["order_code"] for r in due["items"]}
 
 
 # --------------------------------------------------------------------------- FC-08 stock, reports
+
+
+STOCK_ROW_KEYS = {
+    "variant_id", "sku", "product_id", "product_slug", "product_name", "product_status", "color",
+    "size", "stock", "low_stock",
+}  # fmt: skip
+LEDGER_ROW_KEYS = {
+    "id", "created_at", "variant_id", "sku", "delta", "reason", "order_id", "order_code", "actor",
+    "note",
+}  # fmt: skip
+REFUND_ROW_KEYS = {
+    "payment_id", "order_id", "order_code", "method", "status", "amount", "paid_at", "email",
+    "receiver_name", "order_status", "refund_txn_ref", "refunded_at",
+}  # fmt: skip
 
 
 async def test_fc08_low_stock_uses_the_threshold(core: FakeCoreApiClient) -> None:
@@ -431,6 +552,99 @@ async def test_fc08_low_stock_uses_the_threshold(core: FakeCoreApiClient) -> Non
     )
     stocks = [row["stock"] for row in page["items"]]
     assert stocks == sorted(stocks) and stocks[0] == 0 and max(stocks) <= 3
+    assert all(set(row) == STOCK_ROW_KEYS and row["low_stock"] for row in page["items"])
+    hidden = [row for row in page["items"] if row["product_slug"] == "ingrid-blazer"]
+    assert hidden and hidden[0]["product_status"] == "HIDDEN"
+    everything = await core.request(
+        "GET", "/admin/inventory?page_size=100", core.token_for("staff_hoa")
+    )
+    assert everything["total"] == len(core.store.variants)
+    assert any(not row["low_stock"] for row in everything["items"])
+
+
+async def test_fc08_adjustment_moves_the_stock_and_writes_the_ledger(core) -> None:
+    staff = core.token_for("staff_hoa")
+    before = stock(core, GRACE_S)
+    body = {"variant_id": GRACE_S, "delta": 5, "reason": "RECEIVE", "note": "nhập kho đợt 2"}
+    row = await core.request("POST", "/admin/inventory/adjustments", staff, body)
+    assert set(row) == STOCK_ROW_KEYS and row["stock"] == before + 5 == stock(core, GRACE_S)
+    less = {"variant_id": GRACE_S, "delta": -2, "reason": "ADJUST", "note": "hỏng 2 chiếc"}
+    down = await core.request("POST", "/admin/inventory/adjustments", staff, less)
+    assert down["stock"] == before + 3
+    page = await core.request("GET", f"/admin/inventory/ledger?variant_id={GRACE_S}", staff)
+    assert [r["delta"] for r in page["items"]] == [-2, 5]  # newest first
+    assert all(set(r) == LEDGER_ROW_KEYS for r in page["items"])
+    assert (page["items"][1]["reason"], page["items"][1]["note"]) == ("RECEIVE", "nhập kho đợt 2")
+    assert page["items"][0]["order_id"] is None
+    hoa = core.store.user_by_key("staff_hoa")
+    assert page["items"][0]["actor"] == {"id": hoa["id"], "full_name": "Phạm Thị Hoa"}
+    assert (await core.request("GET", "/admin/inventory/ledger", staff))["total"] == 2
+
+
+@pytest.mark.parametrize(
+    ("body", "code"),
+    [
+        (
+            {"variant_id": GRACE_S, "delta": -100, "reason": "ADJUST", "note": "x"},
+            "INVALID_QUANTITY",
+        ),
+        ({"variant_id": GRACE_S, "delta": 0, "reason": "ADJUST", "note": "x"}, "VALIDATION_ERROR"),
+        # Plan C7 D11: an adjustment says why; a receipt only adds.
+        ({"variant_id": GRACE_S, "delta": -1, "reason": "ADJUST"}, "VALIDATION_ERROR"),
+        ({"variant_id": GRACE_S, "delta": -1, "reason": "RECEIVE"}, "VALIDATION_ERROR"),
+        ({"variant_id": GRACE_S, "delta": 1, "reason": "ORDER_PLACED"}, "VALIDATION_ERROR"),
+        ({"variant_id": "not-a-uuid", "delta": 1, "reason": "RECEIVE"}, "VALIDATION_ERROR"),
+        ({"variant_id": UNKNOWN_VARIANT, "delta": 1, "reason": "RECEIVE"}, "NOT_FOUND"),
+    ],
+)
+async def test_fc08_adjustment_refusals(core, body, code) -> None:
+    staff = core.token_for("staff_hoa")
+    before = stock(core, GRACE_S)
+    assert await code_of(core.request("POST", "/admin/inventory/adjustments", staff, body)) == code
+    assert stock(core, GRACE_S) == before and core.store.ledger == []
+
+
+async def test_fc08_refunds_due_and_recorded(core: FakeCoreApiClient) -> None:
+    admin = core.token_for("admin_minh")
+    due = await core.request("GET", "/admin/refunds", admin)
+    assert [r["order_code"] for r in due["items"]] == ["2611030007", "2611030009"]  # newest first
+    assert all(set(r) == REFUND_ROW_KEYS for r in due["items"])
+    assert all(r["status"] == "REFUND_REQUIRED" for r in due["items"])
+    [row] = [r for r in due["items"] if r["order_code"] == "2611030007"]
+    assert (row["method"], row["amount"]) == ("VIETQR", 645_000)
+    assert (row["email"], row["order_status"]) == ("cus.mai@example.com", "CANCELLED")
+    assert (row["refund_txn_ref"], row["refunded_at"]) == (None, None)
+
+    body = {"refund_txn_ref": "FT001", "note": "CK"}
+    done = await core.request("POST", f"/admin/payments/{row['payment_id']}/refund", admin, body)
+    assert (done["status"], done["refund_txn_ref"]) == ("REFUNDED", "FT001")
+    assert done["refunded_at"] is not None and done["payment_id"] == row["payment_id"]
+    still_due = await core.request("GET", "/admin/refunds", admin)
+    assert [r["order_code"] for r in still_due["items"]] == ["2611030009"]
+    refunded = await core.request("GET", "/admin/refunds?status=REFUNDED", admin)
+    assert [r["order_code"] for r in refunded["items"]] == ["2611030007"]
+    detail = await core.request("GET", f"/admin/orders/{order_id('2611030007')}", admin)
+    assert detail["payment"]["status"] == "REFUNDED"
+    assert detail["payment"]["refund_txn_ref"] == "FT001"
+
+
+async def test_fc08_refund_refusals(core: FakeCoreApiClient) -> None:
+    admin, staff = core.token_for("admin_minh"), core.token_for("staff_hoa")
+    paid = core.store.orders[5]["payment"]["id"]  # 2611030006, delivered and paid: nothing due
+    due = core.store.orders[6]["payment"]["id"]  # 2611030007
+    ref = {"refund_txn_ref": "x"}
+
+    async def refund(payment_id: str, token: str, body: dict) -> str:
+        call = core.request("POST", f"/admin/payments/{payment_id}/refund", token, body)
+        return await code_of(call)
+
+    assert await refund(paid, admin, ref) == "INVALID_TRANSITION"
+    assert await refund(due, admin, {}) == "VALIDATION_ERROR"
+    assert await refund(UNKNOWN_VARIANT, admin, ref) == "NOT_FOUND"
+    assert await refund(due, staff, ref) == "FORBIDDEN"
+    assert await code_of(core.request("GET", "/admin/refunds", staff)) == "FORBIDDEN"
+    bad = core.request("GET", "/admin/refunds?status=PAID", admin)
+    assert await code_of(bad) == "VALIDATION_ERROR"
 
 
 async def test_fc08_report_counts_delivered_revenue(core: FakeCoreApiClient) -> None:

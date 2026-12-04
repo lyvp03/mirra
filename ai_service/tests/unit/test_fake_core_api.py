@@ -50,6 +50,8 @@ async def test_fc01_unknown_calls_are_not_implemented(core: FakeCoreApiClient) -
         ("/orders", None, "UNAUTHENTICATED"),
         ("/orders", "staff_hoa", "FORBIDDEN"),  # ADR 0025 D10
         ("/admin/orders", "cus_lan", "FORBIDDEN"),
+        ("/admin/inventory/ledger", "cus_lan", "FORBIDDEN"),
+        ("/admin/refunds", "staff_hoa", "FORBIDDEN"),  # B5 3-4: Admin
         ("/admin/reports/summary?from=2026-11-01&to=2026-11-30", "staff_hoa", "FORBIDDEN"),
     ],
 )

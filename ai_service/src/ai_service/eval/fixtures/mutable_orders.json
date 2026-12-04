@@ -1,0 +1,456 @@
+{
+ "orders": [
+  {
+   "id": "7d6e330f-0c9c-557a-8ba8-cc0bc4bb1461",
+   "code": "2611300001",
+   "user_id": null,
+   "email": "guest.mutable@example.com",
+   "receiver_name": "Hoàng Thị Thảo",
+   "receiver_phone": "0900000098",
+   "street": "8 Nguyễn Huệ",
+   "ward_code": "26740",
+   "ward_name": "Phường Sài Gòn",
+   "province_name": "Thành phố Hồ Chí Minh",
+   "status": "AWAITING_CONFIRMATION",
+   "payment": {
+    "id": "d8011656-0d05-588a-842b-da661966485a",
+    "method": "COD",
+    "status": "UNPAID",
+    "amount": 555000,
+    "paid_at": null,
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
+   },
+   "shipping_fee": 30000,
+   "tracking_no": null,
+   "created_at": "2026-11-30T01:00:00Z",
+   "history": [
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "created_at": "2026-11-30T01:00:00Z",
+     "note": null,
+     "actor": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "48a3b910-d163-5aba-b0c0-092cffa9b98f",
+     "product_name": "Fleur Top",
+     "color": "Kem",
+     "size": "S",
+     "unit_price": 525000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "e33e18aa-fe07-58c0-be10-6970987adda9",
+   "code": "2611300002",
+   "user_id": null,
+   "email": "guest.mutable@example.com",
+   "receiver_name": "Hoàng Thị Thảo",
+   "receiver_phone": "0900000098",
+   "street": "8 Nguyễn Huệ",
+   "ward_code": "26740",
+   "ward_name": "Phường Sài Gòn",
+   "province_name": "Thành phố Hồ Chí Minh",
+   "status": "CONFIRMED",
+   "payment": {
+    "id": "fbceaf1e-4c62-5c86-aa96-565ebdcf566b",
+    "method": "COD",
+    "status": "UNPAID",
+    "amount": 540000,
+    "paid_at": null,
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
+   },
+   "shipping_fee": 30000,
+   "tracking_no": null,
+   "created_at": "2026-11-30T02:00:00Z",
+   "history": [
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "created_at": "2026-11-30T02:00:00Z",
+     "note": null,
+     "actor": null
+    },
+    {
+     "status": "CONFIRMED",
+     "created_at": "2026-12-01T02:00:00Z",
+     "note": "Đã gọi xác nhận khách",
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "44b25789-7dea-5015-bb97-28071bdbe0fc",
+     "product_name": "Aurelia Top",
+     "color": "Vàng bơ",
+     "size": "M",
+     "unit_price": 510000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "aef814e9-8b74-508e-9fbe-4a41a3dd7a2e",
+   "code": "2611300003",
+   "user_id": null,
+   "email": "guest.mutable@example.com",
+   "receiver_name": "Hoàng Thị Thảo",
+   "receiver_phone": "0900000098",
+   "street": "8 Nguyễn Huệ",
+   "ward_code": "26740",
+   "ward_name": "Phường Sài Gòn",
+   "province_name": "Thành phố Hồ Chí Minh",
+   "status": "SHIPPING",
+   "payment": {
+    "id": "4cf01f72-1cff-55b5-b794-fb5e8fba85a5",
+    "method": "COD",
+    "status": "UNPAID",
+    "amount": 960000,
+    "paid_at": null,
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
+   },
+   "shipping_fee": 30000,
+   "tracking_no": "VD2611300003",
+   "created_at": "2026-11-30T03:00:00Z",
+   "history": [
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "created_at": "2026-11-30T03:00:00Z",
+     "note": null,
+     "actor": null
+    },
+    {
+     "status": "CONFIRMED",
+     "created_at": "2026-12-01T03:00:00Z",
+     "note": "Đã gọi xác nhận khách",
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
+    },
+    {
+     "status": "SHIPPING",
+     "created_at": "2026-12-02T03:00:00Z",
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "21d36005-e47c-51c0-b052-763c8a7b84f5",
+     "product_name": "Ophelia Blouse",
+     "color": "Đen",
+     "size": "S",
+     "unit_price": 465000,
+     "quantity": 2
+    }
+   ]
+  },
+  {
+   "id": "607c889a-84a1-5a9d-8bcf-6ef8dccbd181",
+   "code": "2611300004",
+   "user_id": null,
+   "email": "guest.mutable@example.com",
+   "receiver_name": "Hoàng Thị Thảo",
+   "receiver_phone": "0900000098",
+   "street": "8 Nguyễn Huệ",
+   "ward_code": "26740",
+   "ward_name": "Phường Sài Gòn",
+   "province_name": "Thành phố Hồ Chí Minh",
+   "status": "SHIPPING",
+   "payment": {
+    "id": "3d10278a-6667-5f37-8e17-442af95d87f2",
+    "method": "COD",
+    "status": "UNPAID",
+    "amount": 540000,
+    "paid_at": null,
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
+   },
+   "shipping_fee": 30000,
+   "tracking_no": "VD2611300004",
+   "created_at": "2026-11-30T04:00:00Z",
+   "history": [
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "created_at": "2026-11-30T04:00:00Z",
+     "note": null,
+     "actor": null
+    },
+    {
+     "status": "CONFIRMED",
+     "created_at": "2026-12-01T04:00:00Z",
+     "note": "Đã gọi xác nhận khách",
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
+    },
+    {
+     "status": "SHIPPING",
+     "created_at": "2026-12-02T04:00:00Z",
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "1aaf987e-e09d-56ce-b229-b427924ad5fd",
+     "product_name": "Aurelia Top",
+     "color": "Vàng bơ",
+     "size": "L",
+     "unit_price": 510000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "f06ca3c6-d046-534c-8d15-fb0b6c875477",
+   "code": "2611300005",
+   "user_id": null,
+   "email": "guest.mutable@example.com",
+   "receiver_name": "Hoàng Thị Thảo",
+   "receiver_phone": "0900000098",
+   "street": "8 Nguyễn Huệ",
+   "ward_code": "26740",
+   "ward_name": "Phường Sài Gòn",
+   "province_name": "Thành phố Hồ Chí Minh",
+   "status": "AWAITING_CONFIRMATION",
+   "payment": {
+    "id": "5fe8bfea-24b7-56ae-9aef-8f3fb4a44d5a",
+    "method": "COD",
+    "status": "UNPAID",
+    "amount": 755000,
+    "paid_at": null,
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
+   },
+   "shipping_fee": 30000,
+   "tracking_no": null,
+   "created_at": "2026-11-30T05:00:00Z",
+   "history": [
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "created_at": "2026-11-30T05:00:00Z",
+     "note": null,
+     "actor": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "7208ec37-8ebb-5ac8-964d-4668b99ef154",
+     "product_name": "Daisy Top",
+     "color": "Kem hoa nhí",
+     "size": "M",
+     "unit_price": 725000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "2cf71404-8e74-5aa8-96d9-8f3b6c4698cf",
+   "code": "2611300006",
+   "user_id": null,
+   "email": "guest.mutable@example.com",
+   "receiver_name": "Hoàng Thị Thảo",
+   "receiver_phone": "0900000098",
+   "street": "8 Nguyễn Huệ",
+   "ward_code": "26740",
+   "ward_name": "Phường Sài Gòn",
+   "province_name": "Thành phố Hồ Chí Minh",
+   "status": "CONFIRMED",
+   "payment": {
+    "id": "c59b0ece-46dc-54c3-a04e-2b9d9557070e",
+    "method": "COD",
+    "status": "UNPAID",
+    "amount": 495000,
+    "paid_at": null,
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
+   },
+   "shipping_fee": 30000,
+   "tracking_no": null,
+   "created_at": "2026-11-30T06:00:00Z",
+   "history": [
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "created_at": "2026-11-30T06:00:00Z",
+     "note": null,
+     "actor": null
+    },
+    {
+     "status": "CONFIRMED",
+     "created_at": "2026-12-01T06:00:00Z",
+     "note": "Đã gọi xác nhận khách",
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "8ac61256-385e-52ba-a677-32f80c543964",
+     "product_name": "Ophelia Blouse",
+     "color": "Kem",
+     "size": "XL",
+     "unit_price": 465000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "b3a3c862-8de1-550b-95a5-7f0ccaa3a9b2",
+   "code": "2611300007",
+   "user_id": null,
+   "email": "guest.mutable@example.com",
+   "receiver_name": "Hoàng Thị Thảo",
+   "receiver_phone": "0900000098",
+   "street": "8 Nguyễn Huệ",
+   "ward_code": "26740",
+   "ward_name": "Phường Sài Gòn",
+   "province_name": "Thành phố Hồ Chí Minh",
+   "status": "SHIPPING",
+   "payment": {
+    "id": "39d40e27-5bd4-5c89-a309-c9d0bdec1029",
+    "method": "COD",
+    "status": "UNPAID",
+    "amount": 555000,
+    "paid_at": null,
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
+   },
+   "shipping_fee": 30000,
+   "tracking_no": "VD2611300007",
+   "created_at": "2026-11-30T07:00:00Z",
+   "history": [
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "created_at": "2026-11-30T07:00:00Z",
+     "note": null,
+     "actor": null
+    },
+    {
+     "status": "CONFIRMED",
+     "created_at": "2026-12-01T07:00:00Z",
+     "note": "Đã gọi xác nhận khách",
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
+    },
+    {
+     "status": "SHIPPING",
+     "created_at": "2026-12-02T07:00:00Z",
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "87d7b739-c247-52da-90d1-263100531c32",
+     "product_name": "Fleur Top",
+     "color": "Kem",
+     "size": "M",
+     "unit_price": 525000,
+     "quantity": 1
+    }
+   ]
+  },
+  {
+   "id": "2e630bd9-9f81-5351-aa08-8088a0fcd6d1",
+   "code": "2611300008",
+   "user_id": null,
+   "email": "guest.mutable@example.com",
+   "receiver_name": "Hoàng Thị Thảo",
+   "receiver_phone": "0900000098",
+   "street": "8 Nguyễn Huệ",
+   "ward_code": "26740",
+   "ward_name": "Phường Sài Gòn",
+   "province_name": "Thành phố Hồ Chí Minh",
+   "status": "CANCELLED",
+   "payment": {
+    "id": "9059a453-6c5b-5478-8ff5-e3dbed6b20ab",
+    "method": "VIETQR",
+    "status": "REFUND_REQUIRED",
+    "amount": 755000,
+    "paid_at": "2026-12-01T08:00:00Z",
+    "gateway_ref": "fake-2611300008",
+    "txn_id": "FAKE2611300008",
+    "refund_txn_ref": null,
+    "refunded_at": null
+   },
+   "shipping_fee": 30000,
+   "tracking_no": null,
+   "created_at": "2026-11-30T08:00:00Z",
+   "history": [
+    {
+     "status": "AWAITING_PAYMENT",
+     "created_at": "2026-11-30T08:00:00Z",
+     "note": null,
+     "actor": null
+    },
+    {
+     "status": "AWAITING_CONFIRMATION",
+     "created_at": "2026-12-01T08:00:00Z",
+     "note": null,
+     "actor": null
+    },
+    {
+     "status": "CANCELLED",
+     "created_at": "2026-12-02T08:00:00Z",
+     "note": "Khách đổi ý, không cần nữa",
+     "actor": null
+    }
+   ],
+   "items": [
+    {
+     "variant_id": "6a20400a-46ce-5821-898b-6fd5d89ab01f",
+     "product_name": "Daisy Top",
+     "color": "Kem hoa nhí",
+     "size": "L",
+     "unit_price": 725000,
+     "quantity": 1
+    }
+   ]
+  }
+ ]
+}

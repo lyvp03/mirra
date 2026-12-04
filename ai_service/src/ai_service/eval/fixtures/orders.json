@@ -13,20 +13,25 @@
    "province_name": "Thành phố Hà Nội",
    "status": "AWAITING_PAYMENT",
    "payment": {
+    "id": "10c7c895-ffcc-5378-86b6-f0dab19c8773",
     "method": "VIETQR",
     "status": "UNPAID",
     "amount": 555000,
-    "paid_at": null
+    "paid_at": null,
+    "gateway_ref": "fake-2611030001",
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
    },
    "shipping_fee": 30000,
    "tracking_no": null,
-   "phone_call_checked": false,
    "created_at": "2026-11-28T03:00:00Z",
    "history": [
     {
      "status": "AWAITING_PAYMENT",
      "created_at": "2026-11-28T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     }
    ],
    "items": [
@@ -53,20 +58,25 @@
    "province_name": "Thành phố Hà Nội",
    "status": "AWAITING_CONFIRMATION",
    "payment": {
+    "id": "0daa744a-d48f-56dd-a1c5-926a1fd02f57",
     "method": "COD",
     "status": "UNPAID",
     "amount": 540000,
-    "paid_at": null
+    "paid_at": null,
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
    },
    "shipping_fee": 30000,
    "tracking_no": null,
-   "phone_call_checked": false,
    "created_at": "2026-11-27T03:00:00Z",
    "history": [
     {
      "status": "AWAITING_CONFIRMATION",
      "created_at": "2026-11-27T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     }
    ],
    "items": [
@@ -93,30 +103,41 @@
    "province_name": "Thành phố Hà Nội",
    "status": "CONFIRMED",
    "payment": {
+    "id": "c9c560ac-b82a-5278-8628-0ee9976016a1",
     "method": "VIETQR",
     "status": "PAID",
     "amount": 1180000,
-    "paid_at": "2026-11-26T03:00:00Z"
+    "paid_at": "2026-11-26T03:00:00Z",
+    "gateway_ref": "fake-2611030003",
+    "txn_id": "FAKE2611030003",
+    "refund_txn_ref": null,
+    "refunded_at": null
    },
    "shipping_fee": 30000,
    "tracking_no": null,
-   "phone_call_checked": false,
    "created_at": "2026-11-25T03:00:00Z",
    "history": [
     {
      "status": "AWAITING_PAYMENT",
      "created_at": "2026-11-25T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     },
     {
      "status": "AWAITING_CONFIRMATION",
      "created_at": "2026-11-26T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     },
     {
      "status": "CONFIRMED",
      "created_at": "2026-11-27T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     }
    ],
    "items": [
@@ -151,30 +172,45 @@
    "province_name": "Thành phố Hà Nội",
    "status": "SHIPPING",
    "payment": {
+    "id": "e0962896-9bec-5d46-9df7-80abb7c09cf7",
     "method": "COD",
     "status": "UNPAID",
     "amount": 940000,
-    "paid_at": null
+    "paid_at": null,
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
    },
    "shipping_fee": 30000,
    "tracking_no": "VD0000000004",
-   "phone_call_checked": false,
    "created_at": "2026-11-22T03:00:00Z",
    "history": [
     {
      "status": "AWAITING_CONFIRMATION",
      "created_at": "2026-11-22T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     },
     {
      "status": "CONFIRMED",
      "created_at": "2026-11-23T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     },
     {
      "status": "SHIPPING",
      "created_at": "2026-11-24T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     }
    ],
    "items": [
@@ -201,35 +237,55 @@
    "province_name": "Thành phố Hà Nội",
    "status": "DELIVERED",
    "payment": {
+    "id": "2c8c4992-32b2-5fbd-b5d1-2c462d13a196",
     "method": "COD",
     "status": "PAID",
     "amount": 770000,
-    "paid_at": "2026-11-13T03:00:00Z"
+    "paid_at": "2026-11-13T03:00:00Z",
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
    },
    "shipping_fee": 30000,
    "tracking_no": "VD0000000005",
-   "phone_call_checked": false,
    "created_at": "2026-11-10T03:00:00Z",
    "history": [
     {
      "status": "AWAITING_CONFIRMATION",
      "created_at": "2026-11-10T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     },
     {
      "status": "CONFIRMED",
      "created_at": "2026-11-11T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     },
     {
      "status": "SHIPPING",
      "created_at": "2026-11-12T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     },
     {
      "status": "DELIVERED",
      "created_at": "2026-11-13T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     }
    ],
    "items": [
@@ -256,40 +312,61 @@
    "province_name": "Thành phố Hà Nội",
    "status": "DELIVERED",
    "payment": {
+    "id": "73032c27-54d2-5bca-9e17-cd203aaada90",
     "method": "VIETQR",
     "status": "PAID",
     "amount": 2035000,
-    "paid_at": "2026-11-13T03:00:00Z"
+    "paid_at": "2026-11-13T03:00:00Z",
+    "gateway_ref": "fake-2611030006",
+    "txn_id": "FAKE2611030006",
+    "refund_txn_ref": null,
+    "refunded_at": null
    },
    "shipping_fee": 30000,
    "tracking_no": "VD0000000006",
-   "phone_call_checked": false,
    "created_at": "2026-11-12T03:00:00Z",
    "history": [
     {
      "status": "AWAITING_PAYMENT",
      "created_at": "2026-11-12T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     },
     {
      "status": "AWAITING_CONFIRMATION",
      "created_at": "2026-11-13T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     },
     {
      "status": "CONFIRMED",
      "created_at": "2026-11-14T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     },
     {
      "status": "SHIPPING",
      "created_at": "2026-11-15T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     },
     {
      "status": "DELIVERED",
      "created_at": "2026-11-16T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     }
    ],
    "items": [
@@ -324,30 +401,37 @@
    "province_name": "Thành phố Hà Nội",
    "status": "CANCELLED",
    "payment": {
+    "id": "24926276-9eb5-5f26-8f2d-2613852d5e3d",
     "method": "VIETQR",
     "status": "REFUND_REQUIRED",
     "amount": 645000,
-    "paid_at": "2026-11-16T03:00:00Z"
+    "paid_at": "2026-11-16T03:00:00Z",
+    "gateway_ref": "fake-2611030007",
+    "txn_id": "FAKE2611030007",
+    "refund_txn_ref": null,
+    "refunded_at": null
    },
    "shipping_fee": 30000,
    "tracking_no": null,
-   "phone_call_checked": false,
    "created_at": "2026-11-15T03:00:00Z",
    "history": [
     {
      "status": "AWAITING_PAYMENT",
      "created_at": "2026-11-15T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     },
     {
      "status": "AWAITING_CONFIRMATION",
      "created_at": "2026-11-16T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     },
     {
      "status": "CANCELLED",
      "created_at": "2026-11-17T03:00:00Z",
-     "note": "Khách đổi ý, không cần nữa"
+     "note": "Khách đổi ý, không cần nữa",
+     "actor": null
     }
    ],
    "items": [
@@ -374,35 +458,55 @@
    "province_name": "Thành phố Hà Nội",
    "status": "DELIVERY_FAILED",
    "payment": {
+    "id": "e4f0098d-251a-5055-ae9a-3c87cba458ab",
     "method": "COD",
     "status": "UNPAID",
     "amount": 420000,
-    "paid_at": null
+    "paid_at": null,
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
    },
    "shipping_fee": 30000,
    "tracking_no": "VD0000000008",
-   "phone_call_checked": false,
    "created_at": "2026-11-18T03:00:00Z",
    "history": [
     {
      "status": "AWAITING_CONFIRMATION",
      "created_at": "2026-11-18T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     },
     {
      "status": "CONFIRMED",
      "created_at": "2026-11-19T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     },
     {
      "status": "SHIPPING",
      "created_at": "2026-11-20T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     },
     {
      "status": "DELIVERY_FAILED",
      "created_at": "2026-11-21T03:00:00Z",
-     "note": "Không liên lạc được với người nhận"
+     "note": "Không liên lạc được với người nhận",
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     }
    ],
    "items": [
@@ -429,45 +533,71 @@
    "province_name": "Thành phố Hà Nội",
    "status": "RETURNED",
    "payment": {
+    "id": "f77014b5-f5c1-5eeb-9441-42d247149171",
     "method": "VIETQR",
     "status": "REFUND_REQUIRED",
     "amount": 1395000,
-    "paid_at": "2026-11-09T03:00:00Z"
+    "paid_at": "2026-11-09T03:00:00Z",
+    "gateway_ref": "fake-2611030009",
+    "txn_id": "FAKE2611030009",
+    "refund_txn_ref": null,
+    "refunded_at": null
    },
    "shipping_fee": 30000,
    "tracking_no": "VD0000000009",
-   "phone_call_checked": false,
    "created_at": "2026-11-08T03:00:00Z",
    "history": [
     {
      "status": "AWAITING_PAYMENT",
      "created_at": "2026-11-08T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     },
     {
      "status": "AWAITING_CONFIRMATION",
      "created_at": "2026-11-09T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     },
     {
      "status": "CONFIRMED",
      "created_at": "2026-11-10T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     },
     {
      "status": "SHIPPING",
      "created_at": "2026-11-11T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     },
     {
      "status": "DELIVERY_FAILED",
      "created_at": "2026-11-12T03:00:00Z",
-     "note": "Không liên lạc được với người nhận"
+     "note": "Không liên lạc được với người nhận",
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     },
     {
      "status": "RETURNED",
      "created_at": "2026-11-13T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     }
    ],
    "items": [
@@ -494,20 +624,25 @@
    "province_name": "Thành phố Hồ Chí Minh",
    "status": "AWAITING_CONFIRMATION",
    "payment": {
+    "id": "d6c48dd6-379e-59cc-a2e9-11e35a90eb19",
     "method": "COD",
     "status": "UNPAID",
     "amount": 585000,
-    "paid_at": null
+    "paid_at": null,
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
    },
    "shipping_fee": 30000,
    "tracking_no": null,
-   "phone_call_checked": false,
    "created_at": "2026-11-28T03:00:00Z",
    "history": [
     {
      "status": "AWAITING_CONFIRMATION",
      "created_at": "2026-11-28T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     }
    ],
    "items": [
@@ -534,35 +669,55 @@
    "province_name": "Thành phố Hồ Chí Minh",
    "status": "DELIVERED",
    "payment": {
+    "id": "6e0504f1-c19f-572e-8f61-9daa7ae4e33f",
     "method": "COD",
     "status": "PAID",
     "amount": 1140000,
-    "paid_at": "2026-11-08T03:00:00Z"
+    "paid_at": "2026-11-08T03:00:00Z",
+    "gateway_ref": null,
+    "txn_id": null,
+    "refund_txn_ref": null,
+    "refunded_at": null
    },
    "shipping_fee": 30000,
    "tracking_no": "VD0000000011",
-   "phone_call_checked": true,
    "created_at": "2026-11-05T03:00:00Z",
    "history": [
     {
      "status": "AWAITING_CONFIRMATION",
      "created_at": "2026-11-05T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": null
     },
     {
      "status": "CONFIRMED",
      "created_at": "2026-11-06T03:00:00Z",
-     "note": null
+     "note": "Đã gọi xác nhận khách",
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     },
     {
      "status": "SHIPPING",
      "created_at": "2026-11-07T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     },
     {
      "status": "DELIVERED",
      "created_at": "2026-11-08T03:00:00Z",
-     "note": null
+     "note": null,
+     "actor": {
+      "id": "87f245bd-7627-5d1b-bb23-b692e89ad871",
+      "full_name": "Phạm Thị Hoa",
+      "role": "STAFF"
+     }
     }
    ],
    "items": [

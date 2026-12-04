@@ -70,6 +70,7 @@ ERROR_CATALOG: dict[str, tuple[int, str]] = {
     "INVALID_TRANSITION": (409, "Invalid order transition"),
     "CANNOT_CANCEL": (409, "Order cannot be cancelled"),
     "PHONE_CHECK_REQUIRED": (409, "Phone check required"),
+    "INVALID_QUANTITY": (409, "Invalid quantity"),  # a stock adjustment below zero (UC19.2)
 }
 
 # Starlette raises HTTPException for routing problems (404, 405); map statuses back to codes.

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import copy
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from ai_service.core.errors import AppError, FieldError
 from ai_service.eval.fake_store import FakeStore, effective_price
@@ -184,9 +185,15 @@ def order_item(store: FakeStore, item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def ordered_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The lines as core lists them: B4 `order_items` has no position, so core orders them by
+    product name, then variant id; the first one gives the summary its photo."""
+    return sorted(items, key=lambda i: (i["product_name"], i["variant_id"]))
+
+
 def order_summary(store: FakeStore, order: dict[str, Any]) -> dict[str, Any]:
     """`OrderSummary` (S17): `item_count` counts pieces, as the cart page does (S06);
-    `thumbnail_url` is the first line's photo."""
+    `thumbnail_url` is the first line's photo (`ordered_items`)."""
     payment = order["payment"]
     items = order["items"]
     return {
@@ -197,7 +204,9 @@ def order_summary(store: FakeStore, order: dict[str, Any]) -> dict[str, Any]:
         "subtotal": order_subtotal(order),
         "total": order_total(order),
         "item_count": sum(i["quantity"] for i in items),
-        "thumbnail_url": order_item(store, items[0])["thumbnail_url"] if items else None,
+        "thumbnail_url": (
+            order_item(store, ordered_items(items)[0])["thumbnail_url"] if items else None
+        ),
         "payment": {"method": payment["method"], "status": payment["status"]},
         "tracking_no": order["tracking_no"],
     }
@@ -208,7 +217,7 @@ def order_detail(store: FakeStore, order: dict[str, Any]) -> dict[str, Any]:
     status); `can_cancel` is the buyer's row of the transition table."""
     return {
         **order_summary(store, order),
-        "items": [order_item(store, i) for i in order["items"]],
+        "items": [order_item(store, i) for i in ordered_items(order["items"])],
         "shipping_fee": order["shipping_fee"],
         "receiver_name": order["receiver_name"],
         "receiver_phone": order["receiver_phone"],
@@ -216,26 +225,64 @@ def order_detail(store: FakeStore, order: dict[str, Any]) -> dict[str, Any]:
         "ward_code": order["ward_code"],
         "ward_name": order["ward_name"],
         "province_name": order["province_name"],
-        "payment": dict(order["payment"]),
-        "history": [dict(h) for h in sorted(order["history"], key=lambda h: h["created_at"])],
+        "payment": {k: order["payment"][k] for k in ("method", "status", "amount", "paid_at")},
+        "history": [
+            {"status": h["status"], "created_at": h["created_at"], "note": h["note"]}
+            for h in sorted(order["history"], key=lambda h: h["created_at"])
+        ],
         "can_cancel": order["status"] in CANCELLABLE,
     }
 
 
+# Staff shapes of docs/plans/c7-staff-operations.md, ADR 0027.
+
+PHONE_CHECK_NOTE = "Đã gọi xác nhận khách"  # BR13: the confirm tick is this history note
+
+
+def phone_checked(order: dict[str, Any]) -> bool:
+    """Derived, no stored flag (ADR 0027): the CONFIRMED row carries the tick as its note."""
+    return any(
+        h["status"] == "CONFIRMED" and h["note"] == PHONE_CHECK_NOTE for h in order["history"]
+    )
+
+
 def admin_summary(store: FakeStore, order: dict[str, Any]) -> dict[str, Any]:
-    """Provisional until roadmap C7 fixes the staff shapes."""
     return {
         **order_summary(store, order),
         "receiver_name": order["receiver_name"],
         "receiver_phone": order["receiver_phone"],
         "email": order["email"],
         "is_guest": order["user_id"] is None,
-        "phone_call_checked": order["phone_call_checked"],
+        "phone_call_checked": phone_checked(order),
     }
 
 
-def admin_detail(store: FakeStore, order: dict[str, Any]) -> dict[str, Any]:
-    return {**admin_summary(store, order), **order_detail(store, order)}
+def admin_detail(store: FakeStore, order: dict[str, Any], role: str) -> dict[str, Any]:
+    """The staff detail: the customer's plus every payment column, the actor of each history row
+    and the actions the caller's role may take from here (B6 3-3-1)."""
+    return {
+        **admin_summary(store, order),
+        **order_detail(store, order),
+        "payment": dict(order["payment"]),
+        "history": [
+            {**h, "actor": copy.deepcopy(h.get("actor"))}
+            for h in sorted(order["history"], key=lambda h: h["created_at"])
+        ],
+        "actions": actions_for(order, role),
+    }
+
+
+def actions_for(order: dict[str, Any], role: str) -> list[str]:
+    """The POST /admin/orders/{id}/{action} routes open to `role` from the order's status."""
+    return [
+        action
+        for action, rule in TRANSITIONS.items()
+        if role in rule.sources.get(order["status"], frozenset())
+    ]
+
+
+def actor_of(user: dict[str, Any]) -> dict[str, Any]:
+    return {"id": user["id"], "full_name": user["full_name"], "role": user["role"]}
 
 
 def newest_first(orders: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -260,11 +307,16 @@ def own_order(store: FakeStore, user_id: str, code: str) -> dict[str, Any]:
 
 
 def admin_orders(store: FakeStore, params: dict[str, str]) -> list[dict[str, Any]]:
+    """GET /admin/orders: `status`, `payment_status`, `payment_method`, `from`, `to` (days of
+    `created_at`, inclusive) and `q` over the code, the receiver's phone and the e-mail."""
+
     def keep(order: dict[str, Any]) -> bool:
         day = order["created_at"][:10]
         q = params.get("q", "").casefold()
         return (
             params.get("status") in (None, order["status"])
+            and params.get("payment_status") in (None, order["payment"]["status"])
+            and params.get("payment_method") in (None, order["payment"]["method"])
             and params.get("from", day) <= day <= params.get("to", day)
             and any(q in order[k].casefold() for k in ("code", "receiver_phone", "email"))
         )
@@ -306,64 +358,236 @@ TRANSITIONS: dict[str, Transition] = {
 }
 
 
+def _now() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def transition(
-    store: FakeStore, order: dict[str, Any], action: str, role: str, body: dict[str, Any]
+    store: FakeStore, order: dict[str, Any], action: str, user: dict[str, Any], body: dict[str, Any]
 ) -> dict[str, Any]:
+    """POST /admin/orders/{id}/{action}: a row of B6 3-3-1 for the caller's role, else
+    INVALID_TRANSITION (a Staff member on an Admin-only row too). `tracking_no` is optional."""
     rule = TRANSITIONS[action]
+    role = user["role"]
     if role not in rule.sources.get(order["status"], frozenset()):
         raise AppError("INVALID_TRANSITION", f"{action} is not allowed from {order['status']}")
-    reason = body.get("reason")
-    if rule.needs_reason and not reason:
+    note = body.get("reason")
+    if rule.needs_reason and not note:
         raise _invalid("reason", "is required")
     if action == "confirm":
-        _check_phone(order, body)
-    elif action == "ship":
-        order["tracking_no"] = body.get("tracking_no") or order["tracking_no"]
-    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    _side_effects(store, order, action, now)
+        note = _check_phone(order, body)
+    elif action == "ship" and body.get("tracking_no"):
+        order["tracking_no"] = body["tracking_no"]
+    now = _now()
+    _side_effects(store, order, action, user, now)
     order["status"] = rule.target
-    # B4 `order_status_history` row: the reason goes into `note` (ADR 0025 D5, D7).
-    order["history"].append({"status": rule.target, "created_at": now, "note": reason})
-    return admin_detail(store, order)
+    # B4 `order_status_history` row: the reason (or the confirm tick) is its `note`, the staff
+    # member its actor (ADR 0025 D5, D7; ADR 0027).
+    order["history"].append(
+        {"status": rule.target, "created_at": now, "note": note, "actor": actor_of(user)}
+    )
+    return admin_detail(store, order, role)
 
 
-def _check_phone(order: dict[str, Any], body: dict[str, Any]) -> None:
+def _check_phone(order: dict[str, Any], body: dict[str, Any]) -> str | None:
+    """BR13: a guest's COD order is confirmed only after the call; the tick becomes the note."""
     checked = body.get("phone_call_checked") is True
     guest_cod = order["user_id"] is None and order["payment"]["method"] == "COD"
-    if guest_cod and not checked:  # BR13
+    if guest_cod and not checked:
         raise AppError("PHONE_CHECK_REQUIRED", "Call the guest before confirming a COD order")
-    order["phone_call_checked"] = checked or order["phone_call_checked"]
+    return PHONE_CHECK_NOTE if checked else None
 
 
-def _side_effects(store: FakeStore, order: dict[str, Any], action: str, now: str) -> None:
+def _side_effects(
+    store: FakeStore, order: dict[str, Any], action: str, user: dict[str, Any], now: str
+) -> None:
+    """B6 3-3-1 side effects: stock back (with a ledger row) on cancel before shipping and on
+    return, never for goods in transit (B6 8); a paid order to refund; COD paid on delivery."""
     payment = order["payment"]
-    restock = action == "return" or (action == "cancel" and order["status"] != "SHIPPING")
-    if restock:
+    if action == "return" or (action == "cancel" and order["status"] != "SHIPPING"):
+        reason = "RETURNED" if action == "return" else "ORDER_CANCELLED"
         for item in order["items"]:
-            store.variants[item["variant_id"]][1]["stock"] += item["quantity"]
+            _move_stock(store, item["variant_id"], item["quantity"], reason, user, now, order)
     if action in ("cancel", "return") and payment["status"] == "PAID":
         payment["status"] = "REFUND_REQUIRED"
     if action == "deliver" and payment["method"] == "COD":
         payment["status"], payment["paid_at"] = "PAID", now  # COD_PAID (B6 3-3-1)
 
 
+def _move_stock(
+    store: FakeStore,
+    variant_id: str,
+    delta: int,
+    reason: str,
+    user: dict[str, Any],
+    now: str,
+    order: dict[str, Any] | None = None,
+    note: str | None = None,
+) -> None:
+    """Changes a variant's stock and writes the B4 `inventory_ledger` row for it."""
+    _product, variant = store.variants[variant_id]
+    variant["stock"] += delta
+    store.ledger.append(
+        {
+            "id": str(uuid4()),
+            "created_at": now,
+            "variant_id": variant_id,
+            "sku": variant["sku"],
+            "delta": delta,
+            "reason": reason,
+            "order_id": order["id"] if order else None,
+            "order_code": order["code"] if order else None,
+            "actor": {"id": user["id"], "full_name": user["full_name"]},  # LedgerRow (plan C7)
+            "note": note,
+        }
+    )
+
+
 # ---------------------------------------------------------------------- inventory, reports
 
 
-def inventory(store: FakeStore, low_only: bool, threshold: int) -> list[dict[str, Any]]:
+ADJUSTMENT_REASONS = frozenset({"RECEIVE", "ADJUST"})  # B4 4.15 reasons a staff member writes
+REFUND_STATUSES = frozenset({"REFUND_REQUIRED", "REFUNDED"})
+
+
+def stock_row(store: FakeStore, variant_id: str, threshold: int) -> dict[str, Any]:
+    """One `StockRow` of GET /admin/inventory and POST /admin/inventory/adjustments."""
+    product, variant = store.variants[variant_id]
+    return {
+        "variant_id": variant["id"],
+        "sku": variant["sku"],
+        "product_id": product["id"],
+        "product_slug": product["slug"],
+        "product_name": product["name"],
+        "product_status": product["status"],
+        "color": variant["color"],
+        "size": variant["size"],
+        "stock": variant["stock"],
+        "low_stock": variant["stock"] <= threshold,
+    }
+
+
+def inventory(
+    store: FakeStore, low_only: bool, threshold: int, q: str = "", category: str | None = None
+) -> list[dict[str, Any]]:
+    """GET /admin/inventory (UC19.1): `low_stock`, `q` over the SKU and the product's names,
+    `category` as a slug; lowest stock first, then SKU."""
+    needle = q.strip().casefold()
+
+    def keep(product: dict[str, Any], variant: dict[str, Any]) -> bool:
+        if low_only and variant["stock"] > threshold:
+            return False
+        if category and product["category"] != category:
+            return False
+        names = (variant["sku"], product["name"], product.get("name_vi") or "")
+        return not needle or any(needle in name.casefold() for name in names)
+
     rows = [
-        {
-            "variant_id": variant["id"],
-            "sku": variant["sku"],
-            "product_name": product["name"],
-            "color": variant["color"],
-            "size": variant["size"],
-            "stock": variant["stock"],
-        }
-        for product, variant in store.variants.values()
-        if not low_only or variant["stock"] <= threshold
+        stock_row(store, variant_id, threshold)
+        for variant_id, (product, variant) in store.variants.items()
+        if keep(product, variant)
     ]
     return sorted(rows, key=lambda r: (r["stock"], r["sku"]))
+
+
+def adjust_stock(
+    store: FakeStore, user: dict[str, Any], body: dict[str, Any], threshold: int
+) -> dict[str, Any]:
+    """POST /admin/inventory/adjustments (UC19.2): `{variant_id, delta, reason, note}`; the stock
+    never goes below zero (INVALID_QUANTITY, B4 6-2 CHECK); answers the variant's StockRow."""
+    delta = body.get("delta")
+    if type(delta) is not int or delta == 0:
+        raise _invalid("delta", "must be a non-zero integer")
+    reason = body.get("reason")
+    if reason not in ADJUSTMENT_REASONS:
+        raise _invalid("reason", "must be RECEIVE or ADJUST")
+    note = body.get("note")
+    if note is not None and (type(note) is not str or not note.strip() or len(note) > 255):
+        raise _invalid("note", "1 to 255 characters")
+    if reason == "RECEIVE" and delta < 0:
+        raise _invalid("delta", "a receipt adds stock; use ADJUST to take some away")
+    if reason == "ADJUST" and note is None:
+        raise _invalid("note", "an adjustment says why")  # plan C7 D11
+    try:
+        variant_id = str(UUID(str(body.get("variant_id"))))
+    except ValueError:
+        raise _invalid("variant_id", "not a UUID") from None
+    if variant_id not in store.variants:
+        raise AppError("NOT_FOUND", "Variant not found")
+    if store.variants[variant_id][1]["stock"] + delta < 0:
+        raise AppError("INVALID_QUANTITY", "Stock cannot go below zero")
+    _move_stock(store, variant_id, delta, reason, user, _now(), note=note)
+    return stock_row(store, variant_id, threshold)
+
+
+def ledger_rows(store: FakeStore, params: dict[str, str]) -> list[dict[str, Any]]:
+    """GET /admin/inventory/ledger (UC19.3): `variant_id`, `from`, `to`; newest first."""
+    variant_id = params.get("variant_id")
+    if variant_id is not None:
+        try:
+            variant_id = str(UUID(variant_id))
+        except ValueError:
+            raise _invalid("variant_id", "not a UUID") from None
+
+    def keep(row: dict[str, Any]) -> bool:
+        day = row["created_at"][:10]
+        return variant_id in (None, row["variant_id"]) and (
+            params.get("from", day) <= day <= params.get("to", day)
+        )
+
+    # Newest first; rows written in the same second keep their writing order (the ledger is
+    # append-only, so a later row is a later index).
+    kept = [(i, r) for i, r in enumerate(store.ledger) if keep(r)]
+    kept.sort(key=lambda pair: (pair[1]["created_at"], pair[0]), reverse=True)
+    return [copy.deepcopy(r) for _, r in kept]
+
+
+def refund_row(order: dict[str, Any]) -> dict[str, Any]:
+    """One `RefundRow` of GET /admin/refunds (UC23.2): the payment with its order's identity."""
+    payment = order["payment"]
+    return {
+        "payment_id": payment["id"],
+        "order_id": order["id"],
+        "order_code": order["code"],
+        "method": payment["method"],
+        "status": payment["status"],
+        "amount": payment["amount"],
+        "paid_at": payment["paid_at"],
+        "email": order["email"],
+        "receiver_name": order["receiver_name"],
+        "order_status": order["status"],
+        "refund_txn_ref": payment["refund_txn_ref"],
+        "refunded_at": payment["refunded_at"],
+    }
+
+
+def refunds(store: FakeStore, params: dict[str, str]) -> list[dict[str, Any]]:
+    """Payments to refund (REFUND_REQUIRED, the default) or refunded (`?status=REFUNDED`),
+    newest order first."""
+    status = params.get("status", "REFUND_REQUIRED")
+    if status not in REFUND_STATUSES:
+        raise _invalid("status", "must be REFUND_REQUIRED or REFUNDED")
+    due = [o for o in store.orders if o["payment"]["status"] == status]
+    return [refund_row(o) for o in newest_first(due)]
+
+
+def refund(store: FakeStore, payment_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """POST /admin/payments/{id}/refund (UC23.2): records the transfer the admin made by hand;
+    only a REFUND_REQUIRED payment (else INVALID_TRANSITION)."""
+    order = next((o for o in store.orders if o["payment"]["id"] == payment_id), None)
+    if order is None:
+        raise AppError("NOT_FOUND", "Payment not found")
+    ref = body.get("refund_txn_ref")
+    if type(ref) is not str or not ref.strip() or len(ref) > 100:
+        raise _invalid("refund_txn_ref", "is required, at most 100 characters")
+    note = body.get("note")
+    if note is not None and (type(note) is not str or len(note) > 255):
+        raise _invalid("note", "at most 255 characters")
+    payment = order["payment"]
+    if payment["status"] != "REFUND_REQUIRED":
+        raise AppError("INVALID_TRANSITION", f"payment is {payment['status']}")
+    payment["status"], payment["refund_txn_ref"], payment["refunded_at"] = "REFUNDED", ref, _now()
+    return refund_row(order)
 
 
 def report_summary(store: FakeStore, params: dict[str, str]) -> dict[str, Any]:

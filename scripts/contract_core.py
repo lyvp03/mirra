@@ -6,9 +6,10 @@ Migrates core, loads the seed archive, gives the rows the fake core's fixtures t
 same state (a hidden product, try-on switched off, sold-out variants, an inactive FAQ), adds the
 fixture users (same ids, e-mails and roles, one throwaway password), their carts (roadmap C4,
 docs/plans/c4-profile-addresses-cart.md section 6) and their orders (roadmap C5,
-docs/plans/c5-checkout-orders.md section 6; by SQL, stock untouched), starts core-api with a
-throwaway service key and runs `pytest -m contract` in ai_service against it; the cart and order
-cases sign those users in. It fails if no case passed against the real core.
+docs/plans/c5-checkout-orders.md section 6; by SQL, stock untouched) plus the orders the staff
+cases change (roadmap C7, reset on every run), starts core-api with a throwaway service key and
+runs `pytest -m contract` in ai_service against it; the cart, order and staff cases sign those
+users in. It fails if no case passed against the real core.
 
 Needs `docker compose up -d`, `uv sync` in both services and the dev key pair (scripts/dev_keys.py:
 core signs the users' tokens). Throwaway data only: Postgres database
@@ -153,6 +154,12 @@ def fixture_orders(fixtures_dir: Path = FIXTURES_DIR) -> list[dict]:
     return _load(fixtures_dir, "orders.json")["orders"]
 
 
+def mutable_fixture_orders(fixtures_dir: Path = FIXTURES_DIR) -> list[dict]:
+    """The orders the C7 staff cases change (ai_service/tests/contract/test_staff.py); the fake
+    core does not load them, the cases add them to it."""
+    return _load(fixtures_dir, "mutable_orders.json")["orders"]
+
+
 def _instant(iso: str | None) -> datetime | None:
     return None if iso is None else datetime.fromisoformat(iso)
 
@@ -165,7 +172,8 @@ def _guest_token_hash(code: str) -> str:
 
 def _order_rows(order: dict) -> tuple[tuple, list[tuple], list[tuple], tuple]:
     """The rows of core.orders, order_items, order_status_history and payments for one fixture
-    order (B4 4.11-4.14; migration 0008). History rows are system rows (`actor_id` NULL)."""
+    order (B4 4.11-4.14; migration 0008). A history row's `actor_id` is its staff actor, else
+    NULL (the buyer or the system)."""
     guest = order["user_id"] is None
     history = order["history"]
     order_row = (
@@ -196,14 +204,28 @@ def _order_rows(order: dict) -> tuple[tuple, list[tuple], list[tuple], tuple]:
         )
         for i in order["items"]
     ]
-    rows = [(order["id"], _instant(h["created_at"]), h["status"], None, h["note"]) for h in history]
+    rows = [
+        (
+            order["id"],
+            _instant(h["created_at"]),
+            h["status"],
+            h["actor"]["id"] if h.get("actor") else None,  # staff rows; buyer/system: NULL
+            h["note"],
+        )
+        for h in history
+    ]
     payment = order["payment"]
     payment_row = (
+        payment["id"],
         order["id"],
         payment["method"],
         payment["status"],
         payment["amount"],
+        payment["gateway_ref"],
+        payment["txn_id"],
         _instant(payment["paid_at"]),
+        payment["refund_txn_ref"],
+        _instant(payment["refunded_at"]),
     )
     return order_row, items, rows, payment_row
 
@@ -278,6 +300,22 @@ async def apply_special_rows(report: Report, changes: list[SpecialRows]) -> None
         await connection.close()
 
 
+async def level_other_stock(report: Report, fixtures_dir: Path = FIXTURES_DIR) -> None:
+    """The seed archive holds many more variants than the fixtures keep, 145 of them at or
+    below the low-stock threshold: those outside the fixtures get plenty of stock, so both
+    cores list the same low SKUs (CON-20)."""
+    products = _load(fixtures_dir, "catalog.json")["products"]
+    kept = [v["id"] for p in products for v in p["variants"]]
+    connection = await asyncpg.connect(CORE_DATABASE_URL.replace("+asyncpg", ""))
+    try:
+        done = await connection.execute(
+            "UPDATE core.product_variants SET stock = 100 WHERE NOT (id = ANY($1::uuid[]))", kept
+        )
+    finally:
+        await connection.close()
+    report.check(f"variants outside the fixtures stocked up ({done})", done.startswith("UPDATE "))
+
+
 async def add_fixture_users(report: Report, password: str) -> None:
     """The fixture users, verified, with `password`, and the lines of their carts."""
     import argon2  # core_api's dependency: this script runs on core's interpreter
@@ -309,10 +347,39 @@ async def add_fixture_users(report: Report, password: str) -> None:
     )
 
 
+async def _insert_orders(connection: asyncpg.Connection, orders: list[dict]) -> None:
+    """Rows of core.orders, order_items, order_status_history and payments for `orders`, in one
+    transaction; stock and the inventory ledger are left alone (plan c5 section 6)."""
+    rows = [_order_rows(o) for o in orders]
+    async with connection.transaction():
+        await connection.executemany(
+            "INSERT INTO core.orders (id, created_at, code, user_id, guest_email, "
+            "guest_token_hash, receiver_name, receiver_phone, ward_code, street, "
+            "shipping_fee, status, tracking_no, updated_at) "
+            "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
+            [order_row for order_row, *_ in rows],
+        )
+        await connection.executemany(
+            "INSERT INTO core.order_items (order_id, variant_id, product_name, color, size, "
+            "unit_price, quantity) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+            [item for _, items, *_ in rows for item in items],
+        )
+        await connection.executemany(
+            "INSERT INTO core.order_status_history (order_id, created_at, status, actor_id, "
+            "note) VALUES ($1, $2, $3, $4, $5)",
+            [row for *_, history, _ in rows for row in history],
+        )
+        await connection.executemany(
+            "INSERT INTO core.payments (id, order_id, method, status, amount, gateway_ref, "
+            "txn_id, paid_at, refund_txn_ref, refunded_at) "
+            "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+            [payment for *_, payment in rows],
+        )
+
+
 async def add_fixture_orders(report: Report) -> None:
-    """The fixture orders (orders, lines, status history, payment) by SQL, as placed in the past:
-    stock and the inventory ledger are left alone (plan c5 section 6). Idempotent: an order
-    whose code is already there is skipped."""
+    """The fixture orders (orders, lines, status history, payment) by SQL, as placed in the past.
+    Idempotent: an order whose code is already there is skipped."""
     orders = fixture_orders()
     codes = [o["code"] for o in orders]
     connection = await asyncpg.connect(CORE_DATABASE_URL.replace("+asyncpg", ""))
@@ -323,39 +390,50 @@ async def add_fixture_orders(report: Report) -> None:
                 "SELECT code FROM core.orders WHERE code = ANY($1::text[])", codes
             )
         }
-        rows = [_order_rows(o) for o in orders if o["code"] not in present]
-        async with connection.transaction():
-            await connection.executemany(
-                "INSERT INTO core.orders (id, created_at, code, user_id, guest_email, "
-                "guest_token_hash, receiver_name, receiver_phone, ward_code, street, "
-                "shipping_fee, status, tracking_no, updated_at) "
-                "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
-                [order_row for order_row, *_ in rows],
-            )
-            await connection.executemany(
-                "INSERT INTO core.order_items (order_id, variant_id, product_name, color, size, "
-                "unit_price, quantity) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-                [item for _, items, *_ in rows for item in items],
-            )
-            await connection.executemany(
-                "INSERT INTO core.order_status_history (order_id, created_at, status, actor_id, "
-                "note) VALUES ($1, $2, $3, $4, $5)",
-                [row for *_, history, _ in rows for row in history],
-            )
-            await connection.executemany(
-                "INSERT INTO core.payments (order_id, method, status, amount, paid_at) "
-                "VALUES ($1, $2, $3, $4, $5)",
-                [payment for *_, payment in rows],
-            )
+        added = [o for o in orders if o["code"] not in present]
+        await _insert_orders(connection, added)
         stored = await connection.fetchval(
             "SELECT count(*) FROM core.orders WHERE code = ANY($1::text[])", codes
         )
     finally:
         await connection.close()
     report.require(
-        f"{len(rows)} fixture orders added, {len(present)} already there",
+        f"{len(added)} fixture orders added, {len(present)} already there",
         stored == len(orders),
         f"{stored} of {len(orders)} fixture orders in core.orders",
+    )
+
+
+async def add_mutable_orders(report: Report) -> None:
+    """The orders the staff contract cases move through B6 3-3-1 (roadmap C7, CON-19): put back
+    into their fixture state on every run, so the cases find them where they expect them."""
+    orders = mutable_fixture_orders()
+    codes = [o["code"] for o in orders]
+    connection = await asyncpg.connect(CORE_DATABASE_URL.replace("+asyncpg", ""))
+    try:
+        async with connection.transaction():
+            # Lines and history go with the order (ON DELETE CASCADE); payments restrict.
+            await connection.execute(
+                "DELETE FROM core.payments WHERE order_id IN "
+                "(SELECT id FROM core.orders WHERE code = ANY($1::text[]))",
+                codes,
+            )
+            await connection.execute(
+                "DELETE FROM core.inventory_ledger WHERE order_id IN "
+                "(SELECT id FROM core.orders WHERE code = ANY($1::text[]))",
+                codes,
+            )
+            await connection.execute("DELETE FROM core.orders WHERE code = ANY($1::text[])", codes)
+        await _insert_orders(connection, orders)
+        stored = await connection.fetchval(
+            "SELECT count(*) FROM core.orders WHERE code = ANY($1::text[])", codes
+        )
+    finally:
+        await connection.close()
+    report.require(
+        f"{len(orders)} mutable fixture orders reset for the staff cases",
+        stored == len(orders),
+        f"{stored} of {len(orders)} in core.orders",
     )
 
 
@@ -377,8 +455,10 @@ def prepare(report: Report, port: int, env: dict[str, str], password: str) -> No
     )
     report.require("the seed archive is loaded", seeded.returncode == 0, seeded.stdout[-3000:])
     asyncio.run(apply_special_rows(report, special_rows()))
+    asyncio.run(level_other_stock(report))
     asyncio.run(add_fixture_users(report, password))
     asyncio.run(add_fixture_orders(report))
+    asyncio.run(add_mutable_orders(report))
 
 
 # --------------------------------------------------------------------------- run

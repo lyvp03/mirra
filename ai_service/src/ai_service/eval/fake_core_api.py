@@ -174,19 +174,35 @@ class FakeCoreApiClient(CoreApiClient):
 
     def _admin_order(self, call: Call) -> dict[str, Any]:
         order = orders.admin_order(self.store, call.args["id"])
-        return orders.admin_detail(self.store, order)
+        assert call.user is not None
+        return orders.admin_detail(self.store, order, call.user["role"])
 
     def _admin_action(self, call: Call) -> dict[str, Any]:
         order = orders.admin_order(self.store, call.args["id"])
         assert call.user is not None
-        return orders.transition(
-            self.store, order, call.args["action"], call.user["role"], call.body
-        )
+        return orders.transition(self.store, order, call.args["action"], call.user, call.body)
 
     def _inventory(self, call: Call) -> dict[str, Any]:
         low_only = call.params.get("low_stock") == "true"
         threshold = SETTINGS["inventory.low_stock_threshold"]
-        return _page(orders.inventory(self.store, low_only, threshold), call.params)
+        rows = orders.inventory(
+            self.store, low_only, threshold, call.params.get("q", ""), call.params.get("category")
+        )
+        return _page(rows, call.params)
+
+    def _adjust_stock(self, call: Call) -> dict[str, Any]:
+        assert call.user is not None
+        threshold = SETTINGS["inventory.low_stock_threshold"]
+        return orders.adjust_stock(self.store, call.user, call.body, threshold)
+
+    def _ledger(self, call: Call) -> dict[str, Any]:
+        return _page(orders.ledger_rows(self.store, call.params), call.params)
+
+    def _refunds(self, call: Call) -> dict[str, Any]:
+        return _page(orders.refunds(self.store, call.params), call.params)
+
+    def _refund(self, call: Call) -> dict[str, Any]:
+        return orders.refund(self.store, call.args["id"], call.body)
 
     def _report(self, call: Call) -> dict[str, Any]:
         return orders.report_summary(self.store, call.params)
@@ -214,6 +230,10 @@ _ROUTES = (
     _route("GET", f"/admin/orders/{_ID}", "staff", _F._admin_order),
     _route("POST", f"/admin/orders/{_ID}/(?P<action>{_ACTIONS})", "staff", _F._admin_action),
     _route("GET", "/admin/inventory", "staff", _F._inventory),
+    _route("POST", "/admin/inventory/adjustments", "staff", _F._adjust_stock),
+    _route("GET", "/admin/inventory/ledger", "staff", _F._ledger),
+    _route("GET", "/admin/refunds", "admin", _F._refunds),
+    _route("POST", f"/admin/payments/{_ID}/refund", "admin", _F._refund),
     _route("GET", "/admin/reports/summary", "admin", _F._report),
 )
 
