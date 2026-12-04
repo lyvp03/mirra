@@ -5,11 +5,13 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { ProductPhoto } from "@/components/shop/product-photo";
+import { Button } from "@/components/ui/button";
 import { addressLine } from "@/lib/account/forms";
 import { formatVnd } from "@/lib/catalog/format";
 import { photoUrl, productHref } from "@/lib/chat/links";
 import type { OrderDetail, OrderItem } from "@/lib/orders/schemas";
 
+import { canPay, paymentHref } from "./order-list";
 import { OrderStatusBadge, PaymentBadge } from "./status-badge";
 
 /** "14:20 10/11/2026" in the shop's time zone, in the user's language. */
@@ -124,6 +126,11 @@ export function OrderDetailView({
                 : null}
             </p>
             <p className="text-muted">{formatVnd(detail.payment.amount)}</p>
+            {canPay(detail) ? (
+              <Button asChild className="mt-2 w-full">
+                <Link href={paymentHref(detail.code)}>{t("payNow")}</Link>
+              </Button>
+            ) : null}
           </section>
         </aside>
       </div>

@@ -1,5 +1,6 @@
 // WORD-04, WORD-05, WORD-06: the order placed (S09), my orders (S17), the detail with its cancel
-// (S18) and the guest's tracking (S10), against a fake core-api.
+// (S18) and the guest's tracking (S10), against a fake core-api. WPAY-04: what they say of a
+// VietQR payment.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,7 +14,13 @@ import {
   signedInRoutes,
   type Call,
 } from "@/test/core";
-import { orderDetail, orderPage, orderSummary, placedOrder } from "@/test/orders";
+import {
+  orderDetail,
+  orderPage,
+  orderSummary,
+  placedOrder,
+  vietqrStarted,
+} from "@/test/orders";
 import { renderApp } from "@/test/render";
 import { watchScrolling } from "@/test/scroll";
 
@@ -81,6 +88,62 @@ describe("the order placed (S09)", () => {
     expect(screen.queryByText(t.placed.guestHint)).not.toBeInTheDocument();
   });
 
+  /** The kept answer of a VietQR order, as `POST /orders` gave it: unpaid. */
+  const vietqrPlaced = (token: string | null = "guest-token") =>
+    placedOrder({
+      order: { ...placedOrder().order, status: "AWAITING_PAYMENT" },
+      payment: vietqrStarted("2026-12-03T07:35:00Z"),
+      order_token: token,
+    });
+
+  it("reads a VietQR order again and says it is paid (WPAY-04)", async () => {
+    rememberPlaced(vietqrPlaced());
+    const core = fakeCore({
+      ...GUEST_ROUTES,
+      [`GET /orders/${CODE}`]: (call: Call) =>
+        headerOf(call, "X-Order-Token") === "guest-token"
+          ? json(
+              200,
+              orderDetail({
+                status: "AWAITING_CONFIRMATION",
+                payment: { method: "VIETQR", status: "PAID", amount: 995_000, paid_at: "2026-12-03T07:22:00Z" },
+              }),
+            )
+          : problem(401, "UNAUTHENTICATED"),
+    });
+    renderApp(<OrderPlaced code={CODE} />, core);
+
+    expect(await screen.findByText("Đã thanh toán 995.000đ qua VietQR.")).toBeInTheDocument();
+    expect(screen.queryByText(/Thanh toán khi nhận hàng/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: t.placed.payNow })).not.toBeInTheDocument();
+  });
+
+  it("offers to pay a VietQR order that still waits", async () => {
+    rememberPlaced(vietqrPlaced(null));
+    const core = fakeCore({
+      ...signedInRoutes(),
+      [`GET /orders/${CODE}`]: () =>
+        json(
+          200,
+          orderDetail({
+            status: "AWAITING_PAYMENT",
+            payment: { method: "VIETQR", status: "UNPAID", amount: 995_000, paid_at: null },
+          }),
+        ),
+    });
+    renderApp(<OrderPlaced code={CODE} />, core);
+
+    expect(await screen.findByText(t.placed.vietqrUnpaid)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: t.placed.payNow })).toHaveAttribute(
+      "href",
+      `/checkout/payment/${CODE}`,
+    );
+    // Asked with the session, no token.
+    await waitFor(() => expect(core.count(`GET /orders/${CODE}`)).toBe(1));
+    expect(core.calls.find((call) => call.route === `GET /orders/${CODE}`)?.token).toMatch(/^token-/);
+    expect(headerOf(core.calls.find((call) => call.route === `GET /orders/${CODE}`)!, "X-Order-Token")).toBeUndefined();
+  });
+
   it("still shows the code when the tab kept nothing", async () => {
     renderApp(<OrderPlaced code={CODE} />, fakeCore(GUEST_ROUTES));
 
@@ -142,6 +205,36 @@ describe("my orders (S17)", () => {
     expect(pages.getByText("Trang 1/3")).toBeInTheDocument();
     expect(pages.getByRole("link", { name: t.next })).toHaveAttribute("href", "/account/orders?page=2");
     expect(pages.queryByRole("link", { name: t.previous })).not.toBeInTheDocument();
+  });
+
+  it("offers to pay a VietQR order that waits (WPAY-04)", async () => {
+    const core = fakeCore({
+      ...signedInRoutes(),
+      "GET /orders?page=1": () =>
+        json(
+          200,
+          orderPage([
+            orderSummary({ status: "AWAITING_PAYMENT", payment: { method: "VIETQR", status: "UNPAID" } }),
+            orderSummary({
+              id: "o-2",
+              code: "2612020001",
+              status: "AWAITING_CONFIRMATION",
+              payment: { method: "VIETQR", status: "PAID" },
+            }),
+          ]),
+        ),
+    });
+    renderApp(<OrderList status={undefined} page={1} />, core);
+
+    const list = within(await screen.findByRole("list", { name: t.list }));
+    const [waiting, paid] = list.getAllByRole("article");
+    expect(within(waiting).getByText("VietQR · Chưa thanh toán")).toBeInTheDocument();
+    expect(within(waiting).getByRole("link", { name: `Thanh toán đơn ${CODE}` })).toHaveAttribute(
+      "href",
+      `/checkout/payment/${CODE}`,
+    );
+    expect(within(paid).getByText("VietQR · Đã thanh toán")).toBeInTheDocument();
+    expect(within(paid).queryByRole("link", { name: /Thanh toán đơn/ })).not.toBeInTheDocument();
   });
 
   it("asks for the tab's status and says when it is empty", async () => {
@@ -228,6 +321,39 @@ describe("the order detail (S18)", () => {
     // Confirmed: the buyer cannot cancel any more (UC10 1a).
     expect(screen.queryByRole("button", { name: t.cancel.action })).not.toBeInTheDocument();
     expect(screen.getByText(t.cancel.cannot)).toBeInTheDocument();
+  });
+
+  it("offers to pay a VietQR order that waits (WPAY-04)", async () => {
+    show(
+      orderDetail({
+        status: "AWAITING_PAYMENT",
+        payment: { method: "VIETQR", status: "UNPAID", amount: 995_000, paid_at: null },
+        history: [{ status: "AWAITING_PAYMENT", created_at: "2026-12-03T07:20:00Z", note: null }],
+      }),
+    );
+
+    await screen.findByRole("heading", { name: "Đơn #2612030007" });
+    expect(screen.getAllByText("VietQR · Chưa thanh toán").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Chờ thanh toán").length).toBeGreaterThan(0); // the badge, the timeline
+    expect(screen.getByRole("link", { name: t.payNow })).toHaveAttribute(
+      "href",
+      `/checkout/payment/${CODE}`,
+    );
+  });
+
+  it("shows when a VietQR payment was received, and offers nothing more to pay", async () => {
+    show(
+      orderDetail({
+        status: "AWAITING_CONFIRMATION",
+        payment: { method: "VIETQR", status: "PAID", amount: 995_000, paid_at: "2026-12-03T07:22:00Z" },
+      }),
+    );
+
+    await screen.findByRole("heading", { name: "Đơn #2612030007" });
+    expect(
+      screen.getByText(`VietQR · Đã thanh toán · đã nhận ${dateOf("2026-12-03T07:22:00Z")}`),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: t.payNow })).not.toBeInTheDocument();
   });
 
   it("cancels with a chosen reason and reads the order again", async () => {

@@ -11,7 +11,12 @@ import { useSession } from "@/lib/auth/context";
 import { formatVnd } from "@/lib/catalog/format";
 import { photoUrl } from "@/lib/chat/links";
 import { useOrderList } from "@/lib/orders/api";
-import { ORDER_STATUSES, type OrderStatus, type OrderSummary } from "@/lib/orders/schemas";
+import {
+  ORDER_STATUSES,
+  type OrderStatus,
+  type OrderSummary,
+  type PaymentMethod,
+} from "@/lib/orders/schemas";
 import { cn } from "@/lib/utils";
 
 import { useOrderDate } from "./order-detail-view";
@@ -27,6 +32,13 @@ export function listHref(status: OrderStatus | undefined, page = 1): string {
 }
 
 export const orderHref = (code: string) => `/account/orders/${encodeURIComponent(code)}`;
+/** Screen S08: the VietQR payment of an order (plan C6 section 5). */
+export const paymentHref = (code: string) => `/checkout/payment/${encodeURIComponent(code)}`;
+
+/** A VietQR order still waiting for its money: S08 can take it (plan C6 rule 11). */
+export function canPay(order: { status: OrderStatus; payment: { method: PaymentMethod } }): boolean {
+  return order.status === "AWAITING_PAYMENT" && order.payment.method === "VIETQR";
+}
 
 /** Screen S17 (UC09.1): the Customer's orders, newest first, by status, page by page. */
 export function OrderList({ status, page }: { status: OrderStatus | undefined; page: number }) {
@@ -181,13 +193,24 @@ function OrderCard({ order }: { order: OrderSummary }) {
         {order.tracking_no ? (
           <p className="text-caption">{t("tracking", { number: order.tracking_no })}</p>
         ) : null}
-        <Link
-          href={orderHref(order.code)}
-          aria-label={t("viewOf", { code: order.code })}
-          className="mt-1 w-fit underline underline-offset-4"
-        >
-          {t("view")}
-        </Link>
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Link
+            href={orderHref(order.code)}
+            aria-label={t("viewOf", { code: order.code })}
+            className="underline underline-offset-4"
+          >
+            {t("view")}
+          </Link>
+          {canPay(order) ? (
+            <Link
+              href={paymentHref(order.code)}
+              aria-label={t("payNowOf", { code: order.code })}
+              className="font-medium underline underline-offset-4"
+            >
+              {t("payNow")}
+            </Link>
+          ) : null}
+        </div>
       </div>
     </article>
   );
