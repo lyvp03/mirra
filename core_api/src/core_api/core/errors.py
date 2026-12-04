@@ -102,12 +102,14 @@ class AppError(Exception):
         errors: Iterable[FieldError] = (),
         headers: dict[str, str] | None = None,
         extensions: dict[str, Any] | None = None,
+        status: int | None = None,
     ) -> None:
         if code not in ERROR_CATALOG:
             raise ValueError(f"Unknown error code {code!r}: add it to ERROR_CATALOG (B5 7-1)")
         super().__init__(f"{code}: {detail}" if detail else code)
         self.code = code
-        self.status = ERROR_CATALOG[code][0]
+        # The catalogue's status, unless a decision fixes another one for a case (ADR 0026 D7).
+        self.status = status or ERROR_CATALOG[code][0]
         self.detail = detail
         self.errors = list(errors)
         self.headers = headers or {}
@@ -155,7 +157,13 @@ def install_error_handlers(app: FastAPI, base_url: str) -> None:
     async def on_app_error(_: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, AppError)
         return problem_response(
-            base_url, exc.code, exc.detail, exc.errors, exc.headers, extensions=exc.extensions
+            base_url,
+            exc.code,
+            exc.detail,
+            exc.errors,
+            exc.headers,
+            status=exc.status,
+            extensions=exc.extensions,
         )
 
     async def on_validation_error(_: Request, exc: Exception) -> JSONResponse:

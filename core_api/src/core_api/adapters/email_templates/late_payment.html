@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="vi">
+  <body style="font-family: sans-serif; color: #111111">
+    <p>Chào {{ name }},</p>
+    <p>Mirra nhận được thanh toán {{ amount | vnd }} cho đơn hàng <strong>{{ code }}</strong>
+      sau khi đơn đã hủy vì quá hạn thanh toán.</p>
+    {% if reopened %}
+    <p>Hàng vẫn còn, nên đơn của bạn đã được mở lại và đang chờ shop xác nhận.</p>
+    {% else %}
+    <p>Rất tiếc, sản phẩm trong đơn đã hết. Đơn vẫn ở trạng thái đã hủy và shop sẽ hoàn tiền
+      cho bạn trong thời gian sớm nhất.</p>
+    {% endif %}
+    <p><a href="{{ link }}" style="color: #840725">Xem đơn hàng</a></p>
+    <p>Mirra</p>
+  </body>
+</html>

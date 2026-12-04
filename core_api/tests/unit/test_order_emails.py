@@ -85,3 +85,43 @@ def test_ord10_a_missing_parameter_is_an_error() -> None:
     with pytest.raises(Exception, match="total"):
         without_total = {key: value for key, value in PLACED.items() if key != "total"}
         TemplateRenderer().render(EmailTemplate.ORDER_PLACED, without_total)
+
+
+# --------------------------------------------------------------------------- C6 (PAY-10)
+
+
+@pytest.mark.parametrize(
+    ("reopened", "sentence"),
+    [(True, "đã được mở lại"), (False, "shop sẽ hoàn tiền")],
+)
+def test_pay10_the_late_payment_mail_has_two_variants(reopened: bool, sentence: str) -> None:
+    params = {"name": "An", "code": "2612030002", "link": LINK, "amount": 318_000}
+    params["reopened"] = reopened
+
+    mail = TemplateRenderer().render(EmailTemplate.LATE_PAYMENT, params)
+
+    assert mail.subject == "Thanh toán đến muộn cho đơn hàng Mirra"
+    assert "318.000 đ" in mail.html and sentence in mail.html and f'href="{LINK}"' in mail.html
+
+
+def test_pay10_the_order_placed_mail_tells_a_vietqr_buyer_where_and_until_when_to_pay() -> None:
+    params = {
+        **PLACED,
+        "payment_method": "VIETQR",
+        "payment_url": "http://localhost:3000/checkout/payment/2612030002?token=T",
+        "deadline": "15:15 ngày 03/12/2026",
+    }
+
+    mail = TemplateRenderer().render(EmailTemplate.ORDER_PLACED, params)
+
+    assert "15:15 ngày 03/12/2026" in mail.html
+    assert 'href="http://localhost:3000/checkout/payment/2612030002?token=T"' in mail.html
+    assert "tiền mặt khi nhận hàng" not in mail.html
+
+
+def test_pay10_a_cod_mail_needs_no_payment_link() -> None:
+    mail = TemplateRenderer().render(
+        EmailTemplate.ORDER_PLACED, {**PLACED, "payment_url": None, "deadline": None}
+    )
+
+    assert "tiền mặt khi nhận hàng" in mail.html and "Thanh toán ngay" not in mail.html

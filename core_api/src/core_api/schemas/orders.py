@@ -3,7 +3,7 @@ VND; times are UTC with a Z."""
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
@@ -98,8 +98,32 @@ class PaymentBrief(BaseModel):
     status: PaymentStatus
 
 
+class AccountOut(BaseModel):
+    """The bank account behind the QR (S08)."""
+
+    bin: str
+    account_number: str
+    account_name: str
+
+
 class PaymentStarted(PaymentBrief):
+    """`PlacedOrder.payment` (ADR 0026): the VietQR link fields are null for COD, and null with
+    `link_error` when payOS could not be reached (D3)."""
+
     amount: int
+    qr_code: str | None = None
+    checkout_url: str | None = None
+    expires_at: UtcDateTime | None = None
+    account: AccountOut | None = None
+    link_error: Literal["PAYMENT_GATEWAY_ERROR"] | None = None
+
+
+class PaymentOut(PaymentStarted):
+    """GET /orders/{code}/payment (S08)."""
+
+    paid_at: UtcDateTime | None
+    order_status: OrderStatus
+    deadline_minutes: int  # order.payment_timeout_minutes (B5 7-2)
 
 
 class PlacedOrderOut(BaseModel):
@@ -139,7 +163,10 @@ class OrderItemOut(BaseModel):
     thumbnail_url: str | None
 
 
-class PaymentOut(PaymentStarted):
+class OrderPaymentOut(PaymentBrief):
+    """The payment inside `OrderDetail` (ADR 0025 D5; read by ai_service)."""
+
+    amount: int
     paid_at: UtcDateTime | None
 
 
@@ -158,7 +185,7 @@ class OrderDetail(OrderSummary):
     ward_code: str
     ward_name: str
     province_name: str
-    payment: PaymentOut
+    payment: OrderPaymentOut
     history: list[HistoryOut]
     can_cancel: bool  # UC10: the buyer may still cancel
 

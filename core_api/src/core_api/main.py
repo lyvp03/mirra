@@ -20,13 +20,16 @@ from core_api.api import (
     auth,
     cart,
     catalog,
+    dev,
     faqs,
     health,
     internal,
     orders,
+    payments,
 )
 from core_api.api.rate_limit import RateLimitMiddleware
 from core_api.composition import (
+    check_payment_gateway,
     check_public_web_url,
     check_service_key,
     create_account_services,
@@ -63,7 +66,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     app.state.faq_service = create_faq_service(app.state.sessionmaker, app.state.redis)
     app.state.cart_service = create_cart_service(settings, app.state.sessionmaker, app.state.redis)
-    app.state.order_service = create_order_service(
+    app.state.order_service, app.state.payment_service = create_order_service(
         settings, app.state.sessionmaker, app.state.redis
     )
     if app.state.signer is not None:
@@ -114,6 +117,7 @@ def create_app(
     app.state.signer = signer or create_signer(settings)
     check_public_web_url(settings)
     check_service_key(settings)
+    check_payment_gateway(settings)
     install_error_handlers(app, settings.error_type_base_url)
     if settings.rate_limit_per_minute:
         app.add_middleware(
@@ -142,6 +146,9 @@ def create_app(
     app.include_router(cart.router, prefix=API_PREFIX)
     app.include_router(orders.checkout, prefix=API_PREFIX)
     app.include_router(orders.router, prefix=API_PREFIX)
+    app.include_router(payments.router, prefix=API_PREFIX)
+    if is_dev and settings.payment_gateway == "fake":
+        app.include_router(dev.router, prefix=API_PREFIX)  # ADR 0026 D1
     app.include_router(faqs.public, prefix=API_PREFIX)
     app.include_router(faqs.admin, prefix=API_PREFIX)
     app.include_router(internal.router)

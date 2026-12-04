@@ -57,7 +57,16 @@ async def test_ord06_a_guest_places_a_cod_order(checkout: Checkout) -> None:
         900_000,
     )
     assert order["created_at"].endswith("Z") and uuid.UUID(order["id"])
-    assert body["payment"] == {"method": "COD", "status": "UNPAID", "amount": 900_000}
+    assert body["payment"] == {  # COD answers the VietQR link fields as null (ADR 0026)
+        "method": "COD",
+        "status": "UNPAID",
+        "amount": 900_000,
+        "qr_code": None,
+        "checkout_url": None,
+        "expires_at": None,
+        "account": None,
+        "link_error": None,
+    }
     assert token and len(token) >= 40
 
     user_id, guest_email, token_hash, status = await checkout.row(order["code"])
@@ -172,11 +181,13 @@ async def test_ord06_an_unknown_ward_is_refused(checkout: Checkout) -> None:
     assert code(response) == (422, "INVALID_WARD")
 
 
-async def test_ord06_vietqr_waits_for_its_milestone(checkout: Checkout) -> None:
+async def test_ord06_vietqr_waits_for_the_payment_instead_of_the_shop(checkout: Checkout) -> None:
+    """The second "(new)" row of B6 3-3-1; the link itself is PAY-04's business."""
     response = await checkout.place([(KEM_S, 1)], method="VIETQR")
 
-    assert code(response) == (503, "FEATURE_DISABLED")  # D4
-    assert await checkout.stock(KEM_S) == 5
+    assert response.status_code == 201, response.text
+    assert response.json()["order"]["status"] == "AWAITING_PAYMENT"
+    assert await checkout.stock(KEM_S) == 4  # stock is taken at once (B9 D1)
 
 
 @pytest.mark.parametrize(

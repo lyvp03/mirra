@@ -9,12 +9,12 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.orm import selectinload
 
 from core_api.core.repository import Page, Repository
 from core_api.domain.inventory import LedgerDraft
-from core_api.domain.orders import FINAL_STATUSES
+from core_api.domain.orders import FINAL_STATUSES, OrderStatus, PaymentMethod, PaymentStatus
 from core_api.models.catalog import Product, ProductVariant
 from core_api.models.orders import (
     InventoryLedger,
@@ -45,6 +45,31 @@ class OrderRepository(Repository[Order]):
         if status is not None:
             query = query.where(Order.status == status)
         return await self.page(query.order_by(Order.created_at.desc(), Order.id), page, size)
+
+    async def get_locked(self, order_id: UUID) -> Order | None:
+        """Re-read by id and lock the row (the expiry job, plan C6 rule 8)."""
+        return await self._session.get(
+            Order, order_id, populate_existing=True, with_for_update=True
+        )
+
+    async def find_expired_unpaid(self, before: datetime, limit: int = 100) -> list[UUID]:
+        """VietQR orders still AWAITING_PAYMENT and UNPAID, created before `before`, oldest
+        first; ids only, each is re-read `FOR UPDATE` in its own transaction (UC29)."""
+        query = (
+            select(Order.id)
+            .join(
+                Payment,
+                and_(
+                    Payment.order_id == Order.id,
+                    Payment.method == PaymentMethod.VIETQR,
+                    Payment.status == PaymentStatus.UNPAID,
+                ),
+            )
+            .where(Order.status == OrderStatus.AWAITING_PAYMENT, Order.created_at < before)
+            .order_by(Order.created_at, Order.id)
+            .limit(limit)
+        )
+        return list(await self._session.scalars(query))
 
     async def next_sequence(self) -> int:
         """`nextval('core.order_code_seq')`; never rolls back, so a lost attempt costs a number
@@ -106,8 +131,11 @@ class OrderRepository(Repository[Order]):
 class PaymentRepository(Repository[Payment]):
     model = Payment
 
-    async def get_by_order(self, order_id: UUID) -> Payment | None:
-        return await self._session.scalar(select(Payment).where(Payment.order_id == order_id))
+    async def get_by_order(self, order_id: UUID, *, for_update: bool = False) -> Payment | None:
+        query = select(Payment).where(Payment.order_id == order_id)
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        return await self._session.scalar(query)
 
     async def get_by_txn(self, txn_id: str) -> Payment | None:
         return await self._session.scalar(select(Payment).where(Payment.txn_id == txn_id))

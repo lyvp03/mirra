@@ -1,18 +1,20 @@
-"""OrderService (B6 3-3; UC07, UC09, UC10; plan C5 sections 2, 3; ADR 0025).
+"""OrderService (B6 3-3; UC07, UC09, UC10, UC29; plans C5 and C6; ADRs 0025, 0026).
 
 Every method is one unit of work. `place` is the sequence of B6 5-1 behind an advisory lock on the
 idempotency key: locked variant rows, the quote recomputed, `StockPolicy.take`, the order and its
 snapshot, the first history row, the payment, the Customer's cart lines gone, the `ORDER_PLACED`
-mail after the commit. Domain refusals become `AppError`s with the codes of B5 7-1.
+mail after the commit, and for VietQR the payOS link after the commit too. Domain refusals become
+`AppError`s with the codes of B5 7-1.
 """
 
 from __future__ import annotations
 
 import hashlib
+import logging
 import secrets
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
@@ -33,17 +35,18 @@ from core_api.domain.orders import (
     Buyer,
     CannotCancel,
     OrderAccess,
-    OrderAccessDenied,
     OrderAccessPolicy,
     OrderCodeGenerator,
     OrderStateMachine,
     OrderStatus,
     PaymentMethod,
+    PaymentStatus,
     PlaceOrderCmd,
     QuoteCmd,
     SideEffect,
     token_hash,
 )
+from core_api.domain.payments import NOTE_PAYMENT_TIMEOUT, PaymentDeadline
 from core_api.domain.shipping import DistanceTierStrategy, ShippingLimits, ShippingQuote
 from core_api.models.admin_units import Ward
 from core_api.models.catalog import Product, ProductVariant
@@ -57,9 +60,9 @@ from core_api.schemas.orders import (
     HistoryOut,
     OrderDetail,
     OrderItemOut,
+    OrderPaymentOut,
     OrderSummary,
     PaymentBrief,
-    PaymentOut,
     PaymentStarted,
     PlacedOrderInfo,
     PlacedOrderOut,
@@ -68,9 +71,14 @@ from core_api.schemas.orders import (
     ShippingOut,
 )
 from core_api.services.cart import IDEMPOTENCY_TTL, line_out, purchasable, variant_thumbnail
-from core_api.services.payments import PaymentService
+from core_api.services.order_access import buyer_email, order_link, owned_order, payment_link
+from core_api.services.payments import PaymentFacts, PaymentService
 from core_api.services.pricing import PricingService
+from core_api.services.transitions import SystemTransitions
 
+logger = logging.getLogger(__name__)
+
+VIETNAM = timezone(timedelta(hours=7))
 TOKEN_BYTES = 32  # plan C5 rule 4
 PENDING = "pending_code"  # the placeholder saved before the commit (rule 5)
 
@@ -85,6 +93,17 @@ class OrderDeps:
     emails: EmailQueue
     payments: PaymentService
     web_url: str  # where the links in e-mails point
+
+
+@dataclass(frozen=True)
+class _Written:
+    """What `_write_order` left in the transaction."""
+
+    order: Order
+    items: list[OrderItem]
+    payment: Payment
+    token: str | None
+    mail_params: dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -107,6 +126,7 @@ class OrderService:
         self._stock = StockPolicy()
         self._codes = OrderCodeGenerator()
         self._access = OrderAccessPolicy()
+        self._transitions = SystemTransitions(clock)
 
     # ------------------------------------------------------------------ UC07.1, UC07.2 quote
 
@@ -167,43 +187,53 @@ class OrderService:
     # ------------------------------------------------------------------ UC07 place
 
     async def place(self, cmd: PlaceOrderCmd, buyer: Buyer, idem_key: str) -> PlacedOrderOut:
-        """Rules 3, 4, 5 and 7 of plan C5. The same key answers the first result for 24 hours
-        (B5 1-5); a placeholder left by a crash is resolved by looking the code up."""
-        if cmd.payment_method is not PaymentMethod.COD:
-            raise AppError("FEATURE_DISABLED", "VietQR arrives with the payment milestone")  # D4
+        """Rules 3, 4, 5 and 7 of plan C5; VietQR adds the payOS link after the commit (plan C6
+        rule 1). The same key answers the first result for 24 hours (B5 1-5); a placeholder
+        left by a crash is resolved by looking the code up."""
         scope = _scope(buyer)
         stored = await self._deps.idempotency.get(idem_key, scope)
         if stored is not None and PENDING not in stored:
             return PlacedOrderOut.model_validate(stored)
-        strategy = await self._strategy()  # before the transaction: no second connection held
+        # Before the transaction: no second connection held while a row lock waits.
+        strategy = await self._strategy()
+        minutes = await self._deps.payments.timeout_minutes()
         async with self._deps.uow_factory() as uow:
             await uow.advisory_lock(_lock_key(scope, idem_key))
             replay = await self._replay(uow, idem_key, scope)
             if replay is not None:
                 return replay
             email = await self._buyer_email(uow, buyer)
-            out, params = await self._write_order(uow, cmd, buyer, strategy)
+            written = await self._write_order(uow, cmd, buyer, strategy, minutes)
+            params = written.mail_params
             uow.after_commit(
                 lambda: self._deps.emails.enqueue(EmailTemplate.ORDER_PLACED, email, params)
             )
             await self._deps.idempotency.save(
-                idem_key, scope, {PENDING: out.order.code}, IDEMPOTENCY_TTL
+                idem_key, scope, {PENDING: written.order.code}, IDEMPOTENCY_TTL
             )
             try:
                 await uow.commit()
             except BaseException:
                 await self._deps.idempotency.forget(idem_key, scope)
                 raise
+        facts = PaymentFacts.of(written.order, written.payment)  # committed, not expired
+        started = await self._deps.payments.started_for(facts)
+        out = _placed(written.order, written.items, started, written.token)
         await self._deps.idempotency.replace(
             idem_key, scope, out.model_dump(mode="json"), IDEMPOTENCY_TTL
         )
         return out
 
     async def _write_order(
-        self, uow: UnitOfWork, cmd: PlaceOrderCmd, buyer: Buyer, strategy: DistanceTierStrategy
-    ) -> tuple[PlacedOrderOut, dict[str, Any]]:
-        """The sequence of B6 5-1 inside the transaction; answers the result and the parameters
-        of the `ORDER_PLACED` mail."""
+        self,
+        uow: UnitOfWork,
+        cmd: PlaceOrderCmd,
+        buyer: Buyer,
+        strategy: DistanceTierStrategy,
+        timeout_minutes: int,
+    ) -> _Written:
+        """The sequence of B6 5-1 inside the transaction, with the parameters of the
+        `ORDER_PLACED` mail."""
         now = self._clock()
         priced = await self._lock_and_price(uow, cmd.lines, now)
         ward, _ = await _ward(uow, cmd.address.ward_code)
@@ -213,7 +243,12 @@ class OrderService:
             raise AppError(
                 "PRICE_CHANGED", f"The total is now {total}", extensions={"total": total}
             )
-        status = OrderStatus.AWAITING_CONFIRMATION  # COD (B6 3-3-1 "(new)")
+        # B6 3-3-1 "(new)": COD waits for the shop, VietQR for the payment.
+        status = (
+            OrderStatus.AWAITING_PAYMENT
+            if cmd.payment_method is PaymentMethod.VIETQR
+            else OrderStatus.AWAITING_CONFIRMATION
+        )
         effects = self._machine.transition(None, status, ActorKind.BUYER)
         orders = OrderRepository(uow.session)
         code = self._codes.next(OrderCodeGenerator.day_of(now), await orders.next_sequence())
@@ -247,15 +282,15 @@ class OrderService:
         if SideEffect.TAKE_STOCK in effects:
             await self._take_stock(uow, priced, cmd.lines, order.id, buyer.user_id)
         await orders.add_history(order.id, status, buyer.user_id, None)
-        payment = None
-        if SideEffect.CREATE_PAYMENT in effects:
-            payment = await self._deps.payments.start(uow, order, cmd.payment_method, total)
+        if SideEffect.CREATE_PAYMENT not in effects:
+            raise RuntimeError("placing an order always creates its payment (B4 4.14)")
+        payment = await self._deps.payments.start(uow, order, cmd.payment_method, total)
         if buyer.user_id is not None:  # D8: the ordered lines leave the cart
             cart = CartItemRepository(uow.session)
             for line in cmd.lines:
                 await cart.delete_line(buyer.user_id, line.variant_id)
-        out = _placed(order, items, payment, token)
-        return out, self._placed_params(order, items, payment, token)
+        params = self._placed_params(order, items, payment, token, timeout_minutes)
+        return _Written(order, items, payment, token, params)
 
     async def _replay(self, uow: UnitOfWork, idem_key: str, scope: str) -> PlacedOrderOut | None:
         """Under the advisory lock: the saved answer, the answer rebuilt from the order a
@@ -272,7 +307,11 @@ class OrderService:
             return None
         items = [item for item, _, _ in await orders.items_of([order.id])]
         payment = await PaymentRepository(uow.session).get_by_order(order.id)
-        out = _placed(order, items, payment, None)
+        if payment is None:
+            raise RuntimeError(f"order {order.code} has no payment row")
+        # The link comes from the cache or payOS again; the token cannot be answered twice.
+        started = await self._deps.payments.started_for(PaymentFacts.of(order, payment))
+        out = _placed(order, items, started, None)
         await self._deps.idempotency.replace(
             idem_key, scope, out.model_dump(mode="json"), IDEMPOTENCY_TTL
         )
@@ -331,9 +370,18 @@ class OrderService:
         await LedgerRepository(uow.session).add_all(drafts)
 
     def _placed_params(
-        self, order: Order, items: Sequence[OrderItem], payment: Payment | None, token: str | None
+        self,
+        order: Order,
+        items: Sequence[OrderItem],
+        payment: Payment,
+        token: str | None,
+        timeout_minutes: int,
     ) -> dict[str, Any]:
+        """The `ORDER_PLACED` mail; a VietQR order adds S08's link and the deadline (plan C6
+        rule 11)."""
         subtotal = _subtotal(items)
+        vietqr = payment.method == PaymentMethod.VIETQR
+        deadline = PaymentDeadline.expires_at(order.created_at, timeout_minutes) if vietqr else None
         return {
             "name": order.receiver_name,
             "code": order.code,
@@ -351,15 +399,15 @@ class OrderService:
             "subtotal": subtotal,
             "shipping_fee": order.shipping_fee,
             "total": subtotal + order.shipping_fee,
-            "payment_method": "COD" if payment is None else str(payment.method),
+            "payment_method": str(payment.method),
+            "payment_url": payment_link(self._deps.web_url, order, token) if vietqr else None,
+            "deadline": None
+            if deadline is None
+            else deadline.astimezone(VIETNAM).strftime("%H:%M ngày %d/%m/%Y"),
         }
 
     def _link(self, order: Order, token: str | None) -> str:
-        """Guest: `/orders/{code}?token=…`; Customer: `/account/orders/{code}` (rule 4)."""
-        base = self._deps.web_url.rstrip("/")
-        if order.user_id is not None:
-            return f"{base}/account/orders/{order.code}"
-        return f"{base}/orders/{order.code}?token={token}"
+        return order_link(self._deps.web_url, order, token)
 
     # ------------------------------------------------------------------ UC09 list, detail
 
@@ -383,19 +431,7 @@ class OrderService:
         self, uow: UnitOfWork, code: str, access: OrderAccess, link_days: int, *, lock: bool = False
     ) -> Order:
         """The order, once `OrderAccessPolicy` lets this caller see it (rule 6)."""
-        order = await OrderRepository(uow.session).get_by_code(code, for_update=lock)
-        if order is None:
-            if access.user_id is None and access.token is None:
-                raise AppError("UNAUTHENTICATED", "Sign in or send the order token")
-            raise AppError("NOT_FOUND", "No such order")
-        closed_at = None
-        if order.status in FINAL_STATUSES:
-            closed_at = await OrderRepository(uow.session).closed_at(order.id)
-        try:
-            self._access.check(order, access, closed_at, self._clock(), link_days)
-        except OrderAccessDenied as exc:
-            raise AppError(exc.code, exc.detail) from exc
-        return order
+        return await owned_order(uow, code, access, self._clock(), link_days, lock=lock)
 
     async def _summaries(self, uow: UnitOfWork, orders: Sequence[Order]) -> list[OrderSummary]:
         ids = [order.id for order in orders]
@@ -462,7 +498,7 @@ class OrderService:
             ward_code=order.ward_code,
             ward_name=ward.name,
             province_name=province_name,
-            payment=PaymentOut(
+            payment=OrderPaymentOut(
                 method=payment.method,
                 status=payment.status,
                 amount=payment.amount,
@@ -506,8 +542,9 @@ class OrderService:
                 )
                 await uow.session.flush()
                 await LedgerRepository(uow.session).add_all(drafts)
+            payment = await PaymentRepository(uow.session).get_by_order(order.id, for_update=True)
             if SideEffect.REFUND_REQUIRED_IF_PAID in effects:
-                await self._deps.payments.mark_refund_required(uow, order.id)
+                await self._mark_refund_required(uow, payment)
             order.status = OrderStatus.CANCELLED
             order.updated_at = self._clock()
             await orders.add_history(order.id, OrderStatus.CANCELLED, access.user_id, reason)
@@ -521,7 +558,78 @@ class OrderService:
             uow.after_commit(
                 lambda: self._deps.emails.enqueue(EmailTemplate.ORDER_CANCELLED, to, params)
             )
+            if payment is not None and payment.method == PaymentMethod.VIETQR:
+                # Plan C6 rule 10: S08 closes, payOS stops taking the money (best effort).
+                code_, payment_status = order.code, str(payment.status)
+                uow.after_commit(lambda: self._deps.payments.cancel_link_quietly(code_))
+                uow.after_commit(
+                    lambda: self._deps.payments.notify(code_, payment_status, "CANCELLED")
+                )
             await uow.commit()
+
+    @staticmethod
+    async def _mark_refund_required(uow: UnitOfWork, payment: Payment | None) -> None:
+        """Side effect REFUND_REQUIRED_IF_PAID (B6 3-3-1): a paid payment waits for its refund
+        (UC23.2, C7); an unpaid one is left alone."""
+        if payment is not None and payment.status == PaymentStatus.PAID:
+            payment.status = PaymentStatus.REFUND_REQUIRED
+            await uow.session.flush()
+
+    # ------------------------------------------------------------------ UC29 expiry (B6 3-5)
+
+    async def expire_unpaid(self, now: datetime) -> int:
+        """Plan C6 rule 8: every VietQR order past the deadline, each in its own transaction;
+        payOS is asked first (reconcile), and an order it cannot answer for waits for the next
+        run. Answers how many orders were settled (paid or cancelled)."""
+        minutes = await self._deps.payments.timeout_minutes()
+        before = now - timedelta(minutes=minutes)
+        async with self._deps.uow_factory() as uow:
+            ids = await OrderRepository(uow.session).find_expired_unpaid(before)
+        handled = 0
+        for order_id in ids:
+            try:
+                handled += await self._expire_one(order_id, before)
+            except Exception:  # one order never stops the others (B6 3-5); logged whole
+                logger.exception("Expiring order %s failed", order_id)
+        return handled
+
+    async def _expire_one(self, order_id: UUID, before: datetime) -> int:
+        async with self._deps.uow_factory() as uow:
+            order = await OrderRepository(uow.session).get_locked(order_id)
+            if order is None or order.status != OrderStatus.AWAITING_PAYMENT:
+                return 0  # a webhook or the buyer won the race
+            if order.created_at >= before:
+                return 0
+            payment = await PaymentRepository(uow.session).get_by_order(order.id, for_update=True)
+            if (
+                payment is None
+                or payment.method != PaymentMethod.VIETQR
+                or payment.status != PaymentStatus.UNPAID
+            ):
+                return 0
+            paid = await self._deps.payments.reconcile(uow, order)
+            if paid is None:
+                logger.warning("payOS unreachable: order %s waits for the next run", order.code)
+                return 0
+            if not paid:
+                await self._deps.payments.cancel_link_quietly(order.code)
+                await self._transitions.transition(
+                    uow, order, OrderStatus.CANCELLED, NOTE_PAYMENT_TIMEOUT
+                )
+                to = await buyer_email(uow, order)
+                params = {
+                    "name": order.receiver_name,
+                    "code": order.code,
+                    "link": self._link(order, None),
+                    "reason": NOTE_PAYMENT_TIMEOUT,
+                }
+                code_ = order.code
+                uow.after_commit(
+                    lambda: self._deps.emails.enqueue(EmailTemplate.ORDER_CANCELLED, to, params)
+                )
+                uow.after_commit(lambda: self._deps.payments.notify(code_, "UNPAID", "CANCELLED"))
+            await uow.commit()
+            return 1
 
     # ------------------------------------------------------------------ UC09 1a (D2)
 
@@ -563,12 +671,7 @@ class OrderService:
         return int(await self._deps.settings.get("order.guest_link_days"))
 
     async def _order_email(self, uow: UnitOfWork, order: Order) -> str:
-        if order.guest_email is not None:
-            return order.guest_email
-        account = await UserRepository(uow.session).get(order.user_id)
-        if account is None:
-            raise AppError("UNAUTHENTICATED", "The account no longer exists")
-        return account.email
+        return await buyer_email(uow, order)
 
 
 def _scope(buyer: Buyer) -> str:
@@ -605,10 +708,8 @@ def _subtotal(items: Sequence[OrderItem]) -> int:
 
 
 def _placed(
-    order: Order, items: Sequence[OrderItem], payment: Payment | None, token: str | None
+    order: Order, items: Sequence[OrderItem], payment: PaymentStarted, token: str | None
 ) -> PlacedOrderOut:
-    if payment is None:
-        raise RuntimeError(f"order {order.code} has no payment row")
     subtotal = _subtotal(items)
     return PlacedOrderOut(
         order=PlacedOrderInfo(
@@ -620,6 +721,6 @@ def _placed(
             total=subtotal + order.shipping_fee,
             created_at=order.created_at,
         ),
-        payment=PaymentStarted(method=payment.method, status=payment.status, amount=payment.amount),
+        payment=payment,
         order_token=token,
     )

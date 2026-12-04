@@ -6,6 +6,7 @@ import logging
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
+import httpx
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -17,8 +18,14 @@ from core_api.adapters.email import (
 )
 from core_api.adapters.login_throttle import RedisLoginThrottle
 from core_api.adapters.passwords import Argon2Hasher
+from core_api.adapters.payments import (
+    FakePaymentGateway,
+    PaymentGateway,
+    PaymentLinkCache,
+    PayOSGateway,
+)
 from core_api.core.config import Settings
-from core_api.core.jobs import RedisIdempotencyStore, RedisStreamPublisher
+from core_api.core.jobs import RedisIdempotencyStore, RedisPubSubNotifier, RedisStreamPublisher
 from core_api.core.security import Rs256Signer, TokenSigner
 from core_api.core.storage import MinioStorage
 from core_api.core.uow import SqlAlchemyUnitOfWork
@@ -77,6 +84,46 @@ def check_public_web_url(settings: Settings) -> None:
         raise RuntimeError("PUBLIC_WEB_URL is needed: the links in e-mails point there")
 
 
+def check_payment_gateway(settings: Settings) -> None:
+    """ADR 0026 D1: production with payOS needs its keys; the fake in production only warns."""
+    if settings.env != "prod":
+        return
+    if settings.payment_gateway == "fake":
+        logger.warning("PAYMENT_GATEWAY=fake in production: VietQR payments are not real")
+        return
+    missing = [
+        name
+        for name, value in (
+            ("PAYOS_CLIENT_ID", settings.payos_client_id),
+            ("PAYOS_API_KEY", settings.payos_api_key.get_secret_value()),
+            ("PAYOS_CHECKSUM_KEY", settings.payos_checksum_key.get_secret_value()),
+        )
+        if not value
+    ]
+    if missing:
+        raise RuntimeError(f"PAYMENT_GATEWAY=payos needs {', '.join(missing)}")
+
+
+def payment_return_url(settings: Settings) -> str:
+    """payOS return and cancel URL: S08 of that order (ADR 0026 D5); `{code}` is filled in."""
+    return f"{settings.public_web_url.rstrip('/')}/checkout/payment/{{code}}?from=payos"
+
+
+def create_payment_gateway(settings: Settings, redis: Redis) -> PaymentGateway:
+    if settings.payment_gateway == "payos":
+        url = payment_return_url(settings)
+        return PayOSGateway(
+            httpx.AsyncClient(),
+            settings.payos_client_id,
+            settings.payos_api_key.get_secret_value(),
+            settings.payos_checksum_key.get_secret_value(),
+            base_url=settings.payos_base_url,
+            return_url=url,
+            cancel_url=url,
+        )
+    return FakePaymentGateway(redis, settings.public_web_url)
+
+
 def check_service_key(settings: Settings) -> None:
     if settings.env == "prod" and not settings.internal_service_key.get_secret_value():
         raise RuntimeError("INTERNAL_SERVICE_KEY is needed: ai_service calls core with it")
@@ -108,19 +155,30 @@ def create_cart_service(
 
 def create_order_service(
     settings: Settings, sessionmaker: async_sessionmaker[AsyncSession], redis: Redis
-) -> OrderService:
+) -> tuple[OrderService, PaymentService]:
     factory = uow_factory(sessionmaker)
+    provider = DbSettingsProvider(factory)
+    emails = RedisEmailQueue(RedisStreamPublisher(redis))
+    payments = PaymentService(
+        create_payment_gateway(settings, redis),
+        PaymentLinkCache(redis),
+        RedisPubSubNotifier(redis),
+        emails,
+        provider,
+        factory,
+        settings.public_web_url,
+    )
     deps = OrderDeps(
         uow_factory=factory,
         pricing=PricingService(factory),
         storage=create_storage(settings),
         idempotency=RedisIdempotencyStore(redis),
-        settings=DbSettingsProvider(factory),
-        emails=RedisEmailQueue(RedisStreamPublisher(redis)),
-        payments=PaymentService(),  # the payOS gateway arrives with C6
+        settings=provider,
+        emails=emails,
+        payments=payments,
         web_url=settings.public_web_url,
     )
-    return OrderService(deps)
+    return OrderService(deps), payments
 
 
 def create_faq_service(sessionmaker: async_sessionmaker[AsyncSession], redis: Redis) -> FaqService:

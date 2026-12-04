@@ -49,6 +49,16 @@ class Settings(BaseSettings):
     # Per client IP on sign-in, registration and password mails (B5 1-5); 0 = off.
     auth_rate_limit_per_minute: int = Field(default=20, ge=0)
 
+    # payOS (B3 5-4; ADR 0026 D1). `fake` runs a deterministic gateway for development, tests
+    # and the demo; `payos` needs the three keys, and refuses to start without them in prod.
+    payment_gateway: Literal["fake", "payos"] = "fake"
+    payos_client_id: str = ""
+    payos_api_key: SecretStr = SecretStr("")
+    payos_checksum_key: SecretStr = SecretStr("")
+    payos_base_url: str = "https://api-merchant.payos.vn"
+    # The expiry job of core-worker (UC29); off for the contract run (ADR 0026 D10).
+    order_expiry_enabled: bool = True
+
     # E-mail (core-worker). No SMTP host in dev: mails are written to the outbox folder.
     smtp_host: str = ""
     smtp_port: int = 587

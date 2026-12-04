@@ -120,11 +120,63 @@ class Checkout:
         return stock
 
     async def ledger(self, variant: uuid.UUID) -> list[tuple]:
+        """Ordered by reason, then delta: the database clock can step (Docker Desktop re-syncs
+        it), so `created_at` is no order to assert on."""
         return await self.shop.sql(
             "SELECT delta, reason, order_id, actor_id FROM core.inventory_ledger "
-            "WHERE variant_id = :id ORDER BY created_at, delta",
+            "WHERE variant_id = :id ORDER BY reason, delta",
             id=variant,
         )
+
+    # ------------------------------------------------------------------ payments (C6)
+
+    @property
+    def fake(self):
+        """The FakePaymentGateway of the app."""
+        return self.shop.app.state.payment_service.gateway
+
+    async def payment(self, code: str, headers: dict[str, str] | None = None, token=None):
+        sent = dict(headers or {})
+        if token is not None:
+            sent["X-Order-Token"] = token
+        return await self.client.get(f"{ORDERS}/{code}/payment", headers=sent)
+
+    async def webhook(self, body: bytes):
+        return await self.client.post(
+            f"{API}/payments/payos/webhook",
+            content=body,
+            headers={"Content-Type": "application/json"},
+        )
+
+    async def pay(self, code: str, amount: int | None = None, reference: str | None = None):
+        """The buyer's transfer as the fake payOS sees it, then its webhook through the API."""
+        if amount is None:
+            amount = (await self.payment_row(code))[4]
+        return await self.webhook(await self.fake.pay(int(code), amount, reference))
+
+    async def expire(self, now) -> int:
+        return await self.shop.app.state.order_service.expire_unpaid(now)
+
+    async def payment_row(self, code: str) -> tuple:
+        """(status, txn_id, paid_at, gateway_ref, amount, method) of the order's payment."""
+        [row] = await self.shop.sql(
+            "SELECT p.status, p.txn_id, p.paid_at, p.gateway_ref, p.amount, p.method "
+            "FROM core.payments p JOIN core.orders o ON o.id = p.order_id WHERE o.code = :code",
+            code=code,
+        )
+        return row
+
+    async def history(self, code: str) -> list[tuple]:
+        """(status, note) rows of the order, oldest first."""
+        return await self.shop.sql(
+            "SELECT h.status, h.note FROM core.order_status_history h "
+            "JOIN core.orders o ON o.id = h.order_id WHERE o.code = :code "
+            "ORDER BY h.created_at, h.id",
+            code=code,
+        )
+
+    async def status(self, code: str) -> str:
+        return (await self.row(code))[3]
 
     async def row(self, code: str) -> tuple:
         [row] = await self.shop.sql(
@@ -182,8 +234,9 @@ async def checkout(shop: Shop) -> AsyncIterator[Checkout]:
     await shop.sql("UPDATE core.promotions SET starts_at = now() - interval '1 day'")
     for statement in WARDS:
         await shop.sql(statement)
-    async for key in shop.redis.scan_iter("core:idem:*"):
-        await shop.redis.delete(key)
+    for pattern in ("core:idem:*", "core:payment:link:*", "core:fakepayos:*"):
+        async for key in shop.redis.scan_iter(pattern):
+            await shop.redis.delete(key)  # order codes repeat when the sequence is recreated
     await shop.register()
     headers, _ = await shop.session()
     yield Checkout(shop, headers)

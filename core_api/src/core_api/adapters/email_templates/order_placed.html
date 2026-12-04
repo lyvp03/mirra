@@ -15,8 +15,12 @@
     <p>Tiền hàng: {{ subtotal | vnd }}<br>
       Phí giao hàng: {{ shipping_fee | vnd }}<br>
       <strong>Tổng cộng: {{ total | vnd }}</strong></p>
-    <p>Thanh toán: {% if payment_method == "COD" %}tiền mặt khi nhận hàng{% else %}chuyển khoản VietQR{% endif %}.
-      Shop sẽ gọi xác nhận trước khi giao.</p>
+    {% if payment_method == "COD" %}
+    <p>Thanh toán: tiền mặt khi nhận hàng. Shop sẽ gọi xác nhận trước khi giao.</p>
+    {% else %}
+    <p>Thanh toán: chuyển khoản VietQR trước {{ deadline }}, nếu không đơn sẽ tự hủy.
+      <a href="{{ payment_url }}" style="color: #840725">Thanh toán ngay</a></p>
+    {% endif %}
     <p><a href="{{ link }}" style="color: #840725">Xem đơn hàng</a></p>
     <p>Mirra</p>
   </body>

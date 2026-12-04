@@ -242,8 +242,8 @@ async def test_ord09_a_guest_cancels_stock_comes_back_with_ledger_history_and_ma
     assert (await checkout.stock(KEM_S), await checkout.stock(DEN_S)) == (5, 2)
     order_id = uuid.UUID(placed["order"]["id"])
     assert await checkout.ledger(KEM_S) == [
-        (-2, "ORDER_PLACED", order_id, None),
         (2, "ORDER_CANCELLED", order_id, None),
+        (-2, "ORDER_PLACED", order_id, None),
     ]
     detail = (await checkout.order(code_, token=token)).json()
     assert (detail["status"], detail["can_cancel"]) == ("CANCELLED", False)
@@ -279,8 +279,8 @@ async def test_ord09_a_customer_cancels_with_the_actor_recorded(checkout: Checko
     )
     assert rows == [("AWAITING_CONFIRMATION", user_id, None), ("CANCELLED", user_id, "Đổi ý")]
     assert await checkout.ledger(KEM_S) == [
-        (-1, "ORDER_PLACED", uuid.UUID(placed["order"]["id"]), user_id),
         (1, "ORDER_CANCELLED", uuid.UUID(placed["order"]["id"]), user_id),
+        (-1, "ORDER_PLACED", uuid.UUID(placed["order"]["id"]), user_id),
     ]
     [mail] = await checkout.mails("ORDER_CANCELLED")
     assert mail["to"] == "lan@example.com"
