@@ -15,7 +15,9 @@ from tests.integration.test_cart_api import empty_catalog
 from tests.integration.test_catalog_api import shop_catalog
 from tests.integration.test_seed import Announcements, MemoryStorage
 
+from core_api.adapters.email import TemplateRenderer
 from core_api.core.uow import SqlAlchemyUnitOfWork
+from core_api.domain.accounts import EmailTemplate
 from core_api.domain.seed import seed_id
 from core_api.services.seed import SeedService
 
@@ -187,8 +189,13 @@ class Checkout:
         return row
 
     async def mails(self, template: str | None = None) -> list[dict]:
-        """The order mails queued (the registration mail is left out), or one template's."""
+        """The order mails queued (the registration mail is left out), or one template's. Every
+        mail is rendered here with the parameters it was queued with: a template variable the
+        service forgot to pass fails the test instead of the worker (found by a click test)."""
         mails = await self.shop.mails()
+        renderer = TemplateRenderer()
+        for mail in mails:
+            renderer.render(EmailTemplate(mail["template"]), mail["params"])
         if template is None:
             return [m for m in mails if m["template"].startswith("ORDER_")]
         return [m for m in mails if m["template"] == template]

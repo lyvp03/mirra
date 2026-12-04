@@ -280,9 +280,25 @@ class PaymentService:
         except InsufficientStock:
             payment.status = PaymentStatus.REFUND_REQUIRED
             await uow.session.flush()
-            self._queue(uow, order, payment.status, to, EmailTemplate.LATE_PAYMENT, reopened=False)
+            self._queue(
+                uow,
+                order,
+                payment.status,
+                to,
+                EmailTemplate.LATE_PAYMENT,
+                reopened=False,
+                amount=payment.amount,
+            )
             return PaymentOutcome.LATE_PAID_REFUND
-        self._queue(uow, order, payment.status, to, EmailTemplate.LATE_PAYMENT, reopened=True)
+        self._queue(
+            uow,
+            order,
+            payment.status,
+            to,
+            EmailTemplate.LATE_PAYMENT,
+            reopened=True,
+            amount=payment.amount,
+        )
         return PaymentOutcome.LATE_PAID_REOPENED
 
     def mark_paid(self, payment: Payment, notice: PaymentNotice) -> None:
