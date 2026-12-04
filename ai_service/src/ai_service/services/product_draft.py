@@ -122,6 +122,7 @@ def _output_schema(slugs: list[str]) -> type[BaseModel]:
         "ProductDraftOutput",
         __doc__="A draft of one product.",
         name=(str, Field(description="English commercial name")),
+        name_vi=(str | None, Field(description="Vietnamese descriptive name")),
         description=(str, Field(description="Vietnamese description")),
         material=(str | None, Field(description="Only if the note states it")),
         category=(category, Field(description="Category slug")),
@@ -139,6 +140,7 @@ def _draft(answer: Any, categories: dict[str, str]) -> ProductDraft:
     slug = answer.category
     return ProductDraft(
         name=name,
+        name_vi=(answer.name_vi or "").strip()[:MAX_NAME_CHARS] or None,
         description=description,
         material=(answer.material or "").strip()[:MAX_NAME_CHARS] or None,
         suggested_category=CategorySuggestion(slug=slug, name=categories[slug]) if slug else None,

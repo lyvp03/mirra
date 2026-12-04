@@ -29,6 +29,7 @@ pytestmark = pytest.mark.integration
 URL = "/ai/v1/product-drafts"
 ARGS = {
     "name": " Lily Mini Dress ",
+    "name_vi": " Đầm Mini Trắng Dáng Chữ A ",
     "description": "Đầm ngắn màu trắng, dáng chữ A.",
     "material": None,
     "category": "dam-vay-lien",
@@ -103,6 +104,7 @@ async def test_pd01_a_draft_from_two_photos(desk: Desk, sessionmaker) -> None:
     assert response.status_code == 200, response.text
     assert response.json() == {
         "name": "Lily Mini Dress",
+        "name_vi": "Đầm Mini Trắng Dáng Chữ A",
         "description": "Đầm ngắn màu trắng, dáng chữ A.",
         "material": None,
         "suggested_category": {"slug": "dam-vay-lien", "name": "Đầm & váy liền"},
@@ -111,7 +113,7 @@ async def test_pd01_a_draft_from_two_photos(desk: Desk, sessionmaker) -> None:
         "ai_generated": True,
     }
     system, human = desk.model.calls[0]["messages"]
-    assert "Mirra" in system.content
+    assert "Mirra" in system.content and "name_vi" in system.content  # the prompt asks for it
     words, *sent = human.content
     assert "dam-vay-lien: Đầm & váy liền" in words["text"] and "vải lụa" in words["text"]
     decoded = [base64.b64decode(p["image_url"]["url"].split(",", 1)[1]) for p in sent]
@@ -119,6 +121,36 @@ async def test_pd01_a_draft_from_two_photos(desk: Desk, sessionmaker) -> None:
     assert max(opened(decoded[1]).size) == 1536 and b"SecretPhone" not in decoded[0]
     assert await costs(sessionmaker) == [("PRODUCT_DRAFT", "fake:draft", 1100, "0.0020")]
     assert [c[:2] for c in desk.core.calls] == [("GET", "/categories")]  # nothing saved
+
+
+@pytest.mark.parametrize("name_vi", [None, "   ", "x" * 250])
+async def test_pd01_name_vi_is_optional_and_trimmed(desk: Desk, name_vi) -> None:
+    """ADR 0028 D12: a draft without a Vietnamese name still prefills the form."""
+    desk.model.responses = [answer({**ARGS, "name_vi": name_vi})]
+
+    response = await desk.post([picture()])
+
+    assert response.status_code == 200, response.text
+    expected = None if name_vi is None or not name_vi.strip() else "x" * 200
+    assert response.json()["name_vi"] == expected and response.json()["name"] == "Lily Mini Dress"
+
+
+async def test_pd01_the_web_origin_may_call_it(desk: Desk, settings) -> None:
+    """Plan c8 section 6: the browser's preflight for the multipart POST with a bearer token
+    (dev: CORS on the web origin; the `app` profile serves /ai/* on the web's own origin)."""
+    response = await desk.client.options(
+        URL,
+        headers={
+            "Origin": settings.web_origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.headers["access-control-allow-origin"] == settings.web_origin
+    assert "authorization" in response.headers["access-control-allow-headers"].lower()
+    assert "POST" in response.headers["access-control-allow-methods"]
 
 
 @pytest.mark.parametrize(

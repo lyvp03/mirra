@@ -3,6 +3,9 @@ one product and may add a short note. The staff member reviews and edits your dr
 
 Fields:
 - name: English commercial name "<female given name> <garment type>", for example "Lily Mini Dress".
+- name_vi: Vietnamese descriptive name of the garment, Title Case, 3 to 8 words naming the type,
+  the main color and one visible feature, for example "Đầm Mini Trắng Dáng Chữ A". Never a
+  translation of the English name; null only if the photos show no garment.
 - description: Vietnamese, 2 to 4 sentences about shape, details, color and when to wear it.
 - material: Vietnamese. Fill it only if the note states it. Otherwise null: a photo cannot prove a
   material.
