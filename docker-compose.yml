@@ -15,6 +15,7 @@ x-ai: &ai
     - path: ./ai_service/.env
       required: false
   environment: &ai-env
+    ENV: ${AI_ENV:-dev}
     DATABASE_URL: postgresql+asyncpg://mirra_ai:${AI_DB_PASSWORD:-mirra_ai_dev}@postgres:5432/${POSTGRES_DB:-mirra}
     REDIS_URL: redis://redis:6379/0
     MINIO_ENDPOINT: minio:9000
