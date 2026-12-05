@@ -1,5 +1,5 @@
 """uv run python -m core_api.workers [run | create-admin | seed | confirm-webhook |
-set-setting KEY VALUE]"""
+set-setting KEY VALUE | backup]"""
 
 import sys
 

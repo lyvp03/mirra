@@ -32,6 +32,7 @@ docker compose exec postgres bash /docker-entrypoint-initdb.d/20-init-core.sh
 | Worker (e-mails) | `uv run python -m core_api.workers` |
 | First Admin (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) | `uv run python -m core_api.workers create-admin` |
 | Catalog, default settings, provinces and wards | `uv run python -m core_api.workers seed` |
+| One backup now (`BACKUP_*`) | `uv run python -m core_api.workers backup` |
 
 `seed` reads `ai_service/data/seed/mirra-data.zip` (or `--zip PATH`) and uploads the product photos to the bucket
 `products`. It never changes or removes a row, so it is safe to run again: products and FAQs are loaded only into
@@ -47,6 +48,28 @@ API documents (`ENV=dev`): <http://127.0.0.1:8000/api/v1/docs>.
 Without `SMTP_HOST` (dev) every e-mail is written to `core_api/.outbox/`; open the file to
 follow its link. ai_service verifies core's tokens: set its
 `JWKS_URL=http://127.0.0.1:8000/api/v1/.well-known/jwks.json`.
+
+## Backups
+
+core-worker backs up every night at 02:00 Asia/Ho_Chi_Minh when `BACKUP_S3_ENDPOINT` is set (B3 5-6):
+`pg_dump -Fc -n core -n ai` as the read-only role `mirra_backup` to `db/YYYY-MM-DD/mirra.dump`, and the bucket
+`products` to `products/YYYY-MM-DD/`, on an S3-compatible store; `BACKUP_KEEP` (7) dated sets of each are kept. The
+bucket `tryon` is never copied (BR16). The image carries `pg_dump` 17; on a machine without it, pass
+`--pg-dump "docker compose exec -T -e PGPASSWORD postgres pg_dump"`.
+
+A Postgres volume created before the backup has no `mirra_backup` role. Create it once:
+
+```bash
+docker compose exec -T postgres bash -s < docker/postgres/init-backup.sh
+```
+
+The restore drill (`scripts/restore_drill.py`) restores the newest set into the database `mirra_restore` and the
+bucket `products-restore` and prints PASS or FAIL:
+
+```bash
+# from the repo root, with BACKUP_S3_* and RESTORE_SOURCE_URL in the environment
+core_api/.venv/Scripts/python.exe -I scripts/restore_drill.py     --pg-prefix "docker compose exec -T -e PGPASSWORD postgres"
+```
 
 ## Checks
 

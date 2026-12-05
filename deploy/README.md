@@ -57,6 +57,7 @@ scp deploy/compose.prod.yml deploy/Caddyfile deploy/deploy.sh deploy/smoke.sh \
     scripts/minio_users.py  mirra@VPS:/srv/mirra/deploy/
 scp docker/postgres/init-ai.sh   mirra@VPS:/srv/mirra/initdb/10-init-ai.sh
 scp docker/postgres/init-core.sh mirra@VPS:/srv/mirra/initdb/20-init-core.sh
+scp docker/postgres/init-backup.sh mirra@VPS:/srv/mirra/initdb/30-init-backup.sh
 # the backup role's bootstrap script, once it exists (plan section 6): 30-init-backup.sh
 scp ai_service/data/seed/mirra-data.zip mirra@VPS:/srv/mirra/seed/
 ```

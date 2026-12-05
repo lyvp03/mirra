@@ -7,7 +7,8 @@ webhook once [payOS: verify]; `set-setting KEY VALUE` changes one business setti
 editor would, with its history row and `settings.updated` (plan C10 D2); raising
 `photo.retention_days` also takes `--terms-version` (plan C9 D20). VALUE is read as JSON when
 it is JSON (5, true, {"lat": 1, "lng": 2}), else as text (2026-12); quote it for text that looks
-like JSON ('"2026"').
+like JSON ('"2026"'). `backup [--pg-dump CMD]` runs the nightly backup once (B3 5-6); `run`
+schedules it at 02:00 Asia/Ho_Chi_Minh when BACKUP_S3_ENDPOINT is set.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
 from core_api.adapters.admin_units_csv import DEFAULT_ADMIN_UNITS, read_admin_units
@@ -33,6 +35,7 @@ from core_api.adapters.payments import PayOSGateway
 from core_api.adapters.seed_archive import SeedArchive
 from core_api.composition import (
     SERVICE_DIR,
+    check_no_dev_values,
     check_payment_gateway,
     create_email_sender,
     create_order_service,
@@ -51,21 +54,27 @@ from core_api.domain.admin_units import resolve
 from core_api.services.bootstrap import create_first_admin
 from core_api.services.seed import SeedService
 from core_api.services.settings import DbSettingsProvider, SettingsService
+from core_api.workers.backup import TIMEZONE, BackupJob, create_backup_job
 from core_api.workers.email import EmailConsumer
 from core_api.workers.order_expiry import OrderExpiryJob
 
 logger = logging.getLogger(__name__)
 
 BLOCK_MS = 5000
-COMMANDS = ("run", "create-admin", "seed", "confirm-webhook", "set-setting")
+COMMANDS = ("run", "create-admin", "seed", "confirm-webhook", "set-setting", "backup")
 EXPIRY_JOB_ID = "order-expiry"
+BACKUP_JOB_ID = "backup"
 # The archive lives with ai_service, which builds its fixtures from it.
 DEFAULT_SEED = SERVICE_DIR.parent / "ai_service" / "data" / "seed" / "mirra-data.zip"
 
 
-def create_scheduler(settings: Settings, expiry: OrderExpiryJob | None) -> AsyncIOScheduler:
+def create_scheduler(
+    settings: Settings, expiry: OrderExpiryJob | None, backup: BackupJob | None = None
+) -> AsyncIOScheduler:
     """The scheduled jobs (B3 3-3, B6 3-5): the expiry job every minute, one run at a time;
-    missed runs fold into one. None of it when the job is switched off."""
+    missed runs fold into one. None of it when the job is switched off. The backup (B3 5-6) at
+    02:00 Asia/Ho_Chi_Minh, when there is one (BACKUP_S3_ENDPOINT); a worker that was down at
+    02:00 still runs it within the hour."""
     scheduler = AsyncIOScheduler(timezone="UTC")
     if expiry is not None and settings.order_expiry_enabled:
         scheduler.add_job(
@@ -75,12 +84,23 @@ def create_scheduler(settings: Settings, expiry: OrderExpiryJob | None) -> Async
             max_instances=1,
             coalesce=True,
         )
+    if backup is not None:
+        scheduler.add_job(
+            backup.run,
+            CronTrigger(hour=2, minute=0, timezone=TIMEZONE),
+            id=BACKUP_JOB_ID,
+            max_instances=1,
+            coalesce=True,
+            misfire_grace_time=3600,
+        )
     return scheduler
 
 
 async def run_worker(settings: Settings) -> None:
     setup_telemetry(settings, "core-worker")
     check_payment_gateway(settings)
+    check_no_dev_values(settings)
+    backup = create_backup_job(settings)
     redis = create_consumer_redis(settings, block_ms=BLOCK_MS)
     jobs_redis = create_redis(settings)
     engine = create_engine(settings)
@@ -93,7 +113,7 @@ async def run_worker(settings: Settings) -> None:
         block_ms=BLOCK_MS,
     )
     orders, _ = create_order_service(settings, create_sessionmaker(engine), jobs_redis)
-    scheduler = create_scheduler(settings, OrderExpiryJob(orders))
+    scheduler = create_scheduler(settings, OrderExpiryJob(orders), backup)
     loop = asyncio.get_running_loop()
     for name in (signal.SIGINT, signal.SIGTERM):
         with suppress(NotImplementedError):  # Windows: Ctrl+C raises KeyboardInterrupt instead
@@ -101,8 +121,9 @@ async def run_worker(settings: Settings) -> None:
     try:
         scheduler.start()
         logger.info(
-            "core-worker started (order expiry %s)",
+            "core-worker started (order expiry %s, backup %s)",
             "on" if settings.order_expiry_enabled else "off",
+            "02:00 Asia/Ho_Chi_Minh" if backup else "off",
         )
         await consumer.run()
     finally:
@@ -111,6 +132,15 @@ async def run_worker(settings: Settings) -> None:
         await jobs_redis.aclose()
         await engine.dispose()
         shutdown_telemetry()
+
+
+async def run_backup(settings: Settings, pg_dump: str = "") -> None:
+    """One backup now (B3 5-6), e.g. before a deploy (plan C11 section 5)."""
+    check_no_dev_values(settings)
+    job = create_backup_job(settings, pg_dump)
+    if job is None:
+        raise ValueError("BACKUP_S3_ENDPOINT is not set: there is no store to back up to")
+    await job.run()
 
 
 async def confirm_webhook(settings: Settings, webhook_url: str) -> None:
@@ -222,6 +252,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="set-setting photo.retention_days: the newer terms that raising it needs (D20)",
     )
+    parser.add_argument(
+        "--pg-dump",
+        default="",
+        help="backup: the pg_dump command line, when it is not on PATH "
+        "(e.g. 'docker compose exec -T -e PGPASSWORD postgres pg_dump')",
+    )
     args = parser.parse_args(argv)
     settings = Settings()
     configure_logging(settings.log_level)
@@ -240,6 +276,8 @@ def main(argv: list[str] | None = None) -> int:
                     if len(args.params) != 2:
                         raise ValueError("set-setting needs KEY VALUE")
                     asyncio.run(set_setting(settings, *args.params, args.terms_version))
+                case "backup":
+                    asyncio.run(run_backup(settings, args.pg_dump))
     except (RuntimeError, ValueError, AppError) as exc:  # missing or wrong configuration
         logger.error("%s", exc)
         return 2

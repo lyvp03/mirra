@@ -12,6 +12,19 @@ COPY src ./src
 RUN uv sync --frozen --no-dev
 
 FROM python:3.12-slim-bookworm
+# pg_dump for the nightly backup (B3 5-6). It must be at least the server's major version (17),
+# newer than Debian's own (15), so it comes from the PGDG repository.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+        https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" \
+        > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends postgresql-client-17 \
+    && apt-get purge -y --auto-remove curl \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --uid 10001 mirra
 WORKDIR /app/core_api
 COPY --from=build /app/core_api /app/core_api
