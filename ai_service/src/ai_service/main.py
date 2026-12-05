@@ -79,7 +79,7 @@ from ai_service.core.checkpoint import (
     create_checkpoint_pool,
     ensure_compatible_loop,
 )
-from ai_service.core.config import Settings
+from ai_service.core.config import Settings, ensure_production_ready
 from ai_service.core.cost import CostGuard
 from ai_service.core.db import create_engine, create_sessionmaker
 from ai_service.core.errors import install_error_handlers
@@ -446,6 +446,7 @@ def create_app(
     image_moderator: ImageModerator | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
+    ensure_production_ready(settings)
     configure_logging(settings.log_level)
     is_dev = settings.env == "dev"
 

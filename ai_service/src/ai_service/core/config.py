@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -117,6 +118,7 @@ class Settings(BaseSettings):
     minio_secret_key: SecretStr = SecretStr("")
     minio_secure: bool = False
     minio_public_endpoint: str = ""  # the host browsers use, when it differs
+    minio_public_secure: bool | None = None  # https for browser URLs; empty: as MINIO_SECURE
     minio_tryon_bucket: str = "tryon"  # private (B3 5-2)
     # Where the try-on provider calls back, and how often a provider without webhooks is
     # polled (stale jobs are checked at the same pace).
@@ -141,3 +143,44 @@ class Settings(BaseSettings):
     decart_token_seconds: int = Field(default=120, ge=1, le=3600)  # Decart's `expiresIn` range
     # MediaPipe pose model: python scripts/fetch_models.py
     person_model_path: str = ".models/pose_landmarker_lite.task"
+
+    @field_validator("minio_public_secure", mode="before")
+    @classmethod
+    def _empty_is_unset(cls, value: object) -> object:
+        """`MINIO_PUBLIC_SECURE=` (as in .env.example) means "as MINIO_SECURE"."""
+        return None if value == "" else value
+
+
+# The development values of docker-compose.yml and .env.example (plan C11 section 2).
+DEV_DATABASE_PASSWORDS = frozenset({"mirra_ai_dev"})
+DEV_MINIO_SECRET_KEYS = frozenset({"mirra_minio_dev"})
+DEV_CORE_SERVICE_KEYS = frozenset({"mirra_internal_dev"})
+DEV_INTERNAL_SERVICE_KEYS = frozenset({"mirra_ai_internal_dev"})
+
+
+def dev_values_in(settings: Settings) -> list[str]:
+    """The variables that still hold a known development value. A file:// JWKS is the dev key
+    of scripts/dev_keys.py: production reads core's JWKS over HTTP."""
+    found = []
+    if urlsplit(settings.database_url).password in DEV_DATABASE_PASSWORDS:
+        found.append("DATABASE_URL")
+    if settings.minio_secret_key.get_secret_value() in DEV_MINIO_SECRET_KEYS:
+        found.append("MINIO_SECRET_KEY")
+    if settings.core_service_key.get_secret_value() in DEV_CORE_SERVICE_KEYS:
+        found.append("CORE_SERVICE_KEY")
+    if settings.internal_service_key.get_secret_value() in DEV_INTERNAL_SERVICE_KEYS:
+        found.append("INTERNAL_SERVICE_KEY")
+    if settings.jwks_url.lower().startswith("file:"):
+        found.append("JWKS_URL")
+    return found
+
+
+def ensure_production_ready(settings: Settings) -> None:
+    """With ENV=prod the service refuses to start on a development secret."""
+    if settings.env != "prod":
+        return
+    if found := dev_values_in(settings):
+        raise RuntimeError(
+            "ENV=prod with development values in " + ", ".join(found) + ": set real secrets "
+            "(and JWKS_URL to core's https JWKS) before starting in production"
+        )

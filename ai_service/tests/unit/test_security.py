@@ -195,7 +195,8 @@ def test_jwks_unavailable_is_503_not_401(tmp_path: Path, make_token) -> None:
 
 
 def test_me_check_is_not_registered_outside_dev(jwks_file: Path, make_token) -> None:
-    app = create_app(build_settings(env="prod", jwks_url=jwks_file.as_uri()))
+    # "test", not "prod": production refuses the file:// JWKS (test_production_guard).
+    app = create_app(build_settings(env="test", jwks_url=jwks_file.as_uri()))
     with TestClient(app, raise_server_exceptions=False) as client:
         response = client.get(ME_CHECK, headers={"Authorization": f"Bearer {make_token()}"})
     assert response.status_code == 404

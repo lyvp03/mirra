@@ -42,11 +42,13 @@ class Notifier(ABC):
 
 
 class IdempotencyStore(ABC):
-    @abstractmethod
-    async def get(self, key: str) -> str | None: ...
+    """B6 2, the same interface as core's: a response per `(scope, Idempotency-Key)`."""
 
     @abstractmethod
-    async def put(self, key: str, value: str) -> None: ...
+    async def get(self, key: str, scope: str) -> dict[str, Any] | None: ...
+
+    @abstractmethod
+    async def save(self, key: str, scope: str, response: dict[str, Any], ttl: int) -> None: ...
 
 
 class RedisStreamPublisher(JobQueue):
@@ -103,12 +105,18 @@ class RedisPubSubNotifier(Notifier):
 
 
 class RedisIdempotencyStore(IdempotencyStore):
-    def __init__(self, redis: Redis, ttl: int = IDEMPOTENCY_TTL_SECONDS) -> None:
+    def __init__(self, redis: Redis) -> None:
         self._redis = redis
-        self._ttl = ttl
 
-    async def get(self, key: str) -> str | None:
-        return await self._redis.get(f"ai:idem:{key}")
+    async def get(self, key: str, scope: str) -> dict[str, Any] | None:
+        stored = await self._redis.get(_idempotency_key(key, scope))
+        return None if stored is None else json.loads(stored)
 
-    async def put(self, key: str, value: str) -> None:
-        await self._redis.set(f"ai:idem:{key}", value, ex=self._ttl)
+    async def save(self, key: str, scope: str, response: dict[str, Any], ttl: int) -> None:
+        # Not NX, unlike core: a saved job whose request never committed is replaced by the
+        # retry's job (the caller holds the user's advisory lock).
+        await self._redis.set(_idempotency_key(key, scope), json.dumps(response), ex=ttl)
+
+
+def _idempotency_key(key: str, scope: str) -> str:
+    return f"ai:idem:{scope}:{key}"

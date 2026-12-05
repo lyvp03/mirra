@@ -48,17 +48,21 @@ class MinioStorage(ObjectStorage):
         *,
         secure: bool = False,
         public_endpoint: str = "",
+        public_secure: bool | None = None,
     ) -> None:
-        """`public_endpoint`: the host browsers reach MinIO at, when it differs (B3 5-1)."""
+        """`public_endpoint`: the host browsers reach MinIO at, when it differs (B3 5-1); it
+        may use HTTPS (`public_secure`, None = as `secure`) while uploads stay on the internal
+        network. Public and signed URLs both use it, as in core."""
+        browsers_secure = secure if public_secure is None else public_secure
 
-        def client(host: str) -> Minio:
+        def client(host: str, tls: bool) -> Minio:
             return Minio(
-                host, access_key=access_key, secret_key=secret_key, secure=secure, region=REGION
+                host, access_key=access_key, secret_key=secret_key, secure=tls, region=REGION
             )
 
-        self._client = client(endpoint)
-        self._public = client(public_endpoint or endpoint)
-        scheme = "https" if secure else "http"
+        self._client = client(endpoint, secure)
+        self._public = client(public_endpoint or endpoint, browsers_secure)
+        scheme = "https" if browsers_secure else "http"
         self._public_base = f"{scheme}://{public_endpoint or endpoint}"
         self._buckets: set[str] = set()
 

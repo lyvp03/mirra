@@ -21,7 +21,7 @@ from ai_service.adapters.object_storage import ObjectStorage
 from ai_service.adapters.tryon_provider import TryOnProvider
 from ai_service.core.cost import CostGuard, Feature
 from ai_service.core.errors import AppError
-from ai_service.core.jobs import IdempotencyStore, JobQueue, Notifier
+from ai_service.core.jobs import IDEMPOTENCY_TTL_SECONDS, IdempotencyStore, JobQueue, Notifier
 from ai_service.core.security import CurrentUser
 from ai_service.core.settings_provider import SettingsProvider
 from ai_service.core.uow import UnitOfWork
@@ -289,15 +289,15 @@ class TryOnService:
         await deps.guard.ensure_available(Feature.TRYON_IMAGE, self._clock())
         await self._check_items(deps, JobKind(cmd.kind), cmd.variant_ids)
         limits = await self._limits()
-        key = f"tryon:{user.id}:{idem_key}"
+        scope = f"tryon:{user.id}"
         async with self._uow_factory() as uow:
             await uow.advisory_lock(user_lock_key(user.id))
             jobs = TryOnJobRepository(uow.session)
-            if replay := await self._replay(jobs, deps, key):
+            if replay := await self._replay(jobs, deps, idem_key, scope):
                 job_id, cached = replay
             else:
                 job_id, cached = await self._find_or_add(uow, user, cmd, limits)
-                await deps.idempotency.put(key, f"{int(cached)}:{job_id}")
+                await self._remember(deps, idem_key, scope, job_id, cached)
                 if not cached:
                     uow.after_commit(lambda: self._enqueue(deps, job_id))
                 await uow.commit()
@@ -311,11 +311,11 @@ class TryOnService:
             await self._require_consent(uow, user)
         await deps.guard.ensure_available(Feature.TRYON_VIDEO, self._clock())
         limits = await self._limits()
-        key = f"tryon-video:{user.id}:{idem_key}"
+        scope = f"tryon-video:{user.id}"
         async with self._uow_factory() as uow:
             await uow.advisory_lock(user_lock_key(user.id))
             jobs = TryOnJobRepository(uow.session)
-            if replay := await self._replay(jobs, deps, key):
+            if replay := await self._replay(jobs, deps, idem_key, scope):
                 video_id = replay[0]
             else:
                 source = await jobs.get_owned(job_id, user.id)
@@ -334,7 +334,7 @@ class TryOnService:
                         source_job_id=source.id,
                     )
                 )
-                await deps.idempotency.put(key, f"0:{video_id}")
+                await self._remember(deps, idem_key, scope, video_id, cached=False)
                 uow.after_commit(lambda: self._enqueue(deps, video_id))
                 await uow.commit()
         return await self._job_out(user, video_id)
@@ -355,16 +355,23 @@ class TryOnService:
             raise AppError("QUOTA_EXCEEDED", str(exc), extensions={"reset_at": reset_at}) from exc
 
     async def _replay(
-        self, jobs: TryOnJobRepository, deps: TryOnJobDeps, key: str
+        self, jobs: TryOnJobRepository, deps: TryOnJobDeps, key: str, scope: str
     ) -> tuple[UUID, bool] | None:
         """The first answer given for this Idempotency-Key (B5 1-5)."""
-        stored = await deps.idempotency.get(key)
+        stored = await deps.idempotency.get(key, scope)
         if stored is None:
             return None
-        cached, job_id = stored.split(":", 1)
-        if await jobs.get(UUID(job_id)) is None:  # that request failed before its commit
+        job_id = UUID(stored["job_id"])
+        if await jobs.get(job_id) is None:  # that request failed before its commit
             return None
-        return UUID(job_id), cached == "1"
+        return job_id, bool(stored["cached"])
+
+    @staticmethod
+    async def _remember(
+        deps: TryOnJobDeps, key: str, scope: str, job_id: UUID, cached: bool
+    ) -> None:
+        response = {"job_id": str(job_id), "cached": cached}
+        await deps.idempotency.save(key, scope, response, IDEMPOTENCY_TTL_SECONDS)
 
     async def _find_or_add(
         self, uow: UnitOfWork, user: CurrentUser, cmd: CreateJobCmd, limits: QuotaLimits

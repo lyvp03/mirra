@@ -40,7 +40,7 @@ from ai_service.composition import (
     tryon_callback_url,
 )
 from ai_service.core.checkpoint import create_checkpoint_pool, ensure_compatible_loop
-from ai_service.core.config import Settings
+from ai_service.core.config import Settings, ensure_production_ready
 from ai_service.core.cost import CostGuard
 from ai_service.core.db import create_engine, create_sessionmaker
 from ai_service.core.jobs import RedisPubSubNotifier
@@ -299,6 +299,7 @@ def main(
     parser.add_argument("command", nargs="?", choices=COMMANDS, default="run")
     command = parser.parse_args(argv).command
     settings = Settings()
+    ensure_production_ready(settings)
     configure_logging(settings.log_level)
     core = core or create_core(settings)
     embedder = embedder or create_embedder(settings)
