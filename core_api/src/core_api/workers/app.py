@@ -3,19 +3,24 @@ VietQR orders past their payment deadline (`OrderExpiryJob`, UC29; off with
 `ORDER_EXPIRY_ENABLED=false`, ADR 0026 D10); `create-admin` creates the first Admin from
 ADMIN_EMAIL and ADMIN_PASSWORD; `seed [--zip PATH] [--admin-units PATH]` loads the catalog, the
 default settings, and the provinces and wards (B4 8-3); `confirm-webhook URL` registers our payOS
-webhook once [payOS: verify].
+webhook once [payOS: verify]; `set-setting KEY VALUE` changes one business setting as the Admin's
+editor would, with its history row and `settings.updated` (plan C10 D2). VALUE is read as JSON when
+it is JSON (5, true, {"lat": 1, "lng": 2}), else as text (2026-12); quote it for text that looks
+like JSON ('"2026"').
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import logging
 import os
 import signal
 import socket
 from contextlib import suppress
 from pathlib import Path
+from typing import Any
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
@@ -44,13 +49,14 @@ from core_api.core.telemetry import instrument_engine, setup_telemetry, shutdown
 from core_api.domain.admin_units import resolve
 from core_api.services.bootstrap import create_first_admin
 from core_api.services.seed import SeedService
+from core_api.services.settings import DbSettingsProvider, SettingsService
 from core_api.workers.email import EmailConsumer
 from core_api.workers.order_expiry import OrderExpiryJob
 
 logger = logging.getLogger(__name__)
 
 BLOCK_MS = 5000
-COMMANDS = ("run", "create-admin", "seed", "confirm-webhook")
+COMMANDS = ("run", "create-admin", "seed", "confirm-webhook", "set-setting")
 EXPIRY_JOB_ID = "order-expiry"
 # The archive lives with ai_service, which builds its fixtures from it.
 DEFAULT_SEED = SERVICE_DIR.parent / "ai_service" / "data" / "seed" / "mirra-data.zip"
@@ -170,9 +176,38 @@ async def load_admin_units(settings: Settings, path: Path) -> None:
         await engine.dispose()
 
 
+def setting_value(raw: str) -> Any:
+    """JSON when it parses, else the text itself."""
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return raw
+
+
+async def set_setting(settings: Settings, key: str, raw: str) -> None:
+    """Idempotent: the value a setting already has writes nothing. Unknown keys and invalid
+    values raise AppError (exit code 2)."""
+    engine = create_engine(settings)
+    instrument_engine(engine)
+    redis = create_redis(settings)
+    try:
+        factory = uow_factory(create_sessionmaker(engine))
+        service = SettingsService(DbSettingsProvider(factory), factory, RedisStreamPublisher(redis))
+        out = await service.update(key, setting_value(raw), actor=None)
+        value = json.dumps(out.value, ensure_ascii=False)
+        if out.changed:
+            logger.info("Setting %s = %s (history written, settings.updated sent)", key, value)
+        else:
+            logger.info("Setting %s is already %s: nothing written", key, value)
+    finally:
+        await redis.aclose()
+        await engine.dispose()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="core-worker", description=__doc__)
     parser.add_argument("command", nargs="?", choices=COMMANDS, default="run")
+    parser.add_argument("params", nargs="*", help="set-setting: KEY VALUE")
     parser.add_argument("--zip", type=Path, default=DEFAULT_SEED, help="archive to seed")
     parser.add_argument(
         "--admin-units", type=Path, default=DEFAULT_ADMIN_UNITS, help="provinces and wards CSV"
@@ -192,6 +227,10 @@ def main(argv: list[str] | None = None) -> int:
                     asyncio.run(seed(settings, args.zip, args.admin_units))
                 case "confirm-webhook":
                     asyncio.run(confirm_webhook(settings, args.url))
+                case "set-setting":
+                    if len(args.params) != 2:
+                        raise ValueError("set-setting needs KEY VALUE")
+                    asyncio.run(set_setting(settings, *args.params))
     except (RuntimeError, ValueError, AppError) as exc:  # missing or wrong configuration
         logger.error("%s", exc)
         return 2

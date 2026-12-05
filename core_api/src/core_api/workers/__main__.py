@@ -1,4 +1,5 @@
-"""uv run python -m core_api.workers [run|create-admin]"""
+"""uv run python -m core_api.workers [run | create-admin | seed | confirm-webhook |
+set-setting KEY VALUE]"""
 
 import sys
 

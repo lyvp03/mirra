@@ -78,7 +78,8 @@ def _cover_every_distance(tiers: list[Tier]) -> list[Tier]:
 
 
 Tiers = Annotated[list[Tier], Field(min_length=1), AfterValidator(_cover_every_distance)]
-Version = Annotated[str, StringConstraints(strict=True, max_length=50, pattern=r"\S")]
+# `YYYY-MM`, at most 20 characters, as ai_service stores it (plan C10 D13).
+Version = Annotated[str, StringConstraints(strict=True, max_length=20, pattern=r"\S")]
 
 
 @dataclass(frozen=True)
@@ -96,7 +97,7 @@ _SCHEMAS: dict[str, SettingSchema] = {
     "tryon.enabled": _setting(StrictBool, True, public=True),
     "tryon.daily_image_quota": _setting(_whole(0, 50), 5, public=True),
     "tryon.daily_video_quota": _setting(_whole(0, 20), 2, public=True),
-    "tryon.terms_version": _setting(Version, "2026-11", public=True),
+    "tryon.terms_version": _setting(Version, "2026-12", public=True),  # plan C10 D1
     "photo.retention_days": _setting(_whole(1, 30), 30, public=True),
     "webcam.enabled": _setting(StrictBool, True, public=True),
     "webcam.session_seconds": _setting(_whole(5, 60), 20, public=True),

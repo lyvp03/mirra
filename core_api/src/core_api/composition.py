@@ -161,7 +161,7 @@ def create_catalog_services(
     view = AdminProductView(storage, bucket)
     pricing = PricingService(factory, events=events, view=view)
     catalog = CatalogService(factory, pricing, storage, provider, events, bucket=bucket)
-    return catalog, pricing, SettingsService(provider)
+    return catalog, pricing, SettingsService(provider, factory, events)
 
 
 def create_cart_service(
