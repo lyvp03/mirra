@@ -68,7 +68,7 @@ logger = logging.getLogger(__name__)
 
 MAX_PHOTOS = 3  # UC14.2
 SIGNED_URL_TTL = 900  # plan 2.5
-DEFAULT_TERMS_VERSION = "2026-11"
+DEFAULT_TERMS_VERSION = "2026-12"
 DEFAULT_IMAGE_QUOTA, DEFAULT_VIDEO_QUOTA = 5, 2  # B5 7-2
 JOB_STREAM = "mirra:jobs:tryon"
 STREAM_LIMIT = timedelta(minutes=11)  # a job times out after 10 (plan 2.5)

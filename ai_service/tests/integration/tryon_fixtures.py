@@ -96,7 +96,7 @@ class Atelier:
         """A consenting customer with one saved photo."""
         headers = self.user()
         await self.client.post(
-            f"{BASE}/consent", json={"terms_version": "2026-11"}, headers=headers
+            f"{BASE}/consent", json={"terms_version": "2026-12"}, headers=headers
         )
         return headers, await self.photo(headers, colour)
 

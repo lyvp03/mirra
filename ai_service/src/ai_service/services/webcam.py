@@ -51,7 +51,7 @@ WEBCAM_BUDGET_LOCK = int.from_bytes(
 )
 SWEEP_GRACE = timedelta(seconds=10)  # plan 2.3
 DEFAULT_LIMITS = WebcamLimits(session_seconds=20, daily_sessions=1, budget_seconds=250)
-DEFAULT_TERMS_VERSION = "2026-11"
+DEFAULT_TERMS_VERSION = "2026-12"
 
 
 @dataclass(frozen=True)

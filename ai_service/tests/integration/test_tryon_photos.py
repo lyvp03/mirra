@@ -44,7 +44,7 @@ class Studio:
     async def consenting(self) -> dict[str, str]:
         headers = self.user()
         response = await self.client.post(
-            f"{BASE}/consent", json={"terms_version": "2026-11"}, headers=headers
+            f"{BASE}/consent", json={"terms_version": "2026-12"}, headers=headers
         )
         assert response.status_code == 204, response.text
         return headers
@@ -78,21 +78,21 @@ def code(response) -> tuple[int, str]:
 async def test_tf03_f5_no_upload_without_consent(studio: Studio) -> None:
     lan = studio.user()
     status = await studio.client.get(f"{BASE}/consent", headers=lan)
-    assert status.json() == {"terms_version": "2026-11", "accepted": False, "accepted_at": None}
+    assert status.json() == {"terms_version": "2026-12", "accepted": False, "accepted_at": None}
     assert code(await studio.upload(lan)) == (403, "CONSENT_REQUIRED")
     assert studio.storage.objects == {} and studio.detector.seen == []
 
 
 async def test_tf03_consent_is_per_terms_version(studio: Studio) -> None:
     lan = await studio.consenting()
-    await studio.client.post(f"{BASE}/consent", json={"terms_version": "2026-11"}, headers=lan)
+    await studio.client.post(f"{BASE}/consent", json={"terms_version": "2026-12"}, headers=lan)
     assert (await studio.client.get(f"{BASE}/consent", headers=lan)).json()["accepted"]
 
     studio.settings.values["tryon.terms_version"] = "2027-01"  # new terms
     assert not (await studio.client.get(f"{BASE}/consent", headers=lan)).json()["accepted"]
     assert code(await studio.upload(lan)) == (403, "CONSENT_REQUIRED")
     old = await studio.client.post(
-        f"{BASE}/consent", json={"terms_version": "2026-11"}, headers=lan
+        f"{BASE}/consent", json={"terms_version": "2026-12"}, headers=lan
     )
     assert code(old) == (422, "VALIDATION_ERROR")
 

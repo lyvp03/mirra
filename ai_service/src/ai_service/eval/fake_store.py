@@ -16,7 +16,7 @@ SETTINGS: dict[str, Any] = {  # keys and defaults of B5 7-2
     "tryon.enabled": True,
     "tryon.daily_image_quota": 5,
     "tryon.daily_video_quota": 2,
-    "tryon.terms_version": "2026-11",
+    "tryon.terms_version": "2026-12",
     "photo.retention_days": 30,
     "webcam.enabled": True,
     "webcam.session_seconds": 20,
