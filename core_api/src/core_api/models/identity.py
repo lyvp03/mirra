@@ -38,7 +38,7 @@ class AuthToken(Base):
         CheckConstraint(
             "kind IN ('REFRESH', 'VERIFY_EMAIL', 'RESET_PASSWORD', 'SET_PASSWORD')", "kind"
         ),
-        Index("ix_auth_tokens_user_id", "user_id"),
+        Index("ix_auth_tokens_user_id_kind", "user_id", "kind"),  # B4 8-1
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

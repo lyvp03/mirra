@@ -19,6 +19,7 @@ from tests.conftest import build_settings, new_key_pem
 
 from core_api.adapters import email as email_module
 from core_api.adapters.email import (
+    SUBJECTS,
     OutboxEmailSender,
     SmtpEmailSender,
     TemplateRenderer,
@@ -203,12 +204,24 @@ def test_id09_a_mail_escapes_what_users_typed() -> None:
     assert 'href="https://m/?token=a"' in mail.html
 
 
-def test_id09_a_missing_value_or_template_is_an_error() -> None:
+def test_id09_a_missing_value_or_template_is_an_error(monkeypatch) -> None:
     renderer = TemplateRenderer()
     with pytest.raises(Exception, match="link"):
         renderer.render(EmailTemplate.RESET_PASSWORD, {"name": "Lan"})
+    monkeypatch.delitem(SUBJECTS, EmailTemplate.STAFF_INVITE)
     with pytest.raises(ValueError, match="No e-mail template"):
-        renderer.render(EmailTemplate.STAFF_INVITE, {})  # arrives with C9
+        renderer.render(EmailTemplate.STAFF_INVITE, {"name": "Lan", "link": "https://m/"})
+
+
+def test_adm04_every_template_has_a_subject_and_a_page() -> None:
+    renderer = TemplateRenderer()
+    invite = renderer.render(
+        EmailTemplate.STAFF_INVITE, {"name": "Lan", "link": "https://m/set-password?token=a"}
+    )
+
+    assert set(SUBJECTS) == set(EmailTemplate)
+    assert invite.subject == "Lời mời tham gia quản trị Mirra"
+    assert 'href="https://m/set-password?token=a"' in invite.html and "24 giờ" in invite.html
 
 
 async def test_id09_the_dev_outbox_writes_files(tmp_path) -> None:

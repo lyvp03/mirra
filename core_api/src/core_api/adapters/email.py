@@ -29,6 +29,7 @@ TEMPLATE_DIR = Path(__file__).with_name("email_templates")
 SUBJECTS: dict[EmailTemplate, str] = {
     EmailTemplate.VERIFY_EMAIL: "Xác thực email của bạn tại Mirra",
     EmailTemplate.RESET_PASSWORD: "Đặt lại mật khẩu Mirra",
+    EmailTemplate.STAFF_INVITE: "Lời mời tham gia quản trị Mirra",
     EmailTemplate.ORDER_PLACED: "Mirra đã nhận đơn hàng của bạn",
     EmailTemplate.ORDER_CANCELLED: "Đơn hàng Mirra của bạn đã hủy",
     EmailTemplate.ORDER_STATUS_CHANGED: "Đơn hàng Mirra của bạn có cập nhật",

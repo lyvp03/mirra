@@ -38,6 +38,11 @@ class Settings(BaseSettings):
 
     # What ai_service shows on /internal/v1 (B5 2-5); empty closes those routes.
     internal_service_key: SecretStr = SecretStr("")
+    # ai_service for the report's AI numbers (B5 4-3; plan C9 D19): its base URL, without
+    # /internal/v1, and the key core shows it (ai_service's INTERNAL_SERVICE_KEY). One key per
+    # direction. Empty URL: the report has no AI part.
+    ai_service_url: str = ""
+    ai_service_key: SecretStr = SecretStr("")
 
     # Access tokens (B5 2-1). Relative paths are relative to core_api/. Create dev keys
     # with scripts/dev_keys.py. After replacing the key, list the old public key as

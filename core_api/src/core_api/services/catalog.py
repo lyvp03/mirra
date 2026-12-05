@@ -26,6 +26,7 @@ from core_api.domain.catalog import (
     ordered_images,
     size_order,
 )
+from core_api.domain.reviews import rating_average
 from core_api.models.catalog import Product, ProductVariant
 from core_api.repositories.catalog import (
     CategoryRepository,
@@ -33,6 +34,7 @@ from core_api.repositories.catalog import (
     VariantRepository,
 )
 from core_api.repositories.faqs import FaqRepository
+from core_api.repositories.reviews import ReviewRepository
 from core_api.schemas.catalog import (
     CardVariant,
     CategoryOut,
@@ -86,7 +88,8 @@ class CatalogService(ProductAdmin):
             prices = await self._pricing.of_products(
                 uow, {p.id: _base(p) for p in found.items}, now
             )
-            cards = [self._card(p, prices[p.id]) for p in found.items]
+            ratings = await ReviewRepository(uow.session).ratings([p.id for p in found.items])
+            cards = [self._card(p, prices[p.id], ratings.get(p.id)) for p in found.items]
         return Page(cards, found.page, found.page_size, found.total)
 
     async def get_product(self, slug: str) -> ProductDetail:
@@ -97,7 +100,8 @@ class CatalogService(ProductAdmin):
             if product is None or product.status != ProductStatus.PUBLISHED:
                 raise AppError("NOT_FOUND", "No such product")
             prices = await self._pricing.of_products(uow, {product.id: _base(product)}, now)
-            card = self._card(product, prices[product.id])
+            ratings = await ReviewRepository(uow.session).ratings([product.id])
+            card = self._card(product, prices[product.id], ratings.get(product.id))
             stock = {v.id: v.stock for v in product.variants}
             chart = product.size_chart
             return ProductDetail(
@@ -111,8 +115,10 @@ class CatalogService(ProductAdmin):
                 else None,
             )
 
-    def _card(self, product: Product, price: int) -> ProductCard:
+    def _card(self, product: Product, price: int, rating: tuple[int, int] | None) -> ProductCard:
+        """`rating`: (sum, count) of the visible reviews (D15)."""
         base = _base(product)
+        total, count = rating or (0, 0)
         colors = colour_order(product.variants)
         rank = {color: position for position, color in enumerate(colors)}
 
@@ -130,8 +136,8 @@ class CatalogService(ProductAdmin):
             price=base,
             sale_price=price if price < base else None,
             try_on_enabled=product.try_on_enabled,
-            rating_avg=None,  # reviews: roadmap C9
-            rating_count=0,
+            rating_avg=rating_average(total, count),
+            rating_count=count,
             variants=[
                 CardVariant(
                     id=v.id,

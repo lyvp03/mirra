@@ -53,7 +53,7 @@ from core_api.domain.catalog import (
 from core_api.domain.events import CATALOG_STREAM, PRODUCT_CHANGED, Change
 from core_api.domain.inventory import LedgerReason, StockPolicy
 from core_api.domain.pricing import PriceCalculator
-from core_api.models.catalog import Category, Product, ProductImage, ProductVariant
+from core_api.models.catalog import Category, Product, ProductImage, ProductVariant, SizeChart
 from core_api.repositories.catalog import (
     CategoryRepository,
     ImageRepository,
@@ -79,6 +79,7 @@ from core_api.schemas.admin_catalog import (
     VariantCreate,
     VariantPatch,
 )
+from core_api.schemas.settings import SizeChartDetail, SizeChartPut
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +93,10 @@ _TRY_ON = TryOnPolicy()
 
 
 # --------------------------------------------------------------------------- shared helpers
+
+
+def _chart(chart: SizeChart) -> SizeChartDetail:
+    return SizeChartDetail(id=chart.id, name=chart.name, measurements=chart.measurements)
 
 
 def audit(actor: CurrentUser, action: str, product_id: UUID, fields: Iterable[str] = ()) -> None:
@@ -356,6 +361,35 @@ class ProductAdmin:
         async with self._uow_factory() as uow:
             charts = await SizeChartRepository(uow.session).list()
             return SizeChartList(items=[SizeChartRef(id=c.id, name=c.name) for c in charts])
+
+    async def get_size_chart(self, chart_id: UUID) -> SizeChartDetail:
+        async with self._uow_factory() as uow:
+            chart = await SizeChartRepository(uow.session).get(chart_id)
+            if chart is None:
+                raise AppError("NOT_FOUND", "No such size chart")
+            return _chart(chart)
+
+    async def update_size_chart(
+        self, chart_id: UUID, cmd: SizeChartPut, actor: CurrentUser
+    ) -> SizeChartDetail:
+        """Admin, in the settings screen (plan C9 D23): a log line, no history. Product pages
+        read the chart live, and no index document holds it, so no event is sent."""
+        async with self._uow_factory() as uow:
+            chart = await SizeChartRepository(uow.session).get_locked(chart_id)
+            if chart is None:
+                raise AppError("NOT_FOUND", "No such size chart")
+            chart.name = cmd.name
+            chart.measurements = cmd.measurements.model_dump()
+            out = _chart(chart)
+            await uow.commit()
+        line = {
+            "actor_id": str(actor.id),
+            "role": str(actor.role),
+            "action": "size_chart.update",
+            "size_chart_id": str(chart_id),
+        }
+        logger.info("catalog.audit %s", json.dumps(line, ensure_ascii=False))
+        return out
 
     # ------------------------------------------------------------------ products (UC17.1, 17.2)
 

@@ -58,11 +58,13 @@ from core_api.domain.shipping import DistanceTierStrategy, ShippingLimits, Shipp
 from core_api.models.admin_units import Ward
 from core_api.models.catalog import Product, ProductVariant
 from core_api.models.orders import Order, OrderItem, Payment
+from core_api.models.reviews import Review
 from core_api.repositories.admin_units import AdminUnitRepository
 from core_api.repositories.cart import CartItemRepository
 from core_api.repositories.catalog import VariantRepository
 from core_api.repositories.identity import UserRepository
 from core_api.repositories.orders import LedgerRepository, OrderRepository, PaymentRepository
+from core_api.repositories.reviews import ReviewRepository
 from core_api.schemas.admin import (
     AdminActor,
     AdminHistoryOut,
@@ -85,6 +87,7 @@ from core_api.schemas.orders import (
     QuoteProblem,
     ShippingOut,
 )
+from core_api.schemas.reviews import LineReview
 from core_api.services.cart import IDEMPOTENCY_TTL, line_out, purchasable, variant_thumbnail
 from core_api.services.order_access import buyer_email, order_link, owned_order, payment_link
 from core_api.services.payments import PaymentFacts, PaymentService
@@ -490,6 +493,7 @@ class OrderService:
             raise RuntimeError(f"order {order.code} has no payment row")  # B4 4.14: always one
         ward, province_name = await _ward(uow, order.ward_code)
         history = await orders.history_of(order.id)
+        reviews = await ReviewRepository(uow.session).for_order(order.id)
         summary = self._summary(order, lines, payment)
         return OrderDetail(
             **summary.model_dump(exclude={"payment"}),
@@ -503,6 +507,7 @@ class OrderService:
                     unit_price=item.unit_price,
                     quantity=item.quantity,
                     thumbnail_url=variant_thumbnail(self._deps.storage, variant, product),
+                    review=_line_review(reviews.get(item.variant_id)),
                 )
                 for item, variant, product in lines
             ],
@@ -918,6 +923,17 @@ async def _ward(uow: UnitOfWork, code: str) -> tuple[Ward, str]:
 
 def _shipping_out(quote: ShippingQuote) -> ShippingOut:
     return ShippingOut(fee=quote.fee, distance_km=quote.distance_km, free=quote.free)
+
+
+def _line_review(review: Review | None) -> LineReview | None:
+    if review is None:
+        return None
+    return LineReview(
+        rating=review.rating,
+        content=review.content,
+        hidden=review.hidden,
+        created_at=review.created_at,
+    )
 
 
 def _subtotal(items: Sequence[OrderItem]) -> int:

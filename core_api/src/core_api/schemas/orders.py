@@ -12,6 +12,7 @@ from core_api.domain.orders import OrderStatus, PaymentMethod, PaymentStatus
 from core_api.schemas.cart import CartLineOut, Quantity
 from core_api.schemas.common import UtcDateTime
 from core_api.schemas.identity import Email, FullName, Phone, Street, WardCode
+from core_api.schemas.reviews import LineReview
 
 MAX_LINES = 50
 Reason = Annotated[
@@ -161,6 +162,7 @@ class OrderItemOut(BaseModel):
     unit_price: int
     quantity: int
     thumbnail_url: str | None
+    review: LineReview | None  # the buyer's review of this line (UC11; plan C9)
 
 
 class OrderPaymentOut(PaymentBrief):

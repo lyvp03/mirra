@@ -14,6 +14,7 @@ from core_api.core.errors import AppError
 from core_api.core.security import CurrentUser, TokenSigner
 from core_api.core.service_key import HEADER, is_service_key
 from core_api.domain.roles import Role
+from core_api.services.account_admin import AccountAdminService
 from core_api.services.admin_units import AdminUnitService
 from core_api.services.auth import AuthService
 from core_api.services.cart import CartService
@@ -24,6 +25,8 @@ from core_api.services.orders import OrderService
 from core_api.services.payments import PaymentService
 from core_api.services.pricing import PricingService
 from core_api.services.profile import ProfileService
+from core_api.services.reports import ReportService
+from core_api.services.reviews import ReviewService
 from core_api.services.settings import SettingsService
 
 logger = logging.getLogger(__name__)
@@ -71,6 +74,18 @@ def get_faq_service(request: Request) -> FaqService:
 
 def get_settings_service(request: Request) -> SettingsService:
     return request.app.state.settings_service
+
+
+def get_account_admin_service(request: Request) -> AccountAdminService:
+    return request.app.state.account_admin_service
+
+
+def get_report_service(request: Request) -> ReportService:
+    return request.app.state.report_service
+
+
+def get_review_service(request: Request) -> ReviewService:
+    return request.app.state.review_service
 
 
 def get_order_service(request: Request) -> OrderService:

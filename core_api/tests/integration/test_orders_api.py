@@ -121,6 +121,7 @@ async def test_ord09_the_detail_of_a_customer_order(checkout: Checkout) -> None:
             "unit_price": 300_000,
             "quantity": 2,
             "thumbnail_url": f"{MEDIA}/lily-top/1.webp",
+            "review": None,  # not delivered, so not reviewed (plan C9)
         },
         {
             "variant_id": str(BAG),
@@ -131,6 +132,7 @@ async def test_ord09_the_detail_of_a_customer_order(checkout: Checkout) -> None:
             "unit_price": 500_000,
             "quantity": 1,
             "thumbnail_url": f"{MEDIA}/nora-bag/0.webp",
+            "review": None,
         },
     ]
     assert (body["subtotal"], body["shipping_fee"], body["total"], body["item_count"]) == (

@@ -68,7 +68,7 @@ class AuthService:
         async with self._deps.uow_factory() as uow:
             users = UserRepository(uow.session)
             if await users.get_by_email(email) is not None:
-                raise _email_taken()
+                raise email_taken()
             user = User(
                 email=email,
                 password_hash=password_hash,
@@ -80,7 +80,7 @@ class AuthService:
             try:
                 await users.add(user)
             except IntegrityError as exc:  # registered a moment ago by another request
-                raise _email_taken() from exc
+                raise email_taken() from exc
             await self._send_link(uow, user, TokenKind.VERIFY_EMAIL)
             out = user_out(user)
             await uow.commit()
@@ -225,14 +225,7 @@ class AuthService:
         return await open_session(uow, user, self._deps.signer, self._clock)
 
     async def _send_link(self, uow: UnitOfWork, user: User, kind: TokenKind) -> None:
-        raw = await self._tokens(AuthTokenRepository(uow.session)).issue(user.id, kind)
-        template, page = _MAILS[kind]
-        to = user.email
-        params: dict[str, Any] = {
-            "name": user.full_name,
-            "link": f"{self._deps.web_url.rstrip('/')}/{page}?token={raw}",
-        }
-        uow.after_commit(lambda: self._deps.emails.enqueue(template, to, params))
+        await send_link(uow, user, kind, self._deps.emails, self._deps.web_url, self._clock)
 
     async def _consume_link(self, uow: UnitOfWork, raw: str, kind: TokenKind) -> User:
         user = await self._lock_owner(uow, raw)
@@ -244,12 +237,31 @@ class AuthService:
         return user
 
 
-# Link kinds core sends itself -> template and page of the web (B3 2-4). Staff invitations
-# arrive with account administration (roadmap C9).
+# Link kinds core sends itself -> template and page of the web (B3 2-4).
 _MAILS = {
     TokenKind.VERIFY_EMAIL: (EmailTemplate.VERIFY_EMAIL, "verify-email"),
     TokenKind.RESET_PASSWORD: (EmailTemplate.RESET_PASSWORD, "reset-password"),
+    TokenKind.SET_PASSWORD: (EmailTemplate.STAFF_INVITE, "set-password"),  # plan C9
 }
+
+
+async def send_link(
+    uow: UnitOfWork,
+    user: User,
+    kind: TokenKind,
+    emails: EmailQueue,
+    web_url: str,
+    clock: Callable[[], datetime],
+) -> None:
+    """A new one-time link of `kind`, mailed after the commit."""
+    raw = await OneTimeTokenService(AuthTokenRepository(uow.session), clock).issue(user.id, kind)
+    template, page = _MAILS[kind]
+    to = user.email
+    params: dict[str, Any] = {
+        "name": user.full_name,
+        "link": f"{web_url.rstrip('/')}/{page}?token={raw}",
+    }
+    uow.after_commit(lambda: emails.enqueue(template, to, params))
 
 
 async def wrong_password(throttle: LoginThrottle, email: str, ip: str) -> AppError:
@@ -297,5 +309,5 @@ def user_out(user: User) -> UserOut:
     )
 
 
-def _email_taken() -> AppError:
+def email_taken() -> AppError:
     return AppError("EMAIL_TAKEN", "This e-mail already has an account")

@@ -154,3 +154,35 @@ class SettingSchemaRegistry:
 
     def defaults(self) -> dict[str, Any]:
         return {key: copy.deepcopy(schema.default) for key, schema in _SCHEMAS.items()}
+
+    # ------------------------------------------------------------------ the editor (C9)
+
+    def keys(self) -> list[str]:
+        """In the order of B5 7-2."""
+        return list(_SCHEMAS)
+
+    def group(self, key: str) -> str:
+        """The prefix: `tryon`, `photo`, `shipping`... (A11 groups by it)."""
+        return key.split(".", 1)[0]
+
+    def json_schema(self, key: str) -> dict[str, Any]:
+        """The value's JSON Schema, from which the web builds its editor (D21)."""
+        schema = _SCHEMAS.get(key)
+        if schema is None:
+            raise UnknownSetting(key)
+        return schema.adapter.json_schema()
+
+    def cross_check(self, changes: dict[str, Any], current: dict[str, Any]) -> str | None:
+        """Rules across keys, on stored values. D20 (ADR 0029): the terms quote how long photos
+        are kept, so raising `photo.retention_days` needs a newer `tryon.terms_version` in the
+        same change; lowering it does not. Returns the refusal reason."""
+        if RETENTION in changes and changes[RETENTION] > current[RETENTION]:
+            terms = changes.get(TERMS_VERSION)
+            if terms is None or not terms > current[TERMS_VERSION]:
+                return TERMS_BUMP_REQUIRED
+        return None
+
+
+RETENTION = "photo.retention_days"
+TERMS_VERSION = "tryon.terms_version"
+TERMS_BUMP_REQUIRED = "TERMS_BUMP_REQUIRED"

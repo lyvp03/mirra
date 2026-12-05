@@ -27,6 +27,8 @@ x-ai: &ai
     PUBLIC_BASE_URL: http://ai-service:8001
     CORE_API_BASE_URL: http://core-api:8000
     CORE_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-mirra_internal_dev}  # core checks it (B5 2-5)
+    # What core shows on /internal/v1 here (plan C9 D19): one key per direction.
+    INTERNAL_SERVICE_KEY: ${AI_SERVICE_KEY:-mirra_ai_internal_dev}
 
 # core-migrate, core-api and core-worker: one image (B3 5-2). Secrets come from core_api/.env when
 # it exists; the settings below win over it. Create the signing key first (scripts/dev_keys.py).
@@ -45,6 +47,9 @@ x-core: &core
     PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:8080}  # links in e-mails: through Caddy
     JWT_PRIVATE_KEY_PATH: /keys/private.pem
     INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-mirra_internal_dev}
+    # The report's AI numbers (B5 4-3; plan C9 D19): ai_service checks this key.
+    AI_SERVICE_URL: http://ai-service:8001
+    AI_SERVICE_KEY: ${AI_SERVICE_KEY:-mirra_ai_internal_dev}
     MINIO_ENDPOINT: minio:9000
     MINIO_PUBLIC_ENDPOINT: 127.0.0.1:${MINIO_PORT:-9000}  # photo URLs, as the browser reaches them
     MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-mirra_minio}

@@ -62,3 +62,39 @@ def normalise_email(email: str) -> str:
 
 def is_email(email: str) -> bool:
     return len(email) <= MAX_EMAIL_LENGTH and re.fullmatch(EMAIL_PATTERN, email) is not None
+
+
+# --------------------------------------------------------------------------- administration (C9)
+
+ADMINS_LOCK = 0x6D724144  # "mrAD": every staff write, one at a time (plan C9 rule 3)
+
+
+class StaffRefusal(StrEnum):
+    """`extensions.reason` of the VALIDATION_ERROR a refused staff change answers with (D4)."""
+
+    SELF = "SELF"  # no one locks, unlocks or changes the role of their own account
+    LAST_ADMIN = "LAST_ADMIN"  # at least one active Admin stays
+    NOT_INVITED = "NOT_INVITED"  # only an invited account gets its link again (D5)
+
+
+class StaffGuard:
+    def check(
+        self,
+        *,
+        actor_id: object,
+        target_id: object,
+        removes_admin: bool,
+        active_admins: int,
+    ) -> StaffRefusal | None:
+        """`removes_admin`: the change takes an ACTIVE Admin away (a lock or a demotion);
+        `active_admins` counts the active Admins before it, under the `admins` lock."""
+        if actor_id == target_id:
+            return StaffRefusal.SELF
+        if removes_admin and active_admins <= 1:
+            return StaffRefusal.LAST_ADMIN
+        return None
+
+
+def next_status_on_unlock(has_password: bool) -> UserStatus:
+    """An account that never chose a password is invited again (D5)."""
+    return UserStatus.ACTIVE if has_password else UserStatus.INVITED

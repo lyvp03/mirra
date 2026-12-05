@@ -4,7 +4,8 @@ VietQR orders past their payment deadline (`OrderExpiryJob`, UC29; off with
 ADMIN_EMAIL and ADMIN_PASSWORD; `seed [--zip PATH] [--admin-units PATH]` loads the catalog, the
 default settings, and the provinces and wards (B4 8-3); `confirm-webhook URL` registers our payOS
 webhook once [payOS: verify]; `set-setting KEY VALUE` changes one business setting as the Admin's
-editor would, with its history row and `settings.updated` (plan C10 D2). VALUE is read as JSON when
+editor would, with its history row and `settings.updated` (plan C10 D2); raising
+`photo.retention_days` also takes `--terms-version` (plan C9 D20). VALUE is read as JSON when
 it is JSON (5, true, {"lat": 1, "lng": 2}), else as text (2026-12); quote it for text that looks
 like JSON ('"2026"').
 """
@@ -184,16 +185,19 @@ def setting_value(raw: str) -> Any:
         return raw
 
 
-async def set_setting(settings: Settings, key: str, raw: str) -> None:
+async def set_setting(
+    settings: Settings, key: str, raw: str, terms_version: str | None = None
+) -> None:
     """Idempotent: the value a setting already has writes nothing. Unknown keys and invalid
-    values raise AppError (exit code 2)."""
+    values raise AppError (exit code 2), and so does raising `photo.retention_days` without a
+    newer `--terms-version` (plan C9 D20), which is then written with it."""
     engine = create_engine(settings)
     instrument_engine(engine)
     redis = create_redis(settings)
     try:
         factory = uow_factory(create_sessionmaker(engine))
         service = SettingsService(DbSettingsProvider(factory), factory, RedisStreamPublisher(redis))
-        out = await service.update(key, setting_value(raw), actor=None)
+        out = await service.update(key, setting_value(raw), None, terms_version)
         value = json.dumps(out.value, ensure_ascii=False)
         if out.changed:
             logger.info("Setting %s = %s (history written, settings.updated sent)", key, value)
@@ -213,6 +217,11 @@ def main(argv: list[str] | None = None) -> int:
         "--admin-units", type=Path, default=DEFAULT_ADMIN_UNITS, help="provinces and wards CSV"
     )
     parser.add_argument("--url", default="", help="webhook URL for confirm-webhook")
+    parser.add_argument(
+        "--terms-version",
+        default=None,
+        help="set-setting photo.retention_days: the newer terms that raising it needs (D20)",
+    )
     args = parser.parse_args(argv)
     settings = Settings()
     configure_logging(settings.log_level)
@@ -230,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
                 case "set-setting":
                     if len(args.params) != 2:
                         raise ValueError("set-setting needs KEY VALUE")
-                    asyncio.run(set_setting(settings, *args.params))
+                    asyncio.run(set_setting(settings, *args.params, args.terms_version))
     except (RuntimeError, ValueError, AppError) as exc:  # missing or wrong configuration
         logger.error("%s", exc)
         return 2

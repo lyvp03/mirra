@@ -55,7 +55,7 @@ class ProductCard(BaseModel):
     price: int  # before any promotion
     sale_price: int | None  # None without an active promotion
     try_on_enabled: bool
-    rating_avg: float | None  # reviews arrive with roadmap C9
+    rating_avg: float | None  # visible reviews, one decimal; None without any (D15)
     rating_count: int
     variants: list[CardVariant]  # by colour, then size
     images: list[ImageOut]  # by colour, then position; the first is the thumbnail

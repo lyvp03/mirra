@@ -6,10 +6,10 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from uuid import UUID
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, literal_column, or_, select
 from sqlalchemy.orm import selectinload
 
 from core_api.core.repository import Page, Repository
@@ -34,6 +34,7 @@ from core_api.models.orders import (
 )
 
 VIETNAM = timezone(timedelta(hours=7))  # staff filter by Vietnam days (plan C7)
+VIETNAM_ZONE = "Asia/Ho_Chi_Minh"  # reports group by Vietnam days (plan C9 D16)
 
 
 class OrderRepository(Repository[Order]):
@@ -176,6 +177,112 @@ class OrderRepository(Repository[Order]):
             return None
         return row.created_at
 
+    # ------------------------------------------------------------------ administration (C9)
+
+    async def recent_of_user(self, user_id: UUID, limit: int) -> list[tuple[Order, int]]:
+        """A customer's latest orders with their totals (A08), newest first."""
+        subtotals = _subtotals()
+        query = (
+            select(Order, subtotals.c.subtotal + Order.shipping_fee)
+            .join(subtotals, subtotals.c.order_id == Order.id)
+            .where(Order.user_id == user_id)
+            .order_by(Order.created_at.desc(), Order.id)
+            .limit(limit)
+        )
+        return [(order, int(total)) for order, total in await self._session.execute(query)]
+
+    async def status_counts_of_user(self, user_id: UUID) -> dict[str, int]:
+        query = (
+            select(Order.status, func.count())
+            .where(Order.user_id == user_id)
+            .group_by(Order.status)
+        )
+        return {status: int(n) for status, n in await self._session.execute(query)}
+
+    # ------------------------------------------------------------------ reports (UC26, D16)
+
+    async def revenue_by_status(
+        self, first: datetime, after: datetime
+    ) -> list[tuple[str, int, int]]:
+        """(status, orders, their lines and shipping) of the orders created in [first, after)."""
+        subtotals = _subtotals()
+        query = (
+            select(
+                Order.status,
+                func.count(),
+                func.coalesce(func.sum(subtotals.c.subtotal + Order.shipping_fee), 0),
+            )
+            .join(subtotals, subtotals.c.order_id == Order.id)
+            .where(Order.created_at >= first, Order.created_at < after)
+            .group_by(Order.status)
+            .order_by(Order.status)
+        )
+        rows = await self._session.execute(query)
+        return [(status, int(n), int(total)) for status, n, total in rows]
+
+    async def revenue_by_day(self, first: datetime, after: datetime) -> list[tuple[date, int, int]]:
+        """(Vietnam day, delivered revenue, orders) for the days that had orders."""
+        subtotals = _subtotals()
+        day = func.date(func.timezone(literal_column(f"'{VIETNAM_ZONE}'"), Order.created_at)).label(
+            "day"
+        )
+        delivered = case(
+            (Order.status == OrderStatus.DELIVERED, subtotals.c.subtotal + Order.shipping_fee),
+            else_=0,
+        )
+        query = (
+            select(day, func.sum(delivered), func.count())
+            .join(subtotals, subtotals.c.order_id == Order.id)
+            .where(Order.created_at >= first, Order.created_at < after)
+            .group_by(day)
+        )
+        rows = await self._session.execute(query)
+        return [(d, int(revenue), int(n)) for d, revenue, n in rows]
+
+    async def top_products(
+        self, first: datetime, after: datetime, limit: int
+    ) -> list[tuple[UUID, str, str, int, int]]:
+        """(product id, slug, name, quantity, revenue) of the delivered lines, by quantity, then
+        revenue, then name."""
+        quantity = func.sum(OrderItem.quantity)
+        revenue = func.sum(OrderItem.unit_price * OrderItem.quantity)
+        query = (
+            select(Product.id, Product.slug, Product.name, quantity, revenue)
+            .join(ProductVariant, ProductVariant.product_id == Product.id)
+            .join(OrderItem, OrderItem.variant_id == ProductVariant.id)
+            .join(Order, Order.id == OrderItem.order_id)
+            .where(
+                Order.status == OrderStatus.DELIVERED,
+                Order.created_at >= first,
+                Order.created_at < after,
+            )
+            .group_by(Product.id)
+            .order_by(quantity.desc(), revenue.desc(), Product.name, Product.id)
+            .limit(limit)
+        )
+        rows = await self._session.execute(query)
+        return [(pid, slug, name, int(q), int(r)) for pid, slug, name, q, r in rows]
+
+    async def bought_after(
+        self, user_ids: Sequence[UUID], variant_ids: Sequence[UUID], before: datetime
+    ) -> list[tuple[UUID, UUID, datetime]]:
+        """(customer, variant, ordered at) of the lines these customers ordered of these
+        variants before `before`, cancelled orders left out (D17)."""
+        if not user_ids or not variant_ids:
+            return []
+        query = (
+            select(Order.user_id, OrderItem.variant_id, Order.created_at)
+            .join(OrderItem, OrderItem.order_id == Order.id)
+            .where(
+                Order.user_id.in_(user_ids),
+                OrderItem.variant_id.in_(variant_ids),
+                Order.status != OrderStatus.CANCELLED,
+                Order.created_at < before,
+            )
+        )
+        rows = await self._session.execute(query)
+        return [(user, variant, at) for user, variant, at in rows]
+
 
 class PaymentRepository(Repository[Payment]):
     model = Payment
@@ -259,6 +366,18 @@ class LedgerRepository(Repository[InventoryLedger]):
             .limit(size)
         )
         return [(row[0], row[1], row[2]) for row in rows], int(total or 0)
+
+
+def _subtotals():
+    """order id -> the sum of its lines."""
+    return (
+        select(
+            OrderItem.order_id,
+            func.sum(OrderItem.unit_price * OrderItem.quantity).label("subtotal"),
+        )
+        .group_by(OrderItem.order_id)
+        .subquery()
+    )
 
 
 def _escaped(needle: str) -> str:

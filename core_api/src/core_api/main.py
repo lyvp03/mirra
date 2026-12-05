@@ -16,10 +16,13 @@ from opentelemetry.sdk.trace.export import SpanExporter
 
 from core_api.api import (
     addresses,
+    admin_accounts,
     admin_inventory,
     admin_orders,
     admin_pricing,
     admin_products,
+    admin_reports,
+    admin_settings,
     admin_units,
     auth,
     cart,
@@ -30,17 +33,20 @@ from core_api.api import (
     internal,
     orders,
     payments,
+    reviews,
 )
 from core_api.api.rate_limit import RateLimitMiddleware
 from core_api.composition import (
     check_payment_gateway,
     check_public_web_url,
     check_service_key,
+    create_account_admin_service,
     create_account_services,
     create_cart_service,
     create_faq_service,
     create_inventory_service,
     create_order_service,
+    create_report_service,
     create_shop_services,
     create_signer,
     uow_factory,
@@ -53,6 +59,7 @@ from core_api.core.redis import create_redis
 from core_api.core.security import TokenSigner
 from core_api.core.telemetry import instrument_engine, setup_telemetry, shutdown_telemetry
 from core_api.services.admin_units import AdminUnitService
+from core_api.services.reviews import ReviewService
 
 API_PREFIX = "/api/v1"  # B5 1-1: the public prefix of core-api
 
@@ -77,6 +84,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         settings, app.state.sessionmaker, app.state.redis
     )
     app.state.inventory_service = create_inventory_service(app.state.sessionmaker)
+    app.state.review_service = ReviewService(uow_factory(app.state.sessionmaker))
+    app.state.report_service = create_report_service(settings, app.state.sessionmaker)
+    app.state.account_admin_service = create_account_admin_service(
+        settings, app.state.sessionmaker, app.state.redis
+    )
     if app.state.signer is not None:
         app.state.auth_service, app.state.profile_service = create_account_services(
             settings, app.state.sessionmaker, app.state.redis, app.state.signer
@@ -151,6 +163,7 @@ def create_app(
     app.include_router(addresses.router, prefix=API_PREFIX)
     app.include_router(admin_units.router, prefix=API_PREFIX)
     app.include_router(catalog.router, prefix=API_PREFIX)
+    app.include_router(reviews.router, prefix=API_PREFIX)
     app.include_router(cart.router, prefix=API_PREFIX)
     app.include_router(orders.checkout, prefix=API_PREFIX)
     app.include_router(orders.router, prefix=API_PREFIX)
@@ -160,6 +173,9 @@ def create_app(
     app.include_router(admin_inventory.router, prefix=API_PREFIX)
     app.include_router(admin_products.router, prefix=API_PREFIX)
     app.include_router(admin_pricing.router, prefix=API_PREFIX)
+    app.include_router(admin_accounts.router, prefix=API_PREFIX)
+    app.include_router(admin_settings.router, prefix=API_PREFIX)
+    app.include_router(admin_reports.router, prefix=API_PREFIX)
     if is_dev and settings.payment_gateway == "fake":
         app.include_router(dev.router, prefix=API_PREFIX)  # ADR 0026 D1
     app.include_router(faqs.public, prefix=API_PREFIX)

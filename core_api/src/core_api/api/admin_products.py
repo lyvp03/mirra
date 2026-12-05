@@ -1,5 +1,6 @@
 """/admin/products, variants, photos, the try-on switch and the size charts (B5 3-3; UC17, UC18;
-plan C8 section 2). Staff and Admin; customers get FORBIDDEN, guests UNAUTHENTICATED."""
+plan C8 section 2), and the moderation of reviews (UC11.2; plan C9 D14). Staff and Admin;
+customers get FORBIDDEN, guests UNAUTHENTICATED."""
 
 from __future__ import annotations
 
@@ -9,11 +10,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 
-from core_api.api.deps import get_catalog_service, require_role
+from core_api.api.deps import get_catalog_service, get_review_service, require_role
 from core_api.core.errors import AppError
 from core_api.core.repository import MAX_PAGE_SIZE
 from core_api.core.security import CurrentUser
 from core_api.domain.catalog import MAX_UPLOAD_BYTES, ImageKind, ProductStatus
+from core_api.domain.reviews import MAX_RATING, MIN_RATING
 from core_api.domain.roles import Role
 from core_api.schemas.admin_catalog import (
     AdminImage,
@@ -29,10 +31,13 @@ from core_api.schemas.admin_catalog import (
     VariantCreate,
     VariantPatch,
 )
+from core_api.schemas.reviews import AdminReview, AdminReviewPage, HiddenCmd
 from core_api.services.catalog import CatalogService
+from core_api.services.reviews import ReviewService
 
 router = APIRouter(prefix="/admin", tags=["staff"])
 Catalog = Annotated[CatalogService, Depends(get_catalog_service)]
+Reviews = Annotated[ReviewService, Depends(get_review_service)]
 StaffUser = Annotated[CurrentUser, Depends(require_role(Role.STAFF, Role.ADMIN))]
 NO_CONTENT = status.HTTP_204_NO_CONTENT
 
@@ -138,3 +143,30 @@ async def set_try_on(id: UUID, body: TryOnCmd, user: StaffUser, catalog: Catalog
 @router.get("/size-charts")
 async def size_charts(user: StaffUser, catalog: Catalog) -> SizeChartList:
     return await catalog.list_size_charts()
+
+
+# --------------------------------------------------------------------------- reviews (UC11.2, D14)
+
+
+@router.get("/reviews")
+async def list_reviews(
+    user: StaffUser,
+    reviews: Reviews,
+    product_id: UUID | None = None,
+    hidden: bool | None = None,
+    rating: Annotated[int | None, Query(ge=MIN_RATING, le=MAX_RATING)] = None,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = 20,
+) -> AdminReviewPage:
+    """Every review, hidden ones too, newest first."""
+    found = await reviews.admin_list(product_id, hidden, rating, page, page_size)
+    return AdminReviewPage(
+        items=found.items, page=found.page, page_size=found.page_size, total=found.total
+    )
+
+
+@router.patch("/reviews/{order_id}/{variant_id}")
+async def set_review_hidden(
+    order_id: UUID, variant_id: UUID, body: HiddenCmd, user: StaffUser, reviews: Reviews
+) -> AdminReview:
+    return await reviews.set_hidden(order_id, variant_id, body.hidden, user)

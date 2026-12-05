@@ -58,6 +58,11 @@ class SizeChartRepository(Repository[SizeChart]):
         """By name (D14)."""
         return list(await self._session.scalars(select(SizeChart).order_by(SizeChart.name)))
 
+    async def get_locked(self, chart_id: UUID) -> SizeChart | None:
+        return await self._session.get(
+            SizeChart, chart_id, populate_existing=True, with_for_update=True
+        )
+
 
 class ProductRepository(Repository[Product]):
     model = Product

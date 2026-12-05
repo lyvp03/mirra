@@ -10,6 +10,7 @@ import httpx
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from core_api.adapters.ai_usage import HttpAiUsageClient
 from core_api.adapters.email import (
     EmailSender,
     OutboxEmailSender,
@@ -35,6 +36,7 @@ from core_api.core.security import Rs256Signer, TokenSigner
 from core_api.core.storage import MinioStorage, ObjectStorage
 from core_api.core.uow import SqlAlchemyUnitOfWork
 from core_api.domain.catalog import PRODUCTS_BUCKET
+from core_api.services.account_admin import AccountAdminService
 from core_api.services.auth import AuthDeps, AuthService
 from core_api.services.cart import CartService
 from core_api.services.catalog import CatalogService
@@ -45,6 +47,7 @@ from core_api.services.orders import OrderDeps, OrderService
 from core_api.services.payments import PaymentService
 from core_api.services.pricing import PricingService
 from core_api.services.profile import ProfileService
+from core_api.services.reports import ReportService
 from core_api.services.settings import DbSettingsProvider, SettingsService
 
 logger = logging.getLogger(__name__)
@@ -225,6 +228,23 @@ def create_account_services(
         web_url=settings.public_web_url,
     )
     return AuthService(deps), ProfileService(deps)
+
+
+def create_account_admin_service(
+    settings: Settings, sessionmaker: async_sessionmaker[AsyncSession], redis: Redis
+) -> AccountAdminService:
+    return AccountAdminService(
+        uow_factory(sessionmaker),
+        RedisEmailQueue(RedisStreamPublisher(redis)),
+        settings.public_web_url,
+    )
+
+
+def create_report_service(
+    settings: Settings, sessionmaker: async_sessionmaker[AsyncSession]
+) -> ReportService:
+    ai = HttpAiUsageClient(settings.ai_service_url, settings.ai_service_key.get_secret_value())
+    return ReportService(uow_factory(sessionmaker), ai)
 
 
 def create_email_sender(settings: Settings) -> EmailSender:
