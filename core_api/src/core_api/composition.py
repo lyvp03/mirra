@@ -25,14 +25,20 @@ from core_api.adapters.payments import (
     PayOSGateway,
 )
 from core_api.core.config import Settings
-from core_api.core.jobs import RedisIdempotencyStore, RedisPubSubNotifier, RedisStreamPublisher
+from core_api.core.jobs import (
+    EventPublisher,
+    RedisIdempotencyStore,
+    RedisPubSubNotifier,
+    RedisStreamPublisher,
+)
 from core_api.core.security import Rs256Signer, TokenSigner
-from core_api.core.storage import MinioStorage
+from core_api.core.storage import MinioStorage, ObjectStorage
 from core_api.core.uow import SqlAlchemyUnitOfWork
 from core_api.domain.catalog import PRODUCTS_BUCKET
 from core_api.services.auth import AuthDeps, AuthService
 from core_api.services.cart import CartService
 from core_api.services.catalog import CatalogService
+from core_api.services.catalog_admin import AdminProductView
 from core_api.services.faqs import FaqService
 from core_api.services.inventory import InventoryService
 from core_api.services.orders import OrderDeps, OrderService
@@ -137,12 +143,25 @@ def uow_factory(
 
 
 def create_shop_services(
-    settings: Settings, sessionmaker: async_sessionmaker[AsyncSession]
-) -> tuple[CatalogService, SettingsService]:
-    factory = uow_factory(sessionmaker)
+    settings: Settings, sessionmaker: async_sessionmaker[AsyncSession], redis: Redis
+) -> tuple[CatalogService, PricingService, SettingsService]:
+    return create_catalog_services(
+        uow_factory(sessionmaker), create_storage(settings), RedisStreamPublisher(redis)
+    )
+
+
+def create_catalog_services(
+    factory: Callable[[], SqlAlchemyUnitOfWork],
+    storage: ObjectStorage,
+    events: EventPublisher,
+    bucket: str = PRODUCTS_BUCKET,
+) -> tuple[CatalogService, PricingService, SettingsService]:
+    """Also for tests that record the events or use their own bucket."""
     provider = DbSettingsProvider(factory)
-    catalog = CatalogService(factory, PricingService(factory), create_storage(settings), provider)
-    return catalog, SettingsService(provider)
+    view = AdminProductView(storage, bucket)
+    pricing = PricingService(factory, events=events, view=view)
+    catalog = CatalogService(factory, pricing, storage, provider, events, bucket=bucket)
+    return catalog, pricing, SettingsService(provider)
 
 
 def create_cart_service(

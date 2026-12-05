@@ -22,6 +22,7 @@ from core_api.services.faqs import FaqService
 from core_api.services.inventory import InventoryService
 from core_api.services.orders import OrderService
 from core_api.services.payments import PaymentService
+from core_api.services.pricing import PricingService
 from core_api.services.profile import ProfileService
 from core_api.services.settings import SettingsService
 
@@ -58,6 +59,10 @@ def get_cart_service(request: Request) -> CartService:
 
 def get_catalog_service(request: Request) -> CatalogService:
     return request.app.state.catalog_service
+
+
+def get_pricing_service(request: Request) -> PricingService:
+    return request.app.state.pricing_service
 
 
 def get_faq_service(request: Request) -> FaqService:

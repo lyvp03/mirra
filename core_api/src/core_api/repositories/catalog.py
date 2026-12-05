@@ -8,12 +8,20 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, false, func, or_, select
+from sqlalchemy import ColumnElement, Integer, Select, cast, false, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from core_api.core.repository import Page, Repository
-from core_api.domain.catalog import ProductFilter, ProductSort, ProductStatus
-from core_api.models.catalog import Category, Product, ProductVariant, Promotion, SizeChart
+from core_api.domain.catalog import SKU_PREFIX, ProductFilter, ProductSort, ProductStatus
+from core_api.models.catalog import (
+    Category,
+    Product,
+    ProductImage,
+    ProductVariant,
+    Promotion,
+    SizeChart,
+)
+from core_api.models.orders import InventoryLedger, OrderItem
 
 MAX_SEARCH_WORDS = 10
 _WORD = re.compile(r"[^\W_]+")
@@ -35,6 +43,9 @@ class CategoryRepository(Repository[Category]):
         rows = await self._session.execute(select(Category.slug, Category.id))
         return dict(rows.all())
 
+    async def by_slug(self, slug: str) -> Category | None:
+        return await self._session.scalar(select(Category).where(Category.slug == slug))
+
 
 class SizeChartRepository(Repository[SizeChart]):
     model = SizeChart
@@ -42,6 +53,10 @@ class SizeChartRepository(Repository[SizeChart]):
     async def ids_by_name(self) -> dict[str, UUID]:
         rows = await self._session.execute(select(SizeChart.name, SizeChart.id))
         return dict(rows.all())
+
+    async def list(self) -> list[SizeChart]:
+        """By name (D14)."""
+        return list(await self._session.scalars(select(SizeChart).order_by(SizeChart.name)))
 
 
 class ProductRepository(Repository[Product]):
@@ -69,9 +84,104 @@ class ProductRepository(Repository[Product]):
             query = query.where(condition)
         return await self.page(_ordered(query, f.sort, price).options(*_SHOWN), page, f.page_size)
 
+    # ------------------------------------------------------------------ staff (plan C8)
+
+    async def admin_search(
+        self,
+        q: str,
+        categories: Sequence[str],
+        status: ProductStatus | None,
+        priced: bool | None,
+        page: int,
+        size: int,
+    ) -> Page[Product]:
+        """Every product, hidden ones too, last changed first (D19). `q` matches the names,
+        the slug or a SKU."""
+        query = select(Product)
+        if q.strip():
+            needle = f"%{_escaped(unicodedata.normalize('NFC', q.strip()))}%"
+            skus = select(ProductVariant.product_id).where(ProductVariant.sku.ilike(needle))
+            query = query.where(
+                or_(
+                    Product.name.ilike(needle),
+                    Product.name_vi.ilike(needle),
+                    Product.slug.ilike(needle),
+                    Product.id.in_(skus),
+                )
+            )
+        if categories:
+            wanted = select(Category.id).where(Category.slug.in_(categories))
+            query = query.where(Product.category_id.in_(wanted))
+        if status is not None:
+            query = query.where(Product.status == status)
+        if priced is not None:
+            query = query.where(Product.price.is_not(None) if priced else Product.price.is_(None))
+        ordered = query.order_by(Product.updated_at.desc(), Product.id).options(*_SHOWN)
+        return await self.page(ordered, page, size)
+
+    async def get_for_staff(self, product_id: UUID) -> Product | None:
+        """With everything the editor shows (A04)."""
+        options = (*_SHOWN, selectinload(Product.size_chart))
+        return await self._session.get(Product, product_id, options=options)
+
+    async def get_locked(self, product_id: UUID) -> Product | None:
+        """`SELECT ... FOR UPDATE` with its category, size chart, variants and photos: every
+        write to a product or its children holds this lock (plan C8 rule 1)."""
+        query = (
+            select(Product)
+            .where(Product.id == product_id)
+            .with_for_update(of=Product)
+            .execution_options(populate_existing=True)
+            .options(*_SHOWN, selectinload(Product.size_chart))
+        )
+        return await self._session.scalar(query)
+
+    async def has_orders(self, product_id: UUID) -> bool:
+        """Order lines of any of its variants."""
+        query = (
+            select(OrderItem.variant_id)
+            .join(ProductVariant, ProductVariant.id == OrderItem.variant_id)
+            .where(ProductVariant.product_id == product_id)
+            .limit(1)
+        )
+        return await self._session.scalar(query) is not None
+
+    async def has_history(self, product_id: UUID) -> bool:
+        """Order lines or stock ledger rows: such a product cannot be deleted (D5)."""
+        if await self.has_orders(product_id):
+            return True
+        query = (
+            select(InventoryLedger.id)
+            .join(ProductVariant, ProductVariant.id == InventoryLedger.variant_id)
+            .where(ProductVariant.product_id == product_id)
+            .limit(1)
+        )
+        return await self._session.scalar(query) is not None
+
+    async def slug_exists(self, slug: str) -> bool:
+        found = await self._session.scalar(select(Product.id).where(Product.slug == slug))
+        return found is not None
+
+    async def max_sku_number(self) -> int:
+        """The highest product number of a generated SKU (`MR###-...`), 0 when there is none."""
+        number = func.substring(ProductVariant.sku, f"^{SKU_PREFIX}([0-9]{{1,9}})-")
+        return int(await self._session.scalar(select(func.max(cast(number, Integer)))) or 0)
+
 
 class VariantRepository(Repository[ProductVariant]):
     model = ProductVariant
+
+    async def has_history(self, ids: Sequence[UUID]) -> set[UUID]:
+        """The variants among `ids` with order lines or stock ledger rows."""
+        if not ids:
+            return set()
+        ordered = select(OrderItem.variant_id).where(OrderItem.variant_id.in_(ids))
+        moved = select(InventoryLedger.variant_id).where(InventoryLedger.variant_id.in_(ids))
+        return set(await self._session.scalars(ordered.union(moved)))
+
+    async def sku_exists(self, sku: str) -> bool:
+        query = select(ProductVariant.id).where(ProductVariant.sku == sku)
+        return await self._session.scalar(query) is not None
 
     async def get_many(self, ids: Sequence[UUID]) -> list[tuple[ProductVariant, Product]]:
         """Each variant found, with its product, its category, its photos and its sibling
@@ -161,12 +271,55 @@ class VariantRepository(Repository[ProductVariant]):
         return [tuple(row) for row in await self._session.execute(query)]
 
 
+class ImageRepository(Repository[ProductImage]):
+    model = ProductImage
+
+    async def key_in_use(self, key: str, except_ids: Sequence[UUID] = ()) -> bool:
+        """Another row shows this object: seeded set photos share keys (plan C8 rule 6)."""
+        query = select(ProductImage.id).where(ProductImage.object_key == key)
+        if except_ids:
+            query = query.where(ProductImage.id.not_in(except_ids))
+        return await self._session.scalar(query.limit(1)) is not None
+
+
 class PromotionRepository(Repository[Promotion]):
     model = Promotion
 
     async def active_for(self, product_ids: Sequence[UUID], at: datetime) -> list[Promotion]:
         query = select(Promotion).where(Promotion.product_id.in_(product_ids), *_active(at))
         return list(await self._session.scalars(query))
+
+    async def list_for(self, product_id: UUID) -> list[Promotion]:
+        """Newest first: the latest start leads."""
+        query = (
+            select(Promotion)
+            .where(Promotion.product_id == product_id)
+            .order_by(Promotion.starts_at.desc(), Promotion.created_at.desc(), Promotion.id)
+        )
+        return list(await self._session.scalars(query))
+
+    async def find_overlapping(
+        self,
+        product_id: UUID,
+        start: datetime,
+        end: datetime,
+        except_id: UUID | None = None,
+    ) -> list[Promotion]:
+        """Promotions of the product sharing a moment with `[start, end)`; touching ones do
+        not. The caller holds the product's lock, so two inserts cannot both pass."""
+        query = select(Promotion).where(
+            Promotion.product_id == product_id,
+            Promotion.starts_at < end,
+            Promotion.ends_at > start,
+        )
+        if except_id is not None:
+            query = query.where(Promotion.id != except_id)
+        return list(await self._session.scalars(query.order_by(Promotion.starts_at, Promotion.id)))
+
+
+def _escaped(text: str) -> str:
+    """`%` and `_` typed by the user are matched as themselves."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _active(at: datetime) -> tuple[ColumnElement[bool], ...]:

@@ -18,6 +18,8 @@ from core_api.api import (
     addresses,
     admin_inventory,
     admin_orders,
+    admin_pricing,
+    admin_products,
     admin_units,
     auth,
     cart,
@@ -64,9 +66,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.sessionmaker = create_sessionmaker(engine)
     app.state.redis = create_redis(settings)
     app.state.admin_unit_service = AdminUnitService(uow_factory(app.state.sessionmaker))
-    app.state.catalog_service, app.state.settings_service = create_shop_services(
-        settings, app.state.sessionmaker
-    )
+    (
+        app.state.catalog_service,
+        app.state.pricing_service,
+        app.state.settings_service,
+    ) = create_shop_services(settings, app.state.sessionmaker, app.state.redis)
     app.state.faq_service = create_faq_service(app.state.sessionmaker, app.state.redis)
     app.state.cart_service = create_cart_service(settings, app.state.sessionmaker, app.state.redis)
     app.state.order_service, app.state.payment_service = create_order_service(
@@ -154,6 +158,8 @@ def create_app(
     app.include_router(admin_orders.staff, prefix=API_PREFIX)
     app.include_router(admin_orders.admin, prefix=API_PREFIX)
     app.include_router(admin_inventory.router, prefix=API_PREFIX)
+    app.include_router(admin_products.router, prefix=API_PREFIX)
+    app.include_router(admin_pricing.router, prefix=API_PREFIX)
     if is_dev and settings.payment_gateway == "fake":
         app.include_router(dev.router, prefix=API_PREFIX)  # ADR 0026 D1
     app.include_router(faqs.public, prefix=API_PREFIX)

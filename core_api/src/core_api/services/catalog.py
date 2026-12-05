@@ -1,5 +1,5 @@
-"""CatalogService (B6 3-2; UC05): what visitors see. Only published products exist for them
-(BR03). Writing the catalog arrives with staff and administration (roadmap C8, C9).
+"""CatalogService (B6 3-2; UC05, UC17, UC18): what visitors see, and what staff manage. Only
+published products exist for visitors (BR03). The Staff methods live in `catalog_admin`.
 """
 
 from __future__ import annotations
@@ -9,16 +9,18 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from core_api.core.errors import AppError
+from core_api.core.jobs import EventPublisher
 from core_api.core.repository import Page
 from core_api.core.settings_provider import SettingsProvider
 from core_api.core.storage import ObjectStorage
 from core_api.core.uow import UnitOfWork
 from core_api.domain.catalog import (
     PRODUCTS_BUCKET,
-    ImageKind,
+    FileValidator,
     ProductFilter,
     ProductStatus,
     Slot,
+    TryOnPolicy,
     colour_order,
     low_stock,
     ordered_images,
@@ -47,23 +49,30 @@ from core_api.schemas.internal import (
     SourceType,
     VariantInfo,
 )
+from core_api.services.catalog_admin import AdminProductView, ProductAdmin
 from core_api.services.pricing import PricingService
 
 
-class CatalogService:
+class CatalogService(ProductAdmin):
     def __init__(
         self,
         uow_factory: Callable[[], UnitOfWork],
         pricing: PricingService,
         storage: ObjectStorage,
         settings: SettingsProvider,
+        events: EventPublisher,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        bucket: str = PRODUCTS_BUCKET,
     ) -> None:
         self._uow_factory = uow_factory
         self._pricing = pricing
         self._storage = storage
         self._settings = settings
+        self._events = events
         self._clock = clock
+        self._bucket = bucket
+        self._view = AdminProductView(storage, bucket)
+        self._files = FileValidator()
 
     async def list_categories(self) -> list[CategoryOut]:
         async with self._uow_factory() as uow:
@@ -136,7 +145,7 @@ class CatalogService:
             ],
             images=[
                 ImageOut(
-                    url=self._storage.public_url(PRODUCTS_BUCKET, i.object_key),
+                    url=self._storage.public_url(self._bucket, i.object_key),
                     color=i.color,
                     kind=i.kind,
                     position=i.position,
@@ -190,12 +199,11 @@ class CatalogService:
 
     def _variant_info(self, variant: ProductVariant, product: Product, price: int) -> VariantInfo:
         slot = Slot(product.category.slot)
+        # ADR 0003: the flat lay of the colour, else its first photo; None for an accessory.
+        found = TryOnPolicy().reference(slot, variant.color, product.images)
         reference = None
-        if slot != Slot.ACCESSORY:  # ADR 0003: the flat lay of the colour, else its first photo
-            own = [i for i in product.images if i.color in (None, variant.color)]
-            own.sort(key=lambda i: (i.kind != ImageKind.FLAT_LAY, i.position, i.object_key))
-            if own:
-                reference = self._storage.public_url(PRODUCTS_BUCKET, own[0].object_key)
+        if found is not None:
+            reference = self._storage.public_url(self._bucket, found.object_key)
         return VariantInfo(
             variant_id=variant.id,
             product_id=product.id,
