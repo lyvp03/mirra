@@ -137,7 +137,7 @@ class Settings(BaseSettings):
     realtime_provider: Literal["", "decart"] = ""
     decart_api_key: SecretStr = SecretStr("")
     decart_base_url: str = "https://api.decart.ai"
-    decart_tokens_path: str = "/v1/tokens"
+    decart_tokens_path: str = "/v1/client/tokens"
     decart_token_seconds: int = Field(default=120, ge=1, le=3600)  # Decart's `expiresIn` range
     # MediaPipe pose model: python scripts/fetch_models.py
     person_model_path: str = ".models/pose_landmarker_lite.task"

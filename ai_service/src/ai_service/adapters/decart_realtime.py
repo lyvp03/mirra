@@ -25,10 +25,10 @@ logger = logging.getLogger(__name__)
 
 MODEL = "lucy-vton-3.6"
 DEFAULT_BASE_URL = "https://api.decart.ai"
-# TODO(track P): the REST path behind `client.tokens.create` is not on the documentation pages
-# we read; confirm it against web/node_modules/@decartai/sdk once the SDK is installed (or the
-# docs) and correct DECART_BASE_URL / TOKENS_PATH without a code change if it differs.
-TOKENS_PATH = "/v1/tokens"
+# The path `client.tokens.create` of @decartai/sdk 0.2.14 posts to (dist/tokens/client.js).
+# Body and answer fields match (expiresIn, allowedModels, allowedOrigins, constraints, metadata
+# → apiKey, expiresAt). Still configurable (DECART_TOKENS_PATH) should a later SDK move it.
+TOKENS_PATH = "/v1/client/tokens"
 MIN_SESSION_SECONDS = 10  # Decart's minimum for `maxSessionDuration`
 IMAGE_URL_GRACE = 120  # the presigned garment URL outlives the session by this much
 ERROR = "REALTIME_PROVIDER_ERROR"

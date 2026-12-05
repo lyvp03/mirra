@@ -49,7 +49,7 @@ async def test_dr01_the_token_request_carries_the_cap_origin_model_and_session()
     session = await subject.create_session(JPEG, 20, prompt="Substitute the top")
 
     [request] = seen
-    assert str(request.url) == "https://api.decart.ai/v1/tokens"
+    assert str(request.url) == "https://api.decart.ai/v1/client/tokens"
     assert request.headers["x-api-key"] == "dct_secret"
     body = json.loads(request.content)
     assert body == {

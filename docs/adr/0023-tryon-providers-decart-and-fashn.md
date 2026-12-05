@@ -78,3 +78,8 @@
   in settings. The worker logs Decart's `GET /v1/credits` balance hourly so an empty balance is seen first by us.
 - Decart's token endpoint path was taken from the SDK's behaviour, not from a REST reference; it is configurable
   (`DECART_BASE_URL`) and must be confirmed on the first real call.
+
+## Findings after the decision
+
+- 2026-12-05: the token path is `/v1/client/tokens` (read in `@decartai/sdk` 0.2.14, `dist/tokens/client.js`), not the
+  guessed `/v1/tokens`; the default of `DECART_TOKENS_PATH` follows. Request body and answer fields matched the adapter.
