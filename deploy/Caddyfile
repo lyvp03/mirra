@@ -1,0 +1,88 @@
+# Production reverse proxy (B3 5-1, 5-2; plan C11 section 2). Automatic TLS for {$DOMAIN} and
+# media.{$DOMAIN}; the dev file without TLS is docker/caddy/Caddyfile.
+#
+# Environment (compose.prod.yml passes it from infra.env):
+#   DOMAIN       apex host, e.g. mirra.example.vn; both A (and AAAA) records point at the VPS
+#   ACME_EMAIL   Let's Encrypt account e-mail (expiry warnings)
+#   ACME_CA      ACME directory; Let's Encrypt staging while testing:
+#                https://acme-staging-v02.api.letsencrypt.org/directory
+#   CSP_HEADER   Content-Security-Policy-Report-Only (staging, the default) or
+#                Content-Security-Policy (enforce, after a clean staging run; plan C11 section 10)
+{
+	email {$ACME_EMAIL}
+	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+}
+
+# Headers on every host.
+(security) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# The webcam try-on (UC33) needs the camera on our own origin only.
+		Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
+		-Server
+	}
+}
+
+{$DOMAIN} {
+	import security
+
+	# Content Security Policy (ADR 0023: Decart's webcam hosts; plan C11 section 2).
+	# Next.js renders inline bootstrap scripts and styles, hence 'unsafe-inline'. Images and
+	# try-on results come from the media host; the webcam stream goes to Decart over https and
+	# wss. To enforce it, set CSP_HEADER=Content-Security-Policy in infra.env and restart caddy:
+	#   header Content-Security-Policy "default-src 'self'; ..."
+	header {$CSP_HEADER:Content-Security-Policy-Report-Only} "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://media.{$DOMAIN}; media-src 'self' blob: https://media.{$DOMAIN}; font-src 'self' data:; connect-src 'self' https://media.{$DOMAIN} https://api.decart.ai wss://api.decart.ai https://lk.decart.ai wss://lk.decart.ai https://*.lkc.decart.ai wss://*.lkc.decart.ai; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	header X-Frame-Options "DENY"
+
+	# Product photos and try-on uploads (UC12, UC28). Larger bodies get 413 here.
+	request_body {
+		max_size 25MB
+	}
+
+	# Service-to-service routes never leave the Docker network (B5 2-5).
+	handle /internal/* {
+		respond 404
+	}
+
+	# Server-sent events must reach the browser as they are written (B5 6-1, 8-3).
+	handle /ai/* {
+		reverse_proxy ai-service:8001 {
+			flush_interval -1
+		}
+	}
+
+	handle /api/* {
+		reverse_proxy core-api:8000 {
+			flush_interval -1
+		}
+	}
+
+	# Compression for the web only: the APIs stream SSE, which must not be buffered.
+	handle {
+		encode zstd gzip
+		reverse_proxy web:3000
+	}
+}
+
+# Public product photos and signed try-on URLs straight from MinIO (B3 5-1). Read-only: uploads
+# go through the APIs on the backend network. The MinIO console is not reachable at all.
+media.{$DOMAIN} {
+	import security
+
+	# MinIO's own health, metrics and admin API stay internal.
+	handle /minio/* {
+		respond 404
+	}
+
+	@write not method GET HEAD
+	handle @write {
+		respond 405
+	}
+
+	handle {
+		# The Host header reaches MinIO unchanged, so signed URLs made for media.{$DOMAIN} verify.
+		reverse_proxy minio:9000
+	}
+}

@@ -1,0 +1,319 @@
+# Production (and staging) stack for Mirra on one VPS (B3 5-1, 5-2; plan C11 section 2).
+#
+# Standalone: it does not extend ../docker-compose.yml, builds nothing and pulls the three
+# application images from GHCR. Only Caddy publishes ports. Run it through deploy.sh, or by hand:
+#
+#   docker compose -p mirra-prod -f compose.prod.yml --env-file /srv/mirra/env/infra.env <command>
+#
+# Interpolation (${VAR}) reads infra.env only (passed as --env-file); a variable written
+# ${VAR:?} must be set there, compose refuses to start otherwise. Each application container
+# also reads its own group's file (core.env or ai.env); values set under `environment:` below
+# win over that file. Values two containers must share (database passwords, service keys,
+# MinIO keys) live once in infra.env and are handed to each container under the name it reads,
+# so a container still receives only its own secrets (B3 5-4).
+#
+# Files on the server (README.md): ${MIRRA_HOME}/env/{infra,core,ai}.env (mode 600),
+# ${MIRRA_HOME}/keys/private.pem (JWT signing key, read-only for uid 10001),
+# ${MIRRA_HOME}/initdb/*.sh (Postgres bootstrap), ${MIRRA_HOME}/seed/mirra-data.zip.
+name: mirra-prod
+
+# Every container: json-file logs, 10 MB x 3 files (plan C11 section 2).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# core-migrate, core-api, core-worker, core-seed: one image (B3 5-2).
+x-core: &core
+  image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in infra.env}/mirra-core:${MIRRA_TAG:?set MIRRA_TAG or run deploy.sh <sha>}
+  logging: *logging
+  env_file:
+    - path: ${MIRRA_HOME:-/srv/mirra}/env/core.env
+      required: true
+  environment: &core-env
+    ENV: prod
+    DATABASE_URL: postgresql+asyncpg://mirra_core:${CORE_DB_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-mirra}
+    REDIS_URL: redis://redis:6379/0
+    PUBLIC_WEB_URL: https://${DOMAIN:?}
+    WEB_ORIGIN: https://${DOMAIN:?}
+    JWT_PRIVATE_KEY_PATH: /keys/private.pem
+    # ai -> core (/internal/v1, B5 2-5) and core -> ai (the report's AI numbers, plan C9 D19).
+    INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?}
+    AI_SERVICE_URL: http://ai-service:8001
+    AI_SERVICE_KEY: ${AI_SERVICE_KEY:?}
+    # Uploads stay on the backend network; browsers get https://media.<domain>/... (B3 5-1).
+    MINIO_ENDPOINT: minio:9000
+    MINIO_SECURE: "false"
+    MINIO_PUBLIC_ENDPOINT: media.${DOMAIN:?}
+    MINIO_PUBLIC_SECURE: "true"
+    MINIO_ACCESS_KEY: ${MINIO_CORE_ACCESS_KEY:?}
+    MINIO_SECRET_KEY: ${MINIO_CORE_SECRET_KEY:?}
+    # Empty turns tracing off (cut list, plan C11 section 9 item 11).
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_ENDPOINT-http://jaeger:4317}
+  volumes:
+    - ${MIRRA_HOME:-/srv/mirra}/keys:/keys:ro
+  networks: [backend]
+  restart: unless-stopped
+
+# ai-migrate, ai-service, ai-worker: one image (B3 5-2).
+x-ai: &ai
+  image: ghcr.io/${GHCR_OWNER:?}/mirra-ai:${MIRRA_TAG:?}
+  logging: *logging
+  env_file:
+    - path: ${MIRRA_HOME:-/srv/mirra}/env/ai.env
+      required: true
+  environment: &ai-env
+    ENV: prod
+    DATABASE_URL: postgresql+asyncpg://mirra_ai:${AI_DB_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-mirra}
+    REDIS_URL: redis://redis:6379/0
+    # Only core holds the signing key (B3 5-4); ai reads the public keys from it.
+    JWKS_URL: http://core-api:8000/api/v1/.well-known/jwks.json
+    CORE_API_BASE_URL: http://core-api:8000
+    CORE_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?}
+    INTERNAL_SERVICE_KEY: ${AI_SERVICE_KEY:?}
+    # Where FASHN calls back: through Caddy (B3 5-1).
+    PUBLIC_BASE_URL: https://${DOMAIN:?}
+    WEB_ORIGIN: https://${DOMAIN:?}
+    MINIO_ENDPOINT: minio:9000
+    MINIO_SECURE: "false"
+    MINIO_PUBLIC_ENDPOINT: media.${DOMAIN:?}
+    MINIO_PUBLIC_SECURE: "true"
+    MINIO_ACCESS_KEY: ${MINIO_AI_ACCESS_KEY:?}
+    MINIO_SECRET_KEY: ${MINIO_AI_SECRET_KEY:?}
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_ENDPOINT-http://jaeger:4317}
+  networks: [backend]
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    logging: *logging
+    networks: [backend]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:-mirra}
+      # Read by the bootstrap scripts in /docker-entrypoint-initdb.d (first start only).
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:?}
+      CORE_DB_PASSWORD: ${CORE_DB_PASSWORD:?}
+      BACKUP_DB_PASSWORD: ${BACKUP_DB_PASSWORD:?}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      # 10-init-ai.sh, 20-init-core.sh (and the backup role's script) from docker/postgres/.
+      - ${MIRRA_HOME:-/srv/mirra}/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    logging: *logging
+    networks: [backend]
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  minio:
+    # TODO(ADR 0031): the owner chooses the image (plan C11 section 3); infra.env names it.
+    image: ${MINIO_IMAGE:?set MINIO_IMAGE in infra.env (ADR 0031)}
+    logging: *logging
+    networks: [edge, backend]
+    # The console is not started on a public port and Caddy never routes to it (B3 5-2).
+    command: ["server", "/data", "--console-address", "127.0.0.1:9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    logging: *logging
+    networks: [backend]
+    # Traces in memory only (B3 5-2), capped so they cannot fill the VPS. UI :16686 is reached
+    # through an SSH tunnel to the container address (README.md), never published.
+    environment:
+      SPAN_STORAGE_TYPE: memory
+      MEMORY_MAX_TRACES: "10000"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    restart: unless-stopped
+
+  # One-shot: deploy.sh runs it before restarting core (B3 5-3).
+  core-migrate:
+    <<: *core
+    command: ["alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  core-api:
+    <<: *core
+    networks: [edge, backend]
+    environment:
+      <<: *core-env
+      # Trust X-Forwarded-For from Caddy; nothing else reaches port 8000 (not published).
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      core-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  core-worker:
+    <<: *core
+    command: ["python", "-m", "core_api.workers", "run"]
+    environment:
+      <<: *core-env
+      # BackupJob's pg_dump runs as the read-only role (B3 5-6). Only the worker receives it.
+      # NOTE: the name is to be aligned with core_api's backup settings when they land.
+      BACKUP_DATABASE_URL: postgresql://mirra_backup:${BACKUP_DB_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-mirra}
+    healthcheck:
+      disable: true
+    depends_on:
+      core-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  # First deploy only (profile `seed`): the catalog, default settings, provinces and wards. It
+  # adds only what is missing (B3 5-3), so running it again is safe.
+  core-seed:
+    <<: *core
+    profiles: ["seed"]
+    command: ["python", "-m", "core_api.workers", "seed", "--zip", "/seed/mirra-data.zip"]
+    volumes:
+      - ${MIRRA_HOME:-/srv/mirra}/keys:/keys:ro
+      - ${MIRRA_HOME:-/srv/mirra}/seed/mirra-data.zip:/seed/mirra-data.zip:ro
+    healthcheck:
+      disable: true
+    restart: "no"
+    depends_on:
+      core-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  # One-shot: deploy.sh runs it after core is healthy again.
+  ai-migrate:
+    <<: *ai
+    command: ["alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ai-service:
+    <<: *ai
+    networks: [edge, backend]
+    environment:
+      <<: *ai-env
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      ai-migrate:
+        condition: service_completed_successfully
+      core-api:  # ai waits for core (plan C3)
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  ai-worker:
+    <<: *ai
+    command: ["python", "-m", "ai_service.workers", "run"]
+    healthcheck:
+      disable: true
+    depends_on:
+      ai-migrate:
+        condition: service_completed_successfully
+      core-api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:?}/mirra-web:${MIRRA_TAG:?}
+    logging: *logging
+    networks: [edge]
+    environment:
+      CORE_API_INTERNAL_URL: http://core-api:8000/api/v1
+      AI_API_INTERNAL_URL: http://ai-service:8001/ai/v1
+    depends_on:
+      core-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.10-alpine
+    logging: *logging
+    networks:
+      edge:
+        # Containers that resolve the media host reach it through Caddy too (plan C11 section 2).
+        aliases:
+          - media.${DOMAIN:?}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"  # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+      # Let's Encrypt staging while trying things out, to stay clear of the rate limits.
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+      # Content-Security-Policy-Report-Only on staging, Content-Security-Policy to enforce.
+      CSP_HEADER: ${CSP_HEADER:-Content-Security-Policy-Report-Only}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data  # certificates and ACME account: never delete
+      - caddy_config:/config
+    depends_on:
+      core-api:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  edge:
+  backend:
+
+volumes:
+  pg_data:
+  redis_data:
+  minio_data:
+  caddy_data:
+  caddy_config:

@@ -4,9 +4,23 @@ on:
   push:
   pull_request:
 
+# A newer push to the same branch or pull request cancels the run still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # TODO(ADR 0031): the owner chooses the MinIO image (plan C11 section 3); `minio/minio` left
+  # Docker Hub (owner-todo row 12). Provisional until then; change it here only.
+  MINIO_IMAGE: quay.io/minio/minio:latest
+
 jobs:
   ai_service:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: ai_service
@@ -75,7 +89,7 @@ jobs:
       # GitHub service containers cannot pass `server /data`, so MinIO is started here.
       - name: Start MinIO
         run: |
-          docker run -d --name minio -p 9000:9000 -e MINIO_ROOT_USER=mirra_minio -e MINIO_ROOT_PASSWORD=mirra_minio_dev minio/minio server /data
+          docker run -d --name minio -p 9000:9000 -e MINIO_ROOT_USER=mirra_minio -e MINIO_ROOT_PASSWORD=mirra_minio_dev "$MINIO_IMAGE" server /data
           timeout 60 sh -c 'until curl -sf http://127.0.0.1:9000/minio/health/live; do sleep 1; done'
 
       # Adds to the unit run's data; fails below 70 % of domain + services (pyproject, B9).
@@ -84,6 +98,7 @@ jobs:
 
   core_api:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: core_api
@@ -134,8 +149,9 @@ jobs:
       - name: Import contracts
         run: uv run lint-imports
 
+      # Coverage is measured over both runs; the gate applies after the integration run.
       - name: Unit tests
-        run: uv run pytest -m "not integration"
+        run: uv run pytest -m "not integration" --cov --cov-report= --cov-fail-under=0
 
       - name: Bootstrap database (superuser)
         env:
@@ -151,14 +167,86 @@ jobs:
       # As in the ai_service job; the storage tests need it.
       - name: Start MinIO
         run: |
-          docker run -d --name minio -p 9000:9000 -e MINIO_ROOT_USER=mirra_minio -e MINIO_ROOT_PASSWORD=mirra_minio_dev minio/minio server /data
+          docker run -d --name minio -p 9000:9000 -e MINIO_ROOT_USER=mirra_minio -e MINIO_ROOT_PASSWORD=mirra_minio_dev "$MINIO_IMAGE" server /data
           timeout 60 sh -c 'until curl -sf http://127.0.0.1:9000/minio/health/live; do sleep 1; done'
 
+      # Adds to the unit run's data; fails below 70 % of domain + services (pyproject, B9).
       - name: Integration tests
-        run: uv run pytest -m integration
+        run: uv run pytest -m integration --cov --cov-append
+
+  # ai_service's contract cases against a real core (scripts/contract_core.py; plan C11 section 7).
+  # The script uses the dev passwords and MinIO keys of docker-compose.yml, so this job does too.
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci
+          POSTGRES_DB: mirra
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mirra"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.19"
+          enable-cache: true
+          cache-dependency-glob: |
+            core_api/uv.lock
+            ai_service/uv.lock
+
+      - name: Install core_api
+        working-directory: core_api
+        run: uv sync --locked
+
+      - name: Install ai_service
+        working-directory: ai_service
+        run: uv sync --locked
+
+      # init-ai.sh first: it creates mirra_test and the vector extension; init-core.sh grants on it.
+      - name: Bootstrap database (superuser)
+        env:
+          PGHOST: localhost
+          PGPASSWORD: postgres_ci
+          POSTGRES_USER: postgres
+          POSTGRES_DB: mirra
+          AI_DB_PASSWORD: mirra_ai_dev
+          CORE_DB_PASSWORD: mirra_core_dev
+        run: |
+          bash docker/postgres/init-ai.sh
+          bash docker/postgres/init-core.sh
+
+      - name: Start MinIO
+        run: |
+          docker run -d --name minio -p 9000:9000 -e MINIO_ROOT_USER=mirra_minio -e MINIO_ROOT_PASSWORD=mirra_minio_dev "$MINIO_IMAGE" server /data
+          timeout 60 sh -c 'until curl -sf http://127.0.0.1:9000/minio/health/live; do sleep 1; done'
+
+      # Core signs the fixture users' tokens with it (.dev-keys/, throwaway).
+      - name: Dev key pair
+        run: uv run --project ai_service python scripts/dev_keys.py
+
+      - name: Contract run
+        run: uv run --project core_api python scripts/contract_core.py
 
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: web
@@ -190,10 +278,100 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      # Next.js build cache: exact hit when neither the lock file nor the sources changed.
+      - uses: actions/cache@v4
+        with:
+          path: web/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}-${{ hashFiles('web/src/**', 'web/messages/**', 'web/public/**', 'web/*.ts', 'web/*.mjs', 'web/*.json') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}-
+
       - name: Build
         run: pnpm build
 
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      # Browsers are keyed by the Playwright version; system libraries are installed every time.
+      - name: Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+
+      - name: Install Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Install Chromium system libraries
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+
       - name: Browser tests
+        run: pnpm e2e
+
+  # The three images of B3 5-2 (plan C11 section 3). Built on every run; pushed to GHCR only from
+  # main or a tag, as ghcr.io/<owner>/mirra-<name>:sha-<12> (plus :main or the tag name).
+  images:
+    needs: [ai_service, core_api, contract, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: core
+            context: core_api
+            file: core_api/Dockerfile
+          - name: ai
+            context: .
+            file: ai_service/Dockerfile
+          - name: web
+            context: web
+            file: web/Dockerfile
+    env:
+      PUSH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tags
+        id: tags
         run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm e2e
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/mirra-${{ matrix.name }}"
+          tags="$image:sha-${GITHUB_SHA::12}"
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            tags="$tags,$image:main"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tags="$tags,$image:${GITHUB_REF_NAME}"
+          fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: env.PUSH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build ${{ matrix.name }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: linux/amd64
+          push: ${{ env.PUSH == 'true' }}
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=mirra-${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=mirra-${{ matrix.name }}
