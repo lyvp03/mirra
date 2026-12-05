@@ -22,7 +22,13 @@ from core_api.core.jobs import EventPublisher
 from core_api.core.storage import ObjectStorage
 from core_api.core.uow import UnitOfWork
 from core_api.domain.admin_units import AdminUnits, AdminUnitsError
-from core_api.domain.catalog import PRODUCTS_BUCKET, ImageKind, ProductStatus, Slot
+from core_api.domain.catalog import (
+    DEFAULT_WEIGHT_GRAM,
+    PRODUCTS_BUCKET,
+    ImageKind,
+    ProductStatus,
+    Slot,
+)
 from core_api.domain.events import (
     CATALOG_STREAM,
     FAQ_CHANGED,
@@ -34,7 +40,6 @@ from core_api.domain.events import (
 from core_api.domain.seed import (
     CATALOG_DATE,
     PROMOTION_END,
-    WEIGHT_GRAM,
     SeedCatalog,
     SeedProduct,
     newest_first,
@@ -272,7 +277,7 @@ def _variants(item: SeedProduct) -> list[ProductVariant]:
             color=v.color,
             color_hex=v.color_hex,
             size=v.size,
-            weight_gram=WEIGHT_GRAM[item.category],
+            weight_gram=DEFAULT_WEIGHT_GRAM[item.category],
             stock=v.stock,
         )
         for v in item.variants

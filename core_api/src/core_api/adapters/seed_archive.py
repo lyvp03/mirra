@@ -14,10 +14,9 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
-from core_api.domain.catalog import Slot
+from core_api.domain.catalog import DEFAULT_WEIGHT_GRAM, Slot
 from core_api.domain.events import FaqKind
 from core_api.domain.seed import (
-    WEIGHT_GRAM,
     SeedCatalog,
     SeedCategory,
     SeedFaq,
@@ -215,7 +214,7 @@ def _check_references(
     _unique("product", (p.slug for p in products))
     _unique("SKU", (v.sku for p in products for v in p.variants))
     for category in categories:
-        if category.slug not in WEIGHT_GRAM:
+        if category.slug not in DEFAULT_WEIGHT_GRAM:
             raise SeedError(f"No default weight for category {category.slug}")
     slugs = {c.slug for c in categories}
     keys = {c.key for c in charts}

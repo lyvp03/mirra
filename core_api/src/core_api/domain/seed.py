@@ -15,19 +15,6 @@ from core_api.domain.events import FaqKind
 # The namespace of scripts/build_fixtures.py: core and ai_service's fake give a product one id.
 NAMESPACE = uuid.UUID("b7e0c1d2-5a4f-4e8b-9c3d-1f2a6b8d0e11")
 
-WEIGHT_GRAM: Mapping[str, int] = {  # B4 8-3, by category
-    "ao-so-mi-ao-kieu": 200,
-    "ao-thun-croptop": 180,
-    "ao-len-cardigan": 350,
-    "quan": 400,
-    "chan-vay": 300,
-    "dam-vay-lien": 350,
-    "jumpsuit": 450,
-    "ao-khoac": 600,
-    "giay-dep": 700,
-    "tui-xach": 500,
-}
-
 _VIETNAM = timezone(timedelta(hours=7))
 # The catalog dates from 24 November; its promotions run to the end of 2027.
 CATALOG_DATE = datetime(2026, 11, 24, tzinfo=_VIETNAM)
