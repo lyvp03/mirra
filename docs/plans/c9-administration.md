@@ -163,4 +163,16 @@ web customers and staff with set-password → reports → settings editor → re
 
 ## 10. Progress
 
-(empty)
+2026-12-05: built, tested and pushed (branch `feat/core-api-foundation`).
+
+- core_api (`093054b`): reviews and ratings, customers and locks, staff invitations, settings editor with history and the
+  retention/terms rule, size charts, the sales report with AI usage and CSV. 1762 tests.
+- ai_service (`093054b`): settings cache 60 s, try-on pairs, report parity, CON-23..26; `contract_core.py` now starts
+  ai_service beside core. Contract run: 153 real cases, 0 failed.
+- web: A08–A11, /set-password, S19 and the product reviews, review moderation in A04. 740 unit tests; Playwright 192
+  plus the C9 cases.
+- Choices kept: refresh after a lock answers 401 (revoked token) while login answers `ACCOUNT_LOCKED`; resend to a
+  non-invited account is `VALIDATION_ERROR` with `reason: NOT_INVITED`; "Khôi phục mặc định" fills the editor and waits
+  for Lưu; S19 has no photo upload (no route).
+- Not done: click tests of the admin screens need the owner's Admin login (owner-todo row 8; after C9 the owner can
+  invite Staff from A09); `scripts/e2e_settings.py` (the exit is covered by CON-25 and the settings tests).

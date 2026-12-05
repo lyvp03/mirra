@@ -145,4 +145,14 @@ try-on (S22)` → `feat(web): AI trace viewer (A12)` → browser flows and progr
 
 ## 10. Progress
 
-(empty)
+2026-12-05: built, tested and pushed (branch `feat/core-api-foundation`).
+
+- ai_service (`222c077`, `08b964d`): fake realtime provider names itself, dev app prefers configured providers, job
+  items carry `product_id` and `size`; the Decart token path corrected to `/v1/client/tokens` from the SDK's code.
+- core_api (`262072c`): `core-worker set-setting`, terms default "2026-12" (≤ 20 characters).
+- web (`4353ffa`): one SSE follower, S20 with the "2026-12" text, S21 with video, entries on the product page and the
+  chat cards, S23, S22 with `@decartai/sdk` 0.2.14 and a fake client, A12. Two real UI bugs fixed on the way (the
+  consent dialog under the box's overlay; the trace detail crashing on the server). Playwright 187 at the time.
+- Owner: run the terms bump on each database (owner-todo 7b); read Decart's terms; give a contact e-mail if the
+  consent text should name one.
+- Not done: a click test on the fake providers with a verified Customer.

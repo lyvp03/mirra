@@ -104,13 +104,13 @@ Track P (provider benchmark, ai_service): start now, independent of core.
 - web: A03, A04 (with the "draft from photos" button calling `ai_service`), A07.
 - Exit: an edit reaches the assistant's search within a minute.
 
-### C9 — Administration (M): UC24–UC27, UC11
+### C9 — Administration (M): UC24–UC27, UC11 — done 2026-12-05 (`c9-administration.md`)
 - Settings editor with history and per-key validation, customers, staff invitations, reports with CSV and the AI
   usage numbers, reviews.
 - web: A08–A11, S19.
 - Exit: a changed setting takes effect in both services without a restart.
 
-### C10 — AI screens (M): UC12–UC14, UC28, UC30–UC33
+### C10 — AI screens (M): UC12–UC14, UC28, UC30–UC33 — done on the fake providers 2026-12-05 (`c10-ai-screens.md`)
 - web only: S20–S23 (consent, photo try-on and video, webcam, history), A12.
 - The consent text must say that photos are sent to OpenAI for moderation (ADR 0014); bump `tryon.terms_version`.
 - Exit: the whole try-on flow on the web with the fake providers, real ones once track P is done.
