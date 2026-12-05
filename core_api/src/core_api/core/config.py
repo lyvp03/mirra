@@ -6,10 +6,15 @@ Secrets are `SecretStr`, so they never print.
 
 from __future__ import annotations
 
-from typing import Literal
+import json
+from typing import Annotated, Any, Literal
 
-from pydantic import Field, SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+# Fields an empty variable may set to "": text. For every other field (bool, int, float, choice,
+# list) an empty `NAME=` (as env examples and compose pass them) means "not set".
+_TEXT = (str, SecretStr)
 
 
 class Settings(BaseSettings):
@@ -48,7 +53,8 @@ class Settings(BaseSettings):
     # with scripts/dev_keys.py. After replacing the key, list the old public key as
     # previous until its tokens have expired.
     jwt_private_key_path: str = "../.dev-keys/private.pem"
-    jwt_previous_public_key_paths: list[str] = []
+    # A JSON list or comma-separated paths.
+    jwt_previous_public_key_paths: Annotated[list[str], NoDecode] = []
     # Where links in e-mails point.
     public_web_url: str = "http://localhost:3000"
     # Per client IP on sign-in, registration and password mails (B5 1-5); 0 = off.
@@ -81,6 +87,45 @@ class Settings(BaseSettings):
     # General limit per client IP on /api/v1 (B5 1-5); 0 turns it off.
     rate_limit_per_minute: int = Field(default=300, ge=0)
 
+    # Nightly backup of core-worker (B3 5-6, B6 3-5): `pg_dump -n core -n ai` as the read-only
+    # role `mirra_backup`, and the bucket `products`, to an S3-compatible store off the VPS.
+    # Without an endpoint nothing is scheduled; `core-worker backup` then refuses to run.
+    backup_database_url: str = ""  # postgresql://mirra_backup:...@postgres:5432/mirra
+    backup_s3_endpoint: str = ""  # host[:port], e.g. <account>.r2.cloudflarestorage.com
+    backup_s3_bucket: str = "mirra-backup"
+    backup_s3_access_key: str = ""
+    backup_s3_secret_key: SecretStr = SecretStr("")
+    backup_s3_secure: bool = True
+    backup_s3_region: str = ""  # empty: asked from the store (R2 answers "auto")
+    backup_keep: int = Field(default=7, ge=1)  # dated sets kept of each kind
+
     # OpenTelemetry (B5 6-4), standard variable names. No endpoint = no tracing.
     otel_exporter_otlp_endpoint: str = ""  # OTLP gRPC, e.g. http://jaeger:4317
     otel_service_name: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _empty_is_unset(cls, data: Any) -> Any:
+        """`MINIO_PUBLIC_SECURE=` means "as MINIO_SECURE", `SMTP_PORT=` means 587: an empty
+        value of a field that is not text takes the default instead of failing to parse."""
+        if not isinstance(data, dict):
+            return data
+        return {
+            key: value
+            for key, value in data.items()
+            if not (value == "" and key in cls.model_fields and not cls._is_text(key))
+        }
+
+    @classmethod
+    def _is_text(cls, name: str) -> bool:
+        return cls.model_fields[name].annotation in _TEXT
+
+    @field_validator("jwt_previous_public_key_paths", mode="before")
+    @classmethod
+    def _paths(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            text = value.strip()
+            if text.startswith("["):
+                return json.loads(text)
+            return [part.strip() for part in text.split(",") if part.strip()]
+        return value

@@ -37,6 +37,7 @@ from core_api.api import (
 )
 from core_api.api.rate_limit import RateLimitMiddleware
 from core_api.composition import (
+    check_no_dev_values,
     check_payment_gateway,
     check_public_web_url,
     check_service_key,
@@ -138,6 +139,7 @@ def create_app(
     check_public_web_url(settings)
     check_service_key(settings)
     check_payment_gateway(settings)
+    check_no_dev_values(settings)
     install_error_handlers(app, settings.error_type_base_url)
     if settings.rate_limit_per_minute:
         app.add_middleware(

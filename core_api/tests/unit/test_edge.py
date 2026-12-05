@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
-from tests.conftest import build_settings
+from tests.conftest import build_prod_settings, build_settings
 
 from core_api.core.telemetry import inject_trace_context, setup_telemetry
 from core_api.main import create_app
@@ -33,9 +33,7 @@ def test_cf07_another_origin_is_not_allowed() -> None:
 
 @pytest.mark.parametrize("env", ["prod", "test"])
 def test_cf07_no_cors_and_no_documents_outside_dev(env: str, signer) -> None:
-    settings = build_settings(
-        env=env, public_web_url="https://mirra.example", internal_service_key="k"
-    )
+    settings = build_prod_settings(env=env)
     with TestClient(create_app(settings, signer=signer)) as client:
         preflight = client.options("/api/v1/anything", headers=PREFLIGHT)
         documents = client.get("/api/v1/openapi.json")

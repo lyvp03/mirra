@@ -39,6 +39,22 @@ def build_settings(**overrides) -> Settings:
     return Settings(_env_file=None, **values)
 
 
+# What a configured production has instead of the development values core refuses there
+# (composition.check_no_dev_values). The tests never connect with them.
+PROD_VALUES = {
+    "env": "prod",
+    "public_web_url": "https://mirra.example",
+    "database_url": "postgresql+asyncpg://mirra_core:prod-secret@postgres:5432/mirra",
+    "minio_secret_key": "prod-minio-secret",
+    "internal_service_key": "k",
+    "jwt_private_key_path": "/run/secrets/jwt/private.pem",
+}
+
+
+def build_prod_settings(**overrides) -> Settings:
+    return build_settings(**(PROD_VALUES | overrides))
+
+
 @pytest.fixture(scope="session")
 def signing_key_pem() -> bytes:
     return new_key_pem()

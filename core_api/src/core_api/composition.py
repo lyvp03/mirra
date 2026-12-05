@@ -8,6 +8,8 @@ from pathlib import Path
 
 import httpx
 from redis.asyncio import Redis
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from core_api.adapters.ai_usage import HttpAiUsageClient
@@ -92,6 +94,64 @@ def check_public_web_url(settings: Settings) -> None:
     """The default points at a developer's machine; in production the links must be real."""
     if settings.env == "prod" and "public_web_url" not in settings.model_fields_set:
         raise RuntimeError("PUBLIC_WEB_URL is needed: the links in e-mails point there")
+
+
+# The values docker-compose.yml, .env.example and the Settings defaults use on a developer's
+# machine (plan C11 section 2). Production with any of them is a mistake, never a choice.
+DEV_DB_PASSWORDS = frozenset({"mirra_core_dev", "postgres_dev", "mirra_backup_dev"})
+DEV_SECRETS: dict[str, frozenset[str]] = {
+    "MINIO_SECRET_KEY": frozenset({"mirra_minio_dev"}),
+    "BACKUP_S3_SECRET_KEY": frozenset({"mirra_minio_dev"}),
+    "INTERNAL_SERVICE_KEY": frozenset({"mirra_internal_dev"}),
+    "AI_SERVICE_KEY": frozenset({"mirra_ai_internal_dev"}),
+}
+DEV_KEY_DIR = ".dev-keys"  # scripts/dev_keys.py
+
+
+def _db_password(url: str) -> str | None:
+    if not url:
+        return None
+    try:
+        return make_url(url).password  # type: ignore[return-value]
+    except ArgumentError:
+        return None
+
+
+def dev_values_in(settings: Settings) -> list[str]:
+    """The names of the variables that still hold a development value."""
+    found = [
+        name
+        for name, url in (
+            ("DATABASE_URL", settings.database_url),
+            ("BACKUP_DATABASE_URL", settings.backup_database_url),
+        )
+        if _db_password(url) in DEV_DB_PASSWORDS
+    ]
+    secrets = {
+        "MINIO_SECRET_KEY": settings.minio_secret_key,
+        "BACKUP_S3_SECRET_KEY": settings.backup_s3_secret_key,
+        "INTERNAL_SERVICE_KEY": settings.internal_service_key,
+        "AI_SERVICE_KEY": settings.ai_service_key,
+    }
+    found += [
+        name for name, value in secrets.items() if value.get_secret_value() in DEV_SECRETS[name]
+    ]
+    if DEV_KEY_DIR in Path(settings.jwt_private_key_path).parts:
+        found.append("JWT_PRIVATE_KEY_PATH")
+    return found
+
+
+def check_no_dev_values(settings: Settings) -> None:
+    """ENV=prod refuses to start with any known development secret or the development signing
+    key (plan C11 section 2). PAYMENT_GATEWAY=fake stays a warning (ADR 0026 D1)."""
+    if settings.env != "prod":
+        return
+    if found := dev_values_in(settings):
+        raise RuntimeError(
+            "ENV=prod with development values in "
+            + ", ".join(found)
+            + ": set production secrets (deploy/env/core.env.example) and a key outside .dev-keys"
+        )
 
 
 def check_payment_gateway(settings: Settings) -> None:
