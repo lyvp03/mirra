@@ -161,4 +161,19 @@ product, variant and photo management with product.changed` → `feat(core_api):
 
 ## 10. Progress
 
-(empty)
+2026-12-05: built, tested and pushed (branch `feat/core-api-foundation`).
+
+- core_api (`e7614e5` and the commit before it): domain rules, staff products, variants, photos (WebP, random keys,
+  shared keys kept), try-on switch and publishing, Admin prices and promotions, `product.changed` per rule 4, audit
+  log lines. 1617 tests. Dependencies pillow 13.0.0 and python-multipart 0.0.34.
+- ai_service (`222c077`): `name_vi` in drafts, the draft route documented, the CORS preflight pinned; CON-21 (create →
+  publish → index → hide → delete on the real core) and CON-22. Contract run: 146 real cases, 0 failed.
+- web (`f0545bd`): A03, A04 with the AI draft, variants, photos, try-on, price and promotions, A07 FAQ. 628 unit tests;
+  Playwright 170 + the 7 admin product cases on desktop (one real UI bug fixed on the way: two filters changed
+  quickly lost the first).
+- Choices beyond the plan, kept: `publish: false` on `PUT /price` leaves the status alone; changing colour or size of a
+  variant with history answers `PRODUCT_HAS_ORDERS`; an ENDED promotion answers `VALIDATION_ERROR` on `ends_at`; an
+  unknown category weight is refused instead of guessed; EXIF orientation is applied before the 4:5 check.
+- To revisit (owner): by D5 a variant created with initial stock gets a RECEIVE ledger row and can never be deleted.
+- Not done: the click test of the admin screens on the real services needs an Admin login (owner-todo row 8); the
+  "within a minute" exit is covered by CON-21 and the index consumer, not yet by `scripts/e2e_catalog.py`.

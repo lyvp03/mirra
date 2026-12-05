@@ -99,7 +99,7 @@ Track P (provider benchmark, ai_service): start now, independent of core.
 - web: A01, A02, A05, A06.
 - Exit: chat for staff works on real orders and stock (list, update with confirmation, low stock).
 
-### C8 — Products and prices (M): UC17, UC18, UC22
+### C8 — Products and prices (M): UC17, UC18, UC22 — done 2026-12-05 (`c8-products-prices.md`); admin click test waits for an Admin login
 - Product, variant and image management, try-on switch, publish rules, prices and promotions.
 - web: A03, A04 (with the "draft from photos" button calling `ai_service`), A07.
 - Exit: an edit reaches the assistant's search within a minute.
