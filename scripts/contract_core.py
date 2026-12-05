@@ -8,8 +8,9 @@ fixture users (same ids, e-mails and roles, one throwaway password), their carts
 docs/plans/c4-profile-addresses-cart.md section 6) and their orders (roadmap C5,
 docs/plans/c5-checkout-orders.md section 6; by SQL, stock untouched) plus the orders the staff
 cases change (roadmap C7, reset on every run), starts core-api with a throwaway service key and
-runs `pytest -m contract` in ai_service against it; the cart, order and staff cases sign those
-users in. It fails if no case passed against the real core.
+ai_service (the dev app) on that core with the same key (roadmap C9: the report asks ai for its
+usage figures), and runs `pytest -m contract` in ai_service against them; the cart, order and
+staff cases sign those users in. It fails if no case passed against the real core.
 
 Needs `docker compose up -d`, `uv sync` in both services and the dev key pair (scripts/dev_keys.py:
 core signs the users' tokens). Throwaway data only: Postgres database
@@ -46,6 +47,7 @@ import asyncpg
 import httpx
 import redis
 from e2e_identity import (
+    AI_DATABASE_URL,
     AI_DIR,
     CORE_DATABASE_URL,
     CORE_DIR,
@@ -67,6 +69,7 @@ from e2e_identity import (
 SEED_ZIP = AI_DIR / "data" / "seed" / "mirra-data.zip"
 FIXTURES_DIR = AI_DIR / "src" / "ai_service" / "eval" / "fixtures"
 DEFAULT_PORT = 8010  # not 8000: a dev core may be running there
+DEFAULT_AI_PORT = 8011  # ai_service beside it (roadmap C9: core calls its usage API)
 PASSWORD_VAR = "CONTRACT_USER_PASSWORD"  # as ai_service/tests/contract/targets.py
 SEED_TIMEOUT_SECONDS = 600  # a few hundred photos go to the object store
 
@@ -246,10 +249,14 @@ def passed_real_cases(junit_xml: Path) -> int:
 # --------------------------------------------------------------------------- set-up
 
 
-def core_env(service_key: str) -> dict[str, str]:
+def core_env(service_key: str, ai_url: str) -> dict[str, str]:
     return child_env(
         DATABASE_URL=CORE_DATABASE_URL,
         INTERNAL_SERVICE_KEY=service_key,
+        # Core calls ai_service's /internal/v1/usage/summary for the report (plan c9 D19): one
+        # throwaway key serves both directions in this run.
+        AI_SERVICE_URL=ai_url,
+        AI_SERVICE_KEY=service_key,
         JWT_PRIVATE_KEY_PATH=str(PRIVATE_KEY),  # the cart cases sign the fixture users in
         JWT_PREVIOUS_PUBLIC_KEY_PATHS="[]",
         RATE_LIMIT_PER_MINUTE="0",  # limits are core's own tests
@@ -269,6 +276,30 @@ def core_env(service_key: str) -> dict[str, str]:
         SMTP_PASSWORD="",
         ADMIN_EMAIL="",
         ADMIN_PASSWORD="",
+    )
+
+
+def ai_env(service_key: str, core_url: str, port: int) -> dict[str, str]:
+    """ai_service (the dev app: configured providers or the fakes) on the real core of this run,
+    accepting core's calls with the same throwaway key, so CON-25 and CON-26 see the two services
+    talk to each other instead of a stand-in."""
+    return child_env(
+        DATABASE_URL=AI_DATABASE_URL,
+        REDIS_URL=REDIS_URL,
+        JWKS_URL=f"{core_url}/.well-known/jwks.json",
+        JWT_ISSUER="mirra-core",
+        JWT_AUDIENCE="mirra-ai",
+        CORE_API_BASE_URL=core_url,
+        CORE_SERVICE_KEY=service_key,
+        INTERNAL_SERVICE_KEY=service_key,
+        MINIO_ENDPOINT="127.0.0.1:9000",
+        MINIO_PUBLIC_ENDPOINT="",
+        MINIO_ACCESS_KEY="mirra_minio",
+        MINIO_SECRET_KEY="mirra_minio_dev",
+        MINIO_SECURE="false",
+        PHOTO_MODERATION="off",
+        RATE_LIMIT_PER_MINUTE="0",
+        PORT=str(port),
     )
 
 
@@ -437,12 +468,23 @@ async def add_mutable_orders(report: Report) -> None:
     )
 
 
-def prepare(report: Report, port: int, env: dict[str, str], password: str) -> None:
+def prepare(
+    report: Report,
+    port: int,
+    ai_port: int,
+    env: dict[str, str],
+    ai_environment: dict[str, str],
+    password: str,
+) -> None:
     for path in (interpreter(CORE_DIR), interpreter(AI_DIR)):
         report.require(f"{path} exists", path.is_file(), "run `uv sync` in that service")
     report.require(f"{PRIVATE_KEY} exists", PRIVATE_KEY.is_file(), "run scripts/dev_keys.py")
     report.require(f"port {port} is free", not port_in_use(port), "choose another with --port")
+    report.require(
+        f"port {ai_port} is free", not port_in_use(ai_port), "choose another with --ai-port"
+    )
     migrate(report, "core_api", CORE_DIR, env)
+    migrate(report, "ai_service", AI_DIR, ai_environment)
     asyncio.run(truncate_core())
     with redis.Redis.from_url(REDIS_URL) as queue:
         queue.flushdb()
@@ -465,7 +507,7 @@ def prepare(report: Report, port: int, env: dict[str, str], password: str) -> No
 
 
 def run_contract_tests(
-    report: Report, url: str, service_key: str, password: str, run_dir: Path
+    report: Report, url: str, ai_url: str, service_key: str, password: str, run_dir: Path
 ) -> None:
     junit_xml = run_dir / "contract.xml"
     result = subprocess.run(
@@ -478,6 +520,8 @@ def run_contract_tests(
         env=child_env(
             CONTRACT_CORE_URL=url,
             CONTRACT_SERVICE_KEY=service_key,
+            CONTRACT_AI_URL=ai_url,  # CON-26 asks ai's usage API directly too
+            CONTRACT_REDIS_URL=REDIS_URL,  # CON-25 reads core's settings stream
             **{PASSWORD_VAR: password},
         ),
         timeout=600,
@@ -488,24 +532,31 @@ def run_contract_tests(
     report.check(f"cases passed against the real core: {real}", real > 0, "none ran")
 
 
-def execute(report: Report, port: int, run_dir: Path, services: list[Service]) -> None:
+def execute(
+    report: Report, port: int, ai_port: int, run_dir: Path, services: list[Service]
+) -> None:
     """Appends to `services` what it starts, so the caller can stop them whatever happens."""
     service_key = secrets.token_urlsafe(32)
     password = secrets.token_urlsafe(18)  # of the fixture users, for this run only
-    env = core_env(service_key)
-    prepare(report, port, env, password)
+    url, ai_url = f"http://127.0.0.1:{port}", f"http://127.0.0.1:{ai_port}"
+    env = core_env(service_key, ai_url)
+    ai_environment = ai_env(service_key, url, ai_port)
+    prepare(report, port, ai_port, env, ai_environment, password)
     command = [
         *("-m", "uvicorn", "core_api.main:create_app", "--factory"),
         *("--host", "127.0.0.1", "--port", str(port)),
     ]
-    service = Service("core-api", CORE_DIR, command, env, run_dir)
-    services.append(service)
-    service.start()
-    url = f"http://127.0.0.1:{port}"
+    planned = [
+        Service("core-api", CORE_DIR, command, env, run_dir),
+        Service("ai-service", AI_DIR, ["-m", "ai_service.eval.dev_app"], ai_environment, run_dir),
+    ]
     with httpx.Client(trust_env=False) as client:
-        problem = wait_healthy(client, service, f"{url}/health")
-    report.require(f"core-api is healthy on {url}", not problem, problem)
-    run_contract_tests(report, url, service_key, password, run_dir)
+        for service, health in zip(planned, (url, ai_url), strict=True):
+            services.append(service)
+            service.start()
+            problem = wait_healthy(client, service, f"{health}/health")
+            report.require(f"{service.name} is healthy on {health}", not problem, problem)
+    run_contract_tests(report, url, ai_url, service_key, password, run_dir)
     check_services(report, services)
 
 
@@ -514,6 +565,7 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="for core-api")
+    parser.add_argument("--ai-port", type=int, default=DEFAULT_AI_PORT, help="for ai-service")
     parser.add_argument(
         "--work-dir",
         type=Path,
@@ -528,7 +580,7 @@ def main(argv: list[str] | None = None) -> int:
     report = Report()
     services: list[Service] = []
     try:
-        execute(report, args.port, run_dir, services)
+        execute(report, args.port, args.ai_port, run_dir, services)
     except Abort:
         print("Stopped: later checks depend on the failed one.")
     except (

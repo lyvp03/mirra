@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
+from uuid import UUID
 
 from ai_service.core.cost import CostGuard
 from ai_service.core.errors import AppError
@@ -25,9 +26,11 @@ from ai_service.schemas.observability import (
     FeatureCostOut,
     JobKindUsage,
     RoleCount,
+    TryOnPair,
 )
 
 MAX_DAYS = 366
+MAX_TRYON_PAIRS = 5000  # plan c9 D17: enough for a year of a small shop, bounded for core
 
 
 class UsageService:
@@ -47,7 +50,9 @@ class UsageService:
         first, after = day_range(start, end)
         assert first is not None and after is not None
         async with self._uow_factory() as uow:
-            jobs = await TryOnJobRepository(uow.session).count_by_kind_status(first, after)
+            tryon = TryOnJobRepository(uow.session)
+            jobs = await tryon.count_by_kind_status(first, after)
+            pairs = await tryon.tried_pairs(first, after, MAX_TRYON_PAIRS)
             seconds = await WebcamSessionRepository(uow.session).sum_used_between(first, after)
             roles = await ConversationRepository(uow.session).count_by_role(first, after)
             costs = AICostRecordRepository(uow.session)
@@ -71,7 +76,20 @@ class UsageService:
                 ratio=round(float(status.ratio), 4),
                 warning=status.warning,
             ),
+            tryon_pairs=_tryon_pairs(pairs),
         )
+
+
+def _tryon_pairs(pairs: list[tuple[UUID, UUID, datetime]]) -> list[TryOnPair]:
+    """One entry per customer: the variants tried (first tried first) and the first completion."""
+    by_user: dict[UUID, TryOnPair] = {}
+    for user_id, variant_id, at in pairs:  # earliest first
+        entry = by_user.get(user_id)
+        if entry is None:
+            by_user[user_id] = TryOnPair(user_id=user_id, variant_ids=[variant_id], first_at=at)
+        else:
+            entry.variant_ids.append(variant_id)
+    return list(by_user.values())
 
 
 def _job_usage(counts: list[tuple[str, str, int]]) -> list[JobKindUsage]:

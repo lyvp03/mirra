@@ -21,7 +21,7 @@ from ai_service.domain.observability import TraceDetail, TraceSpan
 from ai_service.main import create_app
 from ai_service.models.ai_cost_record import AICostRecord
 from ai_service.models.conversation import ChatMessage, Conversation, PendingAction
-from ai_service.models.tryon import TryOnJob, UserPhoto
+from ai_service.models.tryon import TryOnJob, TryOnJobItem, UserPhoto
 from ai_service.models.webcam import WebcamSession
 from ai_service.repositories.ai_cost_record import SqlCostStore
 from ai_service.services.trace import TraceService
@@ -226,17 +226,35 @@ async def test_ob04_summary_of_a_period(back: Back) -> None:
     await back.conversation(outside)
     photo = UserPhoto(id=uuid.uuid4(), user_id=LAN, object_key="k", sha256="0" * 64, created_at=NOW)
 
-    def job(status: str, at: datetime = NOW):
-        return TryOnJob(user_id=LAN, kind="IMAGE", status=status, photo_id=photo.id, created_at=at)
+    def job(status: str, at: datetime = NOW, done: datetime | None = None):
+        return TryOnJob(
+            id=uuid.uuid4(),
+            user_id=LAN,
+            kind="IMAGE",
+            status=status,
+            photo_id=photo.id,
+            created_at=at,
+            completed_at=done,
+        )
 
+    # The pairs core joins with its orders (plan c9 D17): the dress twice, then the top; the
+    # job outside the period does not count, nor do unfinished ones.
+    dress, top, bag = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    first = job("COMPLETED", done=NOW)
+    second = job("COMPLETED", done=NOW + timedelta(seconds=1))
+    earlier = job("COMPLETED", outside, done=outside)
     session = uuid.uuid4()
     await back.add(
         photo,
-        job("COMPLETED"),
-        job("COMPLETED"),
+        first,
+        second,
         job("FAILED"),
         job("PENDING"),
-        job("COMPLETED", outside),
+        earlier,
+        TryOnJobItem(job_id=first.id, variant_id=dress),
+        TryOnJobItem(job_id=second.id, variant_id=dress),
+        TryOnJobItem(job_id=second.id, variant_id=top),
+        TryOnJobItem(job_id=earlier.id, variant_id=bag),
         WebcamSession(
             id=session,
             user_id=LAN,
@@ -273,6 +291,13 @@ async def test_ob04_summary_of_a_period(back: Back) -> None:
     ]
     assert body["by_day"] == [{"date": "2026-11-20", "cost_usd": 8.5}]
     assert body["budget"] == {"spent_usd": 11.5, "cap_usd": 10.0, "ratio": 1.15, "warning": True}
+    assert body["tryon_pairs"] == [
+        {
+            "user_id": str(LAN),
+            "variant_ids": [str(dress), str(top)],
+            "first_at": "2026-11-20T03:00:00Z",
+        }
+    ]
 
 
 @pytest.mark.parametrize(
@@ -289,6 +314,7 @@ async def test_ob04_an_empty_period(back: Back) -> None:
     back.settings.values["ai.budget_usd_month"] = 100
     summary = await back.usage_service.summary(date(2026, 1, 1), date(2026, 1, 1))
     assert (summary.tryon_jobs, summary.webcam_seconds, summary.costs) == ([], 0, [])
+    assert summary.tryon_pairs == []
     assert summary.budget.warning is False
 
 

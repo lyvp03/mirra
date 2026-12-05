@@ -1,6 +1,7 @@
 """Calls ai_service makes that core serves only after C5 (docs/plans/c3-agent-on-core.md section
 4): fake only. A case moves to the `core` fixture with its milestone, and is then compared as the
-catalog is; the cart did with C4 (test_cart.py), the customer's orders with C5 (test_orders.py)."""
+catalog is; the cart did with C4 (test_cart.py), the customer's orders with C5 (test_orders.py),
+the report with C9 (test_reports.py)."""
 
 from __future__ import annotations
 
@@ -27,14 +28,6 @@ CASES: tuple[tuple[str, str, str, str, dict[str, Any] | None, set[str]], ...] = 
         ORDER | {"id", "is_guest", "payment", "phone_call_checked"},
     ),
     ("C7", "GET", "/admin/inventory?low_stock=true", "staff_hoa", None, PAGE),
-    (
-        "C9",
-        "GET",
-        "/admin/reports/summary?from=2026-11-01&to=2026-11-30",
-        "admin_minh",
-        None,
-        {"from", "to", "revenue", "orders_by_status", "top_products"},
-    ),
 )
 
 

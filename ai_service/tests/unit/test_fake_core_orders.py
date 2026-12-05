@@ -248,7 +248,7 @@ DETAIL_KEYS = SUMMARY_KEYS | {
 }  # fmt: skip
 ITEM_KEYS = {
     "variant_id", "product_slug", "product_name", "color", "size", "unit_price", "quantity",
-    "thumbnail_url",
+    "thumbnail_url", "review",
 }  # fmt: skip
 
 
@@ -660,11 +660,43 @@ async def test_fc08_report_counts_delivered_revenue(core: FakeCoreApiClient) -> 
     )
     assert report["revenue"] == expected
     assert report["orders_by_status"]["DELIVERED"] == len(delivered)
-    best = {"product_name": "Grace Top", "quantity": 5, "revenue": 5 * 370_000}
-    assert report["top_products"][0] == best
+    assert (report["order_count"], report["delivered_count"]) == (11, 3)
+    assert report["aov"] == round(expected / 3)
+    grace = core.store.slugs["grace-top"]
+    best = {
+        "product_id": grace["id"],
+        "slug": "grace-top",
+        "product_name": "Grace Top",
+        "quantity": 5,
+        "revenue": 5 * 370_000,
+    }
+    assert report["top_products"][0] == best and len(report["top_products"]) <= 10
+    assert set(report) == {
+        "from", "to", "revenue", "order_count", "delivered_count", "aov", "orders_by_status",
+        "revenue_by_day", "top_products", "ai", "tryon_conversion",
+    }  # fmt: skip
+    assert (report["ai"], report["tryon_conversion"]) == (None, None)
+    days = report["revenue_by_day"]
+    assert len(days) == 30 and [d["date"] for d in days][:2] == ["2026-11-01", "2026-11-02"]
+    assert all(set(d) == {"date", "revenue", "orders"} for d in days)
+    assert sum(d["orders"] for d in days) == 11 and sum(d["revenue"] for d in days) == expected
+    nov_10 = next(d for d in days if d["date"] == "2026-11-10")  # 2611030005, delivered
+    assert (nov_10["orders"], nov_10["revenue"]) == (1, 770_000)
 
 
-@pytest.mark.parametrize("query", ["", "from=2026-11-30&to=2026-11-01", "from=x&to=y"])
+async def test_fc08_report_without_delivered_orders_has_no_aov(core) -> None:
+    report = await core.request(
+        "GET", "/admin/reports/summary?from=2026-12-01&to=2026-12-02", core.token_for("admin_minh")
+    )
+    assert (report["revenue"], report["order_count"], report["aov"]) == (0, 0, None)
+    assert report["top_products"] == [] and report["orders_by_status"] == {}
+    assert [d["date"] for d in report["revenue_by_day"]] == ["2026-12-01", "2026-12-02"]
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["", "from=2026-11-30&to=2026-11-01", "from=x&to=y", "from=2025-01-01&to=2026-01-02"],  # 367 d
+)
 async def test_fc08_report_range_is_validated(core, query) -> None:
     call = core.request("GET", f"/admin/reports/summary?{query}", core.token_for("admin_minh"))
     assert await code_of(call) == "VALIDATION_ERROR"

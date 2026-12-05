@@ -38,7 +38,7 @@ DETAIL_KEYS = SUMMARY_KEYS | {
 }  # fmt: skip
 ITEM_KEYS = {
     "variant_id", "product_slug", "product_name", "color", "size", "unit_price", "quantity",
-    "thumbnail_url",
+    "thumbnail_url", "review",
 }  # fmt: skip
 
 
@@ -209,6 +209,21 @@ async def test_con16_a_paid_vietqr_order_has_its_paid_at(core, sign_in, referenc
     # Paid when the order left AWAITING_PAYMENT (plan c6: MARK_PAID on the SYSTEM row).
     confirmed = next(h for h in answer["history"] if h["status"] == "AWAITING_CONFIRMATION")
     assert paid_at == comparable.instant(confirmed["created_at"])
+
+
+# --------------------------------------------------------------------------- CON-24
+# Plan c9 section 7: every order line carries its review (`{rating, content, hidden, created_at}`
+# or null); the fixture orders have none.
+
+
+@pytest.mark.parametrize(("key", "code"), [("cus_lan", "2611030005"), ("cus_mai", "2611030006")])
+async def test_con24_every_line_has_a_review_field(core, sign_in, reference, key, code) -> None:
+    answer = await order(core, await sign_in(key), code)
+    expected = await order(reference, reference.token_for(key), code)
+
+    assert comparable.order_detail(answer) == comparable.order_detail(expected)
+    assert answer["items"] and all("review" in item for item in answer["items"])
+    assert all(item["review"] is None for item in answer["items"])  # nothing reviewed yet
 
 
 # --------------------------------------------------------------------------- CON-15

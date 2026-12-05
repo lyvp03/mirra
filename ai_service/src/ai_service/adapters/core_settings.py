@@ -1,6 +1,8 @@
 """SettingsProvider backed by core's /internal/v1/settings, cached in Redis (B5 4-2).
 
-The cache is dropped on `settings.updated` and expires on its own in case an event is lost.
+The cache is dropped on `settings.updated` and expires on its own in case an event is lost: a
+minute at most (plan c9 rule 1, ADR 0030 D22), so an admin's change shows within a minute even
+when the worker that drops the cache is down.
 If core cannot be reached, callers get their default and nothing is cached.
 """
 
@@ -19,7 +21,7 @@ from ai_service.core.settings_provider import SettingsProvider
 logger = logging.getLogger(__name__)
 
 CACHE_KEY = "ai:settings"
-CACHE_TTL_SECONDS = 3600
+CACHE_TTL_SECONDS = 60
 
 
 class CoreSettingsProvider(SettingsProvider):

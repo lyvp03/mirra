@@ -91,6 +91,15 @@ class BudgetOut(BaseModel):
     warning: bool  # from 80 %
 
 
+class TryOnPair(BaseModel):
+    """One customer's completed try-ons of the period: core joins them with the orders placed
+    after `first_at` for the try-on conversion rate (plan c9 D17)."""
+
+    user_id: UUID
+    variant_ids: list[UUID]  # distinct, in the order first tried
+    first_at: datetime  # when the first of them completed
+
+
 class AiUsage(BaseModel):
     start: date
     end: date
@@ -100,3 +109,4 @@ class AiUsage(BaseModel):
     costs: list[FeatureCostOut]
     by_day: list[DayCostOut]
     budget: BudgetOut
+    tryon_pairs: list[TryOnPair] = []  # at most MAX_TRYON_PAIRS (user, variant) pairs

@@ -22,6 +22,7 @@ from ai_service.agent.tools.staff import (
     LowStockTool,
     SalesReportArgs,
     SalesReportTool,
+    _report_text,
     _staff_line,
 )
 from ai_service.core.errors import AppError
@@ -262,6 +263,24 @@ async def test_rt07_report_content(core) -> None:
     result = await SalesReportTool(core).run(args, runtime(core, "admin_minh", Role.ADMIN))
     assert "Doanh thu (đơn đã giao):" in result.content
     assert "1. Grace Top: 5 chiếc, 1.850.000đ" in result.content
+    assert "Giá trị đơn trung bình (đơn đã giao): " in result.content  # AOV (plan c9 D16)
+    assert "6. " not in result.content  # B7 4-4: top 5 of core's 10
+
+
+async def test_rt07_report_shows_five_products_and_says_when_there_is_no_aov(core) -> None:
+    report = {
+        "revenue": 0,
+        "aov": None,
+        "orders_by_status": {},
+        "top_products": [
+            dict(product_id="p", slug=f"p-{n}", product_name=f"P{n}", quantity=1, revenue=1)
+            for n in range(10)
+        ],
+    }
+    args = SalesReportArgs(from_date="2026-11-01", to_date="2026-11-30")
+    text = _report_text(args, report)
+    assert "5. P4" in text and "P5" not in text
+    assert "chưa có (không có đơn đã giao)" in text
 
 
 # --------------------------------------------------------------------------- RT-09 output check

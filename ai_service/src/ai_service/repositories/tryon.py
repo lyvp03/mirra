@@ -196,6 +196,27 @@ class TryOnJobRepository:
         )
         return [(kind, status, count) for kind, status, count in rows]
 
+    async def tried_pairs(
+        self, first: datetime, after: datetime, limit: int
+    ) -> list[tuple[UUID, UUID, datetime]]:
+        """(user, variant, first completion) of the jobs completed in [first, after), earliest
+        first, at most `limit` pairs: what core joins with its orders for the try-on conversion
+        (plan c9 D17). Webcam snapshots have no job items and are left out."""
+        earliest = func.min(TryOnJob.completed_at)
+        rows = await self._session.execute(
+            select(TryOnJob.user_id, TryOnJobItem.variant_id, earliest)
+            .join(TryOnJobItem, TryOnJobItem.job_id == TryOnJob.id)
+            .where(
+                TryOnJob.status == JobStatus.COMPLETED,
+                TryOnJob.completed_at >= first,
+                TryOnJob.completed_at < after,
+            )
+            .group_by(TryOnJob.user_id, TryOnJobItem.variant_id)
+            .order_by(earliest, TryOnJob.user_id, TryOnJobItem.variant_id)
+            .limit(limit)
+        )
+        return [(user_id, variant_id, at) for user_id, variant_id, at in rows]
+
     async def find_expired_media(self, before: datetime) -> list[TryOnJob]:
         """Jobs created before `before` whose result file still exists (UC30)."""
         result = await self._session.scalars(

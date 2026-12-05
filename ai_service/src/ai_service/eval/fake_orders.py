@@ -5,15 +5,16 @@ from __future__ import annotations
 import copy
 from collections import Counter
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
 from ai_service.core.errors import AppError, FieldError
+from ai_service.domain.chat import VN_TZ
 from ai_service.eval.fake_store import FakeStore, effective_price
 
 MAX_CART_QUANTITY = 10  # BR05
-TOP_PRODUCTS = 5
+TOP_PRODUCTS = 10  # plan c9 D16: core answers 10, the tool shows 5
 
 
 def _invalid(field: str, message: str) -> AppError:
@@ -182,6 +183,7 @@ def order_item(store: FakeStore, item: dict[str, Any]) -> dict[str, Any]:
         "unit_price": item["unit_price"],
         "quantity": item["quantity"],
         "thumbnail_url": _thumbnail(product, item["color"]),
+        "review": None,  # the buyer's review of the line (roadmap C9); the fixtures have none
     }
 
 
@@ -590,27 +592,63 @@ def refund(store: FakeStore, payment_id: str, body: dict[str, Any]) -> dict[str,
     return refund_row(order)
 
 
+MAX_REPORT_DAYS = 366  # plan c9 D16: 1 to 366 Vietnam days
+
+
+def _vietnam_day(iso: str) -> date:
+    return datetime.fromisoformat(iso).astimezone(VN_TZ).date()
+
+
 def report_summary(store: FakeStore, params: dict[str, str]) -> dict[str, Any]:
+    """GET /admin/reports/summary (UC26): `ReportSummary` of plan c9 section 2, ADR 0030 D16.
+    Orders count by the Vietnam day of `created_at`; revenue is the DELIVERED orders' lines plus
+    their shipping; `aov` averages the delivered orders. The fake has no AI usage to join and no
+    try-on data: `ai` and `tryon_conversion` are null, as core answers when ai_service is away."""
     try:
         start, end = date.fromisoformat(params["from"]), date.fromisoformat(params["to"])
     except (KeyError, ValueError) as exc:
         raise _invalid("from", "from and to must be dates, YYYY-MM-DD") from exc
-    if start > end:
-        raise _invalid("from", "must not be after to")
-    orders = [o for o in store.orders if start <= date.fromisoformat(o["created_at"][:10]) <= end]
+    days = (end - start).days + 1
+    if not 1 <= days <= MAX_REPORT_DAYS:
+        raise _invalid("from", f"from..to must cover 1 to {MAX_REPORT_DAYS} days")
+    by_day = {start + timedelta(days=n): {"revenue": 0, "orders": 0} for n in range(days)}
+    orders = [o for o in store.orders if _vietnam_day(o["created_at"]) in by_day]
     delivered = [o for o in orders if o["status"] == "DELIVERED"]
+    for order in orders:
+        day = by_day[_vietnam_day(order["created_at"])]
+        day["orders"] += 1
+        if order["status"] == "DELIVERED":
+            day["revenue"] += order_total(order)
     quantity: Counter[str] = Counter()
     revenue: Counter[str] = Counter()
     for item in (i for o in delivered for i in o["items"]):
-        quantity[item["product_name"]] += item["quantity"]
-        revenue[item["product_name"]] += item["quantity"] * item["unit_price"]
+        product_id = store.variants[item["variant_id"]][0]["id"]
+        quantity[product_id] += item["quantity"]
+        revenue[product_id] += item["quantity"] * item["unit_price"]
+    ranked = sorted(quantity, key=lambda p: (-quantity[p], -revenue[p], store.products[p]["name"]))
+    total = sum(order_total(o) for o in delivered)
     return {
         "from": start.isoformat(),
         "to": end.isoformat(),
-        "revenue": sum(order_total(o) for o in delivered),
+        "revenue": total,
+        "order_count": len(orders),
+        "delivered_count": len(delivered),
+        "aov": round(total / len(delivered)) if delivered else None,
         "orders_by_status": dict(Counter(o["status"] for o in orders)),
-        "top_products": [
-            {"product_name": name, "quantity": count, "revenue": revenue[name]}
-            for name, count in quantity.most_common(TOP_PRODUCTS)
+        "revenue_by_day": [
+            {"date": day.isoformat(), "revenue": v["revenue"], "orders": v["orders"]}
+            for day, v in by_day.items()
         ],
+        "top_products": [
+            {
+                "product_id": product_id,
+                "slug": store.products[product_id]["slug"],
+                "product_name": store.products[product_id]["name"],
+                "quantity": quantity[product_id],
+                "revenue": revenue[product_id],
+            }
+            for product_id in ranked[:TOP_PRODUCTS]
+        ],
+        "ai": None,
+        "tryon_conversion": None,
     }

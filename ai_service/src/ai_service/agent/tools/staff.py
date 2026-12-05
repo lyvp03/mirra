@@ -141,6 +141,9 @@ class SalesReportTool(CoreBackedTool):
         return ToolResult(content=_report_text(args, report))
 
 
+TOP_PRODUCTS_SHOWN = 5  # B7 4-4: top 5; core answers 10 (plan c9 D16)
+
+
 def _report_text(args: SalesReportArgs, report: dict[str, Any]) -> str:
     statuses = ", ".join(
         f"{ORDER_STATUS_VI[status]}: {count}"
@@ -148,11 +151,14 @@ def _report_text(args: SalesReportArgs, report: dict[str, Any]) -> str:
     )
     top = "\n".join(
         f"  {n}. {p['product_name']}: {p['quantity']} chiếc, {vnd(p['revenue'])}"
-        for n, p in enumerate(report["top_products"], start=1)
+        for n, p in enumerate(report["top_products"][:TOP_PRODUCTS_SHOWN], start=1)
     )
+    aov = report.get("aov")
+    average = vnd(aov) if aov is not None else "chưa có (không có đơn đã giao)"
     return (
         f"Báo cáo từ {args.from_date:%d/%m/%Y} đến {args.to_date:%d/%m/%Y}\n"
         f"Doanh thu (đơn đã giao): {vnd(report['revenue'])}\n"
+        f"Giá trị đơn trung bình (đơn đã giao): {average}\n"
         f"Số đơn theo trạng thái: {statuses or 'không có đơn'}\n"
         f"Sản phẩm bán chạy:\n{top or '  chưa có'}"
     )
