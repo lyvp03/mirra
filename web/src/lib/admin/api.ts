@@ -141,7 +141,7 @@ export const ledgerKey = (filter: LedgerFilter) =>
   [...ADMIN_KEY, "ledger", filter.variantId ?? "", filter.from ?? "", filter.to ?? "", filter.page] as const;
 
 /** A refusal (403, 404, 422) is an answer; only a failure (network, 5xx) is tried again. */
-function retry(count: number, error: unknown): boolean {
+export function retry(count: number, error: unknown): boolean {
   if (error instanceof ApiError && error.status > 0 && error.status < 500) return false;
   return count < 2;
 }

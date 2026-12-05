@@ -30,7 +30,10 @@ export function tokenAnswer(token: string): Response {
   return json(200, { access_token: token, token_type: "Bearer", expires_in: 900 });
 }
 
-/** Routes are written like `POST /auth/login`; anything else fails the test. */
+/**
+ * Routes are written like `POST /auth/login`; anything else fails the test. ai-service shares the
+ * fetcher through `aiClient`, its routes keep their prefix: `POST /ai/v1/product-drafts`.
+ */
 export function fakeCore(routes: Record<string, Handler>) {
   const calls: Call[] = [];
   const fetcher = vi.fn<typeof fetch>(async (input, init = {}) => {
@@ -51,6 +54,7 @@ export function fakeCore(routes: Record<string, Handler>) {
   const client = createApiClient("/api/v1", fetcher);
   return {
     client,
+    aiClient: createApiClient("/ai/v1", fetcher),
     calls,
     routes,
     count: (route: string) => calls.filter((call) => call.route === route).length,

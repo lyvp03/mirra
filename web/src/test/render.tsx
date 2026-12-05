@@ -32,7 +32,11 @@ export function renderApp(
   customerChat: CustomerChatFactory = scriptedCustomerChat,
 ) {
   const session = core.session();
-  const auth = { session, coreApi: session.authorize(core.client) };
+  const auth = {
+    session,
+    coreApi: session.authorize(core.client),
+    aiApi: session.authorize(core.aiClient),
+  };
   const view = render(
     <StrictMode>
       <NextIntlClientProvider

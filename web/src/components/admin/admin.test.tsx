@@ -57,8 +57,10 @@ describe("the admin frame (WADM-01)", () => {
     const nav = within(screen.getByRole("navigation", { name: t.nav }));
     expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
       t.orders,
+      t.productsNav,
       t.inventory,
       t.ledger,
+      t.faqsNav,
     ]);
     expect(nav.getByRole("link", { name: t.orders })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText(STAFF.full_name)).toBeInTheDocument();
@@ -74,12 +76,24 @@ describe("the admin frame (WADM-01)", () => {
     const nav = within(screen.getByRole("navigation", { name: t.nav }));
     expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
       t.orders,
+      t.productsNav,
       t.refunds,
       t.inventory,
       t.ledger,
+      t.faqsNav,
     ]);
     expect(nav.getByRole("link", { name: t.ledger })).toHaveAttribute("aria-current", "page");
     expect(nav.getByRole("link", { name: t.inventory })).not.toHaveAttribute("aria-current");
+  });
+
+  it("marks the products entry on the product editor", async () => {
+    navigation.pathname = "/admin/products/new";
+    renderApp(<AdminFrame>inner</AdminFrame>, fakeCore(signedInRoutes(STAFF)));
+
+    await screen.findByText("inner");
+    const nav = within(screen.getByRole("navigation", { name: t.nav }));
+    expect(nav.getByRole("link", { name: t.productsNav })).toHaveAttribute("aria-current", "page");
+    expect(nav.getByRole("link", { name: t.faqsNav })).toHaveAttribute("href", "/admin/faqs");
   });
 
   it("goes back to the shop once signed out from here", async () => {

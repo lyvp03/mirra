@@ -14,7 +14,7 @@ import type { User } from "@/lib/auth/schemas";
 import { cn } from "@/lib/utils";
 
 /**
- * The frame of the back office (A01–A06; B8 "Admin nav"): a sidebar and the page. The session
+ * The frame of the back office (A01–A07; B8 "Admin nav"): a sidebar and the page. The session
  * lives in the browser only, so the role is checked here once it is restored (ADR 0015): a guest
  * goes to the sign-in screen and comes back, a Customer goes to the shop. No data depends on this
  * check; core-api verifies every request again (B5 2-6). Desktop only (B8): at least 1024 px,
@@ -55,12 +55,14 @@ function Sidebar({ user, pathname }: { user: User; pathname: string }) {
   const errors = useTranslations("errors");
   const { session } = useAuth();
   const logout = useMutation({ mutationFn: () => session.logout() });
-  // Products, settings and reports arrive with C8 and C9; the menu lists what exists.
+  // Settings and reports arrive with C9; the menu lists what exists.
   const links = [
     { href: "/admin/orders", label: t("orders") },
+    { href: "/admin/products", label: t("productsNav") },
     ...(canRefund(user) ? [{ href: "/admin/refunds", label: t("refunds") }] : []),
     { href: "/admin/inventory", label: t("inventory") },
     { href: "/admin/inventory/ledger", label: t("ledger") },
+    { href: "/admin/faqs", label: t("faqsNav") },
   ];
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface">

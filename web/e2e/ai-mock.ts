@@ -86,7 +86,14 @@ export async function mockAi(page: Page | BrowserContext) {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace(/^.*\/ai\/v1/, "");
     const name = `${request.method()} ${path}`;
-    const body: unknown = request.method() === "POST" ? request.postDataJSON() : undefined;
+    // A product draft is multipart (B5 4-1): its body is kept as text, not parsed as JSON.
+    const multipart = ((await request.headerValue("content-type")) ?? "").startsWith("multipart/");
+    const body: unknown =
+      request.method() !== "POST"
+        ? undefined
+        : multipart
+          ? (request.postDataBuffer()?.toString("utf8") ?? null)
+          : request.postDataJSON();
     const session = (await request.headerValue("x-guest-session")) ?? null;
     const token = (await request.headerValue("authorization"))?.replace("Bearer ", "") ?? null;
     ai.calls.push({ route: name, session, token, body });
