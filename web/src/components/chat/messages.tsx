@@ -61,7 +61,13 @@ export function Message({
         card.type === "outfit" ? (
           <OutfitCardView key={index} card={card} onLeave={onLeave} />
         ) : steps ? null : (
-          <ProductsCardView key={index} card={card} onLeave={onLeave} />
+          <ProductsCardView
+            key={index}
+            card={card}
+            onLeave={onLeave}
+            // Only an answer streamed in this tab has a local id; a saved one never opens the box.
+            live={entry.id.startsWith("local-")}
+          />
         ),
       )}
       {folded.length ? <Lookups cards={folded} onLeave={onLeave} /> : null}

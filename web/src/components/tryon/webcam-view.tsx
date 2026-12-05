@@ -1,0 +1,401 @@
+"use client";
+
+// S22 (UC33; plan C10 rules 11–15, ADR 0029 D3 and D4): the camera is asked for first, then
+// the session is opened, so a pending permission prompt never uses the day's session. The timer
+// starts at the first generated second; the page ends the session at `max_seconds` (or the
+// wall clock + 5 s). A failed connect, or no second within 5 s, ends the session with 0 and
+// tries once more. Leaving the page ends it with a `keepalive` request carrying the Bearer.
+import { useQueryClient } from "@tanstack/react-query";
+import { Camera } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { SizeChoice } from "@/components/cart/size-choice";
+import { Banner } from "@/components/ui/banner";
+import { Button } from "@/components/ui/button";
+import { ApiError, errorMessage } from "@/lib/api";
+import { useSession } from "@/lib/auth/context";
+import { useTryOnApi } from "@/lib/tryon/api";
+import type { TryOnItem } from "@/lib/tryon/context";
+import {
+  canonicalVariant,
+  tryOnKey,
+  useGarments,
+  useWebcamAvailability,
+} from "@/lib/tryon/queries";
+import { connectRealtime, type RealtimeConnection } from "@/lib/tryon/realtime";
+import type { WebcamSession } from "@/lib/tryon/schemas";
+
+import { GarmentList } from "./photo-tryon";
+import { useRequireConsent } from "./refusal";
+
+/** No generated second this long after connecting: the connection failed (rule 12). */
+export const FIRST_TICK_MS = 5_000;
+/** The page's own cut-off after `max_seconds`, should the provider not stop. */
+export const WALL_GRACE_MS = 5_000;
+
+type Phase =
+  | { name: "intro" }
+  | { name: "camera" }
+  | { name: "denied" }
+  | { name: "opening" }
+  | { name: "live"; remaining: number }
+  | { name: "ended" }
+  | { name: "error"; error: unknown };
+
+function clock(seconds: number): string {
+  const safe = Math.max(0, Math.ceil(seconds));
+  return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+}
+
+export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: () => void }) {
+  const t = useTranslations("tryon.webcam");
+  const box = useTranslations("tryon.box");
+  const errors = useTranslations("errors");
+  const api = useTryOnApi();
+  const client = useQueryClient();
+  const { user } = useSession();
+  const requireConsent = useRequireConsent();
+  const { pending, error, garments, refetch } = useGarments(items);
+  const availability = useWebcamAvailability();
+  const [colors, setColors] = useState<Record<number, string>>({});
+  const [phase, setPhase] = useState<Phase>({ name: "intro" });
+  const [shots, setShots] = useState(0);
+  const [shotProblem, setShotProblem] = useState<unknown>(null);
+  const [adding, setAdding] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  const camera = useRef<MediaStream | null>(null);
+  const connection = useRef<RealtimeConnection | null>(null);
+  const session = useRef<WebcamSession | null>(null);
+  const used = useRef(0);
+  const ended = useRef(true);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const mounted = useRef(true);
+
+  const clearTimers = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  };
+  const stopCamera = () => {
+    camera.current?.getTracks().forEach((track) => track.stop());
+    camera.current = null;
+  };
+  const show = useCallback((next: Phase) => {
+    if (mounted.current) setPhase(next);
+  }, []);
+
+  /** Ends the open session: the provider, the camera, then `/end` with the seconds used. */
+  const finish = useCallback(
+    (keepalive = false) => {
+      if (ended.current) return;
+      ended.current = true;
+      clearTimers();
+      connection.current?.stop();
+      connection.current = null;
+      stopCamera();
+      const open = session.current;
+      if (open) {
+        api.endWebcamSession(open.id, used.current, keepalive).then(
+          () => {},
+          // SESSION_NOT_OPEN: the sweeper was first; anything else the sweeper settles too.
+          () => {},
+        );
+        void client.invalidateQueries({ queryKey: tryOnKey(user?.id, "webcam") });
+        void client.invalidateQueries({ queryKey: tryOnKey(user?.id, "history") });
+      }
+      show({ name: "ended" });
+    },
+    [api, client, user?.id, show],
+  );
+
+  // Leaving the page, or closing the box, ends the session (D4).
+  useEffect(() => {
+    mounted.current = true;
+    const leave = () => finish(true);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      mounted.current = false;
+      window.removeEventListener("pagehide", leave);
+      finish(true);
+    };
+  }, [finish]);
+
+  if (pending) {
+    return (
+      <p role="status" className="py-8 text-center text-small text-muted">
+        {box("loading")}
+      </p>
+    );
+  }
+  if (error) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <Banner tone="danger">{errorMessage(errors, error)}</Banner>
+        <Button variant="outline" size="sm" onClick={refetch}>
+          {box("retry")}
+        </Button>
+      </div>
+    );
+  }
+
+  const colorOf = (index: number) => colors[index] ?? garments[index].initial;
+  const variants = garments.map((garment, index) => {
+    const color = colorOf(index);
+    return color ? canonicalVariant(garment.product, color) : null;
+  });
+  const untriable = variants.some((variant) => variant === null);
+  const today = availability.data;
+  const blocked = today ? !today.available : false;
+  const seconds = today?.session_seconds;
+
+  async function start() {
+    if (untriable) return;
+    show({ name: "camera" });
+    try {
+      // D3: the camera before the session.
+      camera.current = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    } catch {
+      show({ name: "denied" });
+      return;
+    }
+    await open(0, false);
+  }
+
+  async function open(attempt: number, retried: boolean): Promise<void> {
+    show({ name: "opening" });
+    let opened: WebcamSession;
+    try {
+      opened = await api.openWebcamSession(variants as string[]);
+    } catch (refused) {
+      if (refused instanceof ApiError && refused.code === "CONSENT_REQUIRED" && !retried) {
+        requireConsent(() => void open(attempt, true));
+        return;
+      }
+      stopCamera();
+      void availability.refetch();
+      show({ name: "error", error: refused });
+      return;
+    }
+    const provider = opened.provider_session;
+    session.current = opened;
+    used.current = 0;
+    ended.current = false;
+    if (!provider || !camera.current) {
+      await failed(attempt);
+      return;
+    }
+    let ticked = false;
+    let failing = false;
+    const fail = () => {
+      if (ticked || failing) return;
+      failing = true;
+      void failed(attempt);
+    };
+    timers.current.push(setTimeout(fail, FIRST_TICK_MS));
+    try {
+      connection.current = await connectRealtime(provider, camera.current, {
+        onRemoteStream: (stream) => {
+          if (video.current) video.current.srcObject = stream;
+        },
+        onTick: (tick) => {
+          if (ended.current) return;
+          if (!ticked) {
+            ticked = true;
+            clearTimers();
+            // The wall clock, should no tick say the time is up.
+            timers.current.push(
+              setTimeout(() => finish(), opened.max_seconds * 1000 + WALL_GRACE_MS),
+            );
+          }
+          used.current = Math.min(tick, opened.max_seconds);
+          if (tick >= opened.max_seconds) finish();
+          else show({ name: "live", remaining: opened.max_seconds - tick });
+        },
+        onEnded: () => (ticked ? finish() : fail()),
+        onError: () => (ticked ? undefined : fail()),
+      });
+      if (ended.current) connection.current?.stop(); // ended while connecting
+    } catch {
+      fail();
+    }
+  }
+
+  /** The connection never produced a second: `/end 0`, then one more try (rule 12). */
+  async function failed(attempt: number) {
+    clearTimers();
+    connection.current?.stop();
+    connection.current = null;
+    const open_ = session.current;
+    ended.current = true;
+    if (open_) await api.endWebcamSession(open_.id, 0).catch(() => {});
+    session.current = null;
+    if (!mounted.current) return;
+    if (attempt === 0 && camera.current) {
+      await open(1, true);
+      return;
+    }
+    stopCamera();
+    show({ name: "error", error: new ApiError("REALTIME_PROVIDER_ERROR", 502) });
+  }
+
+  async function snapshot() {
+    const element = video.current;
+    const open_ = session.current;
+    if (!element || !open_) return;
+    setShotProblem(null);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = element.videoWidth || 720;
+      canvas.height = element.videoHeight || 900;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("No canvas");
+      context.drawImage(element, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", 0.9),
+      );
+      if (!blob) throw new Error("No frame");
+      await api.saveSnapshot(open_.id, blob);
+      setShots((count) => count + 1);
+    } catch (problem) {
+      setShotProblem(problem instanceof ApiError ? problem : new ApiError("SNAPSHOT_FAILED", 0));
+    }
+  }
+
+  const live = phase.name === "live" || phase.name === "opening";
+
+  return (
+    <div className="flex flex-col gap-4">
+      {today ? (
+        <p className="text-small">
+          {today.has_session_today
+            ? t("today", { seconds: today.session_seconds })
+            : t("usedToday")}
+        </p>
+      ) : null}
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <div className="relative aspect-product bg-foreground">
+            <video
+              ref={video}
+              autoPlay
+              muted
+              playsInline
+              aria-label={t("videoLabel")}
+              hidden={!live}
+              className="size-full object-contain"
+            />
+            {phase.name === "live" ? (
+              <p
+                role="timer"
+                aria-live="off"
+                className="absolute top-2 left-2 bg-background px-2 py-1 text-caption font-semibold"
+              >
+                {t("remaining", { time: clock(phase.remaining) })}
+              </p>
+            ) : null}
+            {phase.name === "opening" ? (
+              <p role="status" className="absolute inset-x-0 bottom-2 text-center text-caption text-white">
+                {t("connecting")}
+              </p>
+            ) : null}
+          </div>
+          {phase.name === "live" ? (
+            <div className="grid grid-cols-2 gap-2">
+              <Button onClick={() => void snapshot()}>
+                <Camera aria-hidden className="size-4" />
+                {t("snapshot")}
+              </Button>
+              <Button variant="outline" onClick={() => finish()}>
+                {t("end")}
+              </Button>
+            </div>
+          ) : null}
+          <div role="status" className="empty:hidden">
+            {shots ? <p className="text-caption text-success">{t("saved", { count: shots })}</p> : null}
+          </div>
+          {shotProblem ? (
+            <Banner tone="danger">
+              {shotProblem instanceof ApiError && shotProblem.code === "SNAPSHOT_FAILED"
+                ? t("snapshotFailed")
+                : errorMessage(errors, shotProblem)}
+            </Banner>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <GarmentList
+            garments={garments}
+            colorOf={colorOf}
+            disabled={phase.name !== "intro"}
+            onColor={(index, color) => setColors({ ...colors, [index]: color })}
+          />
+          <section className="flex flex-col gap-1 text-small">
+            <h3 className="font-semibold">{t("howTitle")}</h3>
+            <p className="text-muted">{t("how", { seconds: seconds ?? 20 })}</p>
+          </section>
+
+          {phase.name === "intro" || phase.name === "camera" ? (
+            <>
+              <p className="text-caption text-muted">{t("permission", { seconds: seconds ?? 20 })}</p>
+              <Button
+                onClick={() => void start()}
+                disabled={blocked || untriable || phase.name === "camera" || availability.isPending}
+                aria-busy={phase.name === "camera"}
+              >
+                {t("start")}
+              </Button>
+              {today && !today.has_budget ? (
+                <Banner tone="info">{t("noBudget")}</Banner>
+              ) : null}
+              {availability.error ? (
+                <Banner tone="danger">{errorMessage(errors, availability.error)}</Banner>
+              ) : null}
+            </>
+          ) : null}
+
+          {phase.name === "denied" ? (
+            <>
+              <Banner tone="info">{t("denied")}</Banner>
+              <Button onClick={onPhoto}>{t("photo")}</Button>
+            </>
+          ) : null}
+
+          {phase.name === "error" ? (
+            <>
+              <Banner tone="danger">{errorMessage(errors, phase.error)}</Banner>
+              <Button variant="outline" onClick={onPhoto}>
+                {t("photo")}
+              </Button>
+            </>
+          ) : null}
+
+          {phase.name === "ended" ? (
+            <>
+              <p role="status" className="text-small">
+                {t("ended")}
+              </p>
+              {adding ? (
+                <SizeChoice
+                  items={garments.map((garment, index) => ({
+                    variant_id: null,
+                    product_slug: garment.product.slug,
+                    name: garment.product.name,
+                    color: colorOf(index) ?? "",
+                  }))}
+                  onCancel={() => setAdding(false)}
+                />
+              ) : (
+                <Button onClick={() => setAdding(true)}>{t("addToCart")}</Button>
+              )}
+              <Button variant="outline" onClick={onPhoto}>
+                {t("photo")}
+              </Button>
+            </>
+          ) : null}
+          <p className="text-caption text-muted">{t("noRecording")}</p>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -63,6 +63,8 @@ function Sidebar({ user, pathname }: { user: User; pathname: string }) {
     { href: "/admin/inventory", label: t("inventory") },
     { href: "/admin/inventory/ledger", label: t("ledger") },
     { href: "/admin/faqs", label: t("faqsNav") },
+    // A12 is the Admin's (UC28); ai-service refuses anyone else.
+    ...(user.role === "ADMIN" ? [{ href: "/admin/traces", label: t("tracesNav") }] : []),
   ];
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface">

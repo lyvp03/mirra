@@ -4,6 +4,7 @@ import { BesideChat } from "@/components/chat/beside-chat";
 import { ChatWidget } from "@/components/chat/chat-widget";
 import type { Category } from "@/lib/catalog/schemas";
 import { UNKNOWN_SETTINGS, type ShopSettings } from "@/lib/catalog/settings";
+import { TryOnProvider } from "@/lib/tryon/context";
 
 import { Footer } from "./footer";
 import { Header } from "./header";
@@ -24,19 +25,22 @@ export function ShopFrame({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <BesideChat>
-        <PromoBar settings={settings} />
-        <Header
-          categories={categories}
-          showTryOn={settings.tryOnEnabled}
-          freeRules={settings.freeRules}
-        />
-        <VerifyEmailBanner />
-        <main className="container-page flex-1">{children}</main>
-        <Footer />
-      </BesideChat>
-      <ChatWidget />
-    </div>
+    // The try-on box opens over any shop page: the product page, the chat cards, S23 (C10).
+    <TryOnProvider settings={settings}>
+      <div className="flex min-h-dvh flex-col">
+        <BesideChat>
+          <PromoBar settings={settings} />
+          <Header
+            categories={categories}
+            showTryOn={settings.tryOnEnabled}
+            freeRules={settings.freeRules}
+          />
+          <VerifyEmailBanner />
+          <main className="container-page flex-1">{children}</main>
+          <Footer />
+        </BesideChat>
+        <ChatWidget />
+      </div>
+    </TryOnProvider>
   );
 }

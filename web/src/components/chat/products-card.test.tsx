@@ -16,13 +16,14 @@ const item = (change: Partial<ProductCardItem> = {}): ProductCardItem => ({
   price: 649_000,
   sale_price: null,
   in_stock: true,
+  try_on_enabled: false,
   ...change,
 });
 
 /** The entries of the card, one per product. */
 function show(...items: ProductCardItem[]): HTMLElement[] {
   renderApp(
-    <ProductsCardView card={{ type: "products", items }} onLeave={() => {}} />,
+    <ProductsCardView card={{ type: "products", items, action: "view" }} onLeave={() => {}} />,
     fakeCore(GUEST_ROUTES),
   );
   return screen.getAllByRole("listitem");

@@ -80,6 +80,7 @@ export function AccountFrame({ children }: { children: ReactNode }) {
 const SECTIONS = [
   { href: "/account/addresses", label: "addresses" },
   { href: "/account/orders", label: "orders" },
+  { href: "/account/try-on", label: "tryOn" },
 ] as const;
 
 const ITEM = "flex min-h-11 shrink-0 items-center px-3 text-small hover:bg-surface";
@@ -91,11 +92,12 @@ function AccountNav({ user, pathname }: { user: User; pathname: string }) {
   const logout = useMutation({ mutationFn: () => session.logout() });
   const links = [
     { href: "/account/profile", label: t("profile") },
-    // Addresses and orders are a Customer's (B5 3-1, 3-2); Staff and Admin have none.
+    // Addresses, orders and try-on are a Customer's (B5 3-1, 3-2, 4-1); Staff and Admin have none.
     ...(user.role === "CUSTOMER"
       ? [
           { href: "/account/addresses", label: t("addresses") },
           { href: "/account/orders", label: t("orders") },
+          { href: "/account/try-on", label: t("tryOn") },
         ]
       : []),
   ];

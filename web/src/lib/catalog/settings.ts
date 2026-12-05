@@ -7,8 +7,33 @@ export type ShopSettings = {
   /** `null`: core-api could not say. An empty list: nothing ships free. */
   freeRules: FreeRule[] | null;
   tryOnEnabled: boolean;
+  /** The try-on limits and texts the screens quote (B5 7-2, plan C10 section 5). */
+  tryOn: TryOnSettings;
   /** How long a VietQR order waits for its payment (`order.payment_timeout_minutes`, B5 7-2). */
   paymentTimeoutMinutes: number;
+};
+
+export type TryOnSettings = {
+  webcamEnabled: boolean;
+  dailyImageQuota: number;
+  dailyVideoQuota: number;
+  /** `tryon.terms_version`; ai-service says the version in force, this is a hint only. */
+  termsVersion: string | null;
+  /** How long photos and results are kept (UC30), quoted by the consent text. */
+  retentionDays: number;
+  webcamSessionSeconds: number;
+  webcamDailySessions: number;
+};
+
+/** B5 7-2 defaults. */
+export const DEFAULT_TRYON_SETTINGS: TryOnSettings = {
+  webcamEnabled: true,
+  dailyImageQuota: 5,
+  dailyVideoQuota: 2,
+  termsVersion: null,
+  retentionDays: 30,
+  webcamSessionSeconds: 20,
+  webcamDailySessions: 1,
 };
 
 /** B5 7-2 default: 15 minutes. */
@@ -17,6 +42,7 @@ export const DEFAULT_PAYMENT_TIMEOUT_MINUTES = 15;
 export const UNKNOWN_SETTINGS: ShopSettings = {
   freeRules: null,
   tryOnEnabled: true,
+  tryOn: DEFAULT_TRYON_SETTINGS,
   paymentTimeoutMinutes: DEFAULT_PAYMENT_TIMEOUT_MINUTES,
 };
 
@@ -40,9 +66,26 @@ export function readSettings(settings: Record<string, unknown>): ShopSettings {
           .sort((a, b) => a.minSubtotal - b.minSubtotal)
       : null,
     tryOnEnabled: settings["tryon.enabled"] !== false,
+    tryOn: readTryOn(settings),
     paymentTimeoutMinutes:
       z.int().positive().safeParse(settings["order.payment_timeout_minutes"]).data ??
       DEFAULT_PAYMENT_TIMEOUT_MINUTES,
+  };
+}
+
+const whole = (value: unknown, fallback: number, min = 0) =>
+  z.int().min(min).safeParse(value).data ?? fallback;
+
+function readTryOn(settings: Record<string, unknown>): TryOnSettings {
+  const d = DEFAULT_TRYON_SETTINGS;
+  return {
+    webcamEnabled: settings["webcam.enabled"] !== false,
+    dailyImageQuota: whole(settings["tryon.daily_image_quota"], d.dailyImageQuota),
+    dailyVideoQuota: whole(settings["tryon.daily_video_quota"], d.dailyVideoQuota),
+    termsVersion: z.string().min(1).safeParse(settings["tryon.terms_version"]).data ?? null,
+    retentionDays: whole(settings["photo.retention_days"], d.retentionDays, 1),
+    webcamSessionSeconds: whole(settings["webcam.session_seconds"], d.webcamSessionSeconds, 1),
+    webcamDailySessions: whole(settings["webcam.daily_sessions"], d.webcamDailySessions),
   };
 }
 

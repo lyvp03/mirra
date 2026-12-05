@@ -18,3 +18,11 @@ export function text(value: Param): string | undefined {
 export function isoDate(value: Param): string | undefined {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Whether `value` is a UUID (an id of either API). Kept out of the "use client" modules, so a
+ * server page can call it: a client module's exports are references on the server. */
+export function isUuid(value: string): boolean {
+  return UUID.test(value);
+}

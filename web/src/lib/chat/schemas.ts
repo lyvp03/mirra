@@ -43,8 +43,12 @@ export const productsCardSchema = z.object({
       original_price: vnd.nullish(),
       sale_price: vnd.nullable(),
       in_stock: z.boolean(),
+      /** Optional: cards saved before ai-service sent it cannot be tried on. */
+      try_on_enabled: z.boolean().default(false),
     }),
   ),
+  /** `open_tryon`: the customer asked to try on; the live card opens the box once (C10). */
+  action: z.enum(["view", "open_tryon"]).catch("view"),
 });
 
 /** Sets of clothes that go together (B7 4-3, UC31), each item a variant. */
@@ -64,6 +68,7 @@ export const outfitCardSchema = z.object({
           price: vnd,
           image_url: z.string(),
           in_stock: z.boolean(),
+          try_on_enabled: z.boolean().default(false),
         }),
       ),
     }),

@@ -220,7 +220,8 @@
     "profile": "Hồ sơ",
     "addresses": "Sổ địa chỉ",
     "loading": "Đang tải tài khoản…",
-    "orders": "Đơn của tôi"
+    "orders": "Đơn của tôi",
+    "tryOn": "Thử đồ của tôi"
   },
   "profile": {
     "title": "Hồ sơ",
@@ -766,7 +767,9 @@
       "soldOut": "Hết hàng",
       "lookedUp": "Đã tra cứu {count} sản phẩm",
       "expand": "Xem",
-      "collapse": "Ẩn"
+      "collapse": "Ẩn",
+      "tryOn": "Thử đồ",
+      "tryOnOf": "Thử đồ {name}"
     },
     "elsewhere": "Mirra đang trả lời bạn ở một thẻ khác. Bạn chờ một chút nhé.",
     "renewedAbout": "Đã mở cuộc trò chuyện mới về {product}",
@@ -792,16 +795,7 @@
       "soldOut": "Hết hàng",
       "total": "Cả set: {total}",
       "addAll": "Thêm cả set",
-      "loading": "Đang tải size…",
-      "sizeOf": "Size {name}",
-      "pickSize": "Chọn size",
-      "noSize": "Màu này đã hết size.",
-      "cancel": "Hủy",
-      "confirm": "Thêm vào giỏ",
-      "adding": "Đang thêm…",
-      "added": "Đã thêm cả set vào giỏ.",
-      "partly": "Đã thêm {added}/{total} món.",
-      "viewCart": "Xem giỏ hàng"
+      "tryAll": "Thử cả set"
     }
   },
   "admin": {
@@ -1391,6 +1385,245 @@
         "answerRequired": "Bạn nhập nội dung trả lời.",
         "answerTooLong": "Nội dung tối đa 5000 ký tự."
       }
+    },
+    "tracesNav": "Trace AI",
+    "traces": {
+      "title": "Trace AI",
+      "subtitle": "Hội thoại của trợ lý Mirra: tin nhắn, thao tác, chi phí và các bước trên Langfuse. Chỉ Admin.",
+      "filters": "Lọc hội thoại",
+      "userId": "Mã người dùng (UUID)",
+      "userIdHint": "Để trống để xem tất cả",
+      "userIdInvalid": "Mã người dùng có dạng UUID.",
+      "from": "Từ ngày",
+      "to": "Đến ngày",
+      "flagged": "Chỉ hội thoại có cảnh báo guardrail",
+      "filter": "Lọc",
+      "table": "Danh sách hội thoại",
+      "columns": {
+        "started": "Bắt đầu",
+        "role": "Vai trò",
+        "user": "Người dùng",
+        "messages": "Tin nhắn",
+        "cost": "Chi phí",
+        "flags": "Guardrail",
+        "open": "Mở",
+        "tool": "Công cụ",
+        "args": "Tham số",
+        "status": "Trạng thái",
+        "created": "Tạo lúc",
+        "decided": "Quyết định lúc",
+        "feature": "Tính năng",
+        "units": "Số lượng"
+      },
+      "roles": {
+        "GUEST": "Khách vãng lai",
+        "CUSTOMER": "Khách hàng",
+        "STAFF": "Nhân viên",
+        "ADMIN": "Quản trị viên"
+      },
+      "messageRoles": {
+        "USER": "Người dùng",
+        "ASSISTANT": "Mirra"
+      },
+      "guest": "Khách vãng lai",
+      "noFlags": "—",
+      "open": "Xem",
+      "openOf": "Xem hội thoại lúc {date}",
+      "empty": "Không có hội thoại nào.",
+      "back": "← Trace AI",
+      "detailTitle": "Hội thoại lúc {date}",
+      "detailSubtitle": "{role} · {user} · {cost}",
+      "tracesUnavailable": "Chưa đọc được Langfuse: các bước của từng lượt tạm thời không hiển thị.",
+      "messages": "Tin nhắn",
+      "cards": "{count} thẻ",
+      "actions": "Thao tác chờ xác nhận",
+      "noActions": "Không có thao tác nào.",
+      "costs": "Chi phí",
+      "noCosts": "Chưa ghi nhận chi phí.",
+      "traces": "Các bước (trace)",
+      "noTraces": "Không có trace nào.",
+      "langfuse": "Mở trong Langfuse ↗",
+      "spansOf": "Các bước của trace {id}",
+      "latency": "{ms} ms",
+      "tokens": "{input} → {output} token"
     }
+  },
+  "tryon": {
+    "entry": {
+      "badge": "AI",
+      "title": "Thử đồ AI",
+      "text": "Tải ảnh toàn thân để xem mẫu này trên người bạn. Ảnh do AI tạo để tham khảo dáng và phom.",
+      "signIn": "Đăng nhập để thử đồ",
+      "photo": "Thử bằng ảnh",
+      "webcam": "Thử qua webcam",
+      "paused": "Thử đồ tạm ngưng",
+      "unverified": "Bạn cần xác thực email để dùng thử đồ AI.",
+      "pausedText": "Tính năng thử đồ AI đang tạm ngưng. Bạn quay lại sau nhé.",
+      "noQuota": "Bạn đã dùng hết {limit} lượt thử ảnh hôm nay. Lượt mới từ {time}.",
+      "quota": "Hôm nay còn {image}/{imageLimit} lượt thử ảnh"
+    },
+    "box": {
+      "photoTitle": "Thử đồ bằng ảnh",
+      "webcamTitle": "Thử qua webcam",
+      "close": "Đóng thử đồ",
+      "loading": "Đang tải…",
+      "retry": "Thử lại",
+      "steps": "Các bước thử đồ",
+      "step": {
+        "choose": "Chọn ảnh",
+        "running": "Đang thử",
+        "result": "Kết quả"
+      },
+      "quota": "Hôm nay còn {image}/{imageLimit} lượt ảnh · {video}/{videoLimit} video",
+      "product": "Sản phẩm thử",
+      "colorOf": "Màu thử của {name}",
+      "color": "Màu: {color}",
+      "noColor": "Sản phẩm này chưa có ảnh để thử đồ."
+    },
+    "photos": {
+      "title": "Ảnh của bạn",
+      "saved": "Ảnh đã lưu",
+      "choose": "Chọn ảnh {n}",
+      "delete": "Xóa",
+      "deleteOf": "Xóa ảnh {n}",
+      "upload": "Tải ảnh toàn thân",
+      "uploading": "Đang kiểm tra ảnh…",
+      "uploadHint": "JPG, PNG, WebP · tối đa 5 MB",
+      "guide": "Nên chụp đứng thẳng, toàn thân, nền đơn giản, một người.",
+      "empty": "Bạn chưa có ảnh nào.",
+      "limit": "Bạn đã lưu đủ {max} ảnh. Xóa bớt một ảnh để tải ảnh mới.",
+      "deleteTitle": "Xóa ảnh này?",
+      "deleteText": "Ảnh và các kết quả thử đồ tạo từ ảnh này sẽ bị xóa.",
+      "keep": "Giữ lại",
+      "deleting": "Đang xóa…",
+      "deleteConfirm": "Xóa ảnh",
+      "retention": "Ảnh của bạn chỉ dùng để thử đồ và tự xóa sau {days} ngày."
+    },
+    "run": {
+      "start": "Thử ngay",
+      "startSet": "Thử cả set",
+      "starting": "Đang gửi…",
+      "noPhoto": "Chọn hoặc tải ảnh của bạn trước.",
+      "locked": "Bạn đã hết lượt hôm nay. Lượt mới từ {time}.",
+      "resetAt": "Lượt mới từ {time}."
+    },
+    "progress": {
+      "PENDING": "Đang chờ xử lý…",
+      "PROCESSING": "Đang tạo ảnh · khoảng 20 giây",
+      "video": "Đang tạo video · có thể mất vài phút",
+      "hint": "Kết quả gửi về theo thời gian thực. Bạn có thể đóng hộp này và xem lại trong Thử đồ của tôi.",
+      "slow": "Thử đồ lâu hơn dự kiến. Bạn xem lại kết quả trong Thử đồ của tôi sau ít phút."
+    },
+    "failed": {
+      "refunded": "Lượt đã được hoàn.",
+      "setHint": "Bạn có thể thử riêng từng món:",
+      "single": "Thử riêng {name}",
+      "retry": "Thử lại"
+    },
+    "result": {
+      "title": "Kết quả",
+      "alt": "Ảnh thử đồ {name}",
+      "aiBadge": "Ảnh AI",
+      "aiNote": "Ảnh do AI tạo để tham khảo dáng và phom; màu và chất liệu thực tế có thể khác.",
+      "cached": "Kết quả đã có, không trừ lượt.",
+      "addToCart": "Thêm vào giỏ",
+      "download": "Tải ảnh",
+      "again": "Thử ảnh khác",
+      "saved": "Đã lưu vào lịch sử",
+      "video": "Tạo video 3–5 giây",
+      "noVideo": "Bạn đã hết lượt tạo video hôm nay.",
+      "videoLabel": "Video thử đồ {name}",
+      "downloadVideo": "Tải video"
+    },
+    "consent": {
+      "title": "Đồng ý xử lý ảnh của bạn",
+      "version": "Điều khoản phiên bản {version}",
+      "check": "Tôi đã đọc và đồng ý cho Mirra xử lý ảnh theo nội dung trên",
+      "required": "Bạn đánh dấu đồng ý để tiếp tục.",
+      "later": "Để sau",
+      "accept": "Đồng ý & tiếp tục",
+      "accepting": "Đang lưu…",
+      "unknown": "Điều khoản xử lý ảnh vừa được cập nhật. Bạn tải lại trang để đọc bản mới trước khi đồng ý."
+    },
+    "terms": {
+      "2026-11": {
+        "intro": "Để tạo ảnh thử đồ, Mirra cần xử lý ảnh bạn tải lên. Trước khi tiếp tục, bạn cần đồng ý:",
+        "purpose": "Ảnh chỉ dùng để tạo kết quả thử đồ cho chính bạn, không dùng cho mục đích khác.",
+        "retention": "Ảnh được tự động xóa sau {days} ngày; bạn có thể xóa sớm trong Lịch sử thử đồ.",
+        "ownPhoto": "Nên dùng ảnh của chính bạn. Không tải ảnh người khác khi chưa được họ đồng ý."
+      },
+      "2026-12": {
+        "intro": "Để tạo ảnh thử đồ, Mirra cần xử lý ảnh bạn tải lên. Trước khi tiếp tục, bạn đọc và đồng ý với các điều sau:",
+        "purpose": "Ảnh của bạn chỉ dùng để tạo kết quả thử đồ cho chính bạn, không dùng cho mục đích khác.",
+        "moderation": "Khi bạn tải ảnh lên, Mirra gửi ảnh tới dịch vụ kiểm duyệt của OpenAI để kiểm tra nội dung nhạy cảm trước khi dùng.",
+        "photos": "Ảnh và video thử đồ do FASHN tạo: Mirra gửi ảnh của bạn và ảnh sản phẩm tới FASHN, và FASHN có thể giữ bản sao trên máy chủ phân phối (CDN) của họ tới 3 ngày.",
+        "webcam": "Khi thử qua webcam, hình từ camera được truyền trực tiếp tới Decart để chiếu sản phẩm lên người bạn theo thời gian thực. Mirra không ghi lại luồng video này; chỉ khung hình bạn tự bấm chụp mới được lưu.",
+        "retention": "Mirra tự động xóa ảnh của bạn, ảnh và video kết quả sau {days} ngày.",
+        "limits": "Mỗi ngày bạn có {images} lượt thử bằng ảnh, {videos} lượt tạo video và {sessions} phiên webcam dài tối đa {seconds} giây.",
+        "delete": "Bạn có thể xóa ảnh của mình bất cứ lúc nào trong mục “Ảnh của tôi” (Tài khoản → Thử đồ của tôi); các kết quả tạo từ ảnh đó bị xóa theo.",
+        "request": "Bạn có thể yêu cầu xóa toàn bộ dữ liệu thử đồ bằng cách gửi email cho Mirra từ địa chỉ email của tài khoản.",
+        "ownPhoto": "Nên dùng ảnh của chính bạn. Không tải ảnh người khác khi chưa được họ đồng ý."
+      }
+    },
+    "webcam": {
+      "today": "Hôm nay bạn còn phiên webcam · mỗi phiên {seconds} giây",
+      "usedToday": "Bạn đã dùng phiên webcam hôm nay. Bạn vẫn thử đồ bằng ảnh được.",
+      "videoLabel": "Hình thử đồ trực tiếp",
+      "remaining": "Đang chiếu · còn {time}",
+      "connecting": "Đang kết nối…",
+      "snapshot": "Chụp khung hình",
+      "end": "Kết thúc phiên",
+      "saved": "Đã lưu {count} khung hình vào lịch sử.",
+      "snapshotFailed": "Chưa chụp được khung hình. Bạn thử lại nhé.",
+      "howTitle": "Cách hoạt động",
+      "how": "Mirra bật camera trình duyệt và chiếu thử sản phẩm lên người bạn theo thời gian thực trong {seconds} giây. Mirra không ghi lại video; bạn chỉ lưu nếu tự bấm chụp khung hình.",
+      "permission": "Mirra cần quyền dùng camera của trình duyệt. Phiên kéo dài tối đa {seconds} giây và kết thúc tự động.",
+      "start": "Bật camera & bắt đầu",
+      "noBudget": "Thử qua webcam tạm nghỉ do đã đạt giới hạn chung. Bạn vẫn thử đồ bằng ảnh được.",
+      "denied": "Mirra chưa được dùng camera. Bạn cho phép camera trong trình duyệt, hoặc thử đồ bằng ảnh.",
+      "photo": "Thử bằng ảnh",
+      "ended": "Phiên webcam đã kết thúc.",
+      "addToCart": "Thêm vào giỏ",
+      "noRecording": "Mirra không ghi lại video từ camera của bạn."
+    },
+    "history": {
+      "title": "Thử đồ của tôi",
+      "retention": "Ảnh thử đồ và video tự xóa sau {days} ngày. Bạn có thể xóa ảnh của mình bất cứ lúc nào; kết quả tạo từ ảnh đó bị xóa theo.",
+      "photos": "Ảnh của tôi",
+      "noPhotos": "Bạn chưa lưu ảnh nào.",
+      "photoAlt": "Ảnh của bạn {n}",
+      "deletePhoto": "Xóa ảnh {n}",
+      "delete": "Xóa",
+      "results": "Lịch sử thử đồ",
+      "empty": "Bạn chưa thử đồ lần nào. Chọn một sản phẩm có nhãn Thử đồ AI để bắt đầu.",
+      "pagination": "Phân trang lịch sử",
+      "previous": "Trang trước",
+      "next": "Trang sau",
+      "page": "Trang {page}/{total}",
+      "item": "{name} · {color}",
+      "resultAlt": "Kết quả thử {name}",
+      "kind": {
+        "IMAGE": "Ảnh",
+        "SET_IMAGE": "Set",
+        "VIDEO": "Video",
+        "WEBCAM_SNAPSHOT": "Webcam"
+      },
+      "dated": "{date} · còn {days} ngày",
+      "addToCart": "Thêm vào giỏ",
+      "view": "Xem sản phẩm"
+    }
+  },
+  "sizeChoice": {
+    "loading": "Đang tải size…",
+    "sizeOf": "Size {name}",
+    "pickSize": "Chọn size",
+    "noSize": "Màu này đã hết size.",
+    "cancel": "Hủy",
+    "confirm": "Thêm vào giỏ",
+    "adding": "Đang thêm…",
+    "added": "Đã thêm cả set vào giỏ.",
+    "addedOne": "Đã thêm vào giỏ.",
+    "partly": "Đã thêm {added}/{total} món.",
+    "viewCart": "Xem giỏ hàng"
   }
 }

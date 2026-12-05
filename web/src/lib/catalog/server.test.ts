@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NO_FILTERS } from "./filters";
 import { getCategories, getFrameData, getListedProducts } from "./server";
+import { UNKNOWN_SETTINGS } from "./settings";
 
 import {
   buildCatalog,
@@ -106,7 +107,7 @@ describe("catalog on the server", () => {
     await expect(getCategories()).rejects.toMatchObject({ code: "NETWORK_ERROR" });
     await expect(getFrameData()).resolves.toEqual({
       categories: [],
-      settings: { freeRules: null, tryOnEnabled: true, paymentTimeoutMinutes: 15 },
+      settings: UNKNOWN_SETTINGS,
     });
     expect(logged).toHaveBeenCalled();
   });

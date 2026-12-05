@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { productBySlug } from "@/test/catalog";
 import { fakeCore, GUEST_ROUTES } from "@/test/core";
 import { renderApp } from "@/test/render";
+import { tryOnRoutes, withTryOn } from "@/test/tryon";
 
 import { ProductView } from "./product-view";
 
@@ -134,12 +135,25 @@ describe("product page", () => {
     expect(screen.getAllByText("Freeship đơn từ 499.000đ trong 30 km")).toHaveLength(2);
   });
 
-  it("offers nothing of the later milestones", () => {
+  it("offers no try-on outside the shop frame, nor reviews yet", () => {
     show("linh-lan-dress");
 
-    for (const later of [/thử đồ/i, /webcam/i, /Mirra/, /đánh giá/i]) {
-      expect(screen.queryByRole("button", { name: later })).not.toBeInTheDocument();
+    for (const missing of [/thử/i, /webcam/i, /Mirra/, /đánh giá/i]) {
+      expect(screen.queryByRole("button", { name: missing })).not.toBeInTheDocument();
     }
+  });
+
+  it("offers the AI try-on of the colour shown inside the shop (C10)", async () => {
+    renderApp(
+      withTryOn(
+        <ProductView product={productBySlug("linh-lan-dress")} breadcrumb={null} freeRules={[]} />,
+      ),
+      fakeCore(tryOnRoutes()),
+    );
+
+    const block = within(await screen.findByRole("region", { name: "Thử đồ AI" }));
+    expect(await block.findByRole("button", { name: "Thử bằng ảnh" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /đánh giá/i })).not.toBeInTheDocument();
   });
 
   it.each([

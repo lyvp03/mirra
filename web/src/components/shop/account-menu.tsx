@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { LogOut, MapPin, Package, User, UserRound } from "lucide-react";
+import { LogOut, MapPin, Package, Shirt, User, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { DropdownMenu } from "radix-ui";
@@ -64,7 +64,7 @@ export function AccountMenu() {
                 {t("profile")}
               </Link>
             </DropdownMenu.Item>
-            {/* Addresses and orders are a Customer's (B5 3-1, 3-2). */}
+            {/* Addresses, orders and try-on are a Customer's (B5 3-1, 3-2, 4-1). */}
             {user.role === "CUSTOMER" ? (
               <>
                 <DropdownMenu.Item asChild className={ITEM}>
@@ -77,6 +77,12 @@ export function AccountMenu() {
                   <Link href="/account/orders">
                     <Package aria-hidden className="size-4" />
                     {t("orders")}
+                  </Link>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item asChild className={ITEM}>
+                  <Link href="/account/try-on">
+                    <Shirt aria-hidden className="size-4" />
+                    {t("tryOn")}
                   </Link>
                 </DropdownMenu.Item>
               </>

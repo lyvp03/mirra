@@ -15,6 +15,7 @@ export function Modal({
   title,
   description,
   wide,
+  above,
   children,
 }: {
   open: boolean;
@@ -23,17 +24,22 @@ export function Modal({
   description?: ReactNode;
   /** For a long text, such as an FAQ answer. */
   wide?: boolean;
+  /** Opened from inside the try-on box (z-40), so it must lie over it, overlay included. */
+  above?: boolean;
   children: ReactNode;
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-30 bg-foreground/30" />
+        <Dialog.Overlay
+          className={cn("fixed inset-0 bg-foreground/30", above ? "z-50" : "z-30")}
+        />
         <Dialog.Content
           aria-describedby={description ? undefined : undefined}
           className={cn(
-            "fixed top-1/2 left-1/2 z-30 flex max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] -translate-1/2 flex-col gap-4 overflow-y-auto bg-background p-6 shadow-float",
+            "fixed top-1/2 left-1/2 flex max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] -translate-1/2 flex-col gap-4 overflow-y-auto bg-background p-6 shadow-float",
             wide ? "max-w-160" : "max-w-110",
+            above ? "z-50" : "z-30",
           )}
         >
           <Dialog.Title className="text-subtitle">{title}</Dialog.Title>

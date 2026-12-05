@@ -259,9 +259,9 @@ test("an outfit set goes into the cart in the chosen sizes", async ({ page }) =>
   await expect(set.getByRole("button", { name: /Thử/ })).toHaveCount(0); // with try-on (C10)
   await set.getByRole("button", { name: vi.chat.outfit.addAll }).click();
   await set.getByRole("combobox", { name: "Size Suong Blouse" }).selectOption({ label: "M" });
-  await set.getByRole("button", { name: vi.chat.outfit.confirm }).click();
+  await set.getByRole("button", { name: vi.sizeChoice.confirm }).click();
 
-  await expect(set.getByText(vi.chat.outfit.added)).toBeVisible();
+  await expect(set.getByText(vi.sizeChoice.added)).toBeVisible();
   expect(put).toEqual({
     [variant("suong-blouse", "M")]: { quantity: 1 },
     [variant("mai-pleated-skirt", "M")]: { quantity: 1 },

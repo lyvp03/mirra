@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 
 import { AddToCart } from "@/components/cart/add-to-cart";
 import { Accordion } from "@/components/ui/accordion";
+import { TryOnEntry } from "@/components/tryon/tryon-entry";
 import { Badge } from "@/components/ui/badge";
 import { compareSizes, discountPercent, formatVnd, sameColor } from "@/lib/catalog/format";
 import type { ProductDetail } from "@/lib/catalog/schemas";
@@ -158,6 +159,9 @@ export function ProductView({
             variant={variant ? { id: variant.id, color, size: variant.size } : null}
           />
         )}
+
+        {/* "Khối Thử đồ AI" (B8 S04): the colour shown is the one tried on. */}
+        <TryOnEntry item={{ slug: product.slug, color }} enabled={product.try_on_enabled} />
 
         <ul className="grid gap-2 text-small page-xl:grid-cols-2">
           {freeShipping[0] ? (

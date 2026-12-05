@@ -220,7 +220,8 @@
     "profile": "Profile",
     "addresses": "Address book",
     "loading": "Loading your account…",
-    "orders": "My orders"
+    "orders": "My orders",
+    "tryOn": "My try-ons"
   },
   "profile": {
     "title": "Profile",
@@ -766,7 +767,9 @@
       "soldOut": "Sold out",
       "lookedUp": "{count, plural, one {Looked up # product} other {Looked up # products}}",
       "expand": "Show",
-      "collapse": "Hide"
+      "collapse": "Hide",
+      "tryOn": "Try on",
+      "tryOnOf": "Try on {name}"
     },
     "elsewhere": "Mirra is answering you in another tab. Please wait a moment.",
     "renewedAbout": "Started a new conversation about {product}",
@@ -792,16 +795,7 @@
       "soldOut": "Sold out",
       "total": "Whole set: {total}",
       "addAll": "Add the whole set",
-      "loading": "Loading sizes…",
-      "sizeOf": "Size of {name}",
-      "pickSize": "Choose a size",
-      "noSize": "No size left in this colour.",
-      "cancel": "Cancel",
-      "confirm": "Add to cart",
-      "adding": "Adding…",
-      "added": "The whole set is in your cart.",
-      "partly": "Added {added} of {total} items.",
-      "viewCart": "View cart"
+      "tryAll": "Try on the set"
     }
   },
   "admin": {
@@ -1391,6 +1385,245 @@
         "answerRequired": "Enter the answer.",
         "answerTooLong": "The answer has at most 5000 characters."
       }
+    },
+    "tracesNav": "AI traces",
+    "traces": {
+      "title": "AI traces",
+      "subtitle": "Conversations of the Mirra assistant: messages, actions, costs and their steps in Langfuse. Admin only.",
+      "filters": "Filter conversations",
+      "userId": "User id (UUID)",
+      "userIdHint": "Leave empty to see all",
+      "userIdInvalid": "A user id is a UUID.",
+      "from": "From",
+      "to": "To",
+      "flagged": "Only conversations with a guardrail flag",
+      "filter": "Filter",
+      "table": "Conversations",
+      "columns": {
+        "started": "Started",
+        "role": "Role",
+        "user": "User",
+        "messages": "Messages",
+        "cost": "Cost",
+        "flags": "Guardrail",
+        "open": "Open",
+        "tool": "Tool",
+        "args": "Arguments",
+        "status": "Status",
+        "created": "Created",
+        "decided": "Decided",
+        "feature": "Feature",
+        "units": "Units"
+      },
+      "roles": {
+        "GUEST": "Guest",
+        "CUSTOMER": "Customer",
+        "STAFF": "Staff",
+        "ADMIN": "Admin"
+      },
+      "messageRoles": {
+        "USER": "User",
+        "ASSISTANT": "Mirra"
+      },
+      "guest": "Guest",
+      "noFlags": "—",
+      "open": "View",
+      "openOf": "View the conversation of {date}",
+      "empty": "No conversations.",
+      "back": "← AI traces",
+      "detailTitle": "Conversation of {date}",
+      "detailSubtitle": "{role} · {user} · {cost}",
+      "tracesUnavailable": "Langfuse could not be read: the steps of each turn are not shown for now.",
+      "messages": "Messages",
+      "cards": "{count, plural, one {# card} other {# cards}}",
+      "actions": "Proposed actions",
+      "noActions": "No actions.",
+      "costs": "Costs",
+      "noCosts": "No costs recorded.",
+      "traces": "Steps (traces)",
+      "noTraces": "No traces.",
+      "langfuse": "Open in Langfuse ↗",
+      "spansOf": "Steps of trace {id}",
+      "latency": "{ms} ms",
+      "tokens": "{input} → {output} tokens"
     }
+  },
+  "tryon": {
+    "entry": {
+      "badge": "AI",
+      "title": "AI try-on",
+      "text": "Upload a full-length photo to see this piece on you. The picture is made by AI as a guide to shape and fit.",
+      "signIn": "Sign in to try on",
+      "photo": "Try on with a photo",
+      "webcam": "Try on by webcam",
+      "paused": "Try-on paused",
+      "unverified": "Verify your e-mail to use AI try-on.",
+      "pausedText": "AI try-on is paused for now. Please come back later.",
+      "noQuota": "You have used all {limit} photo try-ons today. New ones from {time}.",
+      "quota": "{image}/{imageLimit} photo try-ons left today"
+    },
+    "box": {
+      "photoTitle": "Try on with a photo",
+      "webcamTitle": "Try on by webcam",
+      "close": "Close try-on",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "steps": "Try-on steps",
+      "step": {
+        "choose": "Choose a photo",
+        "running": "Trying on",
+        "result": "Result"
+      },
+      "quota": "{image}/{imageLimit} photos · {video}/{videoLimit} videos left today",
+      "product": "Trying on",
+      "colorOf": "Colour of {name}",
+      "color": "Colour: {color}",
+      "noColor": "This product has no picture to try on yet."
+    },
+    "photos": {
+      "title": "Your photo",
+      "saved": "Saved photos",
+      "choose": "Choose photo {n}",
+      "delete": "Delete",
+      "deleteOf": "Delete photo {n}",
+      "upload": "Upload a full-length photo",
+      "uploading": "Checking the photo…",
+      "uploadHint": "JPG, PNG, WebP · up to 5 MB",
+      "guide": "Stand straight, whole body in the frame, a plain background, one person.",
+      "empty": "You have no photos yet.",
+      "limit": "You have saved {max} photos. Delete one to upload a new one.",
+      "deleteTitle": "Delete this photo?",
+      "deleteText": "The photo and every try-on result made from it will be deleted.",
+      "keep": "Keep it",
+      "deleting": "Deleting…",
+      "deleteConfirm": "Delete photo",
+      "retention": "Your photo is used for try-on only and deleted after {days} days."
+    },
+    "run": {
+      "start": "Try it on",
+      "startSet": "Try on the set",
+      "starting": "Sending…",
+      "noPhoto": "Choose or upload your photo first.",
+      "locked": "No try-ons left today. New ones from {time}.",
+      "resetAt": "New ones from {time}."
+    },
+    "progress": {
+      "PENDING": "Waiting to start…",
+      "PROCESSING": "Making your picture · about 20 seconds",
+      "video": "Making the video · this may take a few minutes",
+      "hint": "The result arrives live. You can close this box and find it later in My try-ons.",
+      "slow": "This is taking longer than expected. Look for the result in My try-ons in a few minutes."
+    },
+    "failed": {
+      "refunded": "Your try-on was given back.",
+      "setHint": "You can try each piece on its own:",
+      "single": "Try on {name} alone",
+      "retry": "Try again"
+    },
+    "result": {
+      "title": "Result",
+      "alt": "Try-on picture of {name}",
+      "aiBadge": "AI picture",
+      "aiNote": "Made by AI as a guide to shape and fit; real colours and fabrics may differ.",
+      "cached": "This result existed already; no try-on was used.",
+      "addToCart": "Add to bag",
+      "download": "Download",
+      "again": "Try another photo",
+      "saved": "Saved to your history",
+      "video": "Make a 3–5 s video",
+      "noVideo": "No videos left today.",
+      "videoLabel": "Try-on video of {name}",
+      "downloadVideo": "Download video"
+    },
+    "consent": {
+      "title": "Agree to the processing of your photo",
+      "version": "Terms version {version}",
+      "check": "I have read the above and agree that Mirra processes my photo as described",
+      "required": "Tick the box to continue.",
+      "later": "Not now",
+      "accept": "Agree and continue",
+      "accepting": "Saving…",
+      "unknown": "The photo terms have just been updated. Reload the page to read the new version before agreeing."
+    },
+    "terms": {
+      "2026-11": {
+        "intro": "To make try-on pictures, Mirra needs to process the photo you upload. Before you go on, please agree that:",
+        "purpose": "Your photo is used only to make try-on results for you, and for nothing else.",
+        "retention": "Photos are deleted automatically after {days} days; you can delete them earlier in your try-on history.",
+        "ownPhoto": "Use a photo of yourself. Do not upload someone else's photo without their consent."
+      },
+      "2026-12": {
+        "intro": "To make try-on pictures, Mirra needs to process the photo you upload. Before you go on, please read and agree to the following:",
+        "purpose": "Your photo is used only to make try-on results for you, and for nothing else.",
+        "moderation": "When you upload a photo, Mirra sends it to OpenAI's moderation service to check for sensitive content before using it.",
+        "photos": "Try-on pictures and videos are made by FASHN: Mirra sends your photo and the product picture to FASHN, which may keep copies on its delivery network (CDN) for up to 3 days.",
+        "webcam": "When you try on by webcam, your camera picture is streamed directly to Decart, which shows the product on you in real time. Mirra does not record this stream; only frames you capture yourself are saved.",
+        "retention": "Mirra deletes your photos and the result pictures and videos automatically after {days} days.",
+        "limits": "Each day you have {images} photo try-ons, {videos} videos and {sessions} webcam session of up to {seconds} seconds.",
+        "delete": "You can delete your photos at any time under “My photos” (Account → My try-ons); results made from a photo go with it.",
+        "request": "You can ask for all your try-on data to be deleted by e-mailing Mirra from your account's e-mail address.",
+        "ownPhoto": "Use a photo of yourself. Do not upload someone else's photo without their consent."
+      }
+    },
+    "webcam": {
+      "today": "You have a webcam session today · {seconds} seconds each",
+      "usedToday": "You have used today's webcam session. You can still try on with a photo.",
+      "videoLabel": "Live try-on picture",
+      "remaining": "Live · {time} left",
+      "connecting": "Connecting…",
+      "snapshot": "Capture frame",
+      "end": "End session",
+      "saved": "{count, plural, one {# frame} other {# frames}} saved to your history.",
+      "snapshotFailed": "The frame could not be captured. Please try again.",
+      "howTitle": "How it works",
+      "how": "Mirra turns on your browser camera and shows the product on you in real time for {seconds} seconds. Mirra does not record video; a frame is saved only when you capture it.",
+      "permission": "Mirra needs permission to use your browser camera. A session lasts up to {seconds} seconds and ends by itself.",
+      "start": "Turn on camera and start",
+      "noBudget": "Webcam try-on is resting: the shared limit has been reached. You can still try on with a photo.",
+      "denied": "Mirra may not use your camera. Allow the camera in your browser, or try on with a photo.",
+      "photo": "Try on with a photo",
+      "ended": "The webcam session has ended.",
+      "addToCart": "Add to bag",
+      "noRecording": "Mirra does not record video from your camera."
+    },
+    "history": {
+      "title": "My try-ons",
+      "retention": "Try-on pictures and videos are deleted after {days} days. You can delete your photos at any time; results made from a photo go with it.",
+      "photos": "My photos",
+      "noPhotos": "You have not saved any photos.",
+      "photoAlt": "Your photo {n}",
+      "deletePhoto": "Delete photo {n}",
+      "delete": "Delete",
+      "results": "Try-on history",
+      "empty": "You have not tried anything on yet. Pick a product with the AI try-on label to start.",
+      "pagination": "History pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {page}/{total}",
+      "item": "{name} · {color}",
+      "resultAlt": "Try-on of {name}",
+      "kind": {
+        "IMAGE": "Picture",
+        "SET_IMAGE": "Set",
+        "VIDEO": "Video",
+        "WEBCAM_SNAPSHOT": "Webcam"
+      },
+      "dated": "{date} · {days, plural, one {# day} other {# days}} left",
+      "addToCart": "Add to bag",
+      "view": "View product"
+    }
+  },
+  "sizeChoice": {
+    "loading": "Loading sizes…",
+    "sizeOf": "Size of {name}",
+    "pickSize": "Choose a size",
+    "noSize": "No size left in this colour.",
+    "cancel": "Cancel",
+    "confirm": "Add to bag",
+    "adding": "Adding…",
+    "added": "The whole set is in your bag.",
+    "addedOne": "Added to your bag.",
+    "partly": "{added}/{total} pieces added.",
+    "viewCart": "View bag"
   }
 }

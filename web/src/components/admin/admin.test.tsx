@@ -81,6 +81,7 @@ describe("the admin frame (WADM-01)", () => {
       t.inventory,
       t.ledger,
       t.faqsNav,
+      t.tracesNav, // A12, Admin only (C10)
     ]);
     expect(nav.getByRole("link", { name: t.ledger })).toHaveAttribute("aria-current", "page");
     expect(nav.getByRole("link", { name: t.inventory })).not.toHaveAttribute("aria-current");

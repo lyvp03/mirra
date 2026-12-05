@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_TRYON_SETTINGS, UNKNOWN_SETTINGS } from "@/lib/catalog/settings";
 import { CATEGORIES } from "@/test/catalog";
 import { CUSTOMER, fakeCore, GUEST_ROUTES, json, problem, signedInRoutes } from "@/test/core";
 import { renderApp } from "@/test/render";
@@ -59,6 +60,7 @@ describe("shop frame", () => {
         settings={{
           freeRules: [{ minSubtotal: 650_000, maxKm: null }],
           tryOnEnabled: false,
+          tryOn: DEFAULT_TRYON_SETTINGS,
           paymentTimeoutMinutes: 15,
         }}
       >
@@ -74,7 +76,7 @@ describe("shop frame", () => {
 
   it("announces no free shipping when no rule gives any", () => {
     renderApp(
-      <ShopFrame settings={{ freeRules: [], tryOnEnabled: true, paymentTimeoutMinutes: 15 }}>
+      <ShopFrame settings={{ ...UNKNOWN_SETTINGS, freeRules: [] }}>
         content
       </ShopFrame>,
       fakeCore(GUEST_ROUTES),

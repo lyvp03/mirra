@@ -1,0 +1,233 @@
+// WTRY-01: the try-on shapes of ai-service (plan C10 section 2), the routes with their keys and
+// bodies, the job follower (C6 pauses, a re-read after a drop), the terms versions and the
+// public try-on settings.
+import { describe, expect, it } from "vitest";
+
+import { readSettings } from "@/lib/catalog/settings";
+import { fakeCore, json, problem } from "@/test/core";
+import { doneJob, job, JOB_ID, jobStream, PHOTO_ID, route, SESSION_ID } from "@/test/tryon";
+
+import { createTryOnApi } from "./api";
+import { hasTerms, TERMS, termsValues } from "./consent";
+import {
+  isFinalJobEvent,
+  jobSchema,
+  jobToEvent,
+  readJobEvent,
+  webcamSessionSchema,
+  type JobEvent,
+} from "./schemas";
+
+const STREAM = route("GET", `/tryon/jobs/${JOB_ID}/stream`);
+const READ = route("GET", `/tryon/jobs/${JOB_ID}`);
+
+describe("the try-on shapes", () => {
+  it("read a job with the product and size of its items (ADR 0029 D6), or without them", () => {
+    const read = jobSchema.parse(doneJob());
+    expect(read.items[0]).toMatchObject({ product_name: "Linh Lan Dress", color: "Kem", size: "S" });
+    expect(read.result_url).toContain(JOB_ID);
+    const older = job({ items: [{ variant_id: "v", product_name: "X", color: "Đen" }] });
+    expect(jobSchema.parse(older).items[0].product_id).toBeUndefined();
+    expect(jobSchema.safeParse(job({ status: "LATER" })).success).toBe(false);
+  });
+
+  it("read the fake and the Decart realtime sessions", () => {
+    const base = { id: SESSION_ID, status: "OPEN", max_seconds: 20, used_seconds: null, started_at: "2026-12-05T03:00:00Z" };
+    const fake = webcamSessionSchema.parse({
+      ...base,
+      provider_session: { provider: "fake", model: "fake", token: "token-rt", prompt: "", image_url: null },
+    });
+    expect(fake.provider_session?.provider).toBe("fake");
+    const decart = webcamSessionSchema.parse({
+      ...base,
+      provider_session: {
+        provider: "decart",
+        model: "lucy-vton-3.6",
+        token: "ek_1",
+        expires_at: "2026-12-05T03:02:00Z",
+        image_url: "http://minio.test/webcam/x.jpg",
+        prompt: "the dress",
+      },
+    });
+    expect(decart.provider_session?.image_url).toContain("webcam");
+    expect(
+      webcamSessionSchema.safeParse({ ...base, provider_session: { provider: "other", model: "m", token: "t" } })
+        .success,
+    ).toBe(false);
+  });
+
+  it("read the stream's events and nothing else", () => {
+    expect(readJobEvent({ event: "job.status", data: '{"status":"PROCESSING"}' })).toEqual({
+      type: "status",
+      status: "PROCESSING",
+    });
+    const completed = readJobEvent({ event: "job.completed", data: JSON.stringify({ job: doneJob() }) });
+    expect(completed?.type).toBe("completed");
+    expect(readJobEvent({ event: "job.failed", data: '{"status":"FAILED","error_code":"TIMEOUT"}' })).toEqual({
+      type: "failed",
+      errorCode: "TIMEOUT",
+    });
+    expect(readJobEvent({ event: "job.status", data: "{oops" })).toBeNull();
+    expect(readJobEvent({ event: "message", data: "{}" })).toBeNull();
+    expect(jobToEvent(jobSchema.parse(job({ status: "FAILED", error_code: "PROVIDER_ERROR" })))).toEqual({
+      type: "failed",
+      errorCode: "PROVIDER_ERROR",
+    });
+    expect(isFinalJobEvent({ type: "status", status: "PENDING" })).toBe(false);
+  });
+});
+
+describe("the try-on routes", () => {
+  it("tell a new job (202) from a result that exists (200), with the click's key", async () => {
+    const core = fakeCore({
+      [route("POST", "/tryon/jobs")]: (call) =>
+        (call.body as { variant_ids: string[] }).variant_ids.length === 2 ? json(200, doneJob()) : json(202, job()),
+    });
+    const api = createTryOnApi(core.aiClient);
+    const body = { kind: "IMAGE" as const, photo_id: PHOTO_ID, variant_ids: ["a"] };
+
+    expect(await api.createJob(body, "key-1")).toMatchObject({ cached: false, job: { status: "PENDING" } });
+    const set = await api.createJob({ ...body, kind: "SET_IMAGE", variant_ids: ["a", "b"] }, "key-2");
+    expect(set.cached).toBe(true);
+    const headers = core.calls.map((call) => (call.init.headers as Record<string, string>)["Idempotency-Key"]);
+    expect(headers).toEqual(["key-1", "key-2"]);
+  });
+
+  it("send a job once more with the same key after a network error, never after a refusal", async () => {
+    let tries = 0;
+    const core = fakeCore({
+      [route("POST", "/tryon/jobs")]: () => {
+        tries++;
+        if (tries === 1) throw new TypeError("offline");
+        return json(202, job());
+      },
+      [route("POST", `/tryon/jobs/${JOB_ID}/video`)]: () => problem(429, "QUOTA_EXCEEDED", { reset_at: "x" }),
+    });
+    const api = createTryOnApi(core.aiClient);
+    await api.createJob({ kind: "IMAGE", photo_id: PHOTO_ID, variant_ids: ["a"] }, "same");
+    const keys = core.calls.map((call) => (call.init.headers as Record<string, string>)["Idempotency-Key"]);
+    expect(keys).toEqual(["same", "same"]);
+
+    await expect(api.createVideo(JOB_ID, "v")).rejects.toMatchObject({ code: "QUOTA_EXCEEDED" });
+    expect(core.count(route("POST", `/tryon/jobs/${JOB_ID}/video`))).toBe(1);
+  });
+
+  it("upload a photo as multipart, and end a session with keepalive when leaving", async () => {
+    const core = fakeCore({
+      [route("POST", "/tryon/photos")]: () => json(201, { id: PHOTO_ID, url: "u", created_at: "2026-12-05T00:00:00Z" }),
+      [route("POST", `/webcam/sessions/${SESSION_ID}/end`)]: () => json(200, {}),
+    });
+    const api = createTryOnApi(core.aiClient);
+    await api.uploadPhoto(new File(["x"], "me.jpg", { type: "image/jpeg" }));
+    expect(core.calls[0].init.body).toBeInstanceOf(FormData);
+    expect((core.calls[0].init.body as FormData).get("file")).toBeInstanceOf(File);
+
+    await api.endWebcamSession(SESSION_ID, 12.4, true);
+    const end = core.calls[1];
+    expect(end.body).toEqual({ used_seconds: 12 });
+    expect(end.init.keepalive).toBe(true);
+  });
+});
+
+describe("following a job", () => {
+  function follow(routes: Parameters<typeof fakeCore>[0], now = () => 0) {
+    const core = fakeCore(routes);
+    const events: JobEvent[] = [];
+    const sleeps: number[] = [];
+    const end = createTryOnApi(core.aiClient).followJob(JOB_ID, (event) => events.push(event), new AbortController().signal, {
+      sleep: async (ms) => void sleeps.push(ms),
+      now,
+    });
+    return { end, events, sleeps, core };
+  }
+
+  it("hands over the states and stops at the result", async () => {
+    const { end, events, sleeps, core } = follow({
+      [STREAM]: () =>
+        jobStream([
+          ["job.status", { status: "PENDING" }],
+          ["job.status", { status: "PROCESSING" }],
+          ["job.completed", { job: doneJob() }],
+        ]),
+    });
+    expect(await end).toBe("final");
+    expect(events.map((event) => event.type)).toEqual(["status", "status", "completed"]);
+    expect(sleeps).toEqual([]);
+    expect((core.calls[0].init.headers as Record<string, string>).Accept).toBe("text/event-stream");
+  });
+
+  it("reads the job again after a drop, and ends when it finished meanwhile", async () => {
+    const { end, events, sleeps } = follow({
+      [STREAM]: () => jobStream([["job.status", { status: "PROCESSING" }]]),
+      [READ]: () => json(200, job({ status: "FAILED", error_code: "TIMEOUT" })),
+    });
+    expect(await end).toBe("final");
+    expect(events.at(-1)).toEqual({ type: "failed", errorCode: "TIMEOUT" });
+    expect(sleeps).toEqual([]);
+  });
+
+  it("opens the stream again after 1, 2, 4 s while the job is still running", async () => {
+    let opened = 0;
+    const { end, sleeps } = follow({
+      [STREAM]: () => {
+        opened++;
+        if (opened <= 3) throw new TypeError("dropped");
+        return jobStream([["job.completed", { job: doneJob() }]]);
+      },
+      [READ]: () => json(200, job({ status: "PROCESSING" })),
+    });
+    expect(await end).toBe("final");
+    expect(sleeps).toEqual([1_000, 2_000, 4_000]);
+  });
+
+  it("gives up on a job it may not watch, and after its deadline", async () => {
+    const refused = follow({ [STREAM]: () => problem(404, "NOT_FOUND") });
+    expect(await refused.end).toBe("refused");
+
+    let clock = 0;
+    const late = follow(
+      {
+        [STREAM]: () => {
+          clock = 13 * 60_000;
+          return jobStream([]);
+        },
+        [READ]: () => json(200, job({ status: "PROCESSING" })),
+      },
+      () => clock,
+    );
+    expect(await late.end).toBe("deadline");
+  });
+});
+
+describe("the terms and the public settings", () => {
+  it("know the texts of 2026-11 and 2026-12 only", () => {
+    expect(hasTerms("2026-12")).toBe(true);
+    expect(hasTerms("2026-11")).toBe(true);
+    expect(hasTerms("2027-01")).toBe(false);
+    expect(hasTerms(null)).toBe(false);
+    expect(TERMS["2026-12"]).toEqual(expect.arrayContaining(["moderation", "photos", "webcam", "request"]));
+  });
+
+  it("read the try-on settings, falling back to B5 7-2 for odd values", () => {
+    const read = readSettings({
+      "tryon.daily_image_quota": 3,
+      "tryon.daily_video_quota": "2",
+      "tryon.terms_version": "2026-12",
+      "photo.retention_days": 14,
+      "webcam.enabled": false,
+      "webcam.session_seconds": 30,
+      "webcam.daily_sessions": 2,
+    }).tryOn;
+    expect(read).toEqual({
+      webcamEnabled: false,
+      dailyImageQuota: 3,
+      dailyVideoQuota: 2,
+      termsVersion: "2026-12",
+      retentionDays: 14,
+      webcamSessionSeconds: 30,
+      webcamDailySessions: 2,
+    });
+    expect(termsValues(read)).toEqual({ days: 14, images: 3, videos: 2, sessions: 2, seconds: 30 });
+    expect(readSettings({}).tryOn.termsVersion).toBeNull();
+  });
+});
