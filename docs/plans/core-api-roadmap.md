@@ -115,7 +115,7 @@ Track P (provider benchmark, ai_service): start now, independent of core.
 - The consent text must say that photos are sent to OpenAI for moderation (ADR 0014); bump `tryon.terms_version`.
 - Exit: the whole try-on flow on the web with the fake providers, real ones once track P is done.
 
-### C11 — Release (M)
+### C11 — Release (M) — assistant steps done 2026-12-05 (`c11-release.md`); server, accounts and the staging run wait for the owner
 - Production compose with TLS, images in a registry, deploy steps (B3 `5-3`), nightly backup (B6 `3-5`).
 - Coverage ≥ 70 % for core domain and services, contract tests, k6 scenarios and Playwright flows on staging,
   NFR check (B9).

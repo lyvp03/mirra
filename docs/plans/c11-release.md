@@ -102,4 +102,22 @@ restore drill → [A] record C11.
 
 ## 10b. Progress
 
-(empty)
+2026-12-05: every [A] step done and pushed; the rest waits for the owner.
+
+- Coverage: core_api domain + services 98.24 % (3808 statements), ai_service 97 %; the CI core job now enforces 70 %.
+- Production guards in both services (dev secrets refused under `ENV=prod`); empty non-text settings fall back to
+  their defaults; ai `MINIO_PUBLIC_SECURE`; ai `IdempotencyStore.get/save` with a scope (B6 2). core 1821 tests, ai
+  1134.
+- Backups: `BackupJob` (pg_dump of core and ai as `mirra_backup`, products mirror, keep 7, 02:00), `core-worker backup`,
+  pg_dump 17 in the core image, the role's init script in dev, CI and production; restore drill PASS
+  (`docs/eval/2026-12-05-restore-drill.md`).
+- Deploy: `deploy/compose.prod.yml`, `deploy/Caddyfile` (TLS, headers, report-only CSP), env examples, `deploy.sh`,
+  `smoke.sh`, runbook, `scripts/minio_users.py`; validated with `compose config`, `caddy validate`, shellcheck and
+  actionlint. Not run: no server yet.
+- CI: concurrency, timeouts, core coverage gate, contract job, caches, images job (pushes from `main` or tags — the
+  repository has no `main` yet). The MinIO image is `quay.io/minio/minio:latest` provisionally, waiting for ADR 0031.
+- Load: k6 browse, search, cart + checkout, try-on, chat; `scripts/ttft_probe.py`; staging Playwright. Dry runs at
+  2 VU locally: 0 % errors; local latencies vary with the machine's load and are not the NFR measurement.
+- Waiting for the owner: ADR 0031 (MinIO image), a `main` branch or release tags, VPS, domain, SMTP, backup store,
+  production keys, payOS, FASHN, Decart, secret rotation, the staging run (k6, Playwright, NFR table), the NFR03
+  decision, enforcing the CSP, go-live and the drill on the server (owner-todo rows 1–17).
