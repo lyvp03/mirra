@@ -105,7 +105,7 @@ test("WADM-E1: Staff confirm, ship and deliver an order from the list", async ({
   await page.goto("/admin/orders");
   await expect(page.getByRole("heading", { name: t.ordersList.title })).toBeVisible();
   const nav = page.getByRole("navigation", { name: t.nav });
-  await expect(nav.getByRole("link")).toHaveText([t.orders, t.productsNav, t.inventory, t.ledger, t.faqsNav]);
+  await expect(nav.getByRole("link")).toHaveText([t.orders, t.customersNav, t.productsNav, t.inventory, t.ledger, t.faqsNav]);
   expect(await sidewaysOverflow(page)).toBe(0);
 
   const table = page.getByRole("table", { name: t.ordersList.table });

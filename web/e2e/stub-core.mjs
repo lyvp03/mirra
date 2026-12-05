@@ -12,12 +12,14 @@ import {
   drawPhoto,
   FAQS,
   queryProducts,
+  REVIEWS,
+  reviewPage,
   SETTINGS,
 } from "../src/test/catalog-data.mjs";
 
 /**
- * `data` is `{categories, products, settings, faqs}`; `photo(path)` answers `/media/<path>` with
- * `{type, body}` or null. `GET /__requests` lists what was asked and for which visitor.
+ * `data` is `{categories, products, settings, faqs, reviews}`; `photo(path)` answers
+ * `/media/<path>` with `{type, body}` or null. `GET /__requests` lists what was asked and for which visitor.
  */
 export function createStubCore(data, photo) {
   const requests = [];
@@ -56,6 +58,13 @@ export function createStubCore(data, photo) {
       if (url.searchParams.get("q") === BROKEN_SEARCH) return problem(500, "INTERNAL_ERROR");
       return send(200, queryProducts(data.products, url.searchParams));
     }
+    // A product's visible reviews (plan C9 section 2): page 1 is read while rendering S04.
+    const reviewed = /^\/products\/([^/]+)\/reviews$/.exec(path)?.[1];
+    if (reviewed) {
+      const page = Number(url.searchParams.get("page") ?? 1);
+      const size = Number(url.searchParams.get("page_size") ?? 20);
+      return send(200, reviewPage(decodeURIComponent(reviewed), page, size, data.reviews));
+    }
     const slug = /^\/products\/([^/]+)$/.exec(path)?.[1];
     const product = slug && data.products.find((item) => item.slug === decodeURIComponent(slug));
     return product ? send(200, product) : problem(404, "NOT_FOUND");
@@ -65,7 +74,7 @@ export function createStubCore(data, photo) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const port = Number(process.env.STUB_PORT ?? 3201);
   const products = buildCatalog(`http://127.0.0.1:${port}/media`);
-  const data = { categories: CATEGORIES, products, settings: SETTINGS, faqs: FAQS };
+  const data = { categories: CATEGORIES, products, settings: SETTINGS, faqs: FAQS, reviews: REVIEWS };
   createStubCore(data, (path) => ({ type: "image/svg+xml", body: drawPhoto(path) })).listen(
     port,
     "127.0.0.1",

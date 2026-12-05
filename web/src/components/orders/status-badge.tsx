@@ -12,7 +12,8 @@ const TONES: Record<Tone, string> = {
   danger: "bg-danger-soft text-danger",
 };
 
-function Pill({ tone, children }: { tone: Tone; children: string }) {
+/** A rounded state chip (B8 StatusChip). */
+export function Pill({ tone, children }: { tone: Tone; children: string }) {
   return (
     <span
       className={cn(

@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 
 import { AddToCart } from "@/components/cart/add-to-cart";
 import { Accordion } from "@/components/ui/accordion";
+import { RatingSummary } from "@/components/reviews/product-reviews";
 import { TryOnEntry } from "@/components/tryon/tryon-entry";
 import { Badge } from "@/components/ui/badge";
 import { compareSizes, discountPercent, formatVnd, sameColor } from "@/lib/catalog/format";
@@ -108,6 +109,7 @@ export function ProductView({
               </p>
             ) : null}
           </div>
+          <RatingSummary average={product.rating_avg} count={product.rating_count} />
           <Price
             price={product.price}
             salePrice={product.sale_price}

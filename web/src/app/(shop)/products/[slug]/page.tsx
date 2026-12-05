@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { Breadcrumb } from "@/components/shop/breadcrumb";
 import { CatalogError } from "@/components/shop/catalog-error";
 import { ProductGrid } from "@/components/shop/product-grid";
+import { ProductReviews } from "@/components/reviews/product-reviews";
 import { ProductView } from "@/components/shop/product-view";
 import { SectionHeader } from "@/components/shop/section-header";
 import { ApiError } from "@/lib/api";
@@ -14,6 +15,7 @@ import {
   getCategories,
   getProduct,
   getProducts,
+  getReviews,
   getSettingsOrUnknown,
   orElse,
 } from "@/lib/catalog/server";
@@ -53,7 +55,7 @@ export default async function ProductPage({
     if (product.status === 404 || product.code === "VALIDATION_ERROR") notFound();
     return <CatalogError code={product.code} />;
   }
-  const [categories, settings, similar] = await Promise.all([
+  const [categories, settings, similar, reviews] = await Promise.all([
     orElse(getCategories(), []),
     getSettingsOrUnknown(),
     // One more than shown, as the product itself is likely among them.
@@ -63,6 +65,8 @@ export default async function ProductPage({
       ),
       null,
     ),
+    // The page stands without them: the block then offers to read them in the browser.
+    orElse(getReviews(product.slug), null),
   ]);
   const t = await getTranslations("catalog");
   const productText = await getTranslations("product");
@@ -90,6 +94,14 @@ export default async function ProductPage({
             ]}
           />
         }
+      />
+      {/* After "Mirra phối cùng" and before "Có thể bạn sẽ thích" (B8 S04). */}
+      <ProductReviews
+        key={product.id}
+        slug={product.slug}
+        average={product.rating_avg}
+        count={product.rating_count}
+        first={reviews}
       />
       {related.length ? (
         <section>

@@ -60,7 +60,7 @@ export function OrderScreen({ code }: { code: string }) {
   return (
     <div className="flex flex-col gap-4">
       {back}
-      <OrderDetailView detail={order.data}>
+      <OrderDetailView detail={order.data} onReviewed={() => void order.refetch()}>
         <CancelArea detail={order.data} onChanged={() => void order.refetch()} />
       </OrderDetailView>
     </div>

@@ -57,6 +57,37 @@ const CLOTHES_CHART = {
   },
 };
 
+/** `ReviewOut` of `GET /products/{slug}/reviews`, newest first (plan C9 section 2). */
+export const REVIEWS = {
+  "may-silk-dress": [
+    [5, "Thu H.", "Vải lụa mềm, mặc mát. Mình cao 1m58 mặc S vừa.", "2026-12-04T03:00:00Z"],
+    [4, "Minh A.", "Màu đen sang, hơi dài so với mình.", "2026-12-03T03:00:00Z"],
+    [5, "Lan P.", null, "2026-12-02T03:00:00Z"],
+    [5, "Hà N.", "Giao nhanh 2 ngày, đóng gói đẹp.", "2026-12-01T03:00:00Z"],
+    [4, "Mai T.", "Đẹp như ảnh thử đồ.", "2026-11-30T03:00:00Z"],
+    [5, "Vy L.", "Lần thứ hai mua ở Mirra, vẫn ưng.", "2026-11-29T03:00:00Z"],
+    [4, "Ngọc B.", "Form suông dễ mặc.", "2026-11-28T03:00:00Z"],
+  ].map(([rating, author, content, created_at], index) => ({
+    rating,
+    content,
+    created_at,
+    author,
+    color: "Đen",
+    size: ["S", "M", "L"][index % 3],
+  })),
+};
+
+/** A page of a product's reviews, as core answers it. */
+export function reviewPage(slug, page = 1, pageSize = 5, reviews = REVIEWS) {
+  const all = reviews[slug] ?? [];
+  return {
+    items: all.slice((page - 1) * pageSize, page * pageSize),
+    page,
+    page_size: pageSize,
+    total: all.length,
+  };
+}
+
 const HEX = { Kem: "#efe7da", Đen: "#1a1a1a", "Xanh navy": "#23324d" };
 
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -67,6 +98,7 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
  */
 function product(media, number, { slug, name, nameVi, category, price, salePrice = null,
   colors = ["Kem"], sizes = ["S", "M", "L"], stock = {}, tryOn = true, chart = CLOTHES_CHART }) {
+  const ratings = (REVIEWS[slug] ?? []).map((review) => review.rating);
   const effective = salePrice ?? price;
   let variant = number * 100;
   return {
@@ -80,8 +112,11 @@ function product(media, number, { slug, name, nameVi, category, price, salePrice
     price,
     sale_price: salePrice,
     try_on_enabled: tryOn,
-    rating_avg: null,
-    rating_count: 0,
+    // Computed from the visible reviews, one decimal (plan C9 D15).
+    rating_avg: ratings.length
+      ? Math.round((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length) * 10) / 10
+      : null,
+    rating_count: ratings.length,
     variants: colors.flatMap((color) =>
       sizes.map((size) => {
         const left = stock[`${color}/${size}`] ?? 10;

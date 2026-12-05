@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { cartLineSchema, LINE_MAX, LINES_MAX } from "@/lib/cart/schemas";
+import { lineReviewSchema } from "@/lib/reviews/schemas";
 
 const vnd = z.int().nonnegative();
 
@@ -178,6 +179,8 @@ export const orderItemSchema = z.object({
   unit_price: vnd,
   quantity: z.int().min(1),
   thumbnail_url: z.string().nullable(),
+  /** The buyer's review of this line (plan C9); null until written. */
+  review: lineReviewSchema.nullish(),
 });
 
 export const orderHistorySchema = z.object({

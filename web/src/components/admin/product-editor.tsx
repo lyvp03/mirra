@@ -37,6 +37,7 @@ import { useSession } from "@/lib/auth/context";
 import { ConfirmDialog, EditorSection, SelectField, TextAreaField } from "./fields";
 import { DraftPanel, reusable, type DraftPhoto } from "./product-draft";
 import { ImagesSection } from "./product-images";
+import { ReviewsSection } from "./product-reviews";
 import { PricingSection, PromotionsSection, TryOnSection } from "./product-pricing";
 import { productHref } from "./products-table";
 import { ListState, PageHeader } from "./table";
@@ -226,6 +227,7 @@ export function ProductEditorScreen({
     ["try-on", t("tryOn.title")],
     ["pricing", t("pricing.title")],
     ...(admin ? [["promotions", t("promotions.title")]] : []),
+    ["reviews", t("reviews")],
   ];
   return (
     <div className="flex max-w-240 flex-col gap-6">
@@ -263,6 +265,7 @@ export function ProductEditorScreen({
           <TryOnSection product={data} />
           <PricingSection product={data} admin={admin} />
           {admin ? <PromotionsSection product={data} /> : null}
+          <ReviewsSection product={data} />
         </>
       )}
     </div>

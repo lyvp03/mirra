@@ -194,7 +194,7 @@ export const productsKey = (filter: ProductFilter) =>
   [...PRODUCTS_KEY, filter.q ?? "", filter.category ?? "", filter.status ?? "", filter.unpriced, filter.page] as const;
 export const productKey = (id: string) => [...ADMIN_KEY, "product", id] as const;
 export const promotionsKey = (productId: string) => [...ADMIN_KEY, "promotions", productId] as const;
-const sizeChartsKey = [...ADMIN_KEY, "size-charts"] as const;
+export const sizeChartsKey = [...ADMIN_KEY, "size-charts"] as const;
 const categoriesKey = [...ADMIN_KEY, "categories"] as const;
 
 function useStaff(): boolean {

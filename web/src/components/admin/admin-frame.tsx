@@ -55,16 +55,25 @@ function Sidebar({ user, pathname }: { user: User; pathname: string }) {
   const errors = useTranslations("errors");
   const { session } = useAuth();
   const logout = useMutation({ mutationFn: () => session.logout() });
-  // Settings and reports arrive with C9; the menu lists what exists.
+  const admin = user.role === "ADMIN";
   const links = [
     { href: "/admin/orders", label: t("orders") },
+    // A08: Staff read customers, Admin also locks them (plan C9 D1).
+    { href: "/admin/customers", label: t("customersNav") },
     { href: "/admin/products", label: t("productsNav") },
     ...(canRefund(user) ? [{ href: "/admin/refunds", label: t("refunds") }] : []),
     { href: "/admin/inventory", label: t("inventory") },
     { href: "/admin/inventory/ledger", label: t("ledger") },
     { href: "/admin/faqs", label: t("faqsNav") },
-    // A12 is the Admin's (UC28); ai-service refuses anyone else.
-    ...(user.role === "ADMIN" ? [{ href: "/admin/traces", label: t("tracesNav") }] : []),
+    // A09-A12 are the Admin's (B5 3-4, UC25-UC28); core and ai-service refuse anyone else.
+    ...(admin
+      ? [
+          { href: "/admin/reports", label: t("reportsNav") },
+          { href: "/admin/staff", label: t("staffNav") },
+          { href: "/admin/settings", label: t("settingsNav") },
+          { href: "/admin/traces", label: t("tracesNav") },
+        ]
+      : []),
   ];
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface">

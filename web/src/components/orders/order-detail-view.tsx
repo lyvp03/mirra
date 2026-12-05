@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { ReviewDialog } from "@/components/reviews/review-dialog";
+import { Stars } from "@/components/reviews/stars";
 import { ProductPhoto } from "@/components/shop/product-photo";
 import { Button } from "@/components/ui/button";
 import { addressLine } from "@/lib/account/forms";
@@ -26,9 +28,15 @@ export function useOrderDate(): (iso: string) => string {
  */
 export function OrderDetailView({
   detail,
+  onReviewed,
   children,
 }: {
   detail: OrderDetail;
+  /**
+   * S18 only (UC11.1): the lines of a delivered order offer "Đánh giá"; called once one is
+   * written. S10 (a guest's order) leaves it out: guests cannot review (D11).
+   */
+  onReviewed?: () => void;
   children?: ReactNode;
 }) {
   const t = useTranslations("orders");
@@ -58,7 +66,14 @@ export function OrderDetailView({
             <ul className="flex flex-col">
               {detail.items.map((item) => (
                 <li key={item.variant_id}>
-                  <ItemRow item={item} />
+                  <ItemRow
+                    item={item}
+                    review={
+                      onReviewed && detail.status === "DELIVERED"
+                        ? { code: detail.code, onDone: onReviewed }
+                        : undefined
+                    }
+                  />
                 </li>
               ))}
             </ul>
@@ -147,7 +162,13 @@ function Amount({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function ItemRow({ item }: { item: OrderItem }) {
+function ItemRow({
+  item,
+  review,
+}: {
+  item: OrderItem;
+  review?: { code: string; onDone: () => void };
+}) {
   const t = useTranslations("orders");
   const href = productHref(item.product_slug);
   const photo = item.thumbnail_url ? photoUrl(item.thumbnail_url) : null;
@@ -176,8 +197,27 @@ function ItemRow({ item }: { item: OrderItem }) {
         <span className="text-caption text-muted">
           {t("detail.line", { color: item.color, size: item.size, quantity: item.quantity })}
         </span>
+        {item.review ? (
+          <LineReview rating={item.review.rating} hidden={item.review.hidden} />
+        ) : review ? (
+          <div className="mt-1">
+            <ReviewDialog code={review.code} item={item} onDone={review.onDone} />
+          </div>
+        ) : null}
       </div>
       <p className="shrink-0 text-small">{formatVnd(item.unit_price * item.quantity)}</p>
     </article>
+  );
+}
+
+/** The buyer's own review of a line: its stars, and whether the shop hid it (UC11.2). */
+function LineReview({ rating, hidden }: { rating: number; hidden: boolean }) {
+  const t = useTranslations("reviews");
+  return (
+    <span className="flex flex-wrap items-center gap-2 text-caption">
+      <Stars rating={rating} />
+      <span>{t("yours", { rating })}</span>
+      {hidden ? <span className="text-muted">{t("hiddenNote")}</span> : null}
+    </span>
   );
 }

@@ -1,6 +1,18 @@
 // The core API as the browser tests see it. The production build calls it at /api/v1.
 import type { BrowserContext, Page, Route } from "@playwright/test";
 
+import {
+  adminReview,
+  CUSTOMER_ID,
+  customerDetail,
+  pageOf,
+  reportSummary,
+  settingItems,
+  SIZE_CHART_ID,
+  sizeChart,
+  STAFF_ROWS,
+  staffRow,
+} from "../src/test/administration-data.mjs";
 import { CATEGORIES } from "../src/test/catalog-data.mjs";
 import { adminFaq, adminProduct, PRODUCT_ID, SIZE_CHARTS } from "../src/test/products-data.mjs";
 
@@ -18,6 +30,8 @@ type Answer = {
   body?: unknown;
   /** A `text/event-stream` body instead of JSON (`GET /orders/{code}/payment/stream`). */
   sse?: string;
+  /** Any other body, e.g. the report's CSV (plan C9), with its type and headers. */
+  file?: { body: string; contentType: string; headers?: Record<string, string> };
 };
 /** `raw`: the body as text when it is not JSON (a multipart upload, plan C8). */
 type Handler = (body: unknown, url?: URL, raw?: string | null) => Answer | Promise<Answer>;
@@ -98,6 +112,10 @@ export async function mockCore(target: Page | BrowserContext, signedIn = false) 
     const handler = core.routes[name];
     if (!handler) core.unexpected.push(name);
     const answer = handler ? await handler(body, url, raw) : problem(404, "NOT_FOUND");
+    if (answer.file) {
+      await route.fulfill({ status: answer.status, ...answer.file });
+      return;
+    }
     if (answer.sse !== undefined) {
       await route.fulfill({ status: answer.status, contentType: "text/event-stream", body: answer.sse });
       return;
@@ -217,6 +235,8 @@ export function mockCatalogAdmin(core: Core, media: string) {
 
   core.routes["GET /categories"] = () => ({ status: 200, body: { items: CATEGORIES } });
   core.routes["GET /admin/size-charts"] = () => ({ status: 200, body: { items: SIZE_CHARTS } });
+  // The editor's "Đánh giá" section (plan C9 D14): none unless `mockAdministration` has some.
+  core.routes["GET /admin/reviews"] ??= () => ({ status: 200, body: { items: [], page: 1, page_size: 20, total: 0 } });
   core.routes["GET /admin/products"] = (_body, url) => {
     const params = url?.searchParams;
     const items = (state.product ? [state.product] : [])
@@ -347,4 +367,172 @@ export function mockCatalogAdmin(core: Core, media: string) {
     };
   }
   return { state, save: (change: Partial<Product>) => save({ ...(state.product ?? (adminProduct(media) as unknown as Product)), ...change }) };
+}
+
+type Row = Record<string, unknown>;
+
+/**
+ * The administration routes of plan C9 section 2 over `state`, with the rules a browser test
+ * meets (section 4, ADR 0030): Admin-only routes answer FORBIDDEN to Staff; a lock needs a reason
+ * for a customer; nobody locks or demotes herself (SELF) nor the last active Admin (LAST_ADMIN);
+ * a used e-mail is EMAIL_TAKEN; raising `photo.retention_days` needs a newer `terms_version`
+ * (TERMS_BUMP_REQUIRED); reviews are hidden and shown.
+ */
+export function mockAdministration(core: Core) {
+  const now = () => new Date().toISOString();
+  const state = {
+    customer: customerDetail() as Row,
+    staff: STAFF_ROWS.map((row) => ({ ...row })) as Row[],
+    settings: settingItems() as Row[],
+    history: {} as Record<string, Row[]>,
+    chart: sizeChart() as Row,
+    reviews: [adminReview()] as Row[],
+    invitations: 0,
+  };
+  const admin = () => core.user.role === "ADMIN";
+  const forbidden = () => problem(403, "FORBIDDEN");
+  const refuse = (reason: string) => problem(422, "VALIDATION_ERROR", { reason, errors: [] });
+  /** `CustomerRow`: the detail without its orders. */
+  const rowOf = (detail: Row) =>
+    Object.fromEntries(Object.entries(detail).filter(([key]) => key !== "recent_orders" && key !== "orders_by_status"));
+  const activeAdmins = () => state.staff.filter((row) => row.role === "ADMIN" && row.status === "ACTIVE").length;
+
+  core.routes["GET /admin/customers"] = (_body, url) => {
+    const q = url?.searchParams.get("q")?.toLowerCase() ?? "";
+    const status = url?.searchParams.get("status");
+    const row = rowOf(state.customer);
+    const match =
+      (!status || row.status === status) &&
+      (!q || [row.full_name, row.email].some((text) => String(text).toLowerCase().includes(q)) || String(row.phone).startsWith(q));
+    return { status: 200, body: pageOf(match ? [row] : []) };
+  };
+  core.routes[`GET /admin/customers/${CUSTOMER_ID}`] = () => ({ status: 200, body: state.customer });
+  core.routes[`POST /admin/customers/${CUSTOMER_ID}/lock`] = (body) => {
+    if (!admin()) return forbidden();
+    const reason = String((body as Row | null)?.reason ?? "").trim();
+    if (!reason) return problem(422, "VALIDATION_ERROR", { errors: [{ field: "reason", message: "required" }] });
+    state.customer = { ...state.customer, status: "LOCKED", locked_reason: reason };
+    return { status: 200, body: rowOf(state.customer) };
+  };
+  core.routes[`POST /admin/customers/${CUSTOMER_ID}/unlock`] = () => {
+    if (!admin()) return forbidden();
+    state.customer = { ...state.customer, status: "ACTIVE", locked_reason: null };
+    return { status: 200, body: rowOf(state.customer) };
+  };
+
+  const staffRoutes = (id: string) => {
+    const find = () => state.staff.find((row) => row.id === id)!;
+    const save = (change: Row) => {
+      Object.assign(find(), change);
+      return { status: 200, body: find() };
+    };
+    core.routes[`POST /admin/staff/${id}/invitation`] = () => {
+      if (find().status !== "INVITED") return problem(409, "INVALID_TRANSITION");
+      state.invitations += 1;
+      save({ invitation: { expires_at: new Date(Date.now() + 86_400_000).toISOString(), expired: false } });
+      return { status: 202, body: null };
+    };
+    core.routes[`PATCH /admin/staff/${id}`] = (body) => {
+      const change = body as Row;
+      const row = find();
+      if (change.role && change.role !== row.role) {
+        if (row.is_self) return refuse("SELF");
+        if (row.role === "ADMIN" && row.status === "ACTIVE" && activeAdmins() <= 1) return refuse("LAST_ADMIN");
+      }
+      return save(change);
+    };
+    core.routes[`POST /admin/staff/${id}/lock`] = (body) => {
+      const row = find();
+      if (row.is_self) return refuse("SELF");
+      if (row.role === "ADMIN" && row.status === "ACTIVE" && activeAdmins() <= 1) return refuse("LAST_ADMIN");
+      return save({ status: "LOCKED", locked_reason: (body as Row | null)?.reason ?? null, invitation: null });
+    };
+    core.routes[`POST /admin/staff/${id}/unlock`] = () => save({ status: "ACTIVE", locked_reason: null });
+  };
+  for (const row of state.staff) staffRoutes(String(row.id));
+  core.routes["GET /admin/staff"] = () => (admin() ? { status: 200, body: pageOf(state.staff) } : forbidden());
+  core.routes["POST /admin/staff"] = (body) => {
+    if (!admin()) return forbidden();
+    const sent = body as Row;
+    const used = [state.customer.email, ...state.staff.map((row) => row.email)];
+    if (used.includes(sent.email)) return problem(409, "EMAIL_TAKEN");
+    const id = `5f0c1f0e-0000-4000-8000-${String(100 + state.staff.length).padStart(12, "0")}`;
+    const row = {
+      ...staffRow(),
+      ...sent,
+      id,
+      phone: sent.phone ?? null,
+      status: "INVITED",
+      created_at: now(),
+      invitation: { expires_at: new Date(Date.now() + 86_400_000).toISOString(), expired: false },
+    };
+    state.staff = [...state.staff, row];
+    state.invitations += 1;
+    staffRoutes(id);
+    return { status: 201, body: row };
+  };
+  core.routes["POST /auth/password/set"] = (body) =>
+    (body as Row).token === "invite-token" ? { status: 204 } : problem(400, "TOKEN_INVALID_OR_EXPIRED");
+
+  const setting = (key: string) => state.settings.find((item) => item.key === key)!;
+  core.routes["GET /admin/settings"] = () => (admin() ? { status: 200, body: { items: state.settings } } : forbidden());
+  for (const item of state.settings) {
+    const key = String(item.key);
+    state.history[key] = [];
+    core.routes[`GET /admin/settings/${key}/history`] = () => ({ status: 200, body: pageOf(state.history[key]) });
+    core.routes[`PUT /admin/settings/${key}`] = (body) => {
+      if (!admin()) return forbidden();
+      const { value, terms_version: terms } = body as { value: unknown; terms_version?: string };
+      const write = (name: string, next: unknown) => {
+        const current = setting(name);
+        if (JSON.stringify(current.value) === JSON.stringify(next)) return false;
+        state.history[name] = [{ value: next, previous: current.value, created_at: now(), actor: { id: core.user.id, full_name: core.user.full_name } }, ...state.history[name]];
+        Object.assign(current, { value: next, updated_at: now(), updated_by: { id: core.user.id, full_name: core.user.full_name } });
+        return true;
+      };
+      if (key === "photo.retention_days" && typeof value === "number" && value > Number(item.value)) {
+        if (!terms || !(terms > String(setting("tryon.terms_version").value))) {
+          return problem(422, "INVALID_SETTING_VALUE", { reason: "TERMS_BUMP_REQUIRED" });
+        }
+        write("tryon.terms_version", terms);
+      }
+      const changed = write(key, value);
+      return { status: 200, body: { key, value, public: item.public, changed } };
+    };
+  }
+  core.routes["GET /admin/size-charts"] = () => ({ status: 200, body: { items: [{ id: SIZE_CHART_ID, name: state.chart.name }] } });
+  core.routes[`GET /admin/size-charts/${SIZE_CHART_ID}`] = () => ({ status: 200, body: state.chart });
+  core.routes[`PUT /admin/size-charts/${SIZE_CHART_ID}`] = (body) => {
+    state.chart = { id: SIZE_CHART_ID, ...(body as Row) };
+    return { status: 200, body: state.chart };
+  };
+
+  core.routes["GET /admin/reports/summary"] = (_body, url) =>
+    admin()
+      ? { status: 200, body: { ...reportSummary(), from: url?.searchParams.get("from"), to: url?.searchParams.get("to") } }
+      : forbidden();
+  core.routes["GET /admin/reports/export"] = (_body, url) => {
+    const name = `mirra-bao-cao-${url?.searchParams.get("from")}_${url?.searchParams.get("to")}.csv`;
+    return {
+      status: 200,
+      file: {
+        body: "\uFEFFChỉ số,Giá trị\nDoanh thu,1640000\n",
+        contentType: "text/csv; charset=utf-8",
+        headers: { "Content-Disposition": `attachment; filename="${name}"` },
+      },
+    };
+  };
+
+  core.routes["GET /admin/reviews"] = (_body, url) => {
+    const hidden = url?.searchParams.get("hidden");
+    const items = state.reviews.filter((row) => hidden === null || hidden === undefined || String(row.hidden) === hidden);
+    return { status: 200, body: pageOf(items) };
+  };
+  for (const row of state.reviews) {
+    core.routes[`PATCH /admin/reviews/${row.order_id}/${row.variant_id}`] = (body) => {
+      row.hidden = (body as { hidden: boolean }).hidden;
+      return { status: 200, body: row };
+    };
+  }
+  return state;
 }

@@ -163,6 +163,7 @@ export function orderDetail(media, change = {}) {
         unit_price: 995000,
         quantity: 1,
         thumbnail_url: `${media}/linh-lan-dress/0-0.svg`,
+        review: null,
       },
     ],
     shipping_fee: 0,

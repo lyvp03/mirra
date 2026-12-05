@@ -7,6 +7,7 @@ import { cache } from "react";
 import type { z } from "zod";
 
 import { coreApi } from "@/lib/api";
+import { reviewPageSchema, REVIEWS_PAGE_SIZE } from "@/lib/reviews/schemas";
 
 import { apiQuery, CHUNK_SIZE, PAGE_SIZE, type CatalogFilters } from "./filters";
 import {
@@ -45,6 +46,14 @@ export const getProducts = cache((query: string) =>
 
 export const getProduct = cache((slug: string) =>
   read(`/products/${encodeURIComponent(slug)}`, productDetailSchema),
+);
+
+/** The first page of a product's visible reviews (plan C9 section 5). */
+export const getReviews = cache((slug: string) =>
+  read(
+    `/products/${encodeURIComponent(slug)}/reviews?page=1&page_size=${REVIEWS_PAGE_SIZE}`,
+    reviewPageSchema,
+  ),
 );
 
 /** The first `filters.page` pages of a list, asked for in as few requests as possible. */

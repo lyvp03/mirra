@@ -57,6 +57,7 @@ describe("the admin frame (WADM-01)", () => {
     const nav = within(screen.getByRole("navigation", { name: t.nav }));
     expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
       t.orders,
+      t.customersNav, // A08, Staff read customers (C9 D1)
       t.productsNav,
       t.inventory,
       t.ledger,
@@ -76,11 +77,15 @@ describe("the admin frame (WADM-01)", () => {
     const nav = within(screen.getByRole("navigation", { name: t.nav }));
     expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
       t.orders,
+      t.customersNav,
       t.productsNav,
       t.refunds,
       t.inventory,
       t.ledger,
       t.faqsNav,
+      t.reportsNav, // A10, A09, A11: Admin only (C9)
+      t.staffNav,
+      t.settingsNav,
       t.tracesNav, // A12, Admin only (C10)
     ]);
     expect(nav.getByRole("link", { name: t.ledger })).toHaveAttribute("aria-current", "page");
