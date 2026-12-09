@@ -32,7 +32,7 @@ bottom and strike done ones.
 | 10 | **SMTP provider** (roadmap D6): `SMTP_HOST`, user, password, sender | today every e-mail is a file in `core_api/.outbox/` |
 | 11 | **Container images**: `docker compose --profile app up -d --build` has not been run on this machine yet (held for Wi-Fi); first build downloads base images | B3 5-2, commit `c047a24` |
 | 12 | **CI is red** since 2026-11-30: the `minio/minio` image left Docker Hub; replacing the image departs from B3 5-2 and needs an ADR and the owner's choice of image (e.g. `quay.io/minio/minio` or `bitnami/minio`) | the integration tests do not run in CI |
-| 13 | **B5 `mirra-openapi.yaml`** is not in the repository (roadmap D5): add it, or say it is dropped | the contract comparison of C11 |
+| ~~13~~ | ~~B5 `mirra-openapi.yaml`~~ Done 2026-12-09: dropped; the generated documents in `docs/api/` replace it (ADR 0031) | the contract comparison of C11 |
 | 14 | **Secrets rotation before the defence**: the dev keys of this machine (`mirra_internal_dev`, dev JWT key pair, fake payOS checksum) must not reach the server | B3 5-4 |
 
 ## Evaluation for the thesis text

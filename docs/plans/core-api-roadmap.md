@@ -153,6 +153,6 @@ supervisor.
 | D2 | payOS account | Owner registers; fake gateway until then | C6 |
 | D3 | Data of provinces and wards with centre coordinates | Official administrative list plus a coordinate source, both recorded in an ADR | C4 |
 | D4 | B8 mockups live in an online canvas, not in the repository | Export the screens as images into the repository, or give access | C0 (web) |
-| D5 | The B5 file `mirra-openapi.yaml` is not in the repository | Add it; compare it with both services | C0 |
+| D5 | The B5 file `mirra-openapi.yaml` is not in the repository | Dropped 2026-12-09: the generated documents in `docs/api/` replace it (ADR 0031) | C0 |
 | D6 | E-mail provider for production | Any SMTP service; decide at release | C11 |
 | D7 | Server and domain | Decide at release; staging is needed for the load tests | C11 |
