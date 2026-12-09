@@ -1939,7 +1939,7 @@
         "purpose": "Ảnh của bạn chỉ dùng để tạo kết quả thử đồ cho chính bạn, không dùng cho mục đích khác.",
         "moderation": "Khi bạn tải ảnh lên, Mirra gửi ảnh tới dịch vụ kiểm duyệt của OpenAI để kiểm tra nội dung nhạy cảm trước khi dùng.",
         "photos": "Ảnh và video thử đồ do FASHN tạo: Mirra gửi ảnh của bạn và ảnh sản phẩm tới FASHN, và FASHN có thể giữ bản sao trên máy chủ phân phối (CDN) của họ tới 3 ngày.",
-        "webcam": "Khi thử qua webcam, hình từ camera được truyền trực tiếp tới Decart để chiếu sản phẩm lên người bạn theo thời gian thực. Mirra không ghi lại luồng video này; chỉ khung hình bạn tự bấm chụp mới được lưu.",
+        "webcam": "Khi thử qua webcam, hình từ camera được truyền trực tiếp tới iKawn (công ty tại Hoa Kỳ) để chiếu sản phẩm lên người bạn theo thời gian thực. Mirra không ghi lại luồng video này; chỉ khung hình bạn tự bấm chụp mới được lưu.",
         "retention": "Mirra tự động xóa ảnh của bạn, ảnh và video kết quả sau {days} ngày.",
         "limits": "Mỗi ngày bạn có {images} lượt thử bằng ảnh, {videos} lượt tạo video và {sessions} phiên webcam dài tối đa {seconds} giây.",
         "delete": "Bạn có thể xóa ảnh của mình bất cứ lúc nào trong mục “Ảnh của tôi” (Tài khoản → Thử đồ của tôi); các kết quả tạo từ ảnh đó bị xóa theo.",

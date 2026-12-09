@@ -1,7 +1,7 @@
 // WTRY-01: the try-on shapes of ai-service (plan C10 section 2), the routes with their keys and
 // bodies, the job follower (C6 pauses, a re-read after a drop), the terms versions and the
-// public try-on settings.
-import { describe, expect, it } from "vitest";
+// public try-on settings, and the iKawn Mirror connector of the webcam try-on (ADR 0033).
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { readSettings } from "@/lib/catalog/settings";
 import { fakeCore, json, problem } from "@/test/core";
@@ -9,6 +9,8 @@ import { doneJob, job, JOB_ID, jobStream, PHOTO_ID, route, SESSION_ID } from "@/
 
 import { createTryOnApi } from "./api";
 import { hasTerms, TERMS, termsValues } from "./consent";
+import type { MirrorClientOptions, MirrorConnectOptions, MirrorSdk } from "./ikawn-sdk";
+import { connectIkawn, IKAWN_TICK_MS, type RealtimeHandlers } from "./realtime";
 import {
   isFinalJobEvent,
   jobSchema,
@@ -50,6 +52,21 @@ describe("the try-on shapes", () => {
       },
     });
     expect(decart.provider_session?.image_url).toContain("webcam");
+    const created = { id: "ses_1", session_token: "st_1", api_base_url: "https://api.ikawn.com/v1" };
+    const ikawn = webcamSessionSchema.parse({
+      ...base,
+      provider_session: {
+        provider: "ikawn",
+        model: "mirror-1",
+        token: "st_1",
+        expires_at: null,
+        image_url: "http://minio.test/webcam/x.jpg",
+        prompt: "",
+        session: created,
+      },
+    });
+    expect(ikawn.provider_session?.provider).toBe("ikawn");
+    expect(ikawn.provider_session?.session).toEqual(created);
     expect(
       webcamSessionSchema.safeParse({ ...base, provider_session: { provider: "other", model: "m", token: "t" } })
         .success,
@@ -229,5 +246,191 @@ describe("the terms and the public settings", () => {
     });
     expect(termsValues(read)).toEqual({ days: 14, images: 3, videos: 2, sessions: 2, seconds: 30 });
     expect(readSettings({}).tryOn.termsVersion).toBeNull();
+  });
+});
+
+describe("the iKawn Mirror connector (ADR 0033)", () => {
+  const CREATED = {
+    id: "ses_1",
+    session_token: "st_1",
+    api_base_url: "https://api.ikawn.com/v1",
+    connection: { transport: "livekit", url: "wss://mirra.livekit.cloud", participant: "mirror" },
+  };
+  const camera = { getVideoTracks: () => [{}] } as unknown as MediaStream;
+  const output = { id: "output" } as unknown as MediaStream;
+
+  function ikawnSession(change: Record<string, unknown> = {}) {
+    return webcamSessionSchema.parse({
+      id: SESSION_ID,
+      status: "OPEN",
+      max_seconds: 20,
+      started_at: "2026-12-05T03:00:00Z",
+      provider_session: {
+        provider: "ikawn",
+        model: "mirror-1",
+        token: "st_1",
+        image_url: "http://minio.test/webcam/garment.jpg",
+        prompt: "Linh Lan Dress, Kem",
+        session: CREATED,
+        ...change,
+      },
+    }).provider_session!;
+  }
+
+  /** A stand-in for the SDK module: it remembers the client options and the connect call. */
+  function mirror() {
+    const seen = {
+      client: undefined as MirrorClientOptions | undefined,
+      connect: undefined as MirrorConnectOptions | undefined,
+    };
+    const disconnect = vi.fn(async () => ({ id: "ses_1", status: "ended" }));
+    const connect = vi.fn(async (_camera: MediaStream, options: MirrorConnectOptions) => {
+      seen.connect = options;
+      return { id: "ses_1", set: vi.fn(async () => ({})), disconnect };
+    });
+    const sdk: MirrorSdk = {
+      prepareMirrorRuntime: async () => {},
+      createMirrorClient: (options) => {
+        seen.client = options;
+        return { connect };
+      },
+    };
+    return { seen, connect, disconnect, load: vi.fn(async () => sdk) };
+  }
+
+  const picture = new Blob(["jpeg"], { type: "image/jpeg" });
+  const garment = (blob: Blob = picture) =>
+    vi.fn(async () => ({ ok: true, status: 200, blob: async () => blob }) as unknown as Response);
+
+  function handlers() {
+    return {
+      onRemoteStream: vi.fn(),
+      onTick: vi.fn(),
+      onEnded: vi.fn(),
+      onError: vi.fn(),
+    } satisfies RealtimeHandlers;
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("hands iKawn's session back unchanged and sends the garment picture with the prompt", async () => {
+    const sdk = mirror();
+    const read = garment();
+    await connectIkawn(ikawnSession(), camera, handlers(), { load: sdk.load, fetch: read });
+
+    expect(sdk.load).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith("http://minio.test/webcam/garment.jpg");
+    expect(await sdk.seen.client!.sessionProvider({ capability: "tryon", queue: true })).toEqual(CREATED);
+    expect(sdk.connect.mock.calls[0][0]).toBe(camera);
+    expect(sdk.seen.connect).toMatchObject({
+      capability: "tryon",
+      referenceImage: picture,
+      prompt: "Linh Lan Dress, Kem",
+    });
+  });
+
+  it("leaves the prompt out when there is none and types an untyped picture by its name", async () => {
+    const sdk = mirror();
+    const untyped = new Blob(["png"]);
+    await connectIkawn(
+      ikawnSession({ prompt: "", image_url: "http://minio.test/webcam/garment.png?X-Amz-Signature=1" }),
+      camera,
+      handlers(),
+      { load: sdk.load, fetch: garment(untyped) },
+    );
+    expect(sdk.seen.connect).not.toHaveProperty("prompt");
+    expect(sdk.seen.connect!.referenceImage.type).toBe("image/png");
+  });
+
+  it("refuses a session without iKawn's answer or a garment picture it cannot read", async () => {
+    const sdk = mirror();
+    await expect(
+      connectIkawn(ikawnSession({ session: null }), camera, handlers(), { load: sdk.load, fetch: garment() }),
+    ).rejects.toThrow("Incomplete iKawn session");
+    const missing = vi.fn(async () => ({ ok: false, status: 403 }) as unknown as Response);
+    await expect(
+      connectIkawn(ikawnSession(), camera, handlers(), { load: sdk.load, fetch: missing }),
+    ).rejects.toThrow("403");
+    expect(sdk.connect).not.toHaveBeenCalled();
+  });
+
+  it("ticks only once the output has started, and stop() disconnects and stops the ticks", async () => {
+    vi.useFakeTimers();
+    const sdk = mirror();
+    const on = handlers();
+    const connection = await connectIkawn(ikawnSession(), camera, on, { load: sdk.load, fetch: garment() });
+
+    sdk.seen.client!.onStage!({ stage: "waiting_for_frames", elapsed_ms: 900 });
+    vi.advanceTimersByTime(3 * IKAWN_TICK_MS);
+    expect(on.onTick).not.toHaveBeenCalled();
+
+    sdk.seen.connect!.onRemoteStream(output);
+    sdk.seen.client!.onStage!({ stage: "output_connected", elapsed_ms: 1_000 }); // one ticker only
+    expect(on.onRemoteStream).toHaveBeenCalledWith(output);
+    vi.advanceTimersByTime(2 * IKAWN_TICK_MS);
+    expect(on.onTick.mock.calls).toEqual([[1], [2]]);
+
+    connection.stop();
+    expect(sdk.disconnect).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(5 * IKAWN_TICK_MS);
+    expect(on.onTick).toHaveBeenCalledTimes(2);
+    // The SDK's own end answer after stop() is not news to the page.
+    sdk.seen.client!.onUsage!({ status: "ended" });
+    expect(on.onEnded).not.toHaveBeenCalled();
+  });
+
+  it("reports 'Session ended' as the end of the session, once, and stops the ticks", async () => {
+    vi.useFakeTimers();
+    const sdk = mirror();
+    const on = handlers();
+    await connectIkawn(ikawnSession(), camera, on, { load: sdk.load, fetch: garment() });
+    sdk.seen.client!.onStage!({ stage: "output_connected", elapsed_ms: 1_000 });
+    vi.advanceTimersByTime(IKAWN_TICK_MS);
+
+    sdk.seen.client!.onError!(new Error("Session ended"));
+    sdk.seen.client!.onUsage!({ status: "ended" });
+    expect(on.onEnded).toHaveBeenCalledTimes(1);
+    expect(on.onError).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(3 * IKAWN_TICK_MS);
+    expect(on.onTick).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads an ended or failed heartbeat as the end of the session", async () => {
+    for (const status of ["ended", "failed"]) {
+      const sdk = mirror();
+      const on = handlers();
+      await connectIkawn(ikawnSession(), camera, on, { load: sdk.load, fetch: garment() });
+      sdk.seen.client!.onUsage!({ status: "active", seconds: 4 });
+      expect(on.onEnded).not.toHaveBeenCalled();
+      sdk.seen.client!.onUsage!({ status });
+      expect(on.onEnded).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("passes other errors on as errors", async () => {
+    const sdk = mirror();
+    const on = handlers();
+    await connectIkawn(ikawnSession(), camera, on, { load: sdk.load, fetch: garment() });
+    const lost = new Error("Session connection lost");
+    sdk.seen.client!.onError!(lost);
+    expect(on.onError).toHaveBeenCalledWith(lost);
+    expect(on.onEnded).not.toHaveBeenCalled();
+  });
+
+  it("stops the ticks when the connect fails after the output started", async () => {
+    vi.useFakeTimers();
+    const sdk = mirror();
+    const on = handlers();
+    sdk.connect.mockImplementationOnce(async () => {
+      sdk.seen.client!.onStage!({ stage: "output_connected", elapsed_ms: 1_000 });
+      throw new Error("Unable to start stream");
+    });
+    await expect(
+      connectIkawn(ikawnSession(), camera, on, { load: sdk.load, fetch: garment() }),
+    ).rejects.toThrow("Unable to start stream");
+    vi.advanceTimersByTime(3 * IKAWN_TICK_MS);
+    expect(on.onTick).not.toHaveBeenCalled();
   });
 });

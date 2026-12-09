@@ -1,7 +1,9 @@
-// The live camera try-on (S22, UC33; ADR 0023, plan C10 rules 11–14). ai-service hands out what
-// the browser connects with (`provider_session`): Decart's short-lived client token and garment
-// picture, or the fake of the development app. The SDK is loaded only when a Decart session
-// starts, so no shop page carries it.
+// The live camera try-on (S22, UC33; ADR 0023, 0033, plan C10 rules 11–14). ai-service picks the
+// provider and hands out what the browser connects with (`provider_session`): iKawn Mirror's
+// scoped session (ADR 0033), Decart's short-lived client token, or the fake of the development
+// app; each carries the garment picture. A provider's SDK is loaded only when one of its sessions
+// starts, so no shop page carries it: Decart's from npm, iKawn's from iKawn's own host.
+import { loadMirrorSdk, type MirrorSdkLoader } from "./ikawn-sdk";
 import type { ProviderSession } from "./schemas";
 
 export type RealtimeHandlers = {
@@ -23,10 +25,16 @@ export type RealtimeConnector = (
 ) => Promise<RealtimeConnection>;
 
 /** Connects with the client of `session.provider`. */
-export const connectRealtime: RealtimeConnector = (session, camera, handlers) =>
-  session.provider === "fake"
-    ? connectFake(camera, handlers)
-    : connectDecart(session, camera, handlers);
+export const connectRealtime: RealtimeConnector = (session, camera, handlers) => {
+  switch (session.provider) {
+    case "fake":
+      return connectFake(camera, handlers);
+    case "ikawn":
+      return connectIkawn(session, camera, handlers);
+    case "decart":
+      return connectDecart(session, camera, handlers);
+  }
+};
 
 async function connectDecart(
   session: ProviderSession,
@@ -50,6 +58,114 @@ async function connectDecart(
   realtime.on("sessionEnded", () => handlers.onEnded());
   realtime.on("error", (error) => handlers.onError(error));
   return { stop: () => realtime.disconnect() };
+}
+
+/** iKawn sends no seconds of its own: the page counts them from the first output frame. */
+export const IKAWN_TICK_MS = 1_000;
+
+/** Heartbeat statuses after which iKawn's SDK leaves the session by itself. */
+const IKAWN_OVER = new Set(["ended", "failed", "ending", "cleanup_pending"]);
+
+/** The error iKawn's SDK raises once its session is over (time up, credits, a policy). */
+const IKAWN_SESSION_ENDED = "Session ended";
+
+export type IkawnDeps = {
+  /** The SDK module; tests pass a stand-in. */
+  load?: MirrorSdkLoader;
+  /** Reads the garment picture; `fetch` by default. */
+  fetch?: typeof fetch;
+};
+
+/**
+ * iKawn Mirror (ADR 0033): ai-service has created the session on the server, so the SDK gets
+ * that answer back unchanged; the garment picture goes as a Blob, the prompt only when there is
+ * one. The local ticker starts with the output stream and stops with the session.
+ */
+export async function connectIkawn(
+  session: ProviderSession,
+  camera: MediaStream,
+  handlers: RealtimeHandlers,
+  { load = loadMirrorSdk, fetch: read = fetch }: IkawnDeps = {},
+): Promise<RealtimeConnection> {
+  const created = session.session;
+  if (!created || !session.image_url) throw new Error("Incomplete iKawn session");
+  const [sdk, referenceImage] = await Promise.all([load(), garment(session.image_url, read)]);
+
+  let over = false;
+  let seconds = 0;
+  let ticker: ReturnType<typeof setInterval> | undefined;
+  const startTicking = () => {
+    if (over || ticker !== undefined) return;
+    ticker = setInterval(() => handlers.onTick(++seconds), IKAWN_TICK_MS);
+  };
+  const close = () => {
+    over = true;
+    clearInterval(ticker);
+  };
+  const ended = () => {
+    if (over) return;
+    close();
+    handlers.onEnded();
+  };
+
+  const client = sdk.createMirrorClient({
+    sessionProvider: async () => created,
+    onStage: ({ stage }) => {
+      if (stage === "output_connected") startTicking();
+    },
+    onUsage: (usage) => {
+      if (typeof usage?.status === "string" && IKAWN_OVER.has(usage.status)) ended();
+    },
+    onError: (error) => {
+      if (over) return;
+      if (error instanceof Error && error.message === IKAWN_SESSION_ENDED) ended();
+      else handlers.onError(error);
+    },
+  });
+
+  let live: Awaited<ReturnType<typeof client.connect>>;
+  try {
+    live = await client.connect(camera, {
+      capability: "tryon",
+      referenceImage,
+      ...(session.prompt?.trim() ? { prompt: session.prompt } : {}),
+      onRemoteStream: (stream) => {
+        if (over) return;
+        handlers.onRemoteStream(stream);
+        startTicking();
+      },
+    });
+  } catch (error) {
+    close();
+    throw error;
+  }
+  return {
+    stop: () => {
+      close();
+      // Ends the session at iKawn (its POST end); the SDK settles its own failures.
+      void live.disconnect();
+    },
+  };
+}
+
+/** Image types iKawn takes for the reference picture. */
+const IKAWN_IMAGE_TYPES: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  avif: "image/avif",
+  gif: "image/gif",
+};
+
+/** The garment picture as a Blob; typed from its name when the store sent no image type. */
+async function garment(url: string, read: typeof fetch): Promise<Blob> {
+  const response = await read(url);
+  if (!response.ok) throw new Error(`Garment picture unavailable (${response.status})`);
+  const blob = await response.blob();
+  if (blob.type.startsWith("image/")) return blob;
+  const extension = new URL(url, "http://local").pathname.split(".").pop()?.toLowerCase() ?? "";
+  return new Blob([blob], { type: IKAWN_IMAGE_TYPES[extension] ?? "image/jpeg" });
 }
 
 /** The development fake: the camera itself, one tick a second. */

@@ -151,7 +151,7 @@ describe("the consent S20 (WTRY-02, B9 F5)", () => {
     const consent = within(consentDialog);
     expect(consent.getByText(/OpenAI/)).toBeInTheDocument();
     expect(consent.getByText(/FASHN.*3 ngày/)).toBeInTheDocument();
-    expect(consent.getByText(/Decart.*không ghi lại/)).toBeInTheDocument();
+    expect(consent.getByText(/iKawn.*không ghi lại/)).toBeInTheDocument();
     expect(consent.getByText(/sau 14 ngày/)).toBeInTheDocument();
     expect(consent.getByText(/“Ảnh của tôi”/)).toBeInTheDocument();
     expect(consent.getByText(/gửi email/)).toBeInTheDocument();

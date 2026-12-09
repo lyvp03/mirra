@@ -65,16 +65,19 @@ export const availabilitySchema = z.object({
 });
 
 /**
- * What the browser connects with: Decart's client token and garment picture, or the fake of the
- * development app (`provider: "fake"`, plan C10 section 6).
+ * What the browser connects with, by the provider ai-service picked: iKawn Mirror's scoped session
+ * (ADR 0033), Decart's client token, or the fake of the development app (`provider: "fake"`, plan
+ * C10 section 6). `image_url` is the garment picture, signed on our media host.
  */
 export const providerSessionSchema = z.object({
-  provider: z.enum(["decart", "fake"]),
+  provider: z.enum(["ikawn", "decart", "fake"]),
   model: z.string(),
   token: z.string(),
   expires_at: z.string().nullish(),
   image_url: z.string().nullish(),
   prompt: z.string().nullish(),
+  /** iKawn only: its complete create-session answer, handed to its SDK unchanged. */
+  session: z.record(z.string(), z.unknown()).nullish(),
 });
 
 export const webcamSessionSchema = z.object({

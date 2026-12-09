@@ -1939,7 +1939,7 @@
         "purpose": "Your photo is used only to make try-on results for you, and for nothing else.",
         "moderation": "When you upload a photo, Mirra sends it to OpenAI's moderation service to check for sensitive content before using it.",
         "photos": "Try-on pictures and videos are made by FASHN: Mirra sends your photo and the product picture to FASHN, which may keep copies on its delivery network (CDN) for up to 3 days.",
-        "webcam": "When you try on by webcam, your camera picture is streamed directly to Decart, which shows the product on you in real time. Mirra does not record this stream; only frames you capture yourself are saved.",
+        "webcam": "When you try on by webcam, your camera picture is streamed directly to iKawn, a US company, which shows the product on you in real time. Mirra does not record this stream; only frames you capture yourself are saved.",
         "retention": "Mirra deletes your photos and the result pictures and videos automatically after {days} days.",
         "limits": "Each day you have {images} photo try-ons, {videos} videos and {sessions} webcam session of up to {seconds} seconds.",
         "delete": "You can delete your photos at any time under “My photos” (Account → My try-ons); results made from a photo go with it.",

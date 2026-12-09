@@ -1,7 +1,8 @@
 // WTRY-06: the webcam try-on S22 (UC33; plan C10 rules 11–15, ADR 0029 D3, D4) with a mocked
 // Decart SDK and a mocked camera: the camera before the session, the timer from the first
 // generated second, the end at `max_seconds`, one retry after a failed connect, the keepalive
-// end when the page is left, and the way back to the photo try-on.
+// end when the page is left, and the way back to the photo try-on. An iKawn Mirror session
+// (ADR 0033) runs through a mocked SDK loader.
 import { act, configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,6 +37,26 @@ vi.mock("@decartai/sdk", () => ({
     return { realtime: { connect: decart.connect } };
   },
   models: { realtime: (name: string) => ({ name, urlPath: "/v1/stream", fps: 25, width: 720, height: 1280 }) },
+}));
+
+type MirrorOptions = { sessionProvider: (request: object) => Promise<unknown> };
+type MirrorConnect = { referenceImage: Blob; prompt?: string; onRemoteStream: (s: unknown) => void };
+
+const ikawn = vi.hoisted(() => ({
+  client: null as MirrorOptions | null,
+  connect: null as unknown as ReturnType<typeof vi.fn>,
+  disconnect: null as unknown as ReturnType<typeof vi.fn>,
+}));
+
+// iKawn's SDK comes from iKawn's host at run time; the page gets this stand-in instead.
+vi.mock("@/lib/tryon/ikawn-sdk", () => ({
+  loadMirrorSdk: async () => ({
+    prepareMirrorRuntime: async () => {},
+    createMirrorClient: (options: MirrorOptions) => {
+      ikawn.client = options;
+      return { connect: ikawn.connect };
+    },
+  }),
 }));
 
 const t = vi_.tryon.webcam;
@@ -75,6 +96,7 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(navigator, "mediaDevices");
+  vi.unstubAllGlobals();
 });
 
 const session = () => ({
@@ -226,6 +248,49 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
     expect(end.body).toEqual({ used_seconds: 7 });
     expect(end.init.keepalive).toBe(true);
     expect(end.token).toBeTruthy(); // the Bearer, which sendBeacon could not carry
+  });
+
+  it("connects an iKawn session with its answer and the garment picture, timing from the output", async () => {
+    const created = { id: "ses_1", session_token: "st_1", api_base_url: "https://api.ikawn.com/v1" };
+    const picture = new Blob(["jpeg"], { type: "image/jpeg" });
+    const read = vi.fn(async () => ({ ok: true, status: 200, blob: async () => picture }));
+    vi.stubGlobal("fetch", read);
+    ikawn.client = null;
+    ikawn.disconnect = vi.fn(async () => ({ status: "ended" }));
+    ikawn.connect = vi.fn(async () => ({ id: "ses_1", set: vi.fn(), disconnect: ikawn.disconnect }));
+    const opened = {
+      ...session(),
+      provider_session: {
+        provider: "ikawn",
+        model: "mirror-1",
+        token: "st_1",
+        expires_at: null,
+        image_url: "http://minio.test/webcam/garment.jpg",
+        prompt: "",
+        session: created,
+      },
+    };
+    const core = show({ [OPEN]: () => json(201, opened) });
+    const box = await openWebcam();
+    fireEvent.click(await box.findByRole("button", { name: t.start }));
+
+    await waitFor(() => expect(ikawn.connect).toHaveBeenCalledTimes(1));
+    expect(read).toHaveBeenCalledWith("http://minio.test/webcam/garment.jpg");
+    expect(await ikawn.client!.sessionProvider({ capability: "tryon", queue: true })).toEqual(created);
+    const options = ikawn.connect.mock.calls[0][1] as MirrorConnect;
+    expect(options.referenceImage).toBe(picture);
+    expect(options).not.toHaveProperty("prompt");
+    expect(decart.connect).not.toHaveBeenCalled();
+    expect(box.queryByRole("timer")).not.toBeInTheDocument();
+
+    // The page's timer starts with the first output frame, counted by the connector.
+    act(() => options.onRemoteStream(camera));
+    expect(await box.findByRole("timer")).toHaveTextContent("còn 00:19");
+
+    fireEvent.click(box.getByRole("button", { name: t.end }));
+    await waitFor(() => expect(core.count(END)).toBe(1));
+    expect(ikawn.disconnect).toHaveBeenCalled();
+    expect(track.stop).toHaveBeenCalled();
   });
 
   it("says why no session could be opened", async () => {
