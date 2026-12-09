@@ -77,10 +77,23 @@ def test_base_prompt_is_the_b7_text() -> None:
     assert text.startswith("You are Mirra Assistant, the shopping assistant of Mirra")  # B7 5-3
     assert 'call yourself "Mirra" and address the user as "bạn"' in text  # B7 5-1
     assert 'Never use "em", "chị" or "anh"' in text
-    assert "Reply in the language of the user's latest message. Default to Vietnamese." in text
+    # B7 5-3 wording, sharpened by ADR 0032: Vietnamese only for Vietnamese or unclear input.
+    assert (
+        "Reply in the language of the user's latest message. Default to Vietnamese only when"
+        in text
+    )
     assert "you can only help with shopping at Mirra" in text  # scope rule
     assert "never calculate a new one" in text
     assert "Never ask for passwords, OTP codes or payment card numbers." in text
+
+
+def test_every_role_is_told_to_answer_english_in_english() -> None:
+    # ADR 0032: Vietnamese tool results must not pull an English conversation into Vietnamese.
+    builder = PromptBuilder()
+    for role in Role:
+        text = builder.system_prompt(role, None, NOW, tools_exhausted=False)
+        assert "When the latest message is in English, write the whole reply in English" in text
+        assert "translate what you take from them" in text
 
 
 def test_every_role_is_told_to_answer_in_plain_text() -> None:
