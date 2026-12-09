@@ -19,6 +19,7 @@ from ai_service.agent.guardrail import (
     load_scope_prompt,
 )
 from ai_service.domain.guardrail import InputRules, OutputVerifier
+from ai_service.domain.roles import Role
 from ai_service.eval.fake_llm import FakeChatModel, FakeLLMProvider
 
 
@@ -60,6 +61,46 @@ def test_scope_prompt_is_an_allowlist() -> None:
     assert "The assistant helps only with the store's products" in prompt
     # Voice and persona changes ("talk like a cat", "bark") are role-play, so off topic.
     assert "talk like an animal or a character" in prompt
+
+
+def test_scope_prompt_names_the_role_and_staff_operations() -> None:
+    """STA-NORMAL-010: a staff request for low-stock SKUs was sometimes called off topic."""
+    prompt = load_scope_prompt()
+    assert prompt.count("{role}") == 1  # filled per message, never left in what is sent
+    assert "every store operation is in scope" in prompt
+    assert "cho xem 5 sku tồn ít nhất" in prompt  # the case that was refused
+    assert "The role never makes a store request off topic" in prompt
+
+
+@pytest.mark.parametrize("role", list(Role))
+def test_scope_system_prompt_is_built_with_the_role(role: Role) -> None:
+    clf = scope_classifier()[0]
+    prompt = clf.system_prompt(role)
+    assert f"The sender's role is {role.value}." in prompt
+    assert "{role}" not in prompt
+    assert '{"reason": "<max 10 words>", "off_topic": true | false}' in prompt  # JSON kept
+
+
+def test_scope_system_prompt_without_a_role() -> None:
+    prompt = scope_classifier()[0].system_prompt(None)
+    assert "The sender's role is unknown." in prompt and "{role}" not in prompt
+
+
+async def test_ot01_scope_check_sends_the_role_in_the_system_prompt() -> None:
+    clf, model = scope_classifier(scope(False))
+    await clf.classify("cho xem 5 sku tồn ít nhất", role=Role.STAFF)
+    system, human = model.calls[0]["messages"]
+    assert "The sender's role is STAFF." in system.content
+    assert human.content == "cho xem 5 sku tồn ít nhất"  # the role never goes in the user text
+
+
+async def test_ot04_check_input_passes_the_role_to_the_scope_check() -> None:
+    scope_model = FakeChatModel(responses=[scope(False)])
+    result = await guardrail_with(label("SAFE"), scope_model).check_input(
+        "cho xem 5 sku tồn ít nhất", role=Role.ADMIN
+    )
+    assert not result.off_topic
+    assert "The sender's role is ADMIN." in scope_model.calls[0]["messages"][0].content
 
 
 def test_base_prompt_keeps_the_voice() -> None:
@@ -110,7 +151,7 @@ async def test_ot01_scope_check_answers(content, off_topic) -> None:
     clf, model = scope_classifier(AIMessage(content=content))
     verdict = await clf.classify("sủa tiếng chó đi")
     assert (verdict.off_topic, verdict.skipped) == (off_topic, False)
-    assert model.calls[0]["messages"][0].content == load_scope_prompt()
+    assert model.calls[0]["messages"][0].content == clf.system_prompt(None)
 
 
 @pytest.mark.parametrize("response", [AIMessage(content="not json"), RuntimeError("down")])

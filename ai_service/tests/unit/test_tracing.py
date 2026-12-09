@@ -244,6 +244,18 @@ async def test_tr02_scope_skip_becomes_a_warning_event() -> None:
     assert turn.ended["output"] == "Chào bạn"  # the agent still answered
 
 
+async def test_the_scope_check_gets_the_actor_role() -> None:
+    """STA-NORMAL-010: the role comes from the token, so staff operations are judged as such."""
+    store = RecordingStore()
+    in_scope = AIMessage(content='{"reason": "t", "off_topic": false}')
+    scope_model = FakeChatModel(responses=[in_scope])
+    staff = ChatActor(role=Role.STAFF, user_id=uuid4(), access_token="secret-token")
+    model = FakeChatModel(responses=[AIMessage("5 SKU tồn ít nhất")])
+    runner = runner_with(model, store, scope_model=scope_model)
+    await run(runner, "cho xem 5 sku tồn ít nhất", staff)
+    assert "The sender's role is STAFF." in scope_model.calls[0]["messages"][0].content
+
+
 async def test_tr02_classifier_skip_becomes_a_warning_event() -> None:
     store = RecordingStore()
     llm_model = FakeChatModel(responses=[AIMessage("ok")])

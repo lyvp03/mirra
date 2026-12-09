@@ -120,7 +120,7 @@ class AgentRunner:
         )
         with _closing(turn):
             if self._guardrail is not None:
-                verdict = await self._check_input(turn, thread_id, input.text)
+                verdict = await self._check_input(turn, thread_id, input.text, actor.role)
                 if verdict.blocked:
                     turn.end(
                         level="WARNING",
@@ -220,9 +220,13 @@ class AgentRunner:
         data = {key: pending[key] for key in ("action_id", "tool", "summary")}
         return ChatEvent("action.pending", {**data, "expires_at": expires_at.isoformat()})
 
-    async def _check_input(self, turn: TurnTrace, thread_id: UUID, text: str) -> GuardrailResult:
+    async def _check_input(
+        self, turn: TurnTrace, thread_id: UUID, text: str, role: Role
+    ) -> GuardrailResult:
         assert self._guardrail is not None
-        verdict = await self._guardrail.check_input(text, CostRef(conversation_id=thread_id))
+        verdict = await self._guardrail.check_input(
+            text, CostRef(conversation_id=thread_id), role=role
+        )
         turn.guardrail("check-input", text, _verdict(verdict))
         if verdict.classifier_skipped:
             turn.event("guardrail-classifier-skipped", {"reason": verdict.reason}, "WARNING")

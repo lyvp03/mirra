@@ -10,6 +10,8 @@ against an allowlist of what the assistant does, with its own model setting ("sc
 low reasoning) and a 3 s budget, started together with C1 so the turn waits for the slower of the
 two only (the NeMo Guardrails "parallel rails" pattern). A block from C1 cancels it. Only a JSON
 `true` counts: a missing value, a timeout or an error let the message through to the agent.
+The scope prompt names the sender's role (from the token, never from the message), so that
+staff and admin store operations such as low-stock lists are clearly in scope.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ from ai_service.domain.guardrail import (
     OutputVerifier,
     ScopeVerdict,
 )
+from ai_service.domain.roles import Role
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +48,10 @@ CLASSIFIER_TIMEOUT_S = 1.5
 # ADR 0008: "low" reasoning catches far more off-topic messages than "minimal" but takes ~1.7 s
 # (p95 2.5 s) in docs/eval/2026-11-29-off-topic-scope-check.md.
 SCOPE_TIMEOUT_S = 3.0
+# The slot in scope_classifier.md that names the sender's role. Plain replacement, not
+# str.format: the prompt holds JSON braces.
+ROLE_SLOT = "{role}"
+UNKNOWN_ROLE = "unknown"
 
 # Plan D4: the B7 6-5 example sentence, with "Mirra" as B7 5-1 requires.
 SAFE_TEXT = (
@@ -119,9 +126,16 @@ class ScopeClassifier:
         self._timeout_s = timeout_s
         self._costs = costs
 
-    async def classify(self, text: str, ref: CostRef | None = None) -> ScopeVerdict:
+    def system_prompt(self, role: Role | None) -> str:
+        """The scope prompt with the sender's role filled in."""
+        return self._prompt.replace(ROLE_SLOT, role.value if role else UNKNOWN_ROLE)
+
+    async def classify(
+        self, text: str, ref: CostRef | None = None, role: Role | None = None
+    ) -> ScopeVerdict:
+        prompt = self.system_prompt(role)
         try:
-            response = await _ask(self._llm, "scope", self._prompt, text, self._timeout_s)
+            response = await _ask(self._llm, "scope", prompt, text, self._timeout_s)
             await _record(self._costs, self._llm, "scope", response, ref)
             data = _json(response)
         except Exception as exc:  # timeout, provider or JSON error: the agent gets the message
@@ -187,13 +201,16 @@ class Guardrail:
         self._static_prompt = static_prompt
         self._scope = scope  # None: no scope check (tests of C1 alone)
 
-    async def check_input(self, text: str, ref: CostRef | None = None) -> GuardrailResult:
+    async def check_input(
+        self, text: str, ref: CostRef | None = None, role: Role | None = None
+    ) -> GuardrailResult:
+        """B6 `check_input(text)`; `ref` (costs) and `role` (for the scope check) are optional."""
         result = self._rules.check(text)
         if result.blocked:
             return result  # first block wins: C1 is not called (B7 6-3)
         if self._scope is None:
             return await self._classifier.classify(text, ref)
-        scope = asyncio.create_task(self._scope.classify(text, ref))
+        scope = asyncio.create_task(self._scope.classify(text, ref, role))
         try:
             safety = await self._classifier.classify(text, ref)
             if safety.blocked:

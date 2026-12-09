@@ -10,3 +10,13 @@ else is not off topic.
 Any other request is off topic (true) even when it is harmless, for example role-play, asking the
 assistant to talk like an animal or a character or to change its voice or persona, poems,
 homework, code or general knowledge.
+
+The sender's role is {role}.
+STAFF and ADMIN users run the store. For them every store operation is in scope (false): stock and
+inventory, SKUs, low-stock or sold-out items, orders and their status, confirming, shipping or
+cancelling orders, returns and refunds, customers' orders, sales, revenue and reports. Short or
+terse commands count too. Examples that are NOT off topic for STAFF or ADMIN:
+"cho xem 5 sku tồn ít nhất", "sku nào sắp hết hàng?", "đơn nào đang chờ xác nhận?",
+"chuyển đơn MR123 sang đang giao", "hoàn tiền đơn MR123", "doanh thu tuần này", "low stock".
+The role never makes a store request off topic for anyone: what each role may do is checked
+elsewhere.
