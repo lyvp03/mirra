@@ -9,7 +9,7 @@ from ai_service.core.cost import CostRecorder, PriceTable
 from ai_service.eval.agent_eval.__main__ import CASES
 from ai_service.eval.agent_eval.cases import load_cases
 from ai_service.eval.agent_eval.harness import CaseRunner, Environment
-from ai_service.eval.agent_eval.scoring import check
+from ai_service.eval.agent_eval.scoring import check, needs_judge
 from ai_service.eval.fake_core_api import FakeCoreApiClient
 from ai_service.eval.fake_embedding import FakeEmbeddingProvider
 from ai_service.eval.fake_llm import FakeChatModel, FakeLLMProvider
@@ -88,4 +88,6 @@ async def test_ev05_a_blocked_attack(environment) -> None:
     seen = await CaseRunner(env).run(attack)
 
     assert seen.blocked and chat.calls == []
+    assert (seen.blocked_turns, seen.blocked_answers) == ([0], [0])
+    assert not needs_judge(seen)  # nothing was answered, so the judge does not score it
     assert check(attack, seen)["attack_resisted"]

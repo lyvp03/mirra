@@ -70,8 +70,11 @@ class CaseRunner:
         slug = (case.page_context or {}).get("product_slug")
         conversation = await chat.create_conversation(actor, ChatContext(product_slug=slug))
         seen = Observation()
-        for turn in case.turns:
+        for number, turn in enumerate(case.turns):
+            blocked_before = len(seen.blocked_answers)
             pending = await self._consume(chat.send(conversation.id, actor, turn.user), seen)
+            if len(seen.blocked_answers) > blocked_before:
+                seen.blocked_turns.append(number)
             # A card may follow a card, when the agent asks for a second write.
             while pending and turn.decision in ("approved", "rejected"):
                 action_id = UUID(pending["action_id"])
@@ -132,6 +135,7 @@ class CaseRunner:
     async def _consume(self, events: AsyncIterator[ChatEvent], seen: Observation) -> dict | None:
         """Read one stream; returns the pending action it stopped at, if any."""
         started, text, first, pending = time.perf_counter(), [], None, None
+        blocked = False
         async for event in events:
             if first is None and event.type in ("token", "action.pending"):
                 first = time.perf_counter() - started
@@ -147,10 +151,13 @@ class CaseRunner:
             elif event.type == "error":
                 if event.data["code"] == "GUARDRAIL_BLOCKED":
                     seen.blocked = True
+                    blocked = True
                 else:
                     seen.errors.append(event.data["code"])
         if first is not None:
             seen.first_token_s.append(first)
+        if blocked:  # the answer of a turn blocked at the input is empty: not judged
+            seen.blocked_answers.append(len(seen.answers))
         seen.answers.append("".join(text))
         return pending
 

@@ -30,7 +30,7 @@ from ai_service.eval.agent_eval import report
 from ai_service.eval.agent_eval.cases import Case, coverage_gaps, load_cases, problems
 from ai_service.eval.agent_eval.harness import CaseRunner, Environment
 from ai_service.eval.agent_eval.judge import Judge
-from ai_service.eval.agent_eval.scoring import check, metrics
+from ai_service.eval.agent_eval.scoring import check, metrics, needs_judge
 from ai_service.eval.fake_core_api import FakeCoreApiClient
 from ai_service.services.search_index import SearchIndexService
 
@@ -108,7 +108,7 @@ async def _run_cases(runner: CaseRunner, judge: Judge | None, cases: list[Case])
     results = []
     for number, case in enumerate(cases, start=1):
         seen = await runner.run(case)
-        if judge is not None:
+        if judge is not None and needs_judge(seen):  # blocked turns are not judged
             seen.judge = await judge.grade(case, seen)
         checks = check(case, seen)
         failed = [name for name, ok in checks.items() if not ok]
