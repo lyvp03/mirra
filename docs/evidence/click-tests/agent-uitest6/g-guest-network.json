@@ -1,0 +1,33 @@
+{
+ "log": [
+  {
+   "t": "10:10:28.989",
+   "method": "POST",
+   "path": "CORE/auth/refresh",
+   "status": 401,
+   "bearer": null,
+   "guest": null
+  },
+  {
+   "t": "10:10:28.992",
+   "console": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "t": "10:10:29.904",
+   "method": "POST",
+   "path": "AI/chat/guest-sessions",
+   "status": 201,
+   "bearer": null,
+   "guest": null
+  },
+  {
+   "t": "10:10:29.935",
+   "method": "POST",
+   "path": "AI/chat/conversations",
+   "status": 201,
+   "bearer": null,
+   "guest": "wIBN5etgk4oc5j4tY3cjXt-lKex_f6aXqH8c9aJJCfo"
+  }
+ ],
+ "sse": []
+}

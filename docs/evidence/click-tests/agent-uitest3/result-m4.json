@@ -1,0 +1,12 @@
+{
+ "results": [
+  {
+   "id": "m4-01",
+   "title": "Mobile chat cards: does the price line fit inside each card?",
+   "status": "PASS",
+   "detail": "[{\"name\":\"Bree Mini Dress\",\"li\":[-39,93],\"s\":null,\"priceLine\":null},{\"name\":\"Belle Mini Dress\",\"li\":[101,233],\"s\":null,\"priceLine\":null},{\"name\":\"Aria Maxi Dress\",\"li\":[241,373],\"s\":[317,372],\"priceLine\":{\"sw\":56,\"cw\":56,\"ws\":\"normal\",\"ov\":\"visible\"}},{\"name\":\"Adele Midi Dress\",\"li\":[381,513],\"s\":[450,503],\"priceLine\":{\"sw\":53,\"cw\":53,\"ws\":\"normal\",\"ov\":\"visible\"}},{\"name\":\"Iris Midi Dress\",\"li\":[521,653],\"s\":null,\"priceLine\":null},{\"name\":\"Selene Maxi Dress\",\"li\":[661,793],\"s\":[661,719],\"priceLine\":{\"sw\":57,\"cw\":57,\"ws\":\"normal\",\"ov\":\"visible\"}},{\"name\":\"Liana Maxi Dress\",\"li\":[801,933],\"s\":null,\"priceLine\":null},{\"name\":\"Lana Midi Dress\",\"li\":[941,1073],\"s\":[941,1000],\"priceLine\":{\"sw\":59,\"cw\":59,\"ws\":\"normal\",\"ov\":\"visible\"}}]",
+   "url": "http://localhost:3000/"
+  }
+ ],
+ "logs": []
+}

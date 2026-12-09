@@ -1,0 +1,193 @@
+{
+ "results": [
+  {
+   "id": "d1-01",
+   "title": "Home: product cards show English trade names",
+   "status": "PASS",
+   "detail": "{\"names\":[\"Fleur Top\",\"Mimi Tee\",\"Georgie Cardigan\",\"Blair Shorts\",\"Iris Midi Dress\",\"Raven Mini Dress\",\"Ivy Midi Dress\",\"Carmen Midi Dress\",\"Fleur Top\",\"Mimi Tee\",\"Georgie Cardigan\",\"Blair Vest\"]}",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "d1-02",
+   "title": "List Chân váy: card names English (compare API name)",
+   "status": "PASS",
+   "detail": "[{\"slug\":\"sloane-skirt\",\"text\":\"Sloane Skirt\",\"en\":\"Sloane Skirt\",\"vi\":\"Chân Váy Mini Thêu Logo\",\"hasEn\":true,\"hasVi\":false},{\"slug\":\"poppy-skirt\",\"text\":\"Poppy Skirt\",\"en\":\"Poppy Skirt\",\"vi\":\"Chân Váy Mini Bí Bồng\",\"hasEn\":true,\"hasVi\":false},{\"slug\":\"daisy-skirt\",\"text\":\"Daisy Skirt\",\"en\":\"Daisy Skirt\",\"vi\":\"Chân Váy Hoa Nhí Xếp Tầng\",\"hasEn\":true,\"hasVi\":false},{\"slug\":\"marisol-skirt\",\"text\":\"Marisol Skirt\",\"en\":\"Marisol Skirt\",\"vi\":\"Chân Váy Maxi Xòe Đũi\",\"hasEn\":true,\"hasVi\":false},{\"slug\":\"odette-skirt\",\"text\":\"Odette Skirt\",\"en\":\"Odette Skirt\",\"vi\":\"Chân Váy Mini Tầng Lệch\",\"hasEn\":true,\"hasVi\":false},{\"slug\":\"genevieve-skirt\",\"text\":\"Genevieve Skirt\",\"en\":\"Genevieve Skirt\",\"vi\":\"Chân Váy Mini Jacquard\",\"hasEn\":true,\"hasVi\":false},{\"slug\":\"juliette-skirt\",\"text\":\"Juliette Skirt\",\"en\":\"Juliette Skirt\",\"vi\":\"Chân Váy Lụa Viền Ren\",\"hasEn\":true,\"hasVi\":false},{\"slug\":\"bella-skirt\",\"text\":\"Bella Skirt\",\"en\":\"Bella Skirt\",\"vi\":\"Chân Váy Mini Tầng Bèo\",\"hasEn\":true,\"hasVi\":false}]",
+   "url": "http://localhost:3000/products?category=chan-vay"
+  },
+  {
+   "id": "d1-03",
+   "title": "Product page raven-mini-dress: H1, small Vietnamese line, title, breadcrumb",
+   "status": "PASS",
+   "detail": "{\"h\":\"Raven Mini Dress\",\"h1size\":\"24px\",\"after\":{\"text\":\"Đầm Mini Kèm Khăn Choàng Voan\",\"size\":\"14px\",\"tag\":\"P\"},\"title\":\"Raven Mini Dress · Mirra\",\"crumbs\":\"Trang chủ\\n—\\nĐầm & váy liền\\n—\\nRaven Mini Dress\",\"viCount\":1}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d1-04",
+   "title": "Search overlay 'khan choang' (Vietnamese words): preview shows English names",
+   "status": "PASS",
+   "detail": "{\"overlay\":\"Tìm kiếm | Mirra | Xóa | DANH MỤC | Áo sơ mi & áo kiểu | Áo thun & croptop | Áo len & cardigan | Quần | Chân váy | Đầm & váy liền | Jumpsuit | Áo khoác | Giày dép | Túi xách | 2 kết quả cho \\\"khan choang\\\" | Xem tất cả kết quả | Mirra | Iris Midi Dress | 1.300.000đ | Thử đồ AI | Mirra | Raven Mini Dress | Giá khuyến mãi | 1.205.000đ | Giá gốc | 1.510.000đ | -20% | Thử đồ AI\",\"api\":[[\"Iris Midi Dress\",\"Đầm Lụa Hai Dây Thêu Hoa\"],[\"Raven Mini Dress\",\"Đầm Mini Kèm Khăn Choàng Voan\"]]}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d1-05",
+   "title": "Search results page: English names",
+   "status": "PASS",
+   "detail": "[\"Iris Midi Dress\",\"Raven Mini Dress\"]",
+   "url": "http://localhost:3000/products?q=khan+choang"
+  },
+  {
+   "id": "d1-06",
+   "title": "1366x768 home, chat open: chat beside, header controls usable",
+   "status": "PASS",
+   "detail": "{\"chat\":{\"x\":911.1111450195312,\"y\":0,\"width\":439.99993896484375,\"height\":768},\"pad\":\"440px\",\"overflow\":0,\"r\":{\"search\":{\"x\":713,\"right\":757,\"ok\":[true,true,true]},\"signIn\":{\"x\":757,\"right\":883,\"ok\":[true,true,true]},\"menuSale\":\"ERR locator.scrollIntoViewIfNeeded: Timeout 3000ms exceeded.\\nCall log:\\n\\u001b[2m  - waiti\",\"menuNew\":\"ERR locator.scrollIntoViewIfNeeded: Timeout 3000ms exceeded.\\nCall log:\\n\\u001b[2m  - waiti\",\"logo\":{\"x\":418,\"right\":493,\"ok\":[true,true,true]}}}",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "d1-07",
+   "title": "1366x768 product page, chat open: name, price, sizes, size guide not covered",
+   "status": "PASS",
+   "detail": "{\"r\":{\"h1\":{\"x\":529,\"right\":875,\"ok\":[true,true,true]},\"price\":{\"x\":529,\"right\":633,\"ok\":[true,true,true]},\"sizeS\":{\"x\":555,\"right\":556,\"ok\":[true,true,true]},\"sizeL\":{\"x\":675,\"right\":676,\"ok\":[true,true,true]},\"guide\":{\"x\":717,\"right\":875,\"ok\":[true,true,true]},\"search\":{\"x\":713,\"right\":757,\"ok\":[true,true,true]},\"signIn\":{\"x\":757,\"right\":883,\"ok\":[true,true,true]},\"menuSale\":\"ERR locator.scrollIntoViewIfNeeded: Timeout 3000ms exceeded.\\nCall log:\\n\\u001b[2m  - waiti\",\"menuNew\":\"ERR locator.scrollIntoViewIfNeeded: Timeout 3000ms exceeded.\\nCall log:\\n\\u001b[2m  - waiti\",\"logo\":{\"x\":418,\"right\":493,\"ok\":[true,true,true]}},\"overflow\":0}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d1-08",
+   "title": "1366x768 product page: click size L and open size guide while chat open",
+   "status": "FAIL",
+   "detail": "locator.click: Timeout 10000ms exceeded.\nCall log:\n  - waiting for getByRole('radio', { name: /^L\\b/ }).first()\n    - locator resolved to <input value=\"L\" type=\"radio\" class=\"sr-only\" name=\"_R_34lfiv5u5ivb_\"/>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <label class=\"relative flex h-11 min-w-13 cursor-pointer items-center justify-center border border-border px-3 text-small hover:border-muted has-checked:border-foreground has-checked:font-semibold has-disabled:cursor-not-allowed has-disabled:bg-surface has-disabled:text-muted has-disabled:line-through has-disabled:hover:border-border has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-wine\">…</label> intercepts pointer events\n    - retrying cl",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d1-09",
+   "title": "Close size guide (Esc); chat stays",
+   "status": "PASS",
+   "detail": "{\"chat\":false}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d1-10",
+   "title": "1440x900 product page, chat open: controls usable",
+   "status": "PASS",
+   "detail": "{\"r\":{\"h1\":{\"x\":571,\"right\":949,\"ok\":[true,true,true]},\"price\":{\"x\":571,\"right\":675,\"ok\":[true,true,true]},\"sizeS\":{\"x\":597,\"right\":598,\"ok\":[true,true,true]},\"sizeL\":{\"x\":717,\"right\":718,\"ok\":[true,true,true]},\"guide\":{\"x\":790,\"right\":949,\"ok\":[true,true,true]},\"search\":{\"x\":639,\"right\":831,\"ok\":[true,true,true]},\"signIn\":{\"x\":831,\"right\":957,\"ok\":[true,true,true]},\"menuSale\":\"ERR locator.scrollIntoViewIfNeeded: Timeout 3000ms exceeded.\\nCall log:\\n\\u001b[2m  - waiti\",\"menuNew\":\"ERR locator.scrollIntoViewIfNeeded: Timeout 3000ms exceeded.\\nCall log:\\n\\u001b[2m  - waiti\",\"logo\":{\"x\":455,\"right\":530,\"ok\":[true,true,true]}},\"chat\":{\"x\":984.888916015625,\"y\":0,\"width\":440,\"height\":900},\"overflow\":0}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d1-11",
+   "title": "1440x900 home, chat open: header usable",
+   "status": "PASS",
+   "detail": "{\"r\":{\"search\":{\"x\":639,\"right\":831,\"ok\":[true,true,true]},\"signIn\":{\"x\":831,\"right\":957,\"ok\":[true,true,true]},\"menuSale\":\"ERR locator.scrollIntoViewIfNeeded: Timeout 3000ms exceeded.\\nCall log:\\n\\u001b[2m  - waiti\",\"menuNew\":\"ERR locator.scrollIntoViewIfNeeded: Timeout 3000ms exceeded.\\nCall log:\\n\\u001b[2m  - waiti\",\"logo\":{\"x\":455,\"right\":530,\"ok\":[true,true,true]}},\"overflow\":0}",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "d1-12",
+   "title": "1024x768 product page: chat is a modal over a dimmed page",
+   "status": "PASS",
+   "detail": "{\"chat\":{\"x\":584,\"y\":0,\"width\":440,\"height\":768},\"overlayEl\":\"oklab(0.177637 0.00000810623 0.00000356138 / 0.3)\",\"pad\":\"0px\"}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d1-13",
+   "title": "1024x768: click beside the chat closes it",
+   "status": "PASS",
+   "detail": "{\"url\":\"http://localhost:3000/products/raven-mini-dress\"}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 1,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 2,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 2,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 3,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 3,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 6,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 6,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 7,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 7,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 10,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 10,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 11,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 11,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 12,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 12,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  }
+ ]
+}

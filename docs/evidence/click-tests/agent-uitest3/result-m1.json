@@ -1,0 +1,100 @@
+{
+ "results": [
+  {
+   "id": "m1-01",
+   "title": "Home 390x844: round launcher (icon only) bottom right; sweep: controls under it while shown",
+   "status": "PASS",
+   "detail": "{\"box\":{\"x\":326.22222900390625,\"y\":780,\"width\":48,\"height\":48},\"overflow\":0,\"sweep\":{\"stops\":69,\"hidden\":4,\"problems\":[{\"y\":1360,\"control\":\"Carmen Midi Dress\",\"share\":0.05}]}}",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "m1-02",
+   "title": "Product venus: sweep the whole page",
+   "status": "PASS",
+   "detail": "{\"stops\":58,\"hidden\":6,\"problems\":[{\"y\":1000,\"control\":\"Carmen Midi Dress\",\"share\":0},{\"y\":1050,\"control\":\"Carmen Midi Dress\",\"share\":0.04}]}",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m1-03",
+   "title": "Scroll so 'Hướng dẫn chọn size' lies where the launcher rests: launcher steps aside",
+   "status": "PASS",
+   "detail": "{\"guide\":{\"top\":806.6666870117188,\"left\":215.7777862548828,\"right\":374.22222900390625,\"h\":44},\"gNow\":{\"x\":215.7777862548828,\"y\":781.7777709960938,\"width\":158.44444274902344,\"height\":44},\"covering\":\"true\",\"st\":{\"opacity\":\"0\",\"translate\":\"0px calc(100% + 32px)\",\"rect\":860}}",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m1-04",
+   "title": "Tap 'Hướng dẫn chọn size' there: drawer opens; close it",
+   "status": "PASS",
+   "detail": "opened",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m1-05",
+   "title": "Scroll on past the link: launcher comes back",
+   "status": "PASS",
+   "detail": "{\"covering\":\"true\",\"st\":{\"opacity\":\"0\",\"top\":860}}",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m1-06",
+   "title": "Open chat: full screen, about Venus Maxi Dress",
+   "status": "FAIL",
+   "detail": "locator.click: Timeout 10000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Hỏi Mirra', exact: true }).last()\n    - locator resolved to <button type=\"button\" data-covering=\"true\" aria-expanded=\"false\" aria-haspopup=\"dialog\" class=\"fixed right-4 bottom-4 z-20 inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-foreground text-small font-medium text-white shadow-float md:right-6 md:bottom-6 md:pr-4 md:pl-3 transition-[translate,opacity] duration-200 motion-reduce:transition-none data-covering:not-focus-visible:translate-y-[calc(100%+2rem)] data-covering:not-focus-visible:opacity-0\">…</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - element is outside of the viewport\n    - retrying cl",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m1-07",
+   "title": "M4 (mobile, Venus, chip) \"Mẫu này còn màu và size nào?\"",
+   "status": "FAIL",
+   "detail": "locator.tap: Timeout 10000ms exceeded.\nCall log:\n  - waiting for getByRole('dialog', { name: 'Mirra' }).getByRole('list', { name: 'Gợi ý câu hỏi' }).getByRole('button', { name: 'Mẫu này còn màu và size nào?' })\n",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m1-08",
+   "title": "M5 (mobile, typed) \"Gợi ý giúp mình vài chiếc đầm đi tiệc đang giảm giá\"",
+   "status": "FAIL",
+   "detail": "locator.fill: Timeout 10000ms exceeded.\nCall log:\n  - waiting for getByRole('dialog', { name: 'Mirra' }).getByRole('textbox', { name: 'Nhắn cho Mirra' })\n",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m1-09",
+   "title": "M5 cards vs API (names, sale price, struck original); scroll the cards into view",
+   "status": "FAIL",
+   "detail": "locator.scrollIntoViewIfNeeded: Timeout 10000ms exceeded.\nCall log:\n  - waiting for getByRole('dialog', { name: 'Mirra' }).getByRole('region', { name: 'Gợi ý từ Mirra' }).last()\n",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m1-10",
+   "title": "Tap the first card's link: product page opens, chat gives way (mobile)",
+   "status": "FAIL",
+   "detail": "locator.tap: Timeout 10000ms exceeded.\nCall log:\n  - waiting for getByRole('dialog', { name: 'Mirra' }).getByRole('region', { name: 'Gợi ý từ Mirra' }).last().getByRole('link').first()\n",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "M",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 1,
+   "tab": "M",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 2,
+   "tab": "M",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 2,
+   "tab": "M",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  }
+ ]
+}

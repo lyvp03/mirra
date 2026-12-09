@@ -1,0 +1,191 @@
+{
+ "M1": {
+  "ms": 8942,
+  "growthSteps": 5,
+  "firstTextMs": 6448,
+  "status": [
+   "Mirra đang trả lời…",
+   "Đang xem chi tiết sản phẩm…"
+  ],
+  "answer": "Mirra:\nRaven Mini Dress hiện còn màu Đen size S, M, L và màu Kem size S, M, L, XL bạn nhé.\n\nGợi ý từ Mirra\n1 sản phẩm\n\nRaven Mini Dress\n\nGiá khuyến mãi\n1.205.000đ\nGiá gốc\n1.510.000đ\n\nXem",
+  "lockB": {
+   "shown": true,
+   "disabled": true
+  },
+  "markdown": []
+ },
+ "M2": {
+  "ms": 8697,
+  "growthSteps": 9,
+  "firstTextMs": 4747,
+  "status": [
+   "Mirra đang trả lời…",
+   "Đang tìm sản phẩm…"
+  ],
+  "answer": "Mirra:\nMirra tìm được 3 chân váy đang giảm giá dưới 800.000đ:\n\nFlorence Skirt: 555.000đ, màu Xanh navy, Hồng, Be; size S, M, L, XL tùy màu.\nPoppy Skirt: 785.000đ, màu Đen, Xanh navy; size S, M, L, XL.\nBella Skirt: 740.000đ, màu Trắng, Xanh dương; size S, M, L.\n\nBạn muốn Mirra xem chi tiết mẫu nào?\n\nGợi ý từ Mirra\n8 sản phẩm\n\nFlorence Skirt\n\nGiá khuyến mãi\n555.000đ\nGiá gốc\n720.000đ\n\nXem\n\nPoppy Skirt\n\nGiá khuyến mãi\n785.000đ\nGiá gốc\n940.000đ\n\nXem\n\nScarlett Skirt\n\n760.000đ\n\nXem\n\nWillow Skirt\n\n520.000đ\n\nXem\n\nJoan Skirt\n\n710.000đ\n\nXem\n\nPeony Skirt\n\n535.000đ\n\nXem\n\nBella Skirt\n\nGiá khuyến mãi\n740.000đ\nGiá gốc\n960.000đ\n\nXem\n\nEloise Skirt\n\n740.000đ\n\nXem",
+  "cards": [
+   {
+    "text": "Florence Skirt | Giá khuyến mãi | 555.000đ | Giá gốc | 720.000đ | Xem",
+    "name": "Florence Skirt",
+    "struck": "720.000đ",
+    "sale": "Giá khuyến mãi\n555.000đ",
+    "href": "/products/florence-skirt",
+    "img": 720
+   },
+   {
+    "text": "Poppy Skirt | Giá khuyến mãi | 785.000đ | Giá gốc | 940.000đ | Xem",
+    "name": "Poppy Skirt",
+    "struck": "940.000đ",
+    "sale": "Giá khuyến mãi\n785.000đ",
+    "href": "/products/poppy-skirt",
+    "img": 720
+   },
+   {
+    "text": "Scarlett Skirt | 760.000đ | Xem",
+    "name": "Scarlett Skirt",
+    "struck": null,
+    "sale": null,
+    "href": "/products/scarlett-skirt",
+    "img": 720
+   },
+   {
+    "text": "Willow Skirt | 520.000đ | Xem",
+    "name": "Willow Skirt",
+    "struck": null,
+    "sale": null,
+    "href": "/products/willow-skirt",
+    "img": 720
+   },
+   {
+    "text": "Joan Skirt | 710.000đ | Xem",
+    "name": "Joan Skirt",
+    "struck": null,
+    "sale": null,
+    "href": "/products/joan-skirt",
+    "img": 720
+   },
+   {
+    "text": "Peony Skirt | 535.000đ | Xem",
+    "name": "Peony Skirt",
+    "struck": null,
+    "sale": null,
+    "href": "/products/peony-skirt",
+    "img": 720
+   },
+   {
+    "text": "Bella Skirt | Giá khuyến mãi | 740.000đ | Giá gốc | 960.000đ | Xem",
+    "name": "Bella Skirt",
+    "struck": "960.000đ",
+    "sale": "Giá khuyến mãi\n740.000đ",
+    "href": "/products/bella-skirt",
+    "img": 720
+   },
+   {
+    "text": "Eloise Skirt | 740.000đ | Xem",
+    "name": "Eloise Skirt",
+    "struck": null,
+    "sale": null,
+    "href": "/products/eloise-skirt",
+    "img": 720
+   }
+  ],
+  "markdown": []
+ },
+ "M3": {
+  "ms": 7999,
+  "growthSteps": 6,
+  "firstTextMs": 6452,
+  "status": [
+   "Mirra đang trả lời…",
+   "Đang tư vấn size…"
+  ],
+  "answer": "Mirra:\nVới Florence Skirt, Mirra đề xuất bạn chọn size M theo cân nặng; size này hiện còn màu Xanh navy, Hồng và Be. Theo chiều cao 158 cm thì size S cũng phù hợp, nên nếu muốn chọn sát hơn, bạn có thể gửi thêm số đo eo và hông nhé.",
+  "markdown": []
+ },
+ "M4": {
+  "ms": 8273,
+  "growthSteps": 5,
+  "firstTextMs": 5608,
+  "status": [
+   "Mirra đang trả lời…"
+  ],
+  "answer": "Mirra:\nVenus Maxi Dress hiện có màu Đen, Vàng đồng và Hồng. Màu Đen, Vàng đồng có size S, M, L; màu Hồng có size S, M, L, XL.\n\nGợi ý từ Mirra\n1 sản phẩm\n\nVenus Maxi Dress\n\n1.170.000đ\n\nXem",
+  "markdown": []
+ },
+ "M5": {
+  "ms": 8666,
+  "growthSteps": 10,
+  "firstTextMs": 5318,
+  "status": [
+   "Mirra đang trả lời…"
+  ],
+  "answer": "Mirra:\nMirra gợi ý vài mẫu đầm đi tiệc đang giảm giá:\n\nAria Maxi Dress: 1.365.000đ, màu Vàng champagne, size S, M, L. Đầm satin trễ vai dáng dài, hợp tiệc cưới hoặc tiệc tối.\n\nAdele Midi Dress: 750.000đ, màu Trắng hoặc Be, size S, M, L. Dáng midi xòe thanh lịch, hợp đi tiệc và chụp ảnh.\n\nSelene Maxi Dress: 1.390.000đ, màu Kem, Xanh navy, Xanh nhạt (S–XL) hoặc Nâu be (S–L). Đầm satin dáng dài, sang trọng cho tiệc tối.\n\nLana Midi Dress: 1.005.000đ, màu Xanh navy (S–XL) hoặc Đen (S–L). Dáng trễ vai thanh lịch, hợp tiệc tối.\n\nGợi ý từ Mirra\n8 sản phẩm\n\nBree Mini Dress\n\n1.015.000đ\n\nXem\n\nBelle Mini Dress\n\n975.000đ\n\nXem\n\nAria Maxi Dress\n\nGiá khuyến mãi\n1.365.000đ\nGiá gốc\n1.710.000đ\n\nXem\n\nAdele Midi Dress\n\nGiá khuyến mãi\n750.000đ\nGiá gốc\n900.000đ\n\nXem\n\nIris Midi Dress\n\n1.300.000đ\n\nXem\n\nSelene Maxi Dress\n\nGiá khuyến mãi\n1.390.000đ\nGiá gốc\n1.740.000đ\n\nXem\n\nLiana Maxi Dress\n\n1.320.000đ\n\nXem\n\nLana Midi Dress\n\nGiá khuyến mãi\n1.005.000đ\nGiá gốc\n1.260.000đ\n\nXem",
+  "cards": [
+   {
+    "text": "Bree Mini Dress | 1.015.000đ | Xem",
+    "name": "Bree Mini Dress",
+    "struck": null,
+    "sale": null,
+    "href": "/products/bree-mini-dress",
+    "img": 720
+   },
+   {
+    "text": "Belle Mini Dress | 975.000đ | Xem",
+    "name": "Belle Mini Dress",
+    "struck": null,
+    "sale": null,
+    "href": "/products/belle-mini-dress",
+    "img": 720
+   },
+   {
+    "text": "Aria Maxi Dress | Giá khuyến mãi | 1.365.000đ | Giá gốc | 1.710.000đ | Xem",
+    "name": "Aria Maxi Dress",
+    "struck": "1.710.000đ",
+    "sale": "Giá khuyến mãi\n1.365.000đ",
+    "href": "/products/aria-maxi-dress",
+    "img": 720
+   },
+   {
+    "text": "Adele Midi Dress | Giá khuyến mãi | 750.000đ | Giá gốc | 900.000đ | Xem",
+    "name": "Adele Midi Dress",
+    "struck": "900.000đ",
+    "sale": "Giá khuyến mãi\n750.000đ",
+    "href": "/products/adele-midi-dress",
+    "img": 720
+   },
+   {
+    "text": "Iris Midi Dress | 1.300.000đ | Xem",
+    "name": "Iris Midi Dress",
+    "struck": null,
+    "sale": null,
+    "href": "/products/iris-midi-dress",
+    "img": 720
+   },
+   {
+    "text": "Selene Maxi Dress | Giá khuyến mãi | 1.390.000đ | Giá gốc | 1.740.000đ | Xem",
+    "name": "Selene Maxi Dress",
+    "struck": "1.740.000đ",
+    "sale": "Giá khuyến mãi\n1.390.000đ",
+    "href": "/products/selene-maxi-dress",
+    "img": 720
+   },
+   {
+    "text": "Liana Maxi Dress | 1.320.000đ | Xem",
+    "name": "Liana Maxi Dress",
+    "struck": null,
+    "sale": null,
+    "href": "/products/liana-maxi-dress",
+    "img": 720
+   },
+   {
+    "text": "Lana Midi Dress | Giá khuyến mãi | 1.005.000đ | Giá gốc | 1.260.000đ | Xem",
+    "name": "Lana Midi Dress",
+    "struck": "1.260.000đ",
+    "sale": "Giá khuyến mãi\n1.005.000đ",
+    "href": "/products/lana-midi-dress",
+    "img": 720
+   }
+  ],
+  "markdown": []
+ }
+}

@@ -1,0 +1,104 @@
+{
+ "results": [
+  {
+   "id": "faq-01",
+   "flow": "3-FAQ",
+   "title": "Footer 'Câu hỏi thường gặp' → /faq: breadcrumb, H1, title, sections with API counts",
+   "status": "PASS",
+   "detail": "{\"title\":\"Câu hỏi thường gặp · Mirra\",\"crumb\":\"Trang chủ — Hỗ trợ & chính sách\",\"q\":14,\"p\":6,\"h2\":[\"Câu hỏi thường gặp\",\"Chính sách\"]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\faq-01.png",
+   "url": "http://localhost:3000/faq"
+  },
+  {
+   "id": "faq-02",
+   "flow": "3-FAQ",
+   "title": "A question and a policy open and close",
+   "status": "PASS",
+   "detail": "{\"out\":[{\"before\":false,\"mid\":true,\"after\":false,\"text\":\"Ảnh em tải lên để thử đồ có bị lưu lại không? /  / Ảnh chỉ dùng để tạo hình thử đồ và tự xóa sau 30 ngày; bạn có thể yêu cầu\"},{\"before\":false,\"mid\":true,\"after\":false,\"text\":\"Chính sách vận chuyển & giao hàng /  / Mirra giao hàng toàn quốc qua đối tác vận chuyển. Thời gian dự kiến: nội thành Hà Nội\"}],\"firstOpen\":true}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\faq-02.png",
+   "url": "http://localhost:3000/faq"
+  },
+  {
+   "id": "faq-03",
+   "flow": "3-FAQ",
+   "title": "Shipping question: distance tiers 18.000đ…40.000đ, free 499.000đ/30 km, 799.000đ; no flat fee",
+   "status": "PASS",
+   "detail": "{\"faq\":\"Phí ship bao nhiêu, có freeship không? /  / Phí giao hàng tính theo khoảng cách từ kho đến địa chỉ nhận: đến 10 km 18.000đ, đến 30 km 25.000đ, đến 150 km 30.000đ, đến 500 km 35.000đ, xa hơn 40.000đ; đơn trên 1 kg cộng 5.000đ cho mỗi 500 g tiếp theo. Miễn phí giao hàng cho đơn từ 499.000đ trong phạm vi 30 km, hoặc từ 799.000đ trên toàn quốc.\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\faq-03.png",
+   "url": "http://localhost:3000/faq"
+  },
+  {
+   "id": "faq-04",
+   "flow": "3-FAQ",
+   "title": "Guest: 'Không tìm thấy câu trả lời? Hỏi Mirra…' box opens the chat (no message sent)",
+   "status": "PASS",
+   "detail": "M / Mirra /  / Trợ lý mua sắm · trả lời bằng AI /  / Mirra: / Chào bạn, mình là Mirra. Cho mình biết dịp mặc, dáng người hoặc ngân sách, mình gợi ý đồ giúp bạn nhé. /  / Đang kết nối…",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\faq-04.png",
+   "url": "http://localhost:3000/faq"
+  },
+  {
+   "id": "faq-05",
+   "flow": "3-FAQ",
+   "title": "Footer 'Chính sách' → /faq#policies, policies in view",
+   "status": "PASS",
+   "detail": "{\"top\":16}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\faq-05.png",
+   "url": "http://localhost:3000/faq#policies"
+  },
+  {
+   "id": "faq-06",
+   "flow": "3-FAQ",
+   "title": "Signed in: /faq has no 'Hỏi Mirra' box and no chat launcher",
+   "status": "PASS",
+   "detail": "{\"box\":0,\"launcher\":0}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\faq-06.png",
+   "url": "http://localhost:3000/faq"
+  },
+  {
+   "id": "faq-07",
+   "flow": "3-FAQ",
+   "title": "Sign out again; launcher comes back",
+   "status": "FAIL",
+   "detail": "locator.waitFor: Error: strict mode violation: getByRole('button', { name: 'Hỏi Mirra', exact: true }) resolved to 2 elements:\n    1) <button type=\"button\" class=\"inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 h-9 px-4 text-small bg-ai text-foreground hover:bg-ai/80\">…</button> aka getByRole('main').getByRole('button', { name: 'Hỏi Mirra' })\n    2) <button type=\"button\" aria-expanded=\"false\" aria-haspopup=\"dialog\" class=\"fixed right-4 bottom-4 z-20 inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-foreground text-small font-medium text-white shadow-float md:right-6 md:bottom-6 md:pr-4 md:pl-3\">…</button> aka getByRole('button', { name: 'Hỏi Mirra' }).nth(1)\n\nCall log:\n  - waiting for getByRole('button', { name: 'Hỏi Mirra', exact: true }) to be visible\n",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\faq-07.png",
+   "url": "http://localhost:3000/faq"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 6,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 6,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 6,
+   "tab": "tab1",
+   "kind": "requestfailed",
+   "text": "http://localhost:3000/?_rsc=qYT2Wy2QR8kXuUU6 net::ERR_ABORTED",
+   "url": "http://localhost:3000/login"
+  }
+ ]
+}

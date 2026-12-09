@@ -1,0 +1,199 @@
+{
+ "results": [
+  {
+   "id": "lang-01",
+   "flow": "6-Language",
+   "title": "Footer EN → home in English (hero, nav, promo, footer), html lang=en",
+   "status": "PASS",
+   "detail": "{\"nav\":[\"New\",\"Tops\",\"Quần\",\"Chân váy\",\"Đầm & váy liền\",\"Jumpsuit\",\"Áo khoác\",\"Giày dép\",\"Túi xách\",\"Sale\"],\"headerVi\":[\"Quần\",\"Chân váy\",\"Đầm & váy liền\"],\"footerVi\":[]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\lang-01.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "lang-02",
+   "flow": "6-Language",
+   "title": "List (Sale) in English: heading, toolbar, count, sort, chips",
+   "status": "PASS",
+   "detail": "{\"toolbar\":\"Colour | Size | Price | On sale | AI try-on available | All filters |  | 50 products |  | 4 | 6 | Sort: | Newest | Price: low to high | Price: high to low\",\"drawerVi\":[\"Áo sơ mi & áo kiểu\",\"Quần\",\"Chân váy\",\"Đầm & váy liền\",\"0đ\",\"2.000.000đ+\"],\"mainViNonProduct\":[\"390.000đ\",\"510.000đ\",\"790.000đ\",\"990.000đ\",\"785.000đ\",\"940.000đ\",\"1.205.000đ\",\"1.510.000đ\",\"710.000đ\",\"850.000đ\",\"440.000đ\",\"530.000đ\",\"325.000đ\",\"420.000đ\",\"575.000đ\"]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\lang-02.png",
+   "url": "http://localhost:3000/products?on_sale=true"
+  },
+  {
+   "id": "lang-03",
+   "flow": "6-Language",
+   "title": "Product page in English: size label, size guide, accordions, related",
+   "status": "PASS",
+   "detail": "{\"h1\":\"Venus Maxi Dress\",\"viLines\":[\"Đầm & váy liền\",\"1.170.000đ\",\"Colour: Đen\",\"Đen\",\"Vàng đồng\",\"Hồng\",\"Free delivery from 499.000đ within 30 km\",\"Đầm lụa satin cổ yếm chữ V, thân xếp nếp ôm sát, chân váy đuôi cá dài chạm gót. Quyến rũ, sang trọng cho tiệc tối, dạ hội.\",\"Material: Lụa satin\",\"1.300.000đ\",\"1.205.000đ\",\"1.510.000đ\",\"985.000đ\",\"1.490.000đ\",\"750.000đ\"],\"guideVi\":[\"Áo & đầm nữ\"]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\lang-03.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "lang-04",
+   "flow": "6-Language",
+   "title": "Search overlay in English",
+   "status": "PASS",
+   "detail": "[\"Search\",\"Mirra\",\"Clear\",\"CATEGORIES\",\"Áo sơ mi & áo kiểu\",\"Áo thun & croptop\",\"Áo len & cardigan\",\"Quần\"]",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\lang-04.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "lang-05",
+   "flow": "6-Language",
+   "title": "Chat panel in English (open only, no message)",
+   "status": "PASS",
+   "detail": "{\"text\":\"M | Mirra | Shopping assistant · answers are written by AI | Asking about: Venus Maxi Dress | Mirra: | Hi, I'm Mirra. Tell me the occasion, your body shape or your budget, and I'll suggest something. | Which colours and sizes are left? | Help me choose a size for this item | What is the exchange policy?\",\"ph\":\"Message Mirra…\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\lang-05.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "lang-06",
+   "flow": "6-Language",
+   "title": "FAQ in English (content stays Vietnamese per ADR 0017)",
+   "status": "PASS",
+   "detail": "{\"title\":\"Frequently asked questions · Mirra\",\"h2\":[\"Frequently asked questions\",\"Policies\"],\"crumb\":\"Home — Help & policies\",\"ask\":1}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\lang-06.png",
+   "url": "http://localhost:3000/faq"
+  },
+  {
+   "id": "lang-07",
+   "flow": "6-Language",
+   "title": "Login and register in English; validation in English",
+   "status": "PASS",
+   "detail": "{\"registerVi\":[],\"register\":\"Mirra | Create an account | Members get 5 AI try-on photos a day and keep their outfit history. | Full name | Enter your full name. | E-mail | Enter your e-mail. | Phone number | Optional. | Password | A password needs at least 8 characters. | Repeat the password | I accept Mirra's terms of use and privacy policy | Accept the terms to register. | Register | Mirra will send a verification link to your e-mail. It wo\",\"loginVi\":[],\"login\":\"Mirra | Sign in | Sign in to try on with AI, save addresses and see your orders. | E-mail | Password | Forgot your password? | Sign in | No account yet? Register\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\lang-07.png",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "id": "lang-08",
+   "flow": "6-Language",
+   "title": "404 page in English",
+   "status": "PASS",
+   "detail": "Fast delivery within Hanoi\n\nFree delivery from 499K within 30 km\n\nReturns within 7 days\n\nFree AI try-on for members\n\nMirra\nNew\nTops\nQuần\nChân váy\nĐầm & váy liền\nJumpsuit\nÁo khoác\nGiày dép\nTúi xách\nSale\nSearch products\nSign in\nPage not found\n\nThe address does not exist or has expired.\n\nBack to the home page\n\nDress well, your way. Mirra picks, styles and lets you try on before you buy.\n\nMirra\n\nWomen's fashion, with try-on by Mirra AI.\n\nCUSTOMER SUPPORT\nFrequently asked questions\nPolicies\nCONTACT\n\nWarehouse: Hoang Mai, Hanoi\n\nLANGUAGE\nVI\nEN\n\n© 2026 Mirra · HUST graduation project\n\nAsk Mirra",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\lang-08.png",
+   "url": "http://localhost:3000/products/khong-co"
+  },
+  {
+   "id": "lang-09",
+   "flow": "6-Language",
+   "title": "Switch back to VI: home Vietnamese, lang=vi",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\lang-09.png",
+   "url": "http://localhost:3000/"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 3,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 3,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 6,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/faq"
+  },
+  {
+   "step": 6,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/faq"
+  },
+  {
+   "step": 7,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "step": 7,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "step": 7,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 7,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 8,
+   "tab": "tab1",
+   "kind": "http404",
+   "text": "GET http://localhost:3000/products/khong-co",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 8,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "url": "http://localhost:3000/products/khong-co"
+  },
+  {
+   "step": 8,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products/khong-co"
+  },
+  {
+   "step": 8,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products/khong-co"
+  },
+  {
+   "step": 9,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 9,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  }
+ ]
+}

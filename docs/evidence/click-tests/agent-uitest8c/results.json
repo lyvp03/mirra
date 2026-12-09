@@ -1,0 +1,292 @@
+{
+  "results": [
+    {
+      "page": "/",
+      "check": "hero + sản phẩm mới + swatch",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/01-home.png",
+      "note": "h1=\"Dịu dàng mùa lạnh\", card swatch groups=20"
+    },
+    {
+      "page": "/products",
+      "check": "render danh sách + swatch click đổi ảnh",
+      "ok": false,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/fail-render_danh_s_ch___swatch_click___i__nh.png",
+      "note": "locator.click: Timeout 30000ms exceeded."
+    },
+    {
+      "page": "/products",
+      "check": "hover card hiện size bar",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/03-products-hover.png",
+      "note": ""
+    },
+    {
+      "page": "/products",
+      "check": "sort đổi thứ tự",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/04-products-sort.png",
+      "note": "first Màu của Fleur Top -> Màu của Willow Top; url=?sort=price; prices asc=true "
+    },
+    {
+      "page": "/products",
+      "check": "switch 4 cột/6 cột",
+      "ok": false,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/fail-switch_4_c_t_6_c_t.png",
+      "note": "card width 221.328125 -> 221.328125"
+    },
+    {
+      "page": "/products",
+      "check": "Xem thêm / phân trang",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/06-products-more.png",
+      "note": "Đã xem 24 / 193 sản phẩm; cards 24 -> 48"
+    },
+    {
+      "page": "/products?category=dam-vay-lien",
+      "check": "bộ lọc mở + áp dụng",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/08-filters-applied.png",
+      "note": "opt=S cards 24 -> 24, url=?category=dam-vay-lien&size=S, 'Đang lọc' shown=true"
+    },
+    {
+      "page": "/products/<slug>",
+      "check": "mở chi tiết, màu + size + liên quan + size guide",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/09-pdp.png ; C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/10-pdp-sizeguide.png",
+      "note": "h1=\"Iris Midi Dress\" sizes=19 related cards=6 href=/products/iris-midi-dress"
+    },
+    {
+      "page": "/products/<slug>",
+      "check": "Thêm vào giỏ mở mini-cart",
+      "ok": false,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/fail-Th_m_v_o_gi__m__mini_cart.png",
+      "note": "locator.click: Timeout 30000ms exceeded."
+    },
+    {
+      "page": "/products/<slug>",
+      "check": "Mua ngay -> /checkout có dòng đó, rồi dọn giỏ",
+      "ok": false,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/fail-Mua_ngay_____checkout_c__d_ng_____r_i_d_.png",
+      "note": "page.waitForURL: Timeout 15000ms exceeded."
+    },
+    {
+      "page": "/cart",
+      "check": "trạng thái trống",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/13-cart-empty.png",
+      "note": ""
+    },
+    {
+      "page": "/cart",
+      "check": "số lượng, chọn tất cả, Thanh toán (n)",
+      "ok": false,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/fail-s__l__ng__ch_n_t_t_c___Thanh_to_n__n_.png",
+      "note": "locator.click: Timeout 30000ms exceeded."
+    },
+    {
+      "page": "/search?q=váy",
+      "check": "kết quả",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/15-search.png",
+      "note": "cards=0 h1=\"Không tìm thấy trang\""
+    },
+    {
+      "page": "/faq",
+      "check": "render",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/16-faq.png",
+      "note": "h1=\"Câu hỏi thường gặp\""
+    },
+    {
+      "page": "footer",
+      "check": "đổi EN rồi về VI, không raw key",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/17-en-checkout.png",
+      "note": "/:lang=en,raw=none ; /products:lang=en,raw=none ; /cart:lang=en,raw=none ; /checkout:lang=en,raw=none ; /:lang=vi,raw=none ; /products:lang=vi,raw=none ; /cart:lang=vi,raw=none ; /checkout:lang=vi,raw=none"
+    },
+    {
+      "page": "/login",
+      "check": "render",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/18-login.png",
+      "note": "h1=\"Đăng nhập\" inputs=2"
+    },
+    {
+      "page": "/register",
+      "check": "render",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/18-register.png",
+      "note": "h1=\"Tạo tài khoản\" inputs=6"
+    },
+    {
+      "page": "/forgot-password",
+      "check": "render",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/18-forgot-password.png",
+      "note": "h1=\"Không tìm thấy trang\" inputs=0"
+    },
+    {
+      "page": "/login",
+      "check": "sai mật khẩu -> thông báo từ chối",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/19-login-wrong.png",
+      "note": "Email hoặc mật khẩu không đúng. Còn 4 lần thử trước khi tạm khóa."
+    },
+    {
+      "page": "/account",
+      "check": "guest -> /login?next=",
+      "ok": true,
+      "shot": "",
+      "note": "http://localhost:3000/login?next=%2Faccount"
+    },
+    {
+      "page": "/account/orders",
+      "check": "guest -> /login?next=",
+      "ok": true,
+      "shot": "",
+      "note": "http://localhost:3000/login?next=%2Faccount%2Forders"
+    },
+    {
+      "page": "/account/addresses",
+      "check": "guest -> /login?next=",
+      "ok": true,
+      "shot": "",
+      "note": "http://localhost:3000/login?next=%2Faccount%2Faddresses"
+    },
+    {
+      "page": "/products/khong-ton-tai",
+      "check": "not-found",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/20-404-product.png",
+      "note": "Giao nhanh nội thành Hà Nội /  / Freeship đơn từ 499K trong 30 km /  / Đổi hàng trong 7 ngày /  / Thử đồ AI miễn phí cho thành viên /  / Mirra / Mới / Áo / Quần"
+    },
+    {
+      "page": "/orders/0000000000",
+      "check": "tracking form",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/21-orders-track.png",
+      "note": "title found=true; Giao nhanh nội thành Hà Nội /  / Freeship đơn từ 499K trong 30 km /  / Đổi hàng trong 7 ngày /  / Thử đồ AI miễn phí cho thành viên /  / Mirra / Mới / Áo / Quần"
+    },
+    {
+      "page": "chat",
+      "check": "mở chat guest: welcome + 3 gợi ý",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/22-chat-open.png",
+      "note": "suggestions=3; panel: M / Mirra /  / Trợ lý mua sắm · trả lời bằng AI /  / Mirra: / Chào bạn, mình là Mirra. Cho mình biết dịp mặc, dáng người hoặc ngân sách, mình gợi ý đồ giúp bạn nhé. /  / Tìm đầ"
+    },
+    {
+      "page": "/ (m)",
+      "check": "home",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/m-home.png",
+      "note": "swatch groups=20; hscroll=false"
+    },
+    {
+      "page": "/products (m)",
+      "check": "products",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/m-products.png",
+      "note": "filter drawer=true; cards=24; hscroll=false"
+    },
+    {
+      "page": "/products?category=dam-vay-lien (m)",
+      "check": "products-category",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/m-products_category.png",
+      "note": "cards=24"
+    },
+    {
+      "page": "/products/iris-midi-dress (m)",
+      "check": "pdp",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/m-pdp.png",
+      "note": "h1=Iris Midi Dress; buy=1; hscroll=false"
+    },
+    {
+      "page": "/cart (m)",
+      "check": "cart-launcher",
+      "ok": true,
+      "shot": "C:/Users/Admin/AppData/Local/Temp/claude/1c6aa0023644fc9c/1144c476-4b18-4703-9bfa-af8ba9cd2ac1/scratchpad/agent-uitest8c/shots/m-cart_launcher.png",
+      "note": "launcher=[237,312,117,44]; overlaps=[]; emptyText=true"
+    }
+  ],
+  "netlog": {
+    "/": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/products": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/products?category=dam-vay-lien": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/products/iris-midi-dress": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/cart": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/products/fleur-top": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/search?q=v%C3%A1y": [
+      "404 GET http://localhost:3000/search?q=v%C3%A1y",
+      "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/faq": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/checkout": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/login": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "401 POST http://localhost:8000/api/v1/auth/login",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/register": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/forgot-password": [
+      "404 GET http://localhost:3000/forgot-password",
+      "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/account": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/account/orders": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/account/addresses": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/products/khong-ton-tai": [
+      "404 GET http://localhost:3000/products/khong-ton-tai",
+      "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ],
+    "/orders/0000000000": [
+      "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ]
+  }
+}

@@ -41,4 +41,4 @@ bottom and strike done ones.
 | --- | --- | --- |
 | 15 | Run the frozen test split of the agent evaluation and re-score 20 % by hand (two graders); 20 outfit requests judged by hand | B7 7, B9 |
 | 16 | Fill the B9 provider benchmark table after rows 2–3 | B9, ADR 0023 item 10 |
-| 17 | Decide whether the UI click-test reports (scratchpad folders `agent-uitest*`) are kept as evidence: copy the ones you want into `docs/evidence/` before the temp folder is cleaned | thesis appendix |
+| ~~17~~ | ~~Decide whether the UI click-test reports are kept as evidence~~ Done 2026-12-09: scenarios and results in `docs/evidence/click-tests/` (screenshots on disk only, git-ignored) | thesis appendix |

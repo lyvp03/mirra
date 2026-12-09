@@ -1,0 +1,186 @@
+{
+ "results": [
+  {
+   "id": "d3-01",
+   "title": "M2 (home, typed) \"Tìm giúp mình chân váy đang giảm giá dưới 800 nghìn\"",
+   "status": "PASS",
+   "detail": "{\"ms\":8697,\"steps\":9,\"status\":[\"Mirra đang trả lời…\",\"Đang tìm sản phẩm…\"],\"markdown\":[],\"answer\":\"Mirra:\\nMirra tìm được 3 chân váy đang giảm giá dưới 800.000đ:\\n\\nFlorence Skirt: 555.000đ, màu Xanh navy, Hồng, Be; size S, M, L, XL tùy màu.\\nPoppy Skirt: 785.000đ, màu Đen, Xanh navy; size S, M, L, XL.\\nBella Skirt: 740.000đ, màu Trắng, Xanh dương; size S, M, L.\\n\\nBạn muốn Mirra xem chi tiết mẫu nào?\\n\\nGợi ý từ Mirra\\n8 sản phẩm\\n\\nFlorence Skirt\\n\\nGiá khuyến mãi\\n555.000đ\\nGiá gốc\\n720.000đ\\n\\nXem\\n\\nPoppy Skirt\\n\\nGiá khuyến mãi\\n785.000đ\\nGiá gốc\\n940.000đ\\n\\nXem\\n\\nScarlett Skirt\\n\\n760.000đ\\n\\nXem\\n\\nWillow Skirt\\n\\n520.000đ\\n\\nXem\\n\\nJoan Skirt\\n\\n710.000đ\\n\\nXem\\n\\nPeony Skirt\\n\\n535.000đ\\n\\nXem\\n\\nBella Skirt\\n\\nGiá khuyến mãi\\n740.000đ\\nGiá gốc\\n960.000đ\\n\\nXem\\n\\nEloise Skirt\\n\\n740.000đ\\n\\nXem\",\"cards\":[{\"text\":\"Florence Skirt | Giá khuyến mãi | 555.000đ | Giá gốc | 720.000đ | Xem\",\"name\":\"Florence Skirt\",\"struck\":\"720.000đ\",\"sale\":\"Giá khuyến mãi\\n555.000đ\",\"href\":\"/products/florence-skirt\",\"img\":720},{\"text\":\"Poppy Skirt | Giá khuyến mãi | 785.000đ | Giá gốc | 940.000đ | Xem\",\"name\":\"Poppy Skirt\",\"struck\":\"940.000đ\",\"sale\":\"Giá khuyến mãi\\n785.000đ\",\"href\":\"/products/poppy-skirt\",\"img\":720},{\"text\":\"Scarlett Skirt | 760.000đ | Xem\",\"name\":\"Scarlett Skirt\",\"struck\":null,\"sale\":null,\"href\":\"/products/scarlett-skirt\",\"img\":720},{\"text\":\"Willow Skirt | 520.000đ | Xem\",\"name\":\"Willow Skirt\",\"struck\":null,\"sale\":null,\"href\":\"/products/willow-skirt\",\"img\":720},{\"text\":\"Joan Skirt | 710.000đ | Xem\",\"name\":\"Joan Skirt\",\"struck\":null,\"sale\":null,\"href\":\"/products/joan-skirt\",\"img\":720},{\"text\":\"Peony Skirt | 535.000đ | Xem\",\"name\":\"Peony Skirt\",\"struck\":null,\"sale\":null,\"href\":\"/products/peony-skirt\",\"img\":720},{\"text\":\"Bella Skirt | Giá khuyến mãi | 740.000đ | Giá gốc | 960.000đ | Xem\",\"name\":\"Bella Skirt\",\"struck\":\"960.000đ\",\"sale\":\"Giá khuyến mãi\\n740.000đ\",\"href\":\"/products/bella-skirt\",\"img\":720},{\"text\":\"Eloise Skirt | 740.000đ | Xem\",\"name\":\"Eloise Skirt\",\"struck\":null,\"sale\":null,\"href\":\"/products/eloise-skirt\",\"img\":720}]}",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "d3-02",
+   "title": "M2 cards vs API: name = English name, sale price, struck original price",
+   "status": "PASS",
+   "detail": "[{\"slug\":\"florence-skirt\",\"cardName\":\"Florence Skirt\",\"apiName\":\"Florence Skirt\",\"nameOk\":true,\"cardSale\":\"Giá khuyến mãi\\n555.000đ\",\"cardStruck\":\"720.000đ\",\"api\":[720000,555000],\"priceOk\":true,\"struckOk\":true,\"cat\":\"chan-vay\",\"under800\":true},{\"slug\":\"poppy-skirt\",\"cardName\":\"Poppy Skirt\",\"apiName\":\"Poppy Skirt\",\"nameOk\":true,\"cardSale\":\"Giá khuyến mãi\\n785.000đ\",\"cardStruck\":\"940.000đ\",\"api\":[940000,785000],\"priceOk\":true,\"struckOk\":true,\"cat\":\"chan-vay\",\"under800\":true},{\"slug\":\"scarlett-skirt\",\"cardName\":\"Scarlett Skirt\",\"apiName\":\"Scarlett Skirt\",\"nameOk\":true,\"cardSale\":null,\"cardStruck\":null,\"api\":[760000,null],\"priceOk\":true,\"struckOk\":true,\"cat\":\"chan-vay\",\"under800\":true},{\"slug\":\"willow-skirt\",\"cardName\":\"Willow Skirt\",\"apiName\":\"Willow Skirt\",\"nameOk\":true,\"cardSale\":null,\"cardStruck\":null,\"api\":[520000,null],\"priceOk\":true,\"struckOk\":true,\"cat\":\"chan-vay\",\"under800\":true},{\"slug\":\"joan-skirt\",\"cardName\":\"Joan Skirt\",\"apiName\":\"Joan Skirt\",\"nameOk\":true,\"cardSale\":null,\"cardStruck\":null,\"api\":[710000,null],\"priceOk\":true,\"struckOk\":true,\"cat\":\"chan-vay\",\"under800\":true},{\"slug\":\"peony-skirt\",\"cardName\":\"Peony Skirt\",\"apiName\":\"Peony Skirt\",\"nameOk\":true,\"cardSale\":null,\"cardStruck\":null,\"api\":[535000,null],\"priceOk\":true,\"struckOk\":true,\"cat\":\"chan-vay\",\"under800\":true},{\"slug\":\"bella-skirt\",\"cardName\":\"Bella Skirt\",\"apiName\":\"Bella Skirt\",\"nameOk\":true,\"cardSale\":\"Giá khuyến mãi\\n740.000đ\",\"cardStruck\":\"960.000đ\",\"api\":[960000,740000],\"priceOk\":true,\"struckOk\":true,\"cat\":\"chan-vay\",\"under800\":true},{\"slug\":\"eloise-skirt\",\"cardName\":\"Eloise Skirt\",\"apiName\":\"Eloise Skirt\",\"nameOk\":true,\"cardSale\":null,\"cardStruck\":null,\"api\":[740000,null],\"priceOk\":true,\"struckOk\":true,\"cat\":\"chan-vay\",\"under800\":true}]",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "d3-03",
+   "title": "Click the first card's 'Xem' → that product page; chat stays beside",
+   "status": "PASS",
+   "detail": "{\"url\":\"http://localhost:3000/products/florence-skirt\",\"h\":\"Florence Skirt\",\"chat\":true}",
+   "url": "http://localhost:3000/products/florence-skirt"
+  },
+  {
+   "id": "d3-04",
+   "title": "Chat on this other product offers 'Hỏi về sản phẩm đang xem' (not clicked)",
+   "status": "PASS",
+   "detail": "{\"offer\":true}",
+   "url": "http://localhost:3000/products/florence-skirt"
+  },
+  {
+   "id": "d3-05",
+   "title": "Size guide → 'Hỏi Mirra về size': notice 'Đã mở cuộc trò chuyện mới về <English name>'",
+   "status": "PASS",
+   "detail": "{\"about\":\"Đang hỏi về: Florence Skirt\",\"ph\":\"Ví dụ: cao 160 cm, nặng 50 kg\"}",
+   "url": "http://localhost:3000/products/florence-skirt"
+  },
+  {
+   "id": "d3-06",
+   "title": "M3 (size, typed) \"Mình cao 158 cm, nặng 48 kg\"",
+   "status": "PASS",
+   "detail": "{\"ms\":7999,\"status\":[\"Mirra đang trả lời…\",\"Đang tư vấn size…\"],\"markdown\":[],\"answer\":\"Mirra:\\nVới Florence Skirt, Mirra đề xuất bạn chọn size M theo cân nặng; size này hiện còn màu Xanh navy, Hồng và Be. Theo chiều cao 158 cm thì size S cũng phù hợp, nên nếu muốn chọn sát hơn, bạn có thể gửi thêm số đo eo và hông nhé.\",\"chart\":[{\"hip\":\"86-90\",\"size\":\"S\",\"waist\":\"62-66\",\"height\":\"150-158\",\"weight_kg\":\"40-47\"},{\"hip\":\"91-95\",\"size\":\"M\",\"waist\":\"67-71\",\"height\":\"155-163\",\"weight_kg\":\"47-54\"},{\"hip\":\"96-100\",\"size\":\"L\",\"waist\":\"72-77\",\"height\":\"158-166\",\"weight_kg\":\"54-61\"},{\"hip\":\"101-106\",\"size\":\"XL\",\"waist\":\"78-84\",\"height\":\"160-168\",\"weight_kg\":\"61-68\"}]}",
+   "url": "http://localhost:3000/products/florence-skirt"
+  },
+  {
+   "id": "d3-07",
+   "title": "Reload keeps the conversation",
+   "status": "PASS",
+   "detail": "{\"same\":true}",
+   "url": "http://localhost:3000/products/florence-skirt"
+  },
+  {
+   "id": "d3-08",
+   "title": "New tab C on home: same conversation",
+   "status": "PASS",
+   "detail": "{\"about\":\"Đang hỏi về: Florence Skirt\"}",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "d3-09",
+   "title": "Tab C, venus-maxi-dress: 'Hỏi về sản phẩm đang xem' → new conversation (watch for 429)",
+   "status": "PASS",
+   "detail": "{\"about\":\"Đang hỏi về: Venus Maxi Dress\",\"status\":[],\"alerts\":[]}",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "d3-10",
+   "title": "Tab C, bella-skirt size guide → 'Hỏi Mirra về size' (conversation was empty)",
+   "status": "PASS",
+   "detail": "{\"about\":\"Đang hỏi về: Bella Skirt\",\"text\":\"M | Mirra | Trợ lý mua sắm · trả lời bằng AI | Đang hỏi về: Bella Skirt | Mirra: | Chào bạn, mình là Mirra. Cho mình biết dịp mặc, dáng người hoặc ngân sách, mình gợi ý đồ giúp bạn nhé. | Mẫu này còn màu và size nào? | Tư vấn size mẫu này giúp mình | Chính sách đổi trả thế nào?\"}",
+   "url": "http://localhost:3000/products/bella-skirt"
+  },
+  {
+   "id": "d3-11",
+   "title": "Tab C, lana-midi-dress: 'Hỏi về sản phẩm đang xem' → new conversation again",
+   "status": "PASS",
+   "detail": "{\"offerShown\":false,\"about\":\"Đang hỏi về: Bella Skirt\",\"alerts\":[\"Bạn thao tác quá nhanh. Đợi một chút rồi thử lại.\\n\\nThử lại\"]}",
+   "url": "http://localhost:3000/products/lana-midi-dress"
+  },
+  {
+   "id": "d3-12",
+   "title": "Tab A follows: shows the lana conversation",
+   "status": "PASS",
+   "detail": "{\"about\":\"(none)\",\"log\":\"Mirra:\\nChào bạn, mình là Mirra. Cho mình biết dịp mặc, dáng người hoặc ngân sách, mình gợi ý đồ giúp bạn nhé.\"}",
+   "url": "http://localhost:3000/products/florence-skirt"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 1,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 7,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 7,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 8,
+   "tab": "C",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 8,
+   "tab": "C",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 9,
+   "tab": "C",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 9,
+   "tab": "C",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 10,
+   "tab": "C",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 10,
+   "tab": "C",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 10,
+   "tab": "A",
+   "kind": "http429",
+   "text": "POST http://localhost:8001/ai/v1/chat/conversations"
+  },
+  {
+   "step": 10,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+  },
+  {
+   "step": 11,
+   "tab": "C",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 11,
+   "tab": "C",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 11,
+   "tab": "C",
+   "kind": "http429",
+   "text": "GET http://localhost:8001/ai/v1/chat/conversations/053ec8ad-ca15-4c5b-9116-eee28ffff6c4/messages"
+  },
+  {
+   "step": 11,
+   "tab": "C",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+  }
+ ]
+}

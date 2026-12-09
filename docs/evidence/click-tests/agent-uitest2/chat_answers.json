@@ -1,0 +1,62 @@
+{
+ "M1": {
+  "ms": 11881,
+  "growthSteps": 8,
+  "firstTextMs": 10067,
+  "status": [
+   "Mirra đang trả lời…"
+  ],
+  "answer": "Mirra:\nPhí giao hàng được tính theo khoảng cách từ kho đến địa chỉ nhận: đến 10 km là 18.000đ, đến 30 km là 25.000đ, đến 150 km là 30.000đ, đến 500 km là 35.000đ và xa hơn là 40.000đ. Đơn trên 1 kg cộng 5.000đ cho mỗi 500 g tiếp theo. Mirra miễn phí giao hàng cho đơn từ 499.000đ trong phạm vi 30 km, hoặc từ 799.000đ trên toàn quốc.",
+  "lockB": {
+   "shown": true,
+   "disabled": true
+  }
+ },
+ "M2": {
+  "ms": 8039,
+  "growthSteps": 6,
+  "firstTextMs": 4774,
+  "status": [
+   "Mirra đang trả lời…"
+  ],
+  "answer": "Mirra:\nMirra tìm được 3 chân váy màu đen dưới 800.000đ:\n\n- **Genevieve Skirt** — 515.000đ; mini chữ A, vải jacquard dệt hoa nổi.\n- **Ines Skirt** — 745.000đ; mini dáng chữ A, đứng phom.\n- **Poppy Skirt** — giá khuyến mãi 785.000đ; mini dáng bí bồng nhẹ.\n\nCả 3 hiện đều còn màu đen và size S, M, L, XL.\n\nGợi ý từ Mirra\n3 sản phẩm\n\nPoppy Skirt\n\nGiá khuyến mãi\n785.000đ\n\nXem\n\nInes Skirt\n\n745.000đ\n\nXem\n\nGenevieve Skirt\n\n515.000đ\n\nXem",
+  "cards": [
+   {
+    "name": "Poppy Skirt",
+    "price": "Giá khuyến mãi\n785.000đ",
+    "href": "/products/poppy-skirt",
+    "img": 720
+   },
+   {
+    "name": "Ines Skirt",
+    "price": "745.000đ",
+    "href": "/products/ines-skirt",
+    "img": 720
+   },
+   {
+    "name": "Genevieve Skirt",
+    "price": "515.000đ",
+    "href": "/products/genevieve-skirt",
+    "img": 720
+   }
+  ]
+ },
+ "M3": {
+  "ms": 6650,
+  "growthSteps": 4,
+  "firstTextMs": 3774,
+  "status": [
+   "Mirra đang trả lời…"
+  ],
+  "answer": "Mirra:\nMẫu **Venus Maxi Dress** hiện còn các màu **Đen, Vàng đồng, Hồng** và các size **S, M, L, XL** bạn nhé.\n\nGợi ý từ Mirra\n1 sản phẩm\n\nVenus Maxi Dress\n\n1.170.000đ\n\nXem"
+ },
+ "M4": {
+  "ms": 8258,
+  "growthSteps": 4,
+  "firstTextMs": 6861,
+  "status": [
+   "Mirra đang trả lời…"
+  ],
+  "answer": "Mirra:\nVới chiều cao **158 cm** và cân nặng **48 kg**, size đề xuất cho **Venus Maxi Dress** là **M**. Hiện size M còn màu **Đen, Vàng đồng, Hồng** bạn nhé."
+ }
+}

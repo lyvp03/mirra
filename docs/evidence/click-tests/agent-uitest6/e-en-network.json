@@ -1,0 +1,37 @@
+{
+ "log": [
+  {
+   "t": "10:09:11.518",
+   "method": "POST",
+   "path": "CORE/auth/refresh",
+   "status": 200,
+   "bearer": null,
+   "guest": null
+  },
+  {
+   "t": "10:09:11.534",
+   "method": "GET",
+   "path": "CORE/me",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:09:11.564",
+   "method": "GET",
+   "path": "CORE/cart",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:09:13.514",
+   "method": "GET",
+   "path": "AI/chat/conversations/a0deb181-7321-4dd4-8037-ab6d8c2d7306/messages",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  }
+ ],
+ "sse": []
+}

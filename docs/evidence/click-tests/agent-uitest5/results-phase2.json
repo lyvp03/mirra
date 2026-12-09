@@ -1,0 +1,72 @@
+[
+  {
+    "step": "C1 Sửa họ tên + SĐT, Lưu thay đổi",
+    "expected": "Banner 'Đã lưu thay đổi.', header và lời chào hiện tên mới",
+    "ok": "ĐẠT",
+    "shot": "10-profile-saved.png",
+    "note": "header=true hello=true"
+  },
+  {
+    "step": "C2 Tải lại trang",
+    "expected": "Tên và SĐT mới còn trong form và header",
+    "ok": "ĐẠT",
+    "shot": "11-profile-after-reload.png",
+    "note": "name=true phone=true header=true"
+  },
+  {
+    "step": "C3 SĐT không hợp lệ '12ab'",
+    "expected": "Lỗi tại trường SĐT, không gọi PATCH /me",
+    "ok": "ĐẠT",
+    "shot": "12-profile-invalid-phone.png",
+    "note": "error=true patch=0"
+  },
+  {
+    "step": "C4 Đổi mật khẩu với mật khẩu hiện tại sai",
+    "expected": "Lỗi tại trường, vẫn đăng nhập, không có refresh thêm",
+    "ok": "ĐẠT",
+    "shot": "13-password-wrong-current.png",
+    "note": "refresh trước=2 sau=2 (3 s), stillIn=true"
+  },
+  {
+    "step": "C5 Mật khẩu mới yếu (7 ký tự)",
+    "expected": "Từ chối: 'Mật khẩu cần ít nhất 8 ký tự.' (client); API trả WEAK_PASSWORD 422",
+    "ok": "ĐẠT",
+    "shot": "14-password-weak.png",
+    "note": "client=true api=422 WEAK_PASSWORD"
+  },
+  {
+    "step": "C6a Đổi mật khẩu đúng (tab 1)",
+    "expected": "Banner thành công, vẫn ở /account/profile và còn đăng nhập sau khi tải lại",
+    "ok": "ĐẠT",
+    "shot": "17-password-changed-tab1.png",
+    "note": "18-password-changed-tab1-reload.png"
+  },
+  {
+    "step": "C6b Tab 2 cùng trình duyệt sau khi đổi mật khẩu",
+    "expected": "(quan sát) cùng cookie refresh nên có thể vẫn đăng nhập",
+    "ok": "ĐẠT",
+    "shot": "20-tab2-after-change-reload.png",
+    "note": "url=http://localhost:3000/account/addresses signedIn=true (19-tab2-after-change-no-reload.png)"
+  },
+  {
+    "step": "C6c Thiết bị 2 (profile khác) tải lại sau khi đổi mật khẩu",
+    "expected": "Bị đăng xuất: chuyển tới /login?next=… hoặc trạng thái khách",
+    "ok": "ĐẠT",
+    "shot": "21-device2-after-change-reload.png",
+    "note": "url=http://localhost:3000/login?next=%2Faccount%2Faddresses guest=true"
+  },
+  {
+    "step": "C7a Đăng nhập bằng mật khẩu cũ",
+    "expected": "Từ chối 'Email hoặc mật khẩu không đúng…'",
+    "ok": "ĐẠT",
+    "shot": "22-login-old-password-refused.png",
+    "note": "status=401"
+  },
+  {
+    "step": "C7b Đăng nhập bằng mật khẩu mới",
+    "expected": "Vào được, header hiện tên",
+    "ok": "ĐẠT",
+    "shot": "23-login-new-password-ok.png",
+    "note": "status=200 url=http://localhost:3000/account/addresses"
+  }
+]

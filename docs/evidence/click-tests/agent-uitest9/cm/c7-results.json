@@ -1,0 +1,59 @@
+{
+ "expire": {
+  "expired": 1,
+  "now": "2026-12-04T05:39:52.391000Z"
+ },
+ "latePay": {
+  "outcome": "LATE_PAID_REFUND",
+  "reference": "DEV261204052354312617"
+ },
+ "orderA": {
+  "status": "CANCELLED",
+  "payment_status": "REFUND_REQUIRED"
+ },
+ "mobile": {
+  "scroll": {
+   "scrollWidth": 390,
+   "clientWidth": 390
+  },
+  "qr": {
+   "x": 83,
+   "y": 172,
+   "width": 224,
+   "height": 224
+  },
+  "copy": {
+   "x": 253,
+   "y": 618,
+   "width": 121,
+   "height": 36
+  },
+  "openPayos": {
+   "x": 16,
+   "y": 839,
+   "width": 358,
+   "height": 44
+  },
+  "cancel": {
+   "x": 16,
+   "y": 895,
+   "width": 358,
+   "height": 44
+  },
+  "countdown": "14:59",
+  "countdownBox": {
+   "x": 162.734375,
+   "y": 480,
+   "width": 64.5,
+   "height": 32
+  },
+  "amount": [
+   "525.000đ"
+  ],
+  "countdownFont": "24px"
+ },
+ "payM": {
+  "outcome": "PAID",
+  "reference": "DEV261204052400947248"
+ }
+}

@@ -1,0 +1,205 @@
+{
+ "results": [
+  {
+   "id": "mob-01",
+   "flow": "5-Mobile",
+   "title": "Home 390 px: no sideways scroll, photos load",
+   "status": "PASS",
+   "detail": "{\"images\":23}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\mob-01.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "mob-02",
+   "flow": "5-Mobile",
+   "title": "Menu drawer → 'Đầm & váy liền': 73 products, 2 columns",
+   "status": "PASS",
+   "detail": "{\"items\":[\"Mới\",\"Áo\",\"Áo sơ mi & áo kiểu\",\"Áo thun & croptop\",\"Áo len & cardigan\",\"Quần\",\"Chân váy\",\"Đầm & váy liền\",\"Jumpsuit\",\"Áo khoác\",\"Giày dép\",\"Túi xách\",\"Sale\"]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\mob-02.png",
+   "url": "http://localhost:3000/products?category=dam-vay-lien"
+  },
+  {
+   "id": "mob-03",
+   "flow": "5-Mobile",
+   "title": "'Lọc' drawer: colour Đen + 'Có thử đồ AI' → count = API, 'Lọc (2)'",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\mob-03.png",
+   "url": "http://localhost:3000/products?category=dam-vay-lien&color=%C4%90en&try_on=true"
+  },
+  {
+   "id": "mob-04",
+   "flow": "5-Mobile",
+   "title": "Search 'vay lua' (no accents): preview count = API, results page",
+   "status": "PASS",
+   "detail": "{\"api\":14}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\mob-04.png",
+   "url": "http://localhost:3000/products?q=vay+lua"
+  },
+  {
+   "id": "mob-05",
+   "flow": "5-Mobile",
+   "title": "Product page venus: one column, colours, sizes, size guide drawer fits",
+   "status": "PASS",
+   "detail": "{\"box\":{\"x\":0,\"y\":0,\"width\":390.22222900390625,\"height\":844},\"tableW\":[342,342]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\mob-05.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "mob-06",
+   "flow": "5-Mobile",
+   "title": "Chat launcher (icon) → full-screen panel about the product, product chips",
+   "status": "PASS",
+   "detail": "{\"box\":{\"x\":0,\"y\":0,\"width\":390.22222900390625,\"height\":844},\"about\":\"Đang hỏi về: Venus Maxi Dress\",\"chips\":[\"Mẫu này còn màu và size nào?\",\"Tư vấn size mẫu này giúp mình\",\"Chính sách đổi trả thế nào?\"],\"ai\":[\"04:55:13 POST /chat/guest-sessions\",\"04:55:13 POST /chat/conversations\"]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\mob-06.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "mob-07",
+   "flow": "5-Mobile",
+   "title": "M5 (product chip) \"Chính sách đổi trả thế nào?\": streamed answer in the full-screen panel",
+   "status": "PASS",
+   "detail": "{\"ms\":6842,\"steps\":7,\"answer\":\"Mirra:\\nMirra hỗ trợ đổi/trả trong vòng 7 ngày kể từ khi bạn nhận hàng. Sản phẩm cần còn nguyên tem mác, chưa qua sử dụng hoặc giặt, không dính bẩn hay mùi lạ; hàng giảm giá từ 50% trở lên và đồ lót không áp dụng đổi trả vì lý do vệ sinh.\\n\\nBạn liên hệ Mirra qua chat hoặc email, gửi mã đơn và ảnh sản phẩm để được hướng dẫn. Nếu đổi vì lý do cá nhân như đổi size hoặc mẫu, bạn chịu phí gửi trả; nếu sản phẩm lỗi hoặc shop giao sai, Mirra chịu phí.\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\mob-07.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "mob-08",
+   "flow": "5-Mobile",
+   "title": "Reload, open bella-skirt, size guide → 'Đã mở cuộc trò chuyện mới về …', size hint; count conversation requests",
+   "status": "PASS",
+   "detail": "{\"notice\":\"Đã mở cuộc trò chuyện mới về Bella Skirt\",\"hint\":true,\"calls\":[\"04:55:21 POST /chat/conversations\"]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\mob-08.png",
+   "url": "http://localhost:3000/products/bella-skirt"
+  },
+  {
+   "id": "mob-09",
+   "flow": "5-Mobile",
+   "title": "Close chat (X) on mobile; page usable, no sideways scroll",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\mob-09.png",
+   "url": "http://localhost:3000/products/bella-skirt"
+  },
+  {
+   "id": "mob-10",
+   "flow": "5-Mobile",
+   "title": "FAQ on mobile: questions open, no sideways scroll, ask box",
+   "status": "PASS",
+   "detail": "{\"open\":true}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\mob-10.png",
+   "url": "http://localhost:3000/faq"
+  },
+  {
+   "id": "mob-11",
+   "flow": "5-Mobile",
+   "title": "Sign in on mobile → account in header, chat launcher hidden",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\mob-11.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "mob-12",
+   "flow": "5-Mobile",
+   "title": "Sign out on mobile",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\mob-12.png",
+   "url": "http://localhost:3000/"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 5,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 5,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 7,
+   "tab": "tab1",
+   "kind": "requestfailed",
+   "text": "http://localhost:8001/ai/v1/chat/conversations/57427710-aa35-4d02-87b3-b0c942203ee5/messages net::ERR_ABORTED",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 8,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 8,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 8,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products/bella-skirt"
+  },
+  {
+   "step": 8,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products/bella-skirt"
+  },
+  {
+   "step": 10,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/faq"
+  },
+  {
+   "step": 10,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/faq"
+  },
+  {
+   "step": 11,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 11,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  }
+ ]
+}

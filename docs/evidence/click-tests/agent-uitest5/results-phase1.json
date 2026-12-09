@@ -1,0 +1,44 @@
+[
+  {
+    "step": "A1 Đăng ký tài khoản",
+    "expected": "Màn 'Kiểm tra hộp thư', header hiện tên (đã đăng nhập)",
+    "ok": "ĐẠT",
+    "shot": "03-register-check-inbox.png",
+    "note": "signedIn=true"
+  },
+  {
+    "step": "A2 Mở link xác thực từ outbox",
+    "expected": "'Email đã được xác thực'",
+    "ok": "ĐẠT",
+    "shot": "04-verify-email.png",
+    "note": ""
+  },
+  {
+    "step": "A3 Hồ sơ hiện 'Đã xác thực'",
+    "expected": "Nhãn xanh 'Đã xác thực' dưới email",
+    "ok": "ĐẠT",
+    "shot": "05-profile-verified.png",
+    "note": ""
+  },
+  {
+    "step": "B1 Khách mở /account/profile",
+    "expected": "Chuyển tới /login?next=%2Faccount%2Fprofile",
+    "ok": "ĐẠT",
+    "shot": "06-guest-redirect-login-next.png",
+    "note": "http://localhost:3000/login?next=%2Faccount%2Fprofile"
+  },
+  {
+    "step": "B2 Đăng nhập với ?next=",
+    "expected": "Về lại /account/profile, tiêu đề 'Hồ sơ'",
+    "ok": "ĐẠT",
+    "shot": "07-after-login-back-on-profile.png",
+    "note": "http://localhost:3000/account/profile"
+  },
+  {
+    "step": "B3 /login?next=//evil.test/",
+    "expected": "Đăng nhập xong về '/' (trang chủ), không rời site",
+    "ok": "ĐẠT",
+    "shot": "09-after-login-evil-next.png",
+    "note": "http://localhost:3000/"
+  }
+]

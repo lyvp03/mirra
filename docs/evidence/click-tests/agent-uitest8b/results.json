@@ -1,0 +1,345 @@
+{
+  "EMAIL": "uitest8b-1796281984641@example.com",
+  "code": "2612030009",
+  "log": [
+    {
+      "step": "1z list titles",
+      "ok": true,
+      "info": {
+        "n": 24,
+        "titles": [
+          "Sloane Skirt",
+          "Poppy Skirt",
+          "Daisy Skirt",
+          "Marisol Skirt",
+          "Odette Skirt",
+          "Genevieve Skirt",
+          "Juliette Skirt",
+          "Bella Skirt",
+          "Peony Skirt",
+          "Serena Skirt",
+          "Eloise Skirt",
+          "Molly Skirt",
+          "Willow Skirt",
+          "Florence Skirt",
+          "Stella Skirt",
+          "Millie Skirt",
+          "Penny Skirt",
+          "Ines Skirt",
+          "Scarlett Skirt",
+          "Honey Skirt",
+          "Joan Skirt",
+          "Wren Skirt",
+          "Monica Skirt",
+          "Delphine Skirt"
+        ],
+        "hrefs": [
+          "/products/sloane-skirt",
+          "/products/poppy-skirt",
+          "/products/daisy-skirt",
+          "/products/marisol-skirt",
+          "/products/odette-skirt",
+          "/products/genevieve-skirt",
+          "/products/juliette-skirt",
+          "/products/bella-skirt",
+          "/products/peony-skirt",
+          "/products/serena-skirt",
+          "/products/eloise-skirt",
+          "/products/molly-skirt",
+          "/products/willow-skirt",
+          "/products/florence-skirt",
+          "/products/stella-skirt",
+          "/products/millie-skirt",
+          "/products/penny-skirt",
+          "/products/ines-skirt",
+          "/products/scarlett-skirt",
+          "/products/honey-skirt",
+          "/products/joan-skirt",
+          "/products/wren-skirt",
+          "/products/monica-skirt",
+          "/products/delphine-skirt"
+        ]
+      }
+    },
+    {
+      "step": "1a swatch changes photo",
+      "ok": true,
+      "info": {
+        "before": "http://127.0.0.1:9000/products/nadia-top/den-1.webp",
+        "after": "http://127.0.0.1:9000/products/lulu-tee/trang-1.webp",
+        "swatchBox": {
+          "x": 231,
+          "y": 596,
+          "w": 24,
+          "h": 24
+        },
+        "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest8b\\shots\\01-list-swatch.png"
+      }
+    },
+    {
+      "step": "1b photo tap -> product page",
+      "ok": true,
+      "info": {
+        "url": "http://localhost:3000/products/poppy-skirt?color=Xanh+navy",
+        "name": "Poppy Skirt"
+      }
+    },
+    {
+      "step": "1c pick size",
+      "ok": true,
+      "info": {
+        "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest8b\\shots\\02-product-size.png"
+      }
+    },
+    {
+      "step": "1d add to cart",
+      "ok": true,
+      "info": {
+        "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest8b\\shots\\03-added.png"
+      }
+    },
+    {
+      "step": "1e Mua ngay -> /checkout 1 line",
+      "ok": true,
+      "info": {
+        "heading": "Đơn hàng (1 sản phẩm)",
+        "name2": "Sloane Skirt",
+        "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest8b\\shots\\04-checkout-1line.png"
+      }
+    },
+    {
+      "step": "1f cart: 2 lines, select both, Thanh toán (2)",
+      "ok": true,
+      "info": {
+        "lines": 2,
+        "button": "Thanh toán (2)",
+        "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest8b\\shots\\05-cart.png"
+      }
+    },
+    {
+      "step": "2a scrollWidth before fill",
+      "ok": true,
+      "info": {
+        "scrollWidth": 390,
+        "innerWidth": 390
+      }
+    },
+    {
+      "step": "2b ward search + fee appears",
+      "ok": true,
+      "info": {
+        "search": "Phườ",
+        "optionsAfterSearch": 47,
+        "feeHintBefore": true,
+        "summaryAfter": "Tạm tính1.520.000đPhí giao hàngMiễn phíkhoảng 65.2 km từ khoĐơn của bạn được miễn phí giao hàng.Tổng thanh toán1.520.000đĐặt hàngBấm Đặt hàng là bạn đồng ý với chính sách đổi trả và bảo mật của Mirra.",
+        "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest8b\\shots\\06-checkout-ward-fee.png"
+      }
+    },
+    {
+      "step": "2c street typing not covered by launcher",
+      "ok": true,
+      "info": {
+        "street": {
+          "x": 16,
+          "y": 400,
+          "w": 358,
+          "h": 44
+        },
+        "launcher": {
+          "x": 326,
+          "y": 703,
+          "w": 48,
+          "h": 48
+        },
+        "launcherVisible": true,
+        "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest8b\\shots\\07-checkout-street-focus.png"
+      }
+    },
+    {
+      "step": "2d no horizontal scroll",
+      "ok": true,
+      "info": {
+        "scrollWidth": 390,
+        "innerWidth": 390
+      }
+    },
+    {
+      "step": "2e sticky summary at bottom",
+      "ok": true,
+      "info": {
+        "summaryBox": {
+          "x": 0,
+          "y": 767,
+          "w": 390,
+          "h": 77
+        },
+        "css": {
+          "position": "fixed",
+          "bottom": "0px"
+        }
+      }
+    },
+    {
+      "step": "2f launcher does not cover total/place button",
+      "ok": true,
+      "info": {
+        "launcher": {
+          "x": 326,
+          "y": 703,
+          "w": 48,
+          "h": 48
+        },
+        "placeBtn": {
+          "x": 258,
+          "y": 784,
+          "w": 116,
+          "h": 44
+        },
+        "total": {
+          "x": 16,
+          "y": 785,
+          "w": 105,
+          "h": 16
+        },
+        "launcherVisible": true,
+        "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest8b\\shots\\08-checkout-bottom.png"
+      }
+    },
+    {
+      "step": "2g tap targets >= 44px",
+      "ok": false,
+      "info": {
+        "placeOrder": {
+          "x": 258,
+          "y": 784,
+          "w": 116,
+          "h": 44
+        },
+        "launcher": {
+          "x": 326,
+          "y": 703,
+          "w": 48,
+          "h": 48
+        },
+        "backToCart": {
+          "x": 245,
+          "y": -336,
+          "w": 129,
+          "h": 36
+        }
+      }
+    },
+    {
+      "step": "3a S09 readable, code+total visible, no h-scroll",
+      "ok": true,
+      "info": {
+        "status": 201,
+        "code": "2612030009",
+        "url": "http://localhost:3000/checkout/success/2612030009",
+        "codeVisible": true,
+        "totalVisible": true,
+        "dims": {
+          "scrollWidth": 390,
+          "innerWidth": 390
+        },
+        "buttons": {
+          "Xem trạng thái đơn": {
+            "x": 100,
+            "y": 544,
+            "w": 190,
+            "h": 44
+          },
+          "Tiếp tục mua sắm": {
+            "x": 104,
+            "y": 600,
+            "w": 181,
+            "h": 44
+          }
+        },
+        "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest8b\\shots\\10-s09-placed.png"
+      }
+    },
+    {
+      "step": "3b e-mail with tracking link",
+      "ok": true,
+      "info": {
+        "files": [
+          "20261203-071315-868550-uitest8b-1796281984641@example.com.html"
+        ],
+        "trackUrl": "http://localhost:3000/orders/2612030009?token=<redacted>"
+      }
+    },
+    {
+      "step": "3c S10 detail readable + timeline",
+      "ok": true,
+      "info": {
+        "dims": {
+          "scrollWidth": 390,
+          "innerWidth": 390
+        },
+        "timeline": true,
+        "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest8b\\shots\\11-s10-detail.png"
+      }
+    },
+    {
+      "step": "3d cancel dialog usable",
+      "ok": true,
+      "info": {
+        "cancelBtn": {
+          "x": 16,
+          "y": 632,
+          "w": 113,
+          "h": 44
+        },
+        "dialog": {
+          "x": 16,
+          "y": 265,
+          "w": 358,
+          "h": 314
+        },
+        "dims": {
+          "scrollWidth": 390,
+          "innerWidth": 390
+        },
+        "chip": {
+          "x": 40,
+          "y": 415,
+          "w": 59,
+          "h": 36
+        },
+        "chipChecked": true,
+        "confirm": {
+          "x": 239,
+          "y": 511,
+          "w": 111,
+          "h": 44
+        },
+        "keep": {
+          "x": 117,
+          "y": 511,
+          "w": 110,
+          "h": 44
+        },
+        "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest8b\\shots\\12-s10-cancel-dialog.png"
+      }
+    },
+    {
+      "step": "3e cancelled",
+      "ok": true,
+      "info": {
+        "status": 204,
+        "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest8b\\shots\\13-s10-cancelled.png"
+      }
+    },
+    {
+      "step": "CRASH",
+      "ok": false,
+      "info": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('form[aria-labelledby=\\'resend-title\\']') to be visible\u001b[22m\n"
+    }
+  ],
+  "errors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ]
+}

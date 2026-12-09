@@ -1,0 +1,107 @@
+{
+ "results": [
+  {
+   "id": "d2-01",
+   "title": "1366 no chat: header layout (for comparison)",
+   "status": "PASS",
+   "detail": "{\"navVisible\":true}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d2-02",
+   "title": "1366 chat open on Raven: choose size L (label) while chat open",
+   "status": "PASS",
+   "detail": "{\"checked\":true,\"chat\":true}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d2-03",
+   "title": "1366 chat open: 'Hướng dẫn chọn size' opens the drawer",
+   "status": "PASS",
+   "detail": "{\"guide\":{\"x\":0,\"y\":0,\"width\":440,\"height\":768},\"chat\":false}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d2-04",
+   "title": "Close the size guide with its close button; chat still open",
+   "status": "PASS",
+   "detail": "{\"chat\":true}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d2-05",
+   "title": "1366 chat open: header menu button (hamburger) opens the category menu",
+   "status": "PASS",
+   "detail": "{\"dialogs\":[\"Danh mục Mới Áo Áo sơ mi & áo kiểu Áo th\"]}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d2-06",
+   "title": "Close menu (Esc); open chat again if closed",
+   "status": "PASS",
+   "detail": "{\"chatOpenAfterEsc\":true}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d2-07",
+   "title": "Tab B on /products: opens chat, shows the same conversation (Raven)",
+   "status": "PASS",
+   "detail": "{\"about\":\"Đang hỏi về: Raven Mini Dress\"}",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "id": "d2-08",
+   "title": "M1 (Raven, chip) \"Mẫu này còn màu và size nào?\": streamed; tab B locked",
+   "status": "PASS",
+   "detail": "{\"ms\":8942,\"steps\":5,\"firstTextMs\":6448,\"status\":[\"Mirra đang trả lời…\",\"Đang xem chi tiết sản phẩm…\"],\"lockB\":{\"shown\":true,\"disabled\":true},\"markdown\":[],\"answer\":\"Mirra:\\nRaven Mini Dress hiện còn màu Đen size S, M, L và màu Kem size S, M, L, XL bạn nhé.\\n\\nGợi ý từ Mirra\\n1 sản phẩm\\n\\nRaven Mini Dress\\n\\nGiá khuyến mãi\\n1.205.000đ\\nGiá gốc\\n1.510.000đ\\n\\nXem\"}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d2-09",
+   "title": "M1 compared with GET /products/raven-mini-dress",
+   "status": "PASS",
+   "detail": "{\"api\":{\"Đen\":[\"S(còn 2)\",\"M(còn 1)\",\"L\"],\"Kem\":[\"S\",\"M\",\"L\",\"XL\"]}}",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  },
+  {
+   "id": "d2-10",
+   "title": "Tab B unlocks and shows the same answer",
+   "status": "PASS",
+   "detail": "ok",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "id": "d2-11",
+   "title": "Tab A: answer bubble scrolled into view (screenshot)",
+   "status": "PASS",
+   "detail": "",
+   "url": "http://localhost:3000/products/raven-mini-dress"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 1,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 7,
+   "tab": "B",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 7,
+   "tab": "B",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  }
+ ]
+}

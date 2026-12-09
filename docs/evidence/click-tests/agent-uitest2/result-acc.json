@@ -1,0 +1,465 @@
+{
+ "results": [
+  {
+   "id": "acc-01",
+   "flow": "2-Accounts",
+   "title": "Register: empty submit → field errors, first invalid field focused and in view",
+   "status": "FAIL",
+   "detail": "missing Bạn nhập mật khẩu.",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-01.png",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "id": "acc-02",
+   "flow": "2-Accounts",
+   "title": "Register: lower fields invalid only → scrolls to and focuses that field",
+   "status": "PASS",
+   "detail": "{\"f\":{\"tag\":\"INPUT\",\"id\":\"_R_clubsivb_\",\"name\":\"password\",\"label\":\"Mật khẩu\",\"inView\":true,\"top\":288},\"mismatch\":true}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-02.png",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "id": "acc-03",
+   "flow": "2-Accounts",
+   "title": "Register: mismatch → 'Hai mật khẩu chưa khớp'",
+   "status": "PASS",
+   "detail": "{\"tag\":\"INPUT\",\"id\":\"_R_elubsivb_\",\"name\":\"confirm_password\",\"label\":\"Nhập lại mật khẩu\",\"inView\":true,\"top\":288}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-03.png",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "id": "acc-04",
+   "flow": "2-Accounts",
+   "title": "Register: 'a..b@example.com' is refused",
+   "status": "PASS",
+   "detail": "{\"msg\":\"Email\",\"url\":\"http://localhost:3000/register\",\"focus\":{\"tag\":\"INPUT\",\"id\":\"_R_8lubsivb_\",\"name\":\"email\",\"label\":\"Email\",\"inView\":true,\"top\":288},\"newMails\":0}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-04.png",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "id": "acc-05",
+   "flow": "2-Accounts",
+   "title": "Register uitest2-1796185501271@example.com (620 px window): check-inbox panel visible and focused, signed in",
+   "status": "PASS",
+   "detail": "{\"box\":{\"x\":562.3402709960938,\"y\":251.7777862548828,\"width\":210.42364501953125,\"height\":25.999984741210938},\"focus\":{\"tag\":\"H1\",\"id\":\"\",\"name\":null,\"label\":\"Kiểm tra hộp thư của bạn\",\"inView\":true,\"top\":252},\"bannerCount\":0}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-05.png",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "id": "acc-06",
+   "flow": "2-Accounts",
+   "title": "Resend → 'Đã gửi lại email...' and a second mail in the outbox",
+   "status": "PASS",
+   "detail": "[\"20261202-042509-242955-uitest2-1796185501271@example.com.html\",\"20261202-042510-537419-uitest2-1796185501271@example.com.html\"]",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-06.png",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "id": "acc-07",
+   "flow": "2-Accounts",
+   "title": "Home shows the 'verify your e-mail' banner",
+   "status": "PASS",
+   "detail": "Email của bạn chưa được xác thực. Thử đồ AI mở sau khi xác thực.\n\nGửi lại email",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-07.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "acc-08",
+   "flow": "2-Accounts",
+   "title": "Open the link from the outbox → 'Email đã được xác thực', banner gone",
+   "status": "PASS",
+   "detail": "http://localhost:3000/verify-email?token=…",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-08.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "acc-09",
+   "flow": "2-Accounts",
+   "title": "Open the used link again → 'Link xác thực đã hết hạn', already verified text",
+   "status": "PASS",
+   "detail": "Link xác thực đã hết hạn\n\nLink chỉ dùng được trong 24 giờ và một lần. Email của bạn đã được xác thực, bạn không cần làm gì thêm.\n\nVề trang chủ",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-09.png",
+   "url": "http://localhost:3000/verify-email?token=<redacted>"
+  },
+  {
+   "id": "acc-10",
+   "flow": "2-Accounts",
+   "title": "Reload keeps the session",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-10.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "acc-11",
+   "flow": "2-Accounts",
+   "title": "Second tab is signed in too",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-11.png",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "id": "acc-12",
+   "flow": "2-Accounts",
+   "title": "Sign out in tab 1 (account menu) → signed out",
+   "status": "PASS",
+   "detail": "Test Giao Diện\nuitest2-1796185501271@example.com\nĐăng xuất",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-12.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "acc-13",
+   "flow": "2-Accounts",
+   "title": "Tab 2 reaches signed-out state without reload",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-13.png",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "id": "acc-14",
+   "flow": "2-Accounts",
+   "title": "Register with the taken e-mail → message at the field with sign-in / reset links",
+   "status": "PASS",
+   "detail": "{\"tag\":\"INPUT\",\"id\":\"_R_8lubsivb_\",\"name\":\"email\",\"label\":\"Email\",\"inView\":true,\"top\":288}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-14.png",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "id": "acc-15",
+   "flow": "2-Accounts",
+   "title": "Wrong password → 'Còn 4 lần thử trước khi tạm khóa.'",
+   "status": "PASS",
+   "detail": "{\"tag\":\"INPUT\",\"id\":\"_R_8lubsivb_\",\"name\":\"password\",\"label\":\"Mật khẩu\",\"inView\":true,\"top\":288}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-15.png",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "id": "acc-16",
+   "flow": "2-Accounts",
+   "title": "Right password → signed in, back home",
+   "status": "PASS",
+   "detail": "http://localhost:3000/login",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-16.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "acc-17",
+   "flow": "2-Accounts",
+   "title": "Made-up e-mail: 5 wrong passwords count down to the lock",
+   "status": "FAIL",
+   "detail": "1st: expected \"Email hoặc mật khẩu không đúng. Còn 4 lần thử trước khi tạm khóa.\", got \"(no alert)\"",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-17.png",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "id": "acc-18",
+   "flow": "2-Accounts",
+   "title": "6th attempt → locked until a time, with a reset link",
+   "status": "PASS",
+   "detail": "Bạn đã nhập sai mật khẩu 5 lần. Tài khoản tạm khóa đến 11:42, hoặc đặt lại mật khẩu ngay.",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-18.png",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "id": "acc-19",
+   "flow": "2-Accounts",
+   "title": "Forgot password → neutral 'Nếu email có tài khoản...' message",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-19.png",
+   "url": "http://localhost:3000/reset-password"
+  },
+  {
+   "id": "acc-20",
+   "flow": "2-Accounts",
+   "title": "Reset link from outbox: mismatch error, then save → 'Đã lưu mật khẩu mới'",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-20.png",
+   "url": "http://localhost:3000/reset-password?token=<redacted>"
+  },
+  {
+   "id": "acc-21",
+   "flow": "2-Accounts",
+   "title": "Old password refused after the reset",
+   "status": "FAIL",
+   "detail": "locator.innerText: Timeout 10000ms exceeded.\nCall log:\n  - waiting for getByRole('main').getByRole('alert').first()\n",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-21.png",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "id": "acc-22",
+   "flow": "2-Accounts",
+   "title": "New password signs in",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-22.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "acc-23",
+   "flow": "2-Accounts",
+   "title": "Used reset link → 'Link đặt lại không dùng được'",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc-23.png",
+   "url": "http://localhost:3000/reset-password?token=<redacted>"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "step": 9,
+   "tab": "tab1",
+   "kind": "http400",
+   "text": "POST http://localhost:8000/api/v1/auth/verify-email",
+   "url": "http://localhost:3000/verify-email?token=<redacted>"
+  },
+  {
+   "step": 9,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+   "url": "http://localhost:3000/verify-email?token=<redacted>"
+  },
+  {
+   "step": 14,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "step": 14,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "step": 14,
+   "tab": "tab1",
+   "kind": "http409",
+   "text": "POST http://localhost:8000/api/v1/auth/register",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "step": 14,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 409 (Conflict)",
+   "url": "http://localhost:3000/register"
+  },
+  {
+   "step": 15,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 15,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 15,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/login",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 15,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/login",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/login",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/login",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/login",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/login",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 18,
+   "tab": "tab1",
+   "kind": "http429",
+   "text": "POST http://localhost:8000/api/v1/auth/login",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 18,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 19,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 19,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 20,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/reset-password?token=<redacted>"
+  },
+  {
+   "step": 20,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/reset-password?token=<redacted>"
+  },
+  {
+   "step": 21,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 21,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 21,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/login",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 21,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/login"
+  },
+  {
+   "step": 23,
+   "tab": "tab1",
+   "kind": "http400",
+   "text": "POST http://localhost:8000/api/v1/auth/password/reset",
+   "url": "http://localhost:3000/reset-password?token=<redacted>"
+  },
+  {
+   "step": 23,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+   "url": "http://localhost:3000/reset-password?token=<redacted>"
+  }
+ ]
+}

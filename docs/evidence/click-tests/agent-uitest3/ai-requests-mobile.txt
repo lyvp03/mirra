@@ -1,0 +1,8 @@
+2026-12-02T05:34:01.546Z POST /chat/guest-sessions 201
+2026-12-02T05:34:01.636Z POST /chat/conversations 201
+2026-12-02T05:34:02.249Z POST /chat/conversations/fa437d9d-eb61-48b4-8996-cc36daa40119/messages 200
+2026-12-02T05:34:10.523Z FAILED POST http://localhost:8001/ai/v1/chat/conversations/fa437d9d-eb61-48b4-8996-cc36daa40119/messages net::ERR_ABORTED
+2026-12-02T05:34:11.295Z POST /chat/conversations/fa437d9d-eb61-48b4-8996-cc36daa40119/messages 200
+2026-12-02T05:34:20.000Z FAILED POST http://localhost:8001/ai/v1/chat/conversations/fa437d9d-eb61-48b4-8996-cc36daa40119/messages net::ERR_ABORTED
+2026-12-02T05:35:03.717Z GET /chat/conversations/fa437d9d-eb61-48b4-8996-cc36daa40119/messages 200
+2026-12-02T05:35:21.589Z GET /chat/conversations/fa437d9d-eb61-48b4-8996-cc36daa40119/messages 200

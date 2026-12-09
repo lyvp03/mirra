@@ -1,0 +1,574 @@
+{
+ "results": [
+  {
+   "step": "9",
+   "name": "đăng ký + xác thực (khách 2)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "9",
+   "name": "radio VietQR bật được",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "9",
+   "name": "gợi ý 'thanh toán trong 15 phút'",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "9",
+   "name": "khách đăng nhập đặt VietQR",
+   "ok": true,
+   "info": {
+    "code": "2612040048",
+    "total": "525.000đ"
+   }
+  },
+  {
+   "step": "9",
+   "name": "/account/orders: thẻ có 'Thanh toán ngay' → S08 đúng đơn",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "9",
+   "name": "S18 cũng có nút Thanh toán ngay",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "11",
+   "name": "S08 ?from=payos: 'Đang kiểm tra thanh toán…' rồi về bình thường",
+   "ok": false,
+   "info": "locator.waitFor: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText(/^1[45]:[0-5]d$/) to be visible\u001b[22m\n"
+  },
+  {
+   "step": "9",
+   "name": "dev pay → S18 reload hiện Đã thanh toán, hết nút Thanh toán ngay",
+   "ok": true,
+   "info": "PAID"
+  },
+  {
+   "step": "12",
+   "name": "webhook sai chữ ký → 400 INVALID_SIGNATURE",
+   "ok": true,
+   "info": "400 {\"type\":\"https://mirra.example/errors/invalid-signature\",\"title\":\"Invalid signature\",\"status\":400,\"code\":\"INVALID_SIGNATURE\",\"detail\":\"The signature d"
+  }
+ ],
+ "coreLog": [
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 401,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/register",
+   "status": 201,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/login",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/verify-email",
+   "status": 204,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "PUT",
+   "path": "/cart/items/48a3b910-d163-5aba-b0c0-092cffa9b98f",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/products/fleur-top",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/me/addresses",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/checkout/quote",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/provinces",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/provinces/01/wards",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/checkout/quote",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/orders",
+   "status": 201,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/me/addresses",
+   "status": 201,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders/2612040048/payment",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders/2612040048/payment/stream",
+   "status": 200,
+   "orderToken": false,
+   "auth": true,
+   "accept": "sse"
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders/2612040048/payment/stream",
+   "status": "FAILED net::ERR_ABORTED"
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders?page=1",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders/2612040048/payment",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders/2612040048/payment/stream",
+   "status": 200,
+   "orderToken": false,
+   "auth": true,
+   "accept": "sse"
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders/2612040048/payment/stream",
+   "status": "FAILED net::ERR_ABORTED"
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders/2612040048",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "11",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "11",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "11",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "11",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders/2612040048/payment",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "11",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders/2612040048/payment/stream",
+   "status": 200,
+   "orderToken": false,
+   "auth": true,
+   "accept": "sse"
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders/2612040048/payment/stream",
+   "status": "FAILED net::ERR_ABORTED"
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "node",
+   "method": "POST",
+   "path": "/dev/payos/pay",
+   "status": 200,
+   "outcome": "PAID"
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders/2612040048",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer2",
+   "method": "GET",
+   "path": "/orders/2612040048",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "12",
+   "tag": "node",
+   "method": "POST",
+   "path": "/payments/payos/webhook",
+   "status": 400,
+   "outcome": "INVALID_SIGNATURE"
+  }
+ ],
+ "timings": {
+  "step9_pay_to_s18_paid_ms": 1442
+ }
+}

@@ -1,0 +1,230 @@
+{
+ "results": [
+  {
+   "id": "cat2-01",
+   "flow": "1-Catalog",
+   "title": "Search overlay: accent-free 'dam' preview count = API (75)",
+   "status": "PASS",
+   "detail": "{\"focused\":true,\"txt\":\"75 kết quả cho \\\"dam\\\"\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-01.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "cat2-02",
+   "flow": "1-Catalog",
+   "title": "Enter → list 'Kết quả cho \"dam\"' with the same count",
+   "status": "PASS",
+   "detail": "{\"url\":\"http://localhost:3000/products?q=dam\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-02.png",
+   "url": "http://localhost:3000/products?q=dam"
+  },
+  {
+   "id": "cat2-03",
+   "flow": "1-Catalog",
+   "title": "Search 'ao len' (no accents) preview = API; recent searches listed",
+   "status": "PASS",
+   "detail": "{\"prefilled\":\"dam\",\"recent\":\"TÌM GẦN ĐÂY\\ndam\\nXóa lịch sử tìm\",\"txt\":\"3 kết quả cho \\\"ao len\\\"\",\"apiNames\":[\"Chân Váy Mini Thêu Logo\",\"Áo Polo Len Kẻ Ngang\",\"Chân Váy Lụa Suông Maxi\"]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-03.png",
+   "url": "http://localhost:3000/products?q=dam"
+  },
+  {
+   "id": "cat2-04",
+   "flow": "1-Catalog",
+   "title": "90-letter word in overlay: 'không tìm thấy', no sideways scroll",
+   "status": "PASS",
+   "detail": "{\"box\":{\"x\":0,\"y\":0,\"width\":1335.111083984375,\"height\":620},\"fieldScroll\":[1023,1023]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-04.png",
+   "url": "http://localhost:3000/products?q=dam"
+  },
+  {
+   "id": "cat2-05",
+   "flow": "1-Catalog",
+   "title": "90-letter word results page: empty state wraps, no sideways scroll",
+   "status": "PASS",
+   "detail": "{\"wide\":[]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-05.png",
+   "url": "http://localhost:3000/products?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccccccccc"
+  },
+  {
+   "id": "cat2-06",
+   "flow": "1-Catalog",
+   "title": "Product page venus-maxi-dress: name, price = API, colours, photos load",
+   "status": "PASS",
+   "detail": "{\"name\":\"Đầm Lụa Yếm Xếp Nếp Đuôi Cá\",\"title\":\"Đầm Lụa Yếm Xếp Nếp Đuôi Cá · Mirra\",\"images\":7}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-06.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "cat2-07",
+   "flow": "1-Catalog",
+   "title": "Gallery: two columns, fits the window height",
+   "status": "PASS",
+   "detail": "{\"list\":[186,109,394,492],\"items\":[[186,109,394,492]],\"vh\":620}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-07.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "cat2-08",
+   "flow": "1-Catalog",
+   "title": "Change colour (swatch Hồng) → photos change to that colour",
+   "status": "PASS",
+   "detail": "{\"before\":\"000/products/venus-maxi-dress/den-1.webp\",\"after\":\"00/products/venus-maxi-dress/hong-1.webp\",\"legend\":\"Màu sắc: Hồng\",\"url\":\"http://localhost:3000/products/venus-maxi-dress\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-08.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "cat2-09",
+   "flow": "1-Catalog",
+   "title": "Sizes: Hồng S–XL; Đen S → low-stock line 'Chỉ còn 2 sản phẩm size S màu Đen'",
+   "status": "PASS",
+   "detail": "{\"pink\":[\"S\",\"M\",\"L\",\"XL\"],\"black\":[\"S\",\"M\",\"L\",\"XL, hết hàng(disabled)\"]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-09.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "cat2-10",
+   "flow": "1-Catalog",
+   "title": "Size guide drawer: table, how to measure, ask Mirra, Esc closes",
+   "status": "PASS",
+   "detail": "{\"headers\":[\"Size\",\"S\",\"M\",\"L\",\"XL\"],\"ask\":1,\"focusBack\":true,\"chart\":\"Áo & đầm nữ\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-10.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "cat2-11",
+   "flow": "1-Catalog",
+   "title": "Accordions open and close; shipping/returns text",
+   "status": "PASS",
+   "detail": "{\"Thông tin sản phẩm\":{\"s0\":\"true\",\"s1\":\"false\",\"s2\":\"true\",\"text\":\"\"},\"Vận chuyển và đổi trả\":{\"s0\":\"false\",\"s1\":\"true\",\"s2\":\"false\",\"text\":\"Giao nhanh nội thành Hà Nội\\nFreeship đơn từ 499.000đ trong 30 km\\nFreeship đơn từ 799.000đ trên mọi khoảng cách\\nĐổi hàng trong 7 ngày\"}}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-11.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "cat2-12",
+   "flow": "1-Catalog",
+   "title": "Related 'Có thể bạn sẽ thích': cards from the same category",
+   "status": "PASS",
+   "detail": "{\"n\":6,\"links\":[\"/products/iris-midi-dress\",\"/products/raven-mini-dress\",\"/products/ivy-midi-dress\",\"/products/carmen-midi-dress\",\"/products/adele-midi-dress\",\"/products/aria-maxi-dress\"]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-12.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "cat2-13",
+   "flow": "1-Catalog",
+   "title": "Colour filter Hồng on dresses → card shows pink photo, product opens in Hồng",
+   "status": "PASS",
+   "detail": "{\"href\":\"/products/venus-maxi-dress?color=H%E1%BB%93ng\",\"cardImg\":\".1:9000/products/venus-maxi-dress/hong-1.webp\",\"productImg\":\".1:9000/products/venus-maxi-dress/hong-1.webp\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-13.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress?color=H%E1%BB%93ng"
+  },
+  {
+   "id": "cat2-14",
+   "flow": "1-Catalog",
+   "title": "Unknown product → 404 'Không tìm thấy trang' with way home",
+   "status": "PASS",
+   "detail": "{\"status\":404,\"other\":404}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat2-14.png",
+   "url": "http://localhost:3000/trang-khong-co"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 6,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 6,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 13,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products?category=dam-vay-lien&color=H%E1%BB%93ng"
+  },
+  {
+   "step": 13,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products?category=dam-vay-lien&color=H%E1%BB%93ng"
+  },
+  {
+   "step": 14,
+   "tab": "tab1",
+   "kind": "http404",
+   "text": "GET http://localhost:3000/products/khong-co-san-pham-nay",
+   "url": "http://localhost:3000/products/venus-maxi-dress?color=H%E1%BB%93ng"
+  },
+  {
+   "step": 14,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "url": "http://localhost:3000/products/khong-co-san-pham-nay"
+  },
+  {
+   "step": 14,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products/khong-co-san-pham-nay"
+  },
+  {
+   "step": 14,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products/khong-co-san-pham-nay"
+  },
+  {
+   "step": 14,
+   "tab": "tab1",
+   "kind": "http404",
+   "text": "GET http://localhost:3000/trang-khong-co",
+   "url": "http://localhost:3000/products/khong-co-san-pham-nay"
+  },
+  {
+   "step": 14,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "url": "http://localhost:3000/trang-khong-co"
+  },
+  {
+   "step": 14,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/trang-khong-co"
+  },
+  {
+   "step": 14,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/trang-khong-co"
+  }
+ ]
+}

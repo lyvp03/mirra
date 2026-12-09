@@ -1,0 +1,125 @@
+{
+ "log": [
+  {
+   "t": "10:07:26.671",
+   "method": "POST",
+   "path": "CORE/auth/refresh",
+   "status": 200,
+   "bearer": null,
+   "guest": null
+  },
+  {
+   "t": "10:07:26.686",
+   "method": "GET",
+   "path": "CORE/me",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:07:26.716",
+   "method": "GET",
+   "path": "CORE/cart",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:07:27.363",
+   "method": "GET",
+   "path": "AI/chat/conversations/a0deb181-7321-4dd4-8037-ab6d8c2d7306/messages",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:07:29.013",
+   "method": "POST",
+   "path": "AI/chat/conversations/a0deb181-7321-4dd4-8037-ab6d8c2d7306/messages",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:07:50.967",
+   "method": "GET",
+   "path": "CORE/products/scarlett-skirt",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:07:50.969",
+   "method": "GET",
+   "path": "CORE/products/aurelia-top",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:07:52.413",
+   "method": "PUT",
+   "path": "CORE/cart/items/e0da25a0-fc85-5b09-be2a-a1b6be3b8649",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:07:52.451",
+   "method": "PUT",
+   "path": "CORE/cart/items/66952b0c-18ac-5a38-8396-03e8a0f27de0",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:07:53.922",
+   "method": "POST",
+   "path": "CORE/auth/refresh",
+   "status": 200,
+   "bearer": null,
+   "guest": null
+  },
+  {
+   "t": "10:07:53.936",
+   "method": "GET",
+   "path": "CORE/me",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:07:53.986",
+   "method": "GET",
+   "path": "CORE/cart",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:07:54.059",
+   "method": "GET",
+   "path": "CORE/products/aurelia-top",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:07:54.061",
+   "method": "GET",
+   "path": "CORE/products/poppy-skirt",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:07:54.062",
+   "method": "GET",
+   "path": "CORE/products/scarlett-skirt",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  }
+ ],
+ "sse": []
+}

@@ -1,0 +1,69 @@
+{
+ "log": [
+  {
+   "t": "10:01:59.632",
+   "method": "POST",
+   "path": "CORE/auth/refresh",
+   "status": 200,
+   "bearer": null,
+   "guest": null
+  },
+  {
+   "t": "10:01:59.649",
+   "method": "GET",
+   "path": "CORE/me",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:01:59.695",
+   "method": "GET",
+   "path": "CORE/cart",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:02:00.554",
+   "method": "GET",
+   "path": "AI/chat/conversations/a0deb181-7321-4dd4-8037-ab6d8c2d7306/messages",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:02:02.491",
+   "method": "POST",
+   "path": "AI/chat/conversations/a0deb181-7321-4dd4-8037-ab6d8c2d7306/messages",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:02:18.172",
+   "method": "POST",
+   "path": "AI/chat/actions/1b8f7656-288b-56f9-b2fa-286856fd7f9b/confirm",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:02:18.297",
+   "method": "GET",
+   "path": "CORE/cart",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "10:04:17.329",
+   "method": "GET",
+   "path": "CORE/cart",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  }
+ ],
+ "sse": []
+}

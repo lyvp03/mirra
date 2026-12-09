@@ -1,0 +1,458 @@
+[
+  {
+    "tag": "C17",
+    "t": "2026-12-03T07:04:46.678Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "C17",
+    "t": "2026-12-03T07:04:47.023Z",
+    "method": "GET",
+    "path": "/api/v1/products/joan-skirt",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C17",
+    "t": "2026-12-03T07:04:47.468Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "C17",
+    "t": "2026-12-03T07:04:47.477Z",
+    "method": "GET",
+    "path": "/api/v1/products/joan-skirt",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C17",
+    "t": "2026-12-03T07:04:48.597Z",
+    "method": "GET",
+    "path": "/api/v1/provinces",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C17",
+    "t": "2026-12-03T07:04:48.597Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"a52e6a08-2b41-519c-808c-36b0a4151de0\",\"quantity\":1}]}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"a52e6a08-2b41-519c-808c-36b0a4151de0\",\"product_id\":\"14bf0d5b-431e-54d6-9031-9e1248434012\",\"product_slug\":\"joan-skirt\",\"product_name\":\"Joan Skirt\",\"color\":\"Ghi đậm\",\"size\":\"M\",\"quantity\":1,\"unit_price\":710000,\"original_price\":710000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/joan-skirt/ghi-dam-1.webp\"}],\"subtotal\":710000,\"weight_g\":300,\"shipping\":null,\"total\":null,\"problems\":[]}"
+  },
+  {
+    "tag": "C17",
+    "t": "2026-12-03T07:04:50.625Z",
+    "method": "GET",
+    "path": "/api/v1/provinces/79/wards",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C17",
+    "t": "2026-12-03T07:04:51.454Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"a52e6a08-2b41-519c-808c-36b0a4151de0\",\"quantity\":1}],\"ward_code\":\"26732\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"a52e6a08-2b41-519c-808c-36b0a4151de0\",\"product_id\":\"14bf0d5b-431e-54d6-9031-9e1248434012\",\"product_slug\":\"joan-skirt\",\"product_name\":\"Joan Skirt\",\"color\":\"Ghi đậm\",\"size\":\"M\",\"quantity\":1,\"unit_price\":710000,\"original_price\":710000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/joan-skirt/ghi-dam-1.webp\"}],\"subtotal\":710000,\"weight_g\":300,\"shipping\":{\"fee\":40000,\"distance_km\":1777.7,\"free\":false},\"total\":750000,\"problems\":[]}"
+  },
+  {
+    "tag": "C17",
+    "t": "2026-12-03T07:04:53.161Z",
+    "method": "POST",
+    "path": "/api/v1/orders",
+    "body": "{\"lines\":[{\"variant_id\":\"a52e6a08-2b41-519c-808c-36b0a4151de0\",\"quantity\":1}],\"address\":{\"receiver_name\":\"Lê Thị Test Bảy\",\"receiver_phone\":\"0901234567\",\"ward_code\":\"26732\",\"street\":\"Số 5 ngách 3 ngõ 7\"},\"guest_email\":\"uitest7-1796281485895@example.com\",\"payment_method\":\"COD\",\"expected_total\":750000}",
+    "headers": {
+      "idempotency": "d9fac95a-c94d-4c54-aef3-5653599016d8",
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 201,
+    "response": "{\"order\":{\"id\":\"6f528285-82cf-4ffb-9804-abbf436a5d32\",\"code\":\"2612030003\",\"status\":\"AWAITING_CONFIRMATION\",\"subtotal\":710000,\"shipping_fee\":40000,\"total\":750000,\"created_at\":\"2026-12-03T07:04:53.201600Z\"},\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\",\"amount\":750000},\"order_token\":\"OVxk9heGOcNhYEOoqjLIe_SBrazJv_S7a1nsjI1c7nY\"}"
+  },
+  {
+    "tag": "C16",
+    "t": "2026-12-03T07:04:57.055Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "C16",
+    "t": "2026-12-03T07:04:57.207Z",
+    "method": "GET",
+    "path": "/api/v1/products/daisy-skirt",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C16",
+    "t": "2026-12-03T07:04:57.301Z",
+    "method": "GET",
+    "path": "/api/v1/provinces",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C16",
+    "t": "2026-12-03T07:04:57.301Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"7ce8626d-1b97-5e25-b041-c224dc8a9dac\",\"quantity\":1}]}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"7ce8626d-1b97-5e25-b041-c224dc8a9dac\",\"product_id\":\"5bbbe8a5-9b8c-584b-b5b1-258a94e0079e\",\"product_slug\":\"daisy-skirt\",\"product_name\":\"Daisy Skirt\",\"color\":\"Kem hoa nhí\",\"size\":\"M\",\"quantity\":1,\"unit_price\":615000,\"original_price\":615000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/daisy-top/kem-hoa-nhi-1.webp\"}],\"subtotal\":615000,\"weight_g\":300,\"shipping\":null,\"total\":null,\"problems\":[]}"
+  },
+  {
+    "tag": "C16",
+    "t": "2026-12-03T07:04:58.680Z",
+    "method": "GET",
+    "path": "/api/v1/provinces/01/wards",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C16",
+    "t": "2026-12-03T07:04:59.506Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"7ce8626d-1b97-5e25-b041-c224dc8a9dac\",\"quantity\":1}],\"ward_code\":\"00292\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"7ce8626d-1b97-5e25-b041-c224dc8a9dac\",\"product_id\":\"5bbbe8a5-9b8c-584b-b5b1-258a94e0079e\",\"product_slug\":\"daisy-skirt\",\"product_name\":\"Daisy Skirt\",\"color\":\"Kem hoa nhí\",\"size\":\"M\",\"quantity\":1,\"unit_price\":615000,\"original_price\":615000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/daisy-top/kem-hoa-nhi-1.webp\"}],\"subtotal\":615000,\"weight_g\":300,\"shipping\":{\"fee\":0,\"distance_km\":4.3,\"free\":true},\"total\":615000,\"problems\":[]}"
+  },
+  {
+    "tag": "C16",
+    "t": "2026-12-03T07:05:00.497Z",
+    "method": "POST",
+    "path": "/api/v1/orders",
+    "body": "{\"lines\":[{\"variant_id\":\"7ce8626d-1b97-5e25-b041-c224dc8a9dac\",\"quantity\":1}],\"address\":{\"receiver_name\":\"Lê Thị Test Bảy\",\"receiver_phone\":\"0901234567\",\"ward_code\":\"00292\",\"street\":\"Số 5 ngách 3 ngõ 7\"},\"guest_email\":\"uitest7-1796281496074@example.com\",\"payment_method\":\"COD\",\"expected_total\":615000}",
+    "headers": {
+      "idempotency": "d7e77c8e-cf9a-47e0-aad2-7a59444a4437",
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 201,
+    "response": "{\"order\":{\"id\":\"bf8afb5b-6d1d-429a-89fe-26e337115677\",\"code\":\"2612030004\",\"status\":\"AWAITING_CONFIRMATION\",\"subtotal\":615000,\"shipping_fee\":0,\"total\":615000,\"created_at\":\"2026-12-03T07:05:00.543371Z\"},\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\",\"amount\":615000},\"order_token\":\"9aDxGFVQushruapNZ8OY_09AWqH_IE0ZhIwhDNZTAqQ\"}"
+  },
+  {
+    "tag": "C16",
+    "t": "2026-12-03T07:05:00.500Z",
+    "method": "POST",
+    "path": "/api/v1/orders",
+    "body": "{\"lines\":[{\"variant_id\":\"7ce8626d-1b97-5e25-b041-c224dc8a9dac\",\"quantity\":1}],\"address\":{\"receiver_name\":\"Lê Thị Test Bảy\",\"receiver_phone\":\"0901234567\",\"ward_code\":\"00292\",\"street\":\"Số 5 ngách 3 ngõ 7\"},\"guest_email\":\"uitest7-1796281496074@example.com\",\"payment_method\":\"COD\",\"expected_total\":615000}",
+    "headers": {
+      "idempotency": "d7e77c8e-cf9a-47e0-aad2-7a59444a4437",
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 201,
+    "response": "{\"order\":{\"id\":\"bf8afb5b-6d1d-429a-89fe-26e337115677\",\"code\":\"2612030004\",\"status\":\"AWAITING_CONFIRMATION\",\"subtotal\":615000,\"shipping_fee\":0,\"total\":615000,\"created_at\":\"2026-12-03T07:05:00.543371Z\"},\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\",\"amount\":615000},\"order_token\":null}"
+  },
+  {
+    "tag": "C14-stale",
+    "t": "2026-12-03T07:06:05.090Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "C14-stale",
+    "t": "2026-12-03T07:06:06.381Z",
+    "method": "GET",
+    "path": "/api/v1/products/delphine-skirt",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C14-stale",
+    "t": "2026-12-03T07:06:36.657Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "C14-stale",
+    "t": "2026-12-03T07:06:36.673Z",
+    "method": "GET",
+    "path": "/api/v1/products/delphine-skirt",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C14-stale",
+    "t": "2026-12-03T07:06:39.383Z",
+    "method": "GET",
+    "path": "/api/v1/provinces",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C14-stale",
+    "t": "2026-12-03T07:06:39.384Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"quantity\":2}]}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"product_id\":\"0c8e12e7-7f8b-5fed-a6ec-a260d4c2b7e6\",\"product_slug\":\"delphine-skirt\",\"product_name\":\"Delphine Skirt\",\"color\":\"Kem\",\"size\":\"S\",\"quantity\":2,\"unit_price\":590000,\"original_price\":590000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/delphine-skirt/kem-1.webp\"}],\"subtotal\":1180000,\"weight_g\":600,\"shipping\":null,\"total\":null,\"problems\":[]}"
+  },
+  {
+    "tag": "C14-stale",
+    "t": "2026-12-03T07:06:40.731Z",
+    "method": "GET",
+    "path": "/api/v1/provinces/01/wards",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C14-stale",
+    "t": "2026-12-03T07:06:41.535Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"quantity\":2}],\"ward_code\":\"00292\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"product_id\":\"0c8e12e7-7f8b-5fed-a6ec-a260d4c2b7e6\",\"product_slug\":\"delphine-skirt\",\"product_name\":\"Delphine Skirt\",\"color\":\"Kem\",\"size\":\"S\",\"quantity\":2,\"unit_price\":590000,\"original_price\":590000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/delphine-skirt/kem-1.webp\"}],\"subtotal\":1180000,\"weight_g\":600,\"shipping\":{\"fee\":0,\"distance_km\":4.3,\"free\":true},\"total\":1180000,\"problems\":[]}"
+  },
+  {
+    "tag": "C14-stale",
+    "t": "2026-12-03T07:06:47.932Z",
+    "method": "POST",
+    "path": "/api/v1/orders",
+    "body": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"quantity\":2}],\"address\":{\"receiver_name\":\"Lê Thị Test Bảy\",\"receiver_phone\":\"0901234567\",\"ward_code\":\"00292\",\"street\":\"Số 5 ngách 3 ngõ 7\"},\"guest_email\":\"uitest7-1796281564282@example.com\",\"payment_method\":\"COD\",\"expected_total\":1180000}",
+    "headers": {
+      "idempotency": "0cfd4a73-023e-415e-8045-dad2885045c0",
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 409,
+    "response": "{\"available\":1,\"type\":\"https://mirra.example/errors/out-of-stock\",\"title\":\"Out of stock\",\"status\":409,\"code\":\"OUT_OF_STOCK\",\"detail\":\"Only 1 left\",\"errors\":[{\"field\":\"lines.0\",\"message\":\"only 1 left\"}]}"
+  },
+  {
+    "tag": "C14-stale",
+    "t": "2026-12-03T07:06:48.342Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"quantity\":2}],\"ward_code\":\"00292\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"product_id\":\"0c8e12e7-7f8b-5fed-a6ec-a260d4c2b7e6\",\"product_slug\":\"delphine-skirt\",\"product_name\":\"Delphine Skirt\",\"color\":\"Kem\",\"size\":\"S\",\"quantity\":2,\"unit_price\":590000,\"original_price\":590000,\"in_stock\":false,\"available\":1,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/delphine-skirt/kem-1.webp\"}],\"subtotal\":1180000,\"weight_g\":600,\"shipping\":{\"fee\":0,\"distance_km\":4.3,\"free\":true},\"total\":1180000,\"problems\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"code\":\"OUT_OF_STOCK\",\"available\":1}]}"
+  },
+  {
+    "tag": "C14-stale",
+    "t": "2026-12-03T07:06:55.768Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"quantity\":1}],\"ward_code\":\"00292\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"product_id\":\"0c8e12e7-7f8b-5fed-a6ec-a260d4c2b7e6\",\"product_slug\":\"delphine-skirt\",\"product_name\":\"Delphine Skirt\",\"color\":\"Kem\",\"size\":\"S\",\"quantity\":1,\"unit_price\":590000,\"original_price\":590000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/delphine-skirt/kem-1.webp\"}],\"subtotal\":590000,\"weight_g\":300,\"shipping\":{\"fee\":0,\"distance_km\":4.3,\"free\":true},\"total\":590000,\"problems\":[]}"
+  },
+  {
+    "tag": "C14-other",
+    "t": "2026-12-03T07:06:43.379Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "C14-other",
+    "t": "2026-12-03T07:06:43.590Z",
+    "method": "GET",
+    "path": "/api/v1/products/delphine-skirt",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C14-other",
+    "t": "2026-12-03T07:06:43.731Z",
+    "method": "GET",
+    "path": "/api/v1/provinces",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C14-other",
+    "t": "2026-12-03T07:06:43.733Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"quantity\":1}]}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"product_id\":\"0c8e12e7-7f8b-5fed-a6ec-a260d4c2b7e6\",\"product_slug\":\"delphine-skirt\",\"product_name\":\"Delphine Skirt\",\"color\":\"Kem\",\"size\":\"S\",\"quantity\":1,\"unit_price\":590000,\"original_price\":590000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/delphine-skirt/kem-1.webp\"}],\"subtotal\":590000,\"weight_g\":300,\"shipping\":null,\"total\":null,\"problems\":[]}"
+  },
+  {
+    "tag": "C14-other",
+    "t": "2026-12-03T07:06:45.087Z",
+    "method": "GET",
+    "path": "/api/v1/provinces/01/wards",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "C14-other",
+    "t": "2026-12-03T07:06:45.906Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"quantity\":1}],\"ward_code\":\"00292\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"product_id\":\"0c8e12e7-7f8b-5fed-a6ec-a260d4c2b7e6\",\"product_slug\":\"delphine-skirt\",\"product_name\":\"Delphine Skirt\",\"color\":\"Kem\",\"size\":\"S\",\"quantity\":1,\"unit_price\":590000,\"original_price\":590000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/delphine-skirt/kem-1.webp\"}],\"subtotal\":590000,\"weight_g\":300,\"shipping\":{\"fee\":0,\"distance_km\":4.3,\"free\":true},\"total\":590000,\"problems\":[]}"
+  },
+  {
+    "tag": "C14-other",
+    "t": "2026-12-03T07:06:46.808Z",
+    "method": "POST",
+    "path": "/api/v1/orders",
+    "body": "{\"lines\":[{\"variant_id\":\"03fa09bb-f8aa-5ea9-af4c-10c75ed314b4\",\"quantity\":1}],\"address\":{\"receiver_name\":\"Lê Thị Test Bảy\",\"receiver_phone\":\"0901234567\",\"ward_code\":\"00292\",\"street\":\"Số 5 ngách 3 ngõ 7\"},\"guest_email\":\"uitest7-1796281602747@example.com\",\"payment_method\":\"COD\",\"expected_total\":590000}",
+    "headers": {
+      "idempotency": "69f7c784-b063-4b51-b61c-f39df60d9ca4",
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 201,
+    "response": "{\"order\":{\"id\":\"83fc6eef-ea3e-40e9-bdce-c731f6f95731\",\"code\":\"2612030005\",\"status\":\"AWAITING_CONFIRMATION\",\"subtotal\":590000,\"shipping_fee\":0,\"total\":590000,\"created_at\":\"2026-12-03T07:06:46.833819Z\"},\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\",\"amount\":590000},\"order_token\":\"TMPs14RQxlBYgltumOnN_6Oesn_LL77tgHzKREhvfTk\"}"
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "step": "F1 Hồ sơ ở 390x844",
+    "expected": "Không cuộn ngang, form 1 cột",
+    "ok": "ĐẠT",
+    "shot": "45-m-profile-top.png",
+    "note": "overflow=0px (45b-m-profile-full.png)"
+  },
+  {
+    "step": "F2 Sổ địa chỉ + form Thêm ở 390x844",
+    "expected": "Không cuộn ngang, form 1 cột, select full width",
+    "ok": "ĐẠT",
+    "shot": "47-m-address-form.png",
+    "note": "overflow list=0px form=0px (46-m-addresses-list.png, 47b-m-address-form-full.png)"
+  },
+  {
+    "step": "F3a Chuyển EN trên Sổ địa chỉ (mobile)",
+    "expected": "Tiêu đề 'Address book', nhãn 'Receiver's full name'; html lang=en",
+    "ok": "ĐẠT",
+    "shot": "48-m-addresses-en.png",
+    "note": "heading=true form=true value='Mobile Test' lang=en (48b-m-addresses-en-full.png)"
+  },
+  {
+    "step": "F3b Hồ sơ bằng EN rồi về VI",
+    "expected": "'Profile', 'Hello, …', 'Save changes', không cuộn ngang; bấm VI quay lại 'Hồ sơ'",
+    "ok": "ĐẠT",
+    "shot": "49-m-profile-en.png",
+    "note": "hello=true save=true overflow=0 backVI=true (50-m-profile-back-vi.png)"
+  },
+  {
+    "step": "F3c Chuyển EN trên desktop S15",
+    "expected": "'Profile', menu tài khoản tiếng Anh",
+    "ok": "LỖI",
+    "shot": "51-d-profile-en.png",
+    "note": "heading=true nav=false"
+  }
+]

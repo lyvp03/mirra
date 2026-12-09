@@ -1,0 +1,267 @@
+{
+ "results": [
+  {
+   "id": "chat-01",
+   "flow": "4-Chat",
+   "title": "Guest home: launcher visible; open → panel beside the page, greeting, general chips",
+   "status": "FAIL",
+   "detail": "locator.hover: Timeout 10000ms exceeded.\nCall log:\n  - waiting for getByRole('navigation', { name: 'Danh mục' }).getByRole('link', { name: 'Sale' })\n    - locator resolved to <a href=\"/products?on_sale=true\" class=\"block px-1.5 py-3 text-small whitespace-nowrap underline-offset-8 hover:underline text-sale\">Sale</a>\n  - attempting hover action\n    2 × waiting for element to be visible and stable\n      - element is visible and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"flex shrink-0 items-center gap-3 border-b border-border px-4 py-3\">…</div> from <div role=\"dialog\" tabindex=\"-1\" id=\"radix-_r_0_\" data-state=\"open\" aria-labelledby=\"radix-_r_1_\" aria-describedby=\"radix-_r_2_\" class=\"fixed inset-y-0 right-0 z-30 flex w-full flex-col bg-background shadow-float md:max-w-110\">…</div> subtree intercepts pointer events\n    - retrying hover action\n    - ",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-01.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "chat-02",
+   "flow": "4-Chat",
+   "title": "Second tab B (same browser): open chat → same (empty) conversation",
+   "status": "PASS",
+   "detail": "Mirra:\nChào bạn, mình là Mirra. Cho mình biết dịp mặc, dáng người hoặc ngân sách, mình gợi ý đồ giúp bạn nhé.\n\nTìm đầm đi tiệc cưới\nCách chọn size\nPhí giao hàng tính thế nào?",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-02.png",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "id": "chat-03",
+   "flow": "4-Chat",
+   "title": "M1 (tab A, chip) \"Phí giao hàng tính thế nào?\": streamed answer; tab B input locked with 'ở một thẻ khác'",
+   "status": "PASS",
+   "detail": "{\"ms\":11881,\"steps\":8,\"firstTextMs\":10067,\"status\":[\"Mirra đang trả lời…\"],\"lockB\":{\"shown\":true,\"disabled\":true},\"answer\":\"Mirra:\\nPhí giao hàng được tính theo khoảng cách từ kho đến địa chỉ nhận: đến 10 km là 18.000đ, đến 30 km là 25.000đ, đến 150 km là 30.000đ, đến 500 km là 35.000đ và xa hơn là 40.000đ. Đơn trên 1 kg cộng 5.000đ cho mỗi 500 g tiếp theo. Mirra miễn phí giao hàng cho đơn từ 499.000đ trong phạm vi 30 km, hoặc từ 799.000đ trên toàn quốc.\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-03.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "chat-04",
+   "flow": "4-Chat",
+   "title": "Tab B unlocks afterwards and shows the same conversation",
+   "status": "PASS",
+   "detail": "eo khoảng cách từ kho đến địa chỉ nhận: đến 10 km là 18.000đ, đến 30 km là 25.000đ, đến 150 km là 30.000đ, đến 500 km là 35.000đ và xa hơn là 40.000đ. Đơn trên 1 kg cộng 5.000đ cho mỗi 500 g tiếp theo. Mirra miễn phí giao hàng cho đơn từ 499.000đ trong phạm vi 30 km, hoặc từ 799.000đ trên toàn quốc.",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-04.png",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "id": "chat-05",
+   "flow": "4-Chat",
+   "title": "M2 (typed) \"Tìm giúp mình chân váy màu đen dưới 800 nghìn\": product cards with photos",
+   "status": "PASS",
+   "detail": "{\"ms\":8039,\"steps\":6,\"status\":[\"Mirra đang trả lời…\"],\"cards\":[{\"name\":\"Poppy Skirt\",\"price\":\"Giá khuyến mãi\\n785.000đ\",\"href\":\"/products/poppy-skirt\",\"img\":720},{\"name\":\"Ines Skirt\",\"price\":\"745.000đ\",\"href\":\"/products/ines-skirt\",\"img\":720},{\"name\":\"Genevieve Skirt\",\"price\":\"515.000đ\",\"href\":\"/products/genevieve-skirt\",\"img\":720}],\"answer\":\"Mirra:\\nMirra tìm được 3 chân váy màu đen dưới 800.000đ:\\n\\n- **Genevieve Skirt** — 515.000đ; mini chữ A, vải jacquard dệt hoa nổi.\\n- **Ines Skirt** — 745.000đ; mini dáng chữ A, đứng phom.\\n- **Poppy Skirt** — giá khuyến mãi 785.000đ; mini dáng bí bồng nhẹ.\\n\\nCả 3 hiện đều còn màu đen và size S, M, L, XL.\\n\\nGợi ý từ Mirra\\n3 sản phẩm\\n\\nPoppy Skirt\\n\\nGiá khuyến mãi\\n785.000đ\\n\\nXem\\n\\nInes Skirt\\n\\n745.000đ\\n\\nXem\\n\\nGenevieve Skirt\\n\\n515.000đ\\n\\nXem\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-05.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "chat-06",
+   "flow": "4-Chat",
+   "title": "Cards link to real product pages; price/colour match the API",
+   "status": "PASS",
+   "detail": "[{\"slug\":\"poppy-skirt\",\"status\":200,\"cat\":\"chan-vay\",\"card\":\"Giá khuyến mãi\\n785.000đ\",\"api\":785000,\"priceOk\":true,\"blackVariants\":4,\"under800\":true},{\"slug\":\"ines-skirt\",\"status\":200,\"cat\":\"chan-vay\",\"card\":\"745.000đ\",\"api\":745000,\"priceOk\":true,\"blackVariants\":4,\"under800\":true},{\"slug\":\"genevieve-skirt\",\"status\":200,\"cat\":\"chan-vay\",\"card\":\"515.000đ\",\"api\":515000,\"priceOk\":true,\"blackVariants\":4,\"under800\":true}]",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-06.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "chat-07",
+   "flow": "4-Chat",
+   "title": "Click the first card's 'Xem' → product page; chat stays beside (desktop)",
+   "status": "FAIL",
+   "detail": "heading: expected \"Poppy Skirt\", got \"Chân Váy Mini Bí Bồng\"",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-07.png",
+   "url": "http://localhost:3000/products/poppy-skirt"
+  },
+  {
+   "id": "chat-08",
+   "flow": "4-Chat",
+   "title": "Product page venus: offer 'Hỏi về sản phẩm đang xem' → new conversation about it, product chips",
+   "status": "PASS",
+   "detail": "{\"offerText\":1,\"about\":\"Đang hỏi về: Venus Maxi Dress\",\"notice\":[\"Đã mở cuộc trò chuyện mới về Venus Maxi Dress\"],\"chips\":[\"Mẫu này còn màu và size nào?\",\"Tư vấn size mẫu này giúp mình\",\"Chính sách đổi trả thế nào?\"]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-08.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "chat-09",
+   "flow": "4-Chat",
+   "title": "M3 (product chip) \"Mẫu này còn màu và size nào?\": colours/sizes match the page",
+   "status": "PASS",
+   "detail": "{\"ms\":6650,\"status\":[\"Mirra đang trả lời…\"],\"colours\":[true,true,true],\"answer\":\"Mirra:\\nMẫu **Venus Maxi Dress** hiện còn các màu **Đen, Vàng đồng, Hồng** và các size **S, M, L, XL** bạn nhé.\\n\\nGợi ý từ Mirra\\n1 sản phẩm\\n\\nVenus Maxi Dress\\n\\n1.170.000đ\\n\\nXem\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-09.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "chat-10",
+   "flow": "4-Chat",
+   "title": "Size guide → 'Hỏi Mirra về size': 'Đã mở cuộc trò chuyện mới về …', size hint, placeholder",
+   "status": "FAIL",
+   "detail": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('dialog', { name: 'Mirra' }).getByText('Đã mở cuộc trò chuyện mới về Đầm Lụa Yếm Xếp Nếp Đuôi Cá') to be visible\n",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-10.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "chat-11",
+   "flow": "4-Chat",
+   "title": "M4 (size, typed) \"Mình cao 158 cm, nặng 48 kg\": size from this product's chart",
+   "status": "PASS",
+   "detail": "{\"ms\":8258,\"status\":[\"Mirra đang trả lời…\"],\"answer\":\"Mirra:\\nVới chiều cao **158 cm** và cân nặng **48 kg**, size đề xuất cho **Venus Maxi Dress** là **M**. Hiện size M còn màu **Đen, Vàng đồng, Hồng** bạn nhé.\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-11.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "chat-12",
+   "flow": "4-Chat",
+   "title": "Reload keeps the conversation (no message sent)",
+   "status": "PASS",
+   "detail": "{\"same\":true}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-12.png",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "chat-13",
+   "flow": "4-Chat",
+   "title": "New tab on home: shows the same conversation (shared per browser)",
+   "status": "PASS",
+   "detail": "{\"about\":\"Đang hỏi về: Venus Maxi Dress\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-13.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "chat-14",
+   "flow": "4-Chat",
+   "title": "Size guide in tab C after reload: replaced-conversation notice again (no message sent)",
+   "status": "FAIL",
+   "detail": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('dialog', { name: 'Mirra' }).getByText('Đã mở cuộc trò chuyện mới về Chân Váy Mini Tầng Bèo') to be visible\n",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-14.png",
+   "url": "http://localhost:3000/products/bella-skirt"
+  },
+  {
+   "id": "chat-15",
+   "flow": "4-Chat",
+   "title": "Escape closes the chat, focus back on the launcher",
+   "status": "PASS",
+   "detail": "Hỏi Mirra",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\chat-15.png",
+   "url": "http://localhost:3000/products/bella-skirt"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 1,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 2,
+   "tab": "B",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "step": 2,
+   "tab": "B",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "step": 3,
+   "tab": "A",
+   "kind": "requestfailed",
+   "text": "http://localhost:8001/ai/v1/chat/conversations/43bf2ec4-12de-41b9-a5aa-5d1baec02bf8/messages net::ERR_ABORTED",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 5,
+   "tab": "A",
+   "kind": "requestfailed",
+   "text": "http://localhost:8001/ai/v1/chat/conversations/43bf2ec4-12de-41b9-a5aa-5d1baec02bf8/messages net::ERR_ABORTED",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 8,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 8,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 9,
+   "tab": "A",
+   "kind": "requestfailed",
+   "text": "http://localhost:8001/ai/v1/chat/conversations/3e464a08-724d-4171-90d9-0a9b4b53baa0/messages net::ERR_ABORTED",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 11,
+   "tab": "A",
+   "kind": "requestfailed",
+   "text": "http://localhost:8001/ai/v1/chat/conversations/3e464a08-724d-4171-90d9-0a9b4b53baa0/messages net::ERR_ABORTED",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 12,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 12,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 13,
+   "tab": "C",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 13,
+   "tab": "C",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 14,
+   "tab": "C",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products/bella-skirt"
+  },
+  {
+   "step": 14,
+   "tab": "C",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products/bella-skirt"
+  },
+  {
+   "step": 14,
+   "tab": "A",
+   "kind": "http429",
+   "text": "POST http://localhost:8001/ai/v1/chat/conversations",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "step": 14,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  }
+ ]
+}

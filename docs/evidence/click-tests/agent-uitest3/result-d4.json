@@ -1,0 +1,63 @@
+{
+ "results": [
+  {
+   "id": "d4-01",
+   "title": "Tab A alone: florence-skirt, open chat (retry if blocked); count new conversations in 6 s",
+   "status": "PASS",
+   "detail": "{\"aloneNew\":0,\"about\":\"Đang hỏi về: Florence Skirt\",\"log\":\"Mirra:\\nChào bạn, mình là Mirra. Cho mình biết dịp mặc, dáng người hoặc ngân sách, mình gợi ý đồ giúp bạn nhé.\\n\\nMẫu này c\"}",
+   "url": "http://localhost:3000/products/florence-skirt"
+  },
+  {
+   "id": "d4-02",
+   "title": "Tab B: venus-maxi-dress, open chat (A still open on florence): count new conversations for 4 s, then close B",
+   "status": "PASS",
+   "detail": "{\"newConversationsIn4s\":59,\"msFromOpen\":8258,\"afterBClosedNew\":0} [no screenshot page.waitForTimeout: Target page, context or browser has been closed]",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "d4-03",
+   "title": "Tab A after B closed: state",
+   "status": "PASS",
+   "detail": "{\"about\":\"Đang hỏi về: Venus Maxi Dress\",\"alerts\":[\"Bạn thao tác quá nhanh. Đợi một chút rồi thử lại.\\n\\nThử lại\"]}",
+   "url": "http://localhost:3000/products/florence-skirt"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "A",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 1,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 2,
+   "tab": "B",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 2,
+   "tab": "B",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "step": 2,
+   "tab": "A",
+   "kind": "http429",
+   "text": "GET http://localhost:8001/ai/v1/chat/conversations/5a598e4c-e148-4972-bfe9-bb02f993abf5/messages"
+  },
+  {
+   "step": 2,
+   "tab": "A",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+  }
+ ]
+}

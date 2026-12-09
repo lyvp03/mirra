@@ -1,0 +1,962 @@
+[
+  {
+    "tag": "B",
+    "t": "2026-12-03T06:59:59.357Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:00.096Z",
+    "method": "POST",
+    "path": "/api/v1/auth/register",
+    "body": "{\"full_name\":\"Trần Thị Bảy\",\"email\":\"uitest7-1796281198231@example.com\",\"password\":\"Uitest7!98231\",\"accept_terms\":true}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 201
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:00.227Z",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "body": "{\"email\":\"uitest7-1796281198231@example.com\",\"password\":\"Uitest7!98231\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:00.356Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:00.375Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[],\"subtotal\":0}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:04.969Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:05.011Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:05.027Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[],\"subtotal\":0}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:05.028Z",
+    "method": "POST",
+    "path": "/api/v1/auth/verify-email",
+    "body": "{\"token\":\"ZyfSqwOxSILWYQmA6zodVQlbuh4DCjyMGQBcw3EKKcc\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 204
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:05.093Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:05.131Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:08.305Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:08.378Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:08.400Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[],\"subtotal\":0}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:11.036Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:11.068Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:11.090Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[],\"subtotal\":0}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:11.091Z",
+    "method": "GET",
+    "path": "/api/v1/me/addresses",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:11.986Z",
+    "method": "GET",
+    "path": "/api/v1/provinces",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:12.786Z",
+    "method": "GET",
+    "path": "/api/v1/provinces/01/wards",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:13.551Z",
+    "method": "POST",
+    "path": "/api/v1/me/addresses",
+    "body": "{\"receiver_name\":\"Trần Thị Bảy\",\"phone\":\"0987654321\",\"province_code\":\"01\",\"ward_code\":\"00004\",\"street\":\"25 Nguyễn Chí Thanh\",\"is_default\":true}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 201
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:13.602Z",
+    "method": "GET",
+    "path": "/api/v1/me/addresses",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:14.863Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:14.912Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:14.939Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[],\"subtotal\":0}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:15.095Z",
+    "method": "PUT",
+    "path": "/api/v1/cart/items/80d1987d-258d-5f7c-a84b-7d1992d61957",
+    "body": "{\"quantity\":1}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"product_id\":\"96a8c45e-b20f-5825-bca4-01a41ee8f8c0\",\"product_slug\":\"stella-skirt\",\"product_name\":\"Stella Skirt\",\"color\":\"Trắng\",\"size\":\"M\",\"quantity\":1,\"unit_price\":470000,\"original_price\":470000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\"}],\"subtotal\":470000}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:15.208Z",
+    "method": "GET",
+    "path": "/api/v1/me/addresses",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:15.208Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"quantity\":1}]}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"product_id\":\"96a8c45e-b20f-5825-bca4-01a41ee8f8c0\",\"product_slug\":\"stella-skirt\",\"product_name\":\"Stella Skirt\",\"color\":\"Trắng\",\"size\":\"M\",\"quantity\":1,\"unit_price\":470000,\"original_price\":470000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\"}],\"subtotal\":470000,\"weight_g\":300,\"shipping\":null,\"total\":null,\"problems\":[]}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:15.600Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"quantity\":1}],\"ward_code\":\"00004\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"product_id\":\"96a8c45e-b20f-5825-bca4-01a41ee8f8c0\",\"product_slug\":\"stella-skirt\",\"product_name\":\"Stella Skirt\",\"color\":\"Trắng\",\"size\":\"M\",\"quantity\":1,\"unit_price\":470000,\"original_price\":470000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\"}],\"subtotal\":470000,\"weight_g\":300,\"shipping\":{\"fee\":18000,\"distance_km\":9.8,\"free\":false},\"total\":488000,\"problems\":[]}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:17.038Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:17.089Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:17.120Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"product_id\":\"96a8c45e-b20f-5825-bca4-01a41ee8f8c0\",\"product_slug\":\"stella-skirt\",\"product_name\":\"Stella Skirt\",\"color\":\"Trắng\",\"size\":\"M\",\"quantity\":1,\"unit_price\":470000,\"original_price\":470000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\"}],\"subtotal\":470000}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:17.176Z",
+    "method": "GET",
+    "path": "/api/v1/products/stella-skirt",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:18.909Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:18.952Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:18.977Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"product_id\":\"96a8c45e-b20f-5825-bca4-01a41ee8f8c0\",\"product_slug\":\"stella-skirt\",\"product_name\":\"Stella Skirt\",\"color\":\"Trắng\",\"size\":\"M\",\"quantity\":1,\"unit_price\":470000,\"original_price\":470000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\"}],\"subtotal\":470000}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:19.132Z",
+    "method": "PUT",
+    "path": "/api/v1/cart/items/180341f7-822d-5741-b1e1-5d2880c50021",
+    "body": "{\"quantity\":1}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"product_id\":\"96a8c45e-b20f-5825-bca4-01a41ee8f8c0\",\"product_slug\":\"stella-skirt\",\"product_name\":\"Stella Skirt\",\"color\":\"Trắng\",\"size\":\"M\",\"quantity\":1,\"unit_price\":470000,\"original_price\":470000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\"},{\"variant_id\":\"180341f7-822d-5741-b1e1-5d2880c50021\",\"product_id\":\"f67dbc8d-8123-553c-81f7-3f5e9063c6ce\",\"product_slug\":\"wren-skirt\",\"product_name\":\"Wren Skirt\",\"color\":\"Nâu\",\"size\":\"S\",\"quantity\":1,\"unit_price\":475000,\"original_price\":475000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/wren-skirt/nau-1.webp\"}],\"subtotal\":945000}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:19.450Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:19.495Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:19.513Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"product_id\":\"96a8c45e-b20f-5825-bca4-01a41ee8f8c0\",\"product_slug\":\"stella-skirt\",\"product_name\":\"Stella Skirt\",\"color\":\"Trắng\",\"size\":\"M\",\"quantity\":1,\"unit_price\":470000,\"original_price\":470000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\"},{\"variant_id\":\"180341f7-822d-5741-b1e1-5d2880c50021\",\"product_id\":\"f67dbc8d-8123-553c-81f7-3f5e9063c6ce\",\"product_slug\":\"wren-skirt\",\"product_name\":\"Wren Skirt\",\"color\":\"Nâu\",\"size\":\"S\",\"quantity\":1,\"unit_price\":475000,\"original_price\":475000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/wren-skirt/nau-1.webp\"}],\"subtotal\":945000}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:19.543Z",
+    "method": "GET",
+    "path": "/api/v1/products/stella-skirt",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:19.544Z",
+    "method": "GET",
+    "path": "/api/v1/products/wren-skirt",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:20.588Z",
+    "method": "GET",
+    "path": "/api/v1/me/addresses",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:20.589Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"quantity\":1},{\"variant_id\":\"180341f7-822d-5741-b1e1-5d2880c50021\",\"quantity\":1}]}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"product_id\":\"96a8c45e-b20f-5825-bca4-01a41ee8f8c0\",\"product_slug\":\"stella-skirt\",\"product_name\":\"Stella Skirt\",\"color\":\"Trắng\",\"size\":\"M\",\"quantity\":1,\"unit_price\":470000,\"original_price\":470000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\"},{\"variant_id\":\"180341f7-822d-5741-b1e1-5d2880c50021\",\"product_id\":\"f67dbc8d-8123-553c-81f7-3f5e9063c6ce\",\"product_slug\":\"wren-skirt\",\"product_name\":\"Wren Skirt\",\"color\":\"Nâu\",\"size\":\"S\",\"quantity\":1,\"unit_price\":475000,\"original_price\":475000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/wren-skirt/nau-1.webp\"}],\"subtotal\":945000,\"weight_g\":600,\"shipping\":null,\"total\":null,\"problems\":[]}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:20.986Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"quantity\":1},{\"variant_id\":\"180341f7-822d-5741-b1e1-5d2880c50021\",\"quantity\":1}],\"ward_code\":\"00004\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"product_id\":\"96a8c45e-b20f-5825-bca4-01a41ee8f8c0\",\"product_slug\":\"stella-skirt\",\"product_name\":\"Stella Skirt\",\"color\":\"Trắng\",\"size\":\"M\",\"quantity\":1,\"unit_price\":470000,\"original_price\":470000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\"},{\"variant_id\":\"180341f7-822d-5741-b1e1-5d2880c50021\",\"product_id\":\"f67dbc8d-8123-553c-81f7-3f5e9063c6ce\",\"product_slug\":\"wren-skirt\",\"product_name\":\"Wren Skirt\",\"color\":\"Nâu\",\"size\":\"S\",\"quantity\":1,\"unit_price\":475000,\"original_price\":475000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/wren-skirt/nau-1.webp\"}],\"subtotal\":945000,\"weight_g\":600,\"shipping\":{\"fee\":0,\"distance_km\":9.8,\"free\":true},\"total\":945000,\"problems\":[]}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:22.841Z",
+    "method": "GET",
+    "path": "/api/v1/provinces",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:25.593Z",
+    "method": "POST",
+    "path": "/api/v1/orders",
+    "body": "{\"lines\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"quantity\":1},{\"variant_id\":\"180341f7-822d-5741-b1e1-5d2880c50021\",\"quantity\":1}],\"address\":{\"receiver_name\":\"Trần Thị Bảy\",\"receiver_phone\":\"0987654321\",\"ward_code\":\"00004\",\"street\":\"25 Nguyễn Chí Thanh\"},\"payment_method\":\"COD\",\"expected_total\":945000}",
+    "headers": {
+      "idempotency": "51adb428-2690-481e-afb6-2805ed550960",
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 201,
+    "response": "{\"order\":{\"id\":\"2fffdd55-760c-4993-b44e-fac4d809a1ab\",\"code\":\"2612030002\",\"status\":\"AWAITING_CONFIRMATION\",\"subtotal\":945000,\"shipping_fee\":0,\"total\":945000,\"created_at\":\"2026-12-03T07:00:25.618432Z\"},\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\",\"amount\":945000},\"order_token\":null}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:25.706Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[],\"subtotal\":0}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:27.517Z",
+    "method": "GET",
+    "path": "/api/v1/orders/2612030002",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"id\":\"2fffdd55-760c-4993-b44e-fac4d809a1ab\",\"code\":\"2612030002\",\"status\":\"AWAITING_CONFIRMATION\",\"created_at\":\"2026-12-03T07:00:25.618432Z\",\"subtotal\":945000,\"total\":945000,\"item_count\":2,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\",\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\",\"amount\":945000,\"paid_at\":null},\"tracking_no\":null,\"items\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"product_slug\":\"stella-skirt\",\"product_name\":\"Stella Skirt\",\"color\":\"Trắng\",\"size\":\"M\",\"unit_price\":470000,\"quantity\":1,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\"},{\"variant_id\":\"180341f7-822d-5741-b1e1-5d2880c50021\",\"product_slug\":\"wren-skirt\",\"product_name\":\"Wren Skirt\",\"color\":\"Nâu\",\"size\":\"S\",\"unit_price\":475000,\"quantity\":1,\"thumbnail_url\":\"http://127.0.0.1:9000/products/wren-skirt/nau-1.webp\"}],\"shipping_fee\":0,\"receiver_name\":\"Trần Thị Bảy\",\"receiver_phone\":\"0987654321\",\"street\":\"25 Nguyễn Chí Thanh\",\"ward_code\":\"00004\",\"ward_name\":\"Phường Ba Đình\",\"province_name\":\"Thành phố Hà Nội\",\"history\":[{\"status\":\"AWAITING_CONFIRMATION\",\"created_at\":\"2026-12-03T07:00:25.618432Z\",\"note\":null}],\"can_cancel\":true}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:28.924Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:28.994Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:29.024Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[],\"subtotal\":0}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:29.025Z",
+    "method": "GET",
+    "path": "/api/v1/orders?page=1",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[{\"id\":\"2fffdd55-760c-4993-b44e-fac4d809a1ab\",\"code\":\"2612030002\",\"status\":\"AWAITING_CONFIRMATION\",\"created_at\":\"2026-12-03T07:00:25.618432Z\",\"subtotal\":945000,\"total\":945000,\"item_count\":2,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\",\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\"},\"tracking_no\":null}],\"page\":1,\"page_size\":20,\"total\":1}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:29.346Z",
+    "method": "GET",
+    "path": "/api/v1/orders?page=1&status=AWAITING_CONFIRMATION",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[{\"id\":\"2fffdd55-760c-4993-b44e-fac4d809a1ab\",\"code\":\"2612030002\",\"status\":\"AWAITING_CONFIRMATION\",\"created_at\":\"2026-12-03T07:00:25.618432Z\",\"subtotal\":945000,\"total\":945000,\"item_count\":2,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\",\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\"},\"tracking_no\":null}],\"page\":1,\"page_size\":20,\"total\":1}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:30.959Z",
+    "method": "GET",
+    "path": "/api/v1/orders?page=1&status=CANCELLED",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[],\"page\":1,\"page_size\":20,\"total\":0}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:32.774Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:32.816Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:32.836Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[],\"subtotal\":0}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:34.554Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:34.585Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:34.607Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[],\"subtotal\":0}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:34.608Z",
+    "method": "GET",
+    "path": "/api/v1/orders/2612030002",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"id\":\"2fffdd55-760c-4993-b44e-fac4d809a1ab\",\"code\":\"2612030002\",\"status\":\"AWAITING_CONFIRMATION\",\"created_at\":\"2026-12-03T07:00:25.618432Z\",\"subtotal\":945000,\"total\":945000,\"item_count\":2,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\",\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\",\"amount\":945000,\"paid_at\":null},\"tracking_no\":null,\"items\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"product_slug\":\"stella-skirt\",\"product_name\":\"Stella Skirt\",\"color\":\"Trắng\",\"size\":\"M\",\"unit_price\":470000,\"quantity\":1,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\"},{\"variant_id\":\"180341f7-822d-5741-b1e1-5d2880c50021\",\"product_slug\":\"wren-skirt\",\"product_name\":\"Wren Skirt\",\"color\":\"Nâu\",\"size\":\"S\",\"unit_price\":475000,\"quantity\":1,\"thumbnail_url\":\"http://127.0.0.1:9000/products/wren-skirt/nau-1.webp\"}],\"shipping_fee\":0,\"receiver_name\":\"Trần Thị Bảy\",\"receiver_phone\":\"0987654321\",\"street\":\"25 Nguyễn Chí Thanh\",\"ward_code\":\"00004\",\"ward_name\":\"Phường Ba Đình\",\"province_name\":\"Thành phố Hà Nội\",\"history\":[{\"status\":\"AWAITING_CONFIRMATION\",\"created_at\":\"2026-12-03T07:00:25.618432Z\",\"note\":null}],\"can_cancel\":true}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:35.237Z",
+    "method": "POST",
+    "path": "/api/v1/orders/2612030002/cancel",
+    "body": "{\"reason\":\"Thử nghiệm UI: hủy với lý do tự gõ\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:35.309Z",
+    "method": "GET",
+    "path": "/api/v1/orders/2612030002",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"id\":\"2fffdd55-760c-4993-b44e-fac4d809a1ab\",\"code\":\"2612030002\",\"status\":\"CANCELLED\",\"created_at\":\"2026-12-03T07:00:25.618432Z\",\"subtotal\":945000,\"total\":945000,\"item_count\":2,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\",\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\",\"amount\":945000,\"paid_at\":null},\"tracking_no\":null,\"items\":[{\"variant_id\":\"80d1987d-258d-5f7c-a84b-7d1992d61957\",\"product_slug\":\"stella-skirt\",\"product_name\":\"Stella Skirt\",\"color\":\"Trắng\",\"size\":\"M\",\"unit_price\":470000,\"quantity\":1,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\"},{\"variant_id\":\"180341f7-822d-5741-b1e1-5d2880c50021\",\"product_slug\":\"wren-skirt\",\"product_name\":\"Wren Skirt\",\"color\":\"Nâu\",\"size\":\"S\",\"unit_price\":475000,\"quantity\":1,\"thumbnail_url\":\"http://127.0.0.1:9000/products/wren-skirt/nau-1.webp\"}],\"shipping_fee\":0,\"receiver_name\":\"Trần Thị Bảy\",\"receiver_phone\":\"0987654321\",\"street\":\"25 Nguyễn Chí Thanh\",\"ward_code\":\"00004\",\"ward_name\":\"Phường Ba Đình\",\"province_name\":\"Thành phố Hà Nội\",\"history\":[{\"status\":\"AWAITING_CONFIRMATION\",\"created_at\":\"2026-12-03T07:00:25.618432Z\",\"note\":null},{\"status\":\"CANCELLED\",\"created_at\":\"2026-12-03T07:00:35.288077Z\",\"note\":\"Thử nghiệm UI: hủy với lý do tự gõ\"}],\"can_cancel\":false}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:37.282Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:37.331Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:37.360Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[],\"subtotal\":0}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:37.360Z",
+    "method": "GET",
+    "path": "/api/v1/orders?page=1&status=CANCELLED",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[{\"id\":\"2fffdd55-760c-4993-b44e-fac4d809a1ab\",\"code\":\"2612030002\",\"status\":\"CANCELLED\",\"created_at\":\"2026-12-03T07:00:25.618432Z\",\"subtotal\":945000,\"total\":945000,\"item_count\":2,\"thumbnail_url\":\"http://127.0.0.1:9000/products/stella-skirt/trang-1.webp\",\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\"},\"tracking_no\":null}],\"page\":1,\"page_size\":20,\"total\":1}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:40.778Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:40.853Z",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:40.876Z",
+    "method": "GET",
+    "path": "/api/v1/cart",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "{\"items\":[],\"subtotal\":0}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:41.893Z",
+    "method": "GET",
+    "path": "/ai/v1/chat/conversations",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200,
+    "response": "[]"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:43.985Z",
+    "method": "POST",
+    "path": "/ai/v1/chat/conversations",
+    "body": "{}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 201,
+    "response": "{\"id\":\"36fbc5df-dd9c-4cb9-bc1a-fdc2767ab95d\",\"created_at\":\"2026-12-03T07:00:43.999562Z\",\"page_context\":null}"
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:44.547Z",
+    "method": "POST",
+    "path": "/ai/v1/chat/conversations/36fbc5df-dd9c-4cb9-bc1a-fdc2767ab95d/messages",
+    "body": "{\"content\":\"Đơn gần nhất của mình thế nào?\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  },
+  {
+    "tag": "B",
+    "t": "2026-12-03T07:00:57.262Z",
+    "method": "POST",
+    "path": "/ai/v1/chat/conversations/36fbc5df-dd9c-4cb9-bc1a-fdc2767ab95d/messages",
+    "body": "{\"content\":\"Giỏ của mình đang có gì?\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": "Bearer …"
+    },
+    "status": 200
+  }
+]

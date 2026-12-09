@@ -1,0 +1,1 @@
+NOTE: m1 M4 line removed: tap failed before sending (launcher hidden), no request reached ai_service

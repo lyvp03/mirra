@@ -1,0 +1,984 @@
+{
+ "results": [
+  {
+   "step": "1",
+   "name": "radio VietQR bật được",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "1",
+   "name": "gợi ý 'thanh toán trong 15 phút'",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "1",
+   "name": "đặt đơn VietQR tới S08",
+   "ok": true,
+   "info": {
+    "code": "2612040042",
+    "total": "525.000đ"
+   }
+  },
+  {
+   "step": "2",
+   "name": "S08: QR hiện",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "2",
+   "name": "S08: số tiền = tổng checkout",
+   "ok": true,
+   "info": "525.000đ"
+  },
+  {
+   "step": "2",
+   "name": "S08: nội dung chuyển khoản = mã đơn + nút sao chép",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "2",
+   "name": "S08: khối tài khoản 970422 / FAKE000code / MIRRA FAKE",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "2",
+   "name": "S08: link payOS",
+   "ok": true,
+   "info": "http://localhost:3000/dev/payos/2612040042"
+  },
+  {
+   "step": "2",
+   "name": "S08: đếm ngược ~15:00 giảm dần",
+   "ok": true,
+   "info": "15:00 -> 14:58"
+  },
+  {
+   "step": "2",
+   "name": "S08: nút Hủy đơn",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "2",
+   "name": "request: GET /orders/code/payment có X-Order-Token; stream SSE không token trên URL",
+   "ok": true,
+   "info": "200 / 200 /orders/2612040042/payment/stream"
+  },
+  {
+   "step": "3",
+   "name": "S08 → /checkout/success trong ≤ 6 s",
+   "ok": true,
+   "info": "106 ms; outcome PAID"
+  },
+  {
+   "step": "3",
+   "name": "S09: 'Đã thanh toán … qua VietQR'",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "3",
+   "name": "e-mail 'đã thanh toán, chờ xác nhận'",
+   "ok": true,
+   "info": "Đơn hàng Mirra của bạn có cập nhật"
+  },
+  {
+   "step": "3",
+   "name": "GET /orders/code: AWAITING_CONFIRMATION, PAID, paid_at, 2 mốc",
+   "ok": true,
+   "info": "AWAITING_CONFIRMATION/PAID/2"
+  },
+  {
+   "step": "4",
+   "name": "pay lại cùng reference → DUPLICATE, không mail, đơn không đổi",
+   "ok": true,
+   "info": "DUPLICATE"
+  },
+  {
+   "step": "5",
+   "name": "radio VietQR bật được",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "5",
+   "name": "gợi ý 'thanh toán trong 15 phút'",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "5",
+   "name": "đặt đơn VietQR thứ hai",
+   "ok": true,
+   "info": {
+    "code": "2612040043",
+    "total": "525.000đ"
+   }
+  },
+  {
+   "step": "5",
+   "name": "expire: expired ≥ 1",
+   "ok": true,
+   "info": 1
+  },
+  {
+   "step": "5",
+   "name": "S08 hiện 'Đơn đã hủy.'",
+   "ok": true,
+   "info": "88 ms"
+  },
+  {
+   "step": "5",
+   "name": "GET /orders: CANCELLED + ghi chú 'Quá hạn thanh toán'",
+   "ok": true,
+   "info": " | Quá hạn thanh toán"
+  },
+  {
+   "step": "5",
+   "name": "e-mail hủy",
+   "ok": true,
+   "info": "Đơn hàng Mirra của bạn đã hủy"
+  },
+  {
+   "step": "5",
+   "name": "tồn kho trả lại (so sánh GET /products)",
+   "ok": true,
+   "info": "before=[{\"id\":\"48a3b910-d163-5aba-b0c0-092cffa9b98f\",\"color\":\"Kem\",\"color_hex\":\"#efe7da\",\"size\":\"S\",\"in_stock\":true,\"effective_price\":525000,\"low_stock\":null},{\"id\":\"87d7b739-c247-52da-90d1-263100531c32\",\"co after=[{\"id\":\"48a3b910-d163-5aba-b0c0-092cffa9b98f\",\"color\":\"Kem\",\"color_hex\":\"#efe7da\",\"size\":\"S\",\"in_stock\":true,\"effective_price\":525000,\"low_stock\":null},{\"id\":\"87d7b739-c247-52da-90d1-263100531c32\",\"co"
+  },
+  {
+   "step": "6",
+   "name": "pay đơn đã hủy → LATE_PAID_REOPENED",
+   "ok": false,
+   "info": "no mail"
+  },
+  {
+   "step": "6",
+   "name": "S08 của đơn mở lại sau refetch",
+   "ok": true,
+   "info": "http://localhost:3000/checkout/success/2612040043"
+  },
+  {
+   "step": "8",
+   "name": "đăng ký + xác thực qua .outbox",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "8",
+   "name": "radio VietQR bật được",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "8",
+   "name": "gợi ý 'thanh toán trong 15 phút'",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "8",
+   "name": "khách đăng nhập đặt VietQR từ giỏ",
+   "ok": true,
+   "info": {
+    "code": "2612040044",
+    "total": "525.000đ"
+   }
+  },
+  {
+   "step": "8",
+   "name": "S08: Hủy đơn → chip lý do → xác nhận → trạng thái đã hủy",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "8",
+   "name": "GET /orders/code (session) → CANCELLED",
+   "ok": true,
+   "info": "CANCELLED"
+  },
+  {
+   "step": "8",
+   "name": "/account/orders tab Đã hủy có đơn",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "8",
+   "name": "S18 không còn 'Thanh toán ngay'",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "step": "9",
+   "name": "khách đăng nhập đặt VietQR nữa",
+   "ok": false,
+   "info": "locator.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('form', { name: 'Thanh toán' }).getByLabel('Họ và tên người nhận', { exact: true })\u001b[22m\n"
+  },
+  {
+   "step": "9",
+   "name": "ABORT",
+   "ok": false,
+   "info": "Cannot read properties of null (reading 'code')"
+  }
+ ],
+ "coreLog": [
+  {
+   "step": "1",
+   "tag": "guest",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 401,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "1",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/products/fleur-top",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "1",
+   "tag": "guest",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 401,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "1",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/products/fleur-top",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "1",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/provinces",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "1",
+   "tag": "guest",
+   "method": "POST",
+   "path": "/checkout/quote",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "1",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/provinces/01/wards",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "1",
+   "tag": "guest",
+   "method": "POST",
+   "path": "/checkout/quote",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "1",
+   "tag": "guest",
+   "method": "POST",
+   "path": "/orders",
+   "status": 201,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "2",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/orders/2612040042/payment",
+   "status": 200,
+   "orderToken": true,
+   "auth": false
+  },
+  {
+   "step": "2",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/orders/2612040042/payment/stream",
+   "status": 200,
+   "orderToken": true,
+   "auth": false,
+   "accept": "sse"
+  },
+  {
+   "step": "3",
+   "tag": "node",
+   "method": "POST",
+   "path": "/dev/payos/pay",
+   "status": 200,
+   "outcome": "PAID"
+  },
+  {
+   "step": "3",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/orders/2612040042/payment/stream",
+   "status": "FAILED net::ERR_ABORTED"
+  },
+  {
+   "step": "3",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/orders/2612040042",
+   "status": 200,
+   "orderToken": true,
+   "auth": false
+  },
+  {
+   "step": "3",
+   "tag": "node",
+   "method": "GET",
+   "path": "/orders/2612040042",
+   "status": 200,
+   "outcome": "2612040042"
+  },
+  {
+   "step": "4",
+   "tag": "node",
+   "method": "POST",
+   "path": "/dev/payos/pay",
+   "status": 200,
+   "outcome": "DUPLICATE"
+  },
+  {
+   "step": "4",
+   "tag": "node",
+   "method": "GET",
+   "path": "/orders/2612040042",
+   "status": 200,
+   "outcome": "2612040042"
+  },
+  {
+   "step": "5",
+   "tag": "node",
+   "method": "GET",
+   "path": "/products/fleur-top",
+   "status": 200
+  },
+  {
+   "step": "5",
+   "tag": "guest",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 401,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "5",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/products/fleur-top",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "5",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/provinces",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "5",
+   "tag": "guest",
+   "method": "POST",
+   "path": "/checkout/quote",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "5",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/provinces/01/wards",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "5",
+   "tag": "guest",
+   "method": "POST",
+   "path": "/checkout/quote",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "5",
+   "tag": "guest",
+   "method": "POST",
+   "path": "/orders",
+   "status": 201,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "5",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/orders/2612040043/payment",
+   "status": 200,
+   "orderToken": true,
+   "auth": false
+  },
+  {
+   "step": "5",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/orders/2612040043/payment/stream",
+   "status": 200,
+   "orderToken": true,
+   "auth": false,
+   "accept": "sse"
+  },
+  {
+   "step": "5",
+   "tag": "node",
+   "method": "POST",
+   "path": "/dev/orders/expire",
+   "status": 200,
+   "outcome": 1
+  },
+  {
+   "step": "5",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/orders/2612040043/payment/stream",
+   "status": "FAILED net::ERR_ABORTED"
+  },
+  {
+   "step": "5",
+   "tag": "node",
+   "method": "GET",
+   "path": "/orders/2612040043",
+   "status": 200,
+   "outcome": "2612040043"
+  },
+  {
+   "step": "5",
+   "tag": "node",
+   "method": "GET",
+   "path": "/products/fleur-top",
+   "status": 200
+  },
+  {
+   "step": "6",
+   "tag": "node",
+   "method": "POST",
+   "path": "/dev/payos/pay",
+   "status": 200,
+   "outcome": "LATE_PAID_REOPENED"
+  },
+  {
+   "step": "6",
+   "tag": "node",
+   "method": "GET",
+   "path": "/orders/2612040043",
+   "status": 200,
+   "outcome": "2612040043"
+  },
+  {
+   "step": "6",
+   "tag": "guest",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 401,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "6",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/orders/2612040043/payment",
+   "status": 200,
+   "orderToken": true,
+   "auth": false
+  },
+  {
+   "step": "6",
+   "tag": "guest",
+   "method": "GET",
+   "path": "/orders/2612040043",
+   "status": 200,
+   "orderToken": true,
+   "auth": false
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 401,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/auth/register",
+   "status": 201,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/auth/login",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/auth/verify-email",
+   "status": 204,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "PUT",
+   "path": "/cart/items/48a3b910-d163-5aba-b0c0-092cffa9b98f",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/products/fleur-top",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/me/addresses",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/checkout/quote",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/provinces",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/provinces/01/wards",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/checkout/quote",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/orders",
+   "status": 201,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/me/addresses",
+   "status": 201,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/orders/2612040044/payment",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/orders/2612040044/payment/stream",
+   "status": 200,
+   "orderToken": false,
+   "auth": true,
+   "accept": "sse"
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/orders/2612040044/cancel",
+   "status": 204,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/orders/2612040044/payment/stream",
+   "status": "FAILED net::ERR_ABORTED"
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/orders/2612040044/payment",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "node",
+   "method": "GET",
+   "path": "/orders/2612040044",
+   "status": 200,
+   "outcome": "2612040044"
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/orders?page=1",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/orders?page=1&status=CANCELLED",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "8",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/orders/2612040044",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/auth/refresh",
+   "status": 200,
+   "orderToken": false,
+   "auth": false
+  },
+  {
+   "step": "9",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/me",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/cart",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer",
+   "method": "PUT",
+   "path": "/cart/items/48a3b910-d163-5aba-b0c0-092cffa9b98f",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer",
+   "method": "GET",
+   "path": "/me/addresses",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/checkout/quote",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  },
+  {
+   "step": "9",
+   "tag": "customer",
+   "method": "POST",
+   "path": "/checkout/quote",
+   "status": 200,
+   "orderToken": false,
+   "auth": true
+  }
+ ],
+ "timings": {
+  "step3_pay_to_s09_ms": 106,
+  "step5_expire_to_s08_cancelled_ms": 88
+ }
+}

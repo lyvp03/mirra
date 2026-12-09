@@ -1,0 +1,52 @@
+{
+ "results": [
+  {
+   "id": "cat3-01",
+   "flow": "1-Catalog",
+   "title": "Gallery of bella-skirt (3 photos): two columns, each photo fits the window",
+   "status": "PASS",
+   "detail": "{\"items\":[[36,109,343,429,720],[387,109,343,429,720],[36,546,343,429,720]],\"vh\":620,\"vw\":1350}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat3-01.png",
+   "url": "http://localhost:3000/products/bella-skirt"
+  },
+  {
+   "id": "cat3-02",
+   "flow": "1-Catalog",
+   "title": "Gallery of livia-top (3 photos): two columns, each photo fits the window",
+   "status": "PASS",
+   "detail": "{\"items\":[[36,109,343,429,720],[387,109,343,429,720],[36,546,343,429,720]],\"vh\":620,\"vw\":1350}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat3-02.png",
+   "url": "http://localhost:3000/products/livia-top"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products/bella-skirt"
+  },
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products/bella-skirt"
+  },
+  {
+   "step": 2,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products/livia-top"
+  },
+  {
+   "step": 2,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products/livia-top"
+  }
+ ]
+}

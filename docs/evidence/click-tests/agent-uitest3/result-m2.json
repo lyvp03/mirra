@@ -1,0 +1,67 @@
+{
+ "results": [
+  {
+   "id": "m2-01",
+   "title": "Venus at the top (scroll 0): launcher hidden because the size-guide link lies under it",
+   "status": "PASS",
+   "detail": "{\"covering\":\"true\",\"guide\":{\"x\":215.7777862548828,\"y\":806.6666870117188,\"width\":158.44444274902344,\"height\":44}}",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m2-02",
+   "title": "Scroll down 300 px: link moves away, launcher comes back",
+   "status": "PASS",
+   "detail": "{\"covering\":null,\"st\":{\"opacity\":\"1\",\"top\":780},\"guide\":{\"x\":215.7777862548828,\"y\":506.6666564941406,\"width\":158.44444274902344,\"height\":44.000030517578125}}",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m2-03",
+   "title": "Open chat: full screen, about Venus Maxi Dress",
+   "status": "PASS",
+   "detail": "{\"box\":{\"x\":0,\"y\":0,\"width\":390.22222900390625,\"height\":844},\"about\":\"Đang hỏi về: Venus Maxi Dress\"}",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m2-04",
+   "title": "M4 (mobile, Venus, chip) \"Mẫu này còn màu và size nào?\"",
+   "status": "PASS",
+   "detail": "{\"ms\":8273,\"status\":[\"Mirra đang trả lời…\"],\"markdown\":[],\"answer\":\"Mirra:\\nVenus Maxi Dress hiện có màu Đen, Vàng đồng và Hồng. Màu Đen, Vàng đồng có size S, M, L; màu Hồng có size S, M, L, XL.\\n\\nGợi ý từ Mirra\\n1 sản phẩm\\n\\nVenus Maxi Dress\\n\\n1.170.000đ\\n\\nXem\",\"api\":{\"Đen\":[\"S(còn 2)\",\"M(còn 1)\",\"L\"],\"Vàng đồng\":[\"S\",\"M(còn 2)\",\"L\"],\"Hồng\":[\"S\",\"M\",\"L\",\"XL(còn 3)\"]}}",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m2-05",
+   "title": "M5 (mobile, typed) \"Gợi ý giúp mình vài chiếc đầm đi tiệc đang giảm giá\"",
+   "status": "PASS",
+   "detail": "{\"ms\":8666,\"status\":[\"Mirra đang trả lời…\"],\"markdown\":[],\"answer\":\"Mirra:\\nMirra gợi ý vài mẫu đầm đi tiệc đang giảm giá:\\n\\nAria Maxi Dress: 1.365.000đ, màu Vàng champagne, size S, M, L. Đầm satin trễ vai dáng dài, hợp tiệc cưới hoặc tiệc tối.\\n\\nAdele Midi Dress: 750.000đ, màu Trắng hoặc Be, size S, M, L. Dáng midi xòe thanh lịch, hợp đi tiệc và chụp ảnh.\\n\\nSelene Maxi Dress: 1.390.000đ, màu Kem, Xanh navy, Xanh nhạt (S–XL) hoặc Nâu be (S–L). Đầm satin dáng dài, sang trọng cho tiệc tối.\\n\\nLana Midi Dress: 1.005.000đ, màu Xanh navy (S–XL) hoặc Đen (S–L). Dáng trễ vai thanh lịch, hợp tiệc tối.\\n\\n\",\"n\":8}",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m2-06",
+   "title": "M5 cards vs API (names, sale price, struck original); scroll the cards into view",
+   "status": "PASS",
+   "detail": "[{\"slug\":\"bree-mini-dress\",\"cardName\":\"Bree Mini Dress\",\"nameOk\":true,\"struck\":null,\"api\":[1015000,null],\"struckOk\":true,\"cat\":\"dam-vay-lien\"},{\"slug\":\"belle-mini-dress\",\"cardName\":\"Belle Mini Dress\",\"nameOk\":true,\"struck\":null,\"api\":[975000,null],\"struckOk\":true,\"cat\":\"dam-vay-lien\"},{\"slug\":\"aria-maxi-dress\",\"cardName\":\"Aria Maxi Dress\",\"nameOk\":true,\"sale\":\"Giá khuyến mãi 1.365.000đ\",\"struck\":\"1.710.000đ\",\"api\":[1710000,1365000],\"struckOk\":true,\"cat\":\"dam-vay-lien\"},{\"slug\":\"adele-midi-dress\",\"cardName\":\"Adele Midi Dress\",\"nameOk\":true,\"sale\":\"Giá khuyến mãi 750.000đ\",\"struck\":\"900.000đ\",\"api\":[900000,750000],\"struckOk\":true,\"cat\":\"dam-vay-lien\"},{\"slug\":\"iris-midi-dress\",\"cardName\":\"Iris Midi Dress\",\"nameOk\":true,\"struck\":null,\"api\":[1300000,null],\"struckOk\":true,\"cat\":\"dam-vay-lien\"},{\"slug\":\"selene-maxi-dress\",\"cardName\":\"Selene Maxi Dress\",\"nameOk\":true,\"sale\":\"Giá khuyến mãi 1.390.000đ\",\"struck\":\"1.740.000đ\",\"api\":[1740000,1390000],\"struckOk\":true,\"cat\":\"dam-vay-lien\"},{\"slug\":\"liana-maxi-dress\",\"cardName\":\"Liana Maxi Dress\",\"nameOk\":true,\"struck\":null,\"api\":[1320000,null],\"struckOk\":true,\"cat\":\"dam-vay-lien\"},{\"slug\":\"lana-midi-dress\",\"cardName\":\"Lana Midi Dress\",\"nameOk\":true,\"sale\":\"Giá khuyến mãi 1.005.000đ\",\"struck\":\"1.260.000đ\",\"api\":[1260000,1005000],\"struckOk\":true,\"cat\":\"dam-vay-lien\"}]",
+   "url": "http://localhost:3000/products/venus-maxi-dress"
+  },
+  {
+   "id": "m2-07",
+   "title": "Tap the first card's link: product page opens, chat gives way (mobile)",
+   "status": "PASS",
+   "detail": "{\"url\":\"http://localhost:3000/products/bree-mini-dress\",\"h\":\"Bree Mini Dress\",\"chatVisible\":false}",
+   "url": "http://localhost:3000/products/bree-mini-dress"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "M",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 1,
+   "tab": "M",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  }
+ ]
+}

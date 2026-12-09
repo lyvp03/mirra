@@ -1,0 +1,275 @@
+[
+  {
+    "tag": "A",
+    "t": "2026-12-03T06:56:54.666Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "A",
+    "t": "2026-12-03T06:56:56.789Z",
+    "method": "GET",
+    "path": "/api/v1/products/molly-skirt",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "A",
+    "t": "2026-12-03T06:56:57.300Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "A",
+    "t": "2026-12-03T06:56:57.315Z",
+    "method": "GET",
+    "path": "/api/v1/products/molly-skirt",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "A",
+    "t": "2026-12-03T06:56:57.649Z",
+    "method": "GET",
+    "path": "/api/v1/provinces",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "A",
+    "t": "2026-12-03T06:56:57.650Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"3cef9635-b797-53d9-addd-76e1856ff782\",\"quantity\":1}]}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"3cef9635-b797-53d9-addd-76e1856ff782\",\"product_id\":\"0e96309c-282b-5c89-bf7d-82e04b0679d9\",\"product_slug\":\"molly-skirt\",\"product_name\":\"Molly Skirt\",\"color\":\"Be\",\"size\":\"S\",\"quantity\":1,\"unit_price\":570000,\"original_price\":570000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/molly-top/be-1.webp\"}],\"subtotal\":570000,\"weight_g\":300,\"shipping\":null,\"total\":null,\"problems\":[]}"
+  },
+  {
+    "tag": "A",
+    "t": "2026-12-03T06:56:59.676Z",
+    "method": "GET",
+    "path": "/api/v1/provinces/01/wards",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "A",
+    "t": "2026-12-03T06:57:00.495Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"3cef9635-b797-53d9-addd-76e1856ff782\",\"quantity\":1}],\"ward_code\":\"00292\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"3cef9635-b797-53d9-addd-76e1856ff782\",\"product_id\":\"0e96309c-282b-5c89-bf7d-82e04b0679d9\",\"product_slug\":\"molly-skirt\",\"product_name\":\"Molly Skirt\",\"color\":\"Be\",\"size\":\"S\",\"quantity\":1,\"unit_price\":570000,\"original_price\":570000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/molly-top/be-1.webp\"}],\"subtotal\":570000,\"weight_g\":300,\"shipping\":{\"fee\":0,\"distance_km\":4.3,\"free\":true},\"total\":570000,\"problems\":[]}"
+  },
+  {
+    "tag": "A",
+    "t": "2026-12-03T06:57:00.813Z",
+    "method": "GET",
+    "path": "/api/v1/provinces/79/wards",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200
+  },
+  {
+    "tag": "A",
+    "t": "2026-12-03T06:57:01.519Z",
+    "method": "POST",
+    "path": "/api/v1/checkout/quote",
+    "body": "{\"lines\":[{\"variant_id\":\"3cef9635-b797-53d9-addd-76e1856ff782\",\"quantity\":1}],\"ward_code\":\"26732\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"lines\":[{\"variant_id\":\"3cef9635-b797-53d9-addd-76e1856ff782\",\"product_id\":\"0e96309c-282b-5c89-bf7d-82e04b0679d9\",\"product_slug\":\"molly-skirt\",\"product_name\":\"Molly Skirt\",\"color\":\"Be\",\"size\":\"S\",\"quantity\":1,\"unit_price\":570000,\"original_price\":570000,\"in_stock\":true,\"available\":null,\"purchasable\":true,\"thumbnail_url\":\"http://127.0.0.1:9000/products/molly-top/be-1.webp\"}],\"subtotal\":570000,\"weight_g\":300,\"shipping\":{\"fee\":40000,\"distance_km\":1777.7,\"free\":false},\"total\":610000,\"problems\":[]}"
+  },
+  {
+    "tag": "A",
+    "t": "2026-12-03T06:57:05.094Z",
+    "method": "POST",
+    "path": "/api/v1/orders",
+    "body": "{\"lines\":[{\"variant_id\":\"3cef9635-b797-53d9-addd-76e1856ff782\",\"quantity\":1}],\"address\":{\"receiver_name\":\"Nguyễn Thị Test Bảy\",\"receiver_phone\":\"0912345678\",\"ward_code\":\"00292\",\"street\":\"Số 12, ngõ 90 Linh Đàm\"},\"guest_email\":\"uitest7-1796281013270@example.com\",\"payment_method\":\"COD\",\"expected_total\":570000}",
+    "headers": {
+      "idempotency": "3b9d009d-48f5-431f-a3a1-18ea4a4baf7d",
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 201,
+    "response": "{\"order\":{\"id\":\"6eaf4228-73f6-430f-ac33-601ac69c107f\",\"code\":\"2612030001\",\"status\":\"AWAITING_CONFIRMATION\",\"subtotal\":570000,\"shipping_fee\":0,\"total\":570000,\"created_at\":\"2026-12-03T06:57:05.155437Z\"},\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\",\"amount\":570000},\"order_token\":\"yFNV9k61pjkM2xCVwCcjEjxcguEg_efP6YBQH0mWAQ8\"}"
+  },
+  {
+    "tag": "A5-link",
+    "t": "2026-12-03T06:57:09.687Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "A5-link",
+    "t": "2026-12-03T06:57:09.719Z",
+    "method": "GET",
+    "path": "/api/v1/orders/2612030001",
+    "headers": {
+      "idempotency": null,
+      "orderToken": "<redacted>",
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"id\":\"6eaf4228-73f6-430f-ac33-601ac69c107f\",\"code\":\"2612030001\",\"status\":\"AWAITING_CONFIRMATION\",\"created_at\":\"2026-12-03T06:57:05.155437Z\",\"subtotal\":570000,\"total\":570000,\"item_count\":1,\"thumbnail_url\":\"http://127.0.0.1:9000/products/molly-top/be-1.webp\",\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\",\"amount\":570000,\"paid_at\":null},\"tracking_no\":null,\"items\":[{\"variant_id\":\"3cef9635-b797-53d9-addd-76e1856ff782\",\"product_slug\":\"molly-skirt\",\"product_name\":\"Molly Skirt\",\"color\":\"Be\",\"size\":\"S\",\"unit_price\":570000,\"quantity\":1,\"thumbnail_url\":\"http://127.0.0.1:9000/products/molly-top/be-1.webp\"}],\"shipping_fee\":0,\"receiver_name\":\"Nguyễn Thị Test Bảy\",\"receiver_phone\":\"0912345678\",\"street\":\"Số 12, ngõ 90 Linh Đàm\",\"ward_code\":\"00292\",\"ward_name\":\"Phường Bạch Mai\",\"province_name\":\"Thành phố Hà Nội\",\"history\":[{\"status\":\"AWAITING_CONFIRMATION\",\"created_at\":\"2026-12-03T06:57:05.155437Z\",\"note\":null}],\"can_cancel\":true}"
+  },
+  {
+    "tag": "A5-link",
+    "t": "2026-12-03T06:57:11.089Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "A5-link",
+    "t": "2026-12-03T06:57:11.116Z",
+    "method": "GET",
+    "path": "/api/v1/orders/2612030001",
+    "headers": {
+      "idempotency": null,
+      "orderToken": "<redacted>",
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"id\":\"6eaf4228-73f6-430f-ac33-601ac69c107f\",\"code\":\"2612030001\",\"status\":\"AWAITING_CONFIRMATION\",\"created_at\":\"2026-12-03T06:57:05.155437Z\",\"subtotal\":570000,\"total\":570000,\"item_count\":1,\"thumbnail_url\":\"http://127.0.0.1:9000/products/molly-top/be-1.webp\",\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\",\"amount\":570000,\"paid_at\":null},\"tracking_no\":null,\"items\":[{\"variant_id\":\"3cef9635-b797-53d9-addd-76e1856ff782\",\"product_slug\":\"molly-skirt\",\"product_name\":\"Molly Skirt\",\"color\":\"Be\",\"size\":\"S\",\"unit_price\":570000,\"quantity\":1,\"thumbnail_url\":\"http://127.0.0.1:9000/products/molly-top/be-1.webp\"}],\"shipping_fee\":0,\"receiver_name\":\"Nguyễn Thị Test Bảy\",\"receiver_phone\":\"0912345678\",\"street\":\"Số 12, ngõ 90 Linh Đàm\",\"ward_code\":\"00292\",\"ward_name\":\"Phường Bạch Mai\",\"province_name\":\"Thành phố Hà Nội\",\"history\":[{\"status\":\"AWAITING_CONFIRMATION\",\"created_at\":\"2026-12-03T06:57:05.155437Z\",\"note\":null}],\"can_cancel\":true}"
+  },
+  {
+    "tag": "A5-link",
+    "t": "2026-12-03T06:57:11.814Z",
+    "method": "POST",
+    "path": "/api/v1/orders/2612030001/cancel",
+    "body": "{\"reason\":\"Đổi ý\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": "<redacted>",
+      "auth": null
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "tag": "A5-link",
+    "t": "2026-12-03T06:57:11.871Z",
+    "method": "GET",
+    "path": "/api/v1/orders/2612030001",
+    "headers": {
+      "idempotency": null,
+      "orderToken": "<redacted>",
+      "auth": null
+    },
+    "status": 200,
+    "response": "{\"id\":\"6eaf4228-73f6-430f-ac33-601ac69c107f\",\"code\":\"2612030001\",\"status\":\"CANCELLED\",\"created_at\":\"2026-12-03T06:57:05.155437Z\",\"subtotal\":570000,\"total\":570000,\"item_count\":1,\"thumbnail_url\":\"http://127.0.0.1:9000/products/molly-top/be-1.webp\",\"payment\":{\"method\":\"COD\",\"status\":\"UNPAID\",\"amount\":570000,\"paid_at\":null},\"tracking_no\":null,\"items\":[{\"variant_id\":\"3cef9635-b797-53d9-addd-76e1856ff782\",\"product_slug\":\"molly-skirt\",\"product_name\":\"Molly Skirt\",\"color\":\"Be\",\"size\":\"S\",\"unit_price\":570000,\"quantity\":1,\"thumbnail_url\":\"http://127.0.0.1:9000/products/molly-top/be-1.webp\"}],\"shipping_fee\":0,\"receiver_name\":\"Nguyễn Thị Test Bảy\",\"receiver_phone\":\"0912345678\",\"street\":\"Số 12, ngõ 90 Linh Đàm\",\"ward_code\":\"00292\",\"ward_name\":\"Phường Bạch Mai\",\"province_name\":\"Thành phố Hà Nội\",\"history\":[{\"status\":\"AWAITING_CONFIRMATION\",\"created_at\":\"2026-12-03T06:57:05.155437Z\",\"note\":null},{\"status\":\"CANCELLED\",\"created_at\":\"2026-12-03T06:57:11.823280Z\",\"note\":\"Đổi ý\"}],\"can_cancel\":false}"
+  },
+  {
+    "tag": "A7-resend",
+    "t": "2026-12-03T06:57:16.532Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "A7-resend",
+    "t": "2026-12-03T06:57:18.792Z",
+    "method": "POST",
+    "path": "/api/v1/orders/2612030001/tracking-link",
+    "body": "{\"email\":\"uitest7-1796281013270@example.com\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 202
+  },
+  {
+    "tag": "A7-wrong",
+    "t": "2026-12-03T06:57:22.331Z",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "body": null,
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 401
+  },
+  {
+    "tag": "A7-wrong",
+    "t": "2026-12-03T06:57:22.549Z",
+    "method": "POST",
+    "path": "/api/v1/orders/2612030001/tracking-link",
+    "body": "{\"email\":\"khac-1796281013270@example.com\"}",
+    "headers": {
+      "idempotency": null,
+      "orderToken": null,
+      "auth": null
+    },
+    "status": 202
+  }
+]

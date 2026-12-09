@@ -1,0 +1,32 @@
+{
+ "results": [
+  {
+   "id": "m3-01",
+   "title": "Home (new load): open chat, conversation with M4/M5 is back",
+   "status": "PASS",
+   "detail": "{\"hasM4\":true,\"hasM5\":true,\"cards\":2}",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "m3-02",
+   "title": "Scroll the last card row to Aria Maxi Dress: sale price and struck original visible",
+   "status": "PASS",
+   "detail": "{\"text\":\"Aria Maxi Dress | Giá khuyến mãi | 1.365.000đ | Giá gốc | 1.710.000đ | Xem\",\"struck\":\"1.710.000đ\",\"deco\":\"line-through\"}",
+   "url": "http://localhost:3000/"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "M",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh"
+  },
+  {
+   "step": 1,
+   "tab": "M",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  }
+ ]
+}

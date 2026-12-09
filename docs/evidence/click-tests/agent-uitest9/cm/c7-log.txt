@@ -1,0 +1,46 @@
+== Step 7 == stock before: {"in_stock":true,"low_stock":1}
+[A console.error] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+low-stock line: Chỉ còn 1 sản phẩm size L màu Xanh navy
+shot C:\Users\Admin\AppData\Local\Temp\claude\1c6aa0023644fc9c\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\scratchpad\agent-uitest9\cm\shots\07a-product-only1.png
+hint 15 phút visible: true
+order A code: 2612040045 http://localhost:3000/checkout/payment/2612040045
+shot C:\Users\Admin\AppData\Local\Temp\claude\1c6aa0023644fc9c\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\scratchpad\agent-uitest9\cm\shots\07b-s08-orderA.png
+tokenA present: true stock after placing A: {"in_stock":false,"low_stock":null}
+core POST /dev/orders/expire -> 200 1
+S08 cancelled shown after ms: 79
+shot C:\Users\Admin\AppData\Local\Temp\claude\1c6aa0023644fc9c\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\scratchpad\agent-uitest9\cm\shots\07c-s08-orderA-expired.png
+core GET /orders/2612040045 -> 200 CANCELLED
+A after expiry: {"status":"CANCELLED","payment":"UNPAID","history":["AWAITING_PAYMENT","Quá hạn thanh toán"]}
+stock after expiry: {"in_stock":true,"low_stock":1}
+outbox: [{"f":"20261204-052352-029648-uitest9c-1796361830042@example.com.html","text":" Chào Nguyễn Thu Hà, Mirra đã nhận đơn hàng 2612040045 của bạn. Cảm ơn bạn! Georgie Cardigan (Xanh navy, L) × 1 790.000 đ Tiền hàng: 790.000 đ Phí giao hàng: 0 đ Tổng cộng: 790.000 đ Thanh toán: chuyển khoản VietQR trước 12:38 ngày 04/12/2026, nếu không đơn sẽ tự hủy. Thanh toán ngay Xem đơn hàng Mirra "},{"f":"20261204-052352-440091-uitest9c-1796361830042@example.com.html","text":" Chào Nguyễn Thu Hà, Đơn hàng 2612040045 của bạn đã được hủy. Lý do: Quá hạn thanh toán Nếu bạn đã thanh toán, Mirra sẽ liên hệ để hoàn tiền. Xem đơn hàng Mirra "}]
+[B console.error] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+order B (COD) code: 2612040046
+shot C:\Users\Admin\AppData\Local\Temp\claude\1c6aa0023644fc9c\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\scratchpad\agent-uitest9\cm\shots\07d-orderB-cod-success.png
+stock after B: {"in_stock":false,"low_stock":null}
+core POST /dev/payos/pay -> 200 LATE_PAID_REFUND
+core GET /orders/2612040045 -> 200 CANCELLED
+A after late pay: {"status":"CANCELLED","payment":{"method":"VIETQR","status":"REFUND_REQUIRED","amount":790000,"paid_at":"2026-12-04T05:23:54Z"},"history":[{"status":"AWAITING_PAYMENT","created_at":"2026-12-04T05:23:51.645265Z","note":null},{"status":"CANCELLED","created_at":"2026-12-04T05:23:52.103740Z","note":"Quá hạn thanh toán"}]}
+[A console.error] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+shot C:\Users\Admin\AppData\Local\Temp\claude\1c6aa0023644fc9c\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\scratchpad\agent-uitest9\cm\shots\07e-s08-orderA-after-late-pay.png
+S08 text after late pay: Thanh toán VietQR Đơn #2612040045 Đơn đã hủy. Xem đơn Tiếp tục mua sắm
+outbox: [{"f":"20261204-052352-440091-uitest9c-1796361830042@example.com.html","text":" Chào Nguyễn Thu Hà, Đơn hàng 2612040045 của bạn đã được hủy. Lý do: Quá hạn thanh toán Nếu bạn đã thanh toán, Mirra sẽ liên hệ để hoàn tiền. Xem đơn hàng Mirra "},{"f":"20261204-052354-162211-uitest9c-1796361830042-b@example.com.html","text":" Chào Nguyễn Thu Hà, Mirra đã nhận đơn hàng 2612040046 của bạn. Cảm ơn bạn! Georgie Cardigan (Xanh navy, L) × 1 790.000 đ Tiền hàng: 790.000 đ Phí giao hàng: 0 đ Tổng cộng: 790.000 đ Thanh toán: tiền mặt khi nhận hàng. Shop sẽ gọi xác nhận trước khi giao. Xem đơn hàng Mirra "}]
+requests A: [{"m":"GET","u":"/products/georgie-cardigan","tok":false},{"m":"GET","u":"/products/georgie-cardigan/kem-1.webp","tok":false},{"m":"GET","u":"/products/georgie-cardigan/xanh-navy-1.webp","tok":false},{"m":"GET","u":"/products/sloane-polo/xanh-navy-1.webp","tok":false},{"m":"GET","u":"/products/kiki-polo/xanh-nhat-1.webp","tok":false},{"m":"GET","u":"/products/hazel-polo/kem-1.webp","tok":false},{"m":"GET","u":"/products/riley-polo/ghi-1.webp","tok":false},{"m":"GET","u":"/products/maisie-top/hong-1.webp","tok":false},{"m":"GET","u":"/api/v1/products/georgie-cardigan","tok":false},{"m":"GET","u":"/checkout?_rsc=3ayZKVCgkycRKyS7","tok":false,"s":200},{"m":"POST","u":"/api/v1/checkout/quote","tok":false,"s":200},{"m":"POST","u":"/api/v1/checkout/quote","tok":false,"s":200},{"m":"POST","u":"/api/v1/orders","tok":false,"s":201},{"m":"GET","u":"/checkout/payment/2612040045?_rsc=22je6EPlYEJX5H2g","tok":false,"s":200},{"m":"GET","u":"/api/v1/orders/2612040045/payment","tok":true,"s":200},{"m":"GET","u":"/api/v1/orders/2612040045/payment/stream","tok":true,"s":200},{"m":"GET","u":"/orders/2612040045?_rsc=JhVM_yYCuva8sxM7","tok":false,"s":200},{"m":"GET","u":"/orders/2612040045?_rsc=tri28x-tEo9kZH77","tok":false,"s":200},{"m":"GET","u":"/checkout/payment/2612040045","tok":false,"s":200},{"m":"GET","u":"/api/v1/orders/2612040045/payment","tok":true,"s":200},{"m":"GET","u":"/orders/2612040045?_rsc=JhVM_yYCuva8sxM7","tok":false,"s":200},{"m":"GET","u":"/orders/2612040045?_rsc=tri28x-tEo9kZH77","tok":false,"s":200}]
+stock final: {"in_stock":false,"low_stock":null}
+== Step 10 (390x844 Pixel 7) ==
+[M console.error] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+product scroll: {"scrollWidth":390,"clientWidth":390}
+shot C:\Users\Admin\AppData\Local\Temp\claude\1c6aa0023644fc9c\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\scratchpad\agent-uitest9\cm\shots\10a-m-product.png
+checkout scroll: {"scrollWidth":390,"clientWidth":390}
+m radio checked: true hint: true
+shot C:\Users\Admin\AppData\Local\Temp\claude\1c6aa0023644fc9c\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\scratchpad\agent-uitest9\cm\shots\10b-m-checkout.png
+m place button box: {"x":257.53125,"y":784,"width":116.46875,"height":44}
+order M code: 2612040047
+m S08 measurements: {"scroll":{"scrollWidth":390,"clientWidth":390},"qr":{"x":83,"y":172,"width":224,"height":224},"copy":{"x":253,"y":618,"width":121,"height":36},"openPayos":{"x":16,"y":839,"width":358,"height":44},"cancel":{"x":16,"y":895,"width":358,"height":44},"countdown":"14:59","countdownBox":{"x":162.734375,"y":480,"width":64.5,"height":32},"amount":["525.000đ"],"countdownFont":"24px"}
+shot C:\Users\Admin\AppData\Local\Temp\claude\1c6aa0023644fc9c\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\scratchpad\agent-uitest9\cm\shots\10c-m-s08.png
+m copy label: Đã sao chép
+core POST /dev/payos/pay -> 200 PAID
+m S09 reached after ms: 62
+m S09 scroll: {"scrollWidth":390,"clientWidth":390} paid line: Đã thanh toán 525.000đ qua VietQR.
+shot C:\Users\Admin\AppData\Local\Temp\claude\1c6aa0023644fc9c\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\scratchpad\agent-uitest9\cm\shots\10d-m-s09-success.png
+requests M: [{"m":"GET","u":"/products/fleur-top","tok":false},{"m":"GET","u":"/products/fleur-top/kem-1.webp","tok":false},{"m":"GET","u":"/products/blair-vest/xanh-bac-ha-1.webp","tok":false},{"m":"GET","u":"/products/azalea-top/xanh-nhat-1.webp","tok":false},{"m":"GET","u":"/products/nadia-top/den-1.webp","tok":false},{"m":"GET","u":"/products/ophelia-blouse/den-1.webp","tok":false},{"m":"GET","u":"/products/layla-top/kem-1.webp","tok":false},{"m":"GET","u":"/products/daisy-top/kem-hoa-nhi-1.webp","tok":false},{"m":"GET","u":"/api/v1/products/fleur-top","tok":false},{"m":"GET","u":"/checkout?_rsc=H_iyNwZH6Vk412qQ","tok":false,"s":200},{"m":"POST","u":"/api/v1/checkout/quote","tok":false,"s":200},{"m":"POST","u":"/api/v1/checkout/quote","tok":false,"s":200},{"m":"POST","u":"/api/v1/orders","tok":false,"s":201},{"m":"GET","u":"/checkout/payment/2612040047?_rsc=22je6EPlYEJX5H2g","tok":false,"s":200},{"m":"GET","u":"/api/v1/orders/2612040047/payment","tok":true,"s":200},{"m":"GET","u":"/api/v1/orders/2612040047/payment/stream","tok":true,"s":200},{"m":"GET","u":"/checkout/success/2612040047?_rsc=sWYBprNNvlKD7XCq","tok":false,"s":200},{"m":"GET","u":"/api/v1/orders/2612040047","tok":true,"s":200},{"m":"GET","u":"/orders/2612040047?_rsc=3uQMpDqORY2cbM_O","tok":false,"s":200},{"m":"GET","u":"/orders/2612040047?_rsc=275cncln--dQwIqb","tok":false,"s":200}]
+outbox: [{"f":"20261204-052358-972654-uitest9c-1796361830042-m@example.com.html","text":" Chào Nguyễn Thu Hà, Mirra đã nhận đơn hàng 2612040047 của bạn. Cảm ơn bạn! Fleur Top (Kem, M) × 1 525.000 đ Tiền hàng: 525.000 đ Phí giao hàng: 0 đ Tổng cộng: 525.000 đ Thanh toán: chuyển khoản VietQR trước 12:38 ngày 04/12/2026, nếu không đơn sẽ tự hủy. Thanh toán ngay Xem đơn hàng Mirra "},{"f":"20261204-052400-969598-uitest9c-1796361830042-m@example.com.html","text":" Chào Nguyễn Thu Hà, Đơn hàng 2612040047 của bạn chuyển sang trạng thái Đã thanh toán, chờ xác nhận . Xem đơn hàng Mirra "}]

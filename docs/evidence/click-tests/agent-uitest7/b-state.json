@@ -1,0 +1,15 @@
+{
+  "cookies": [
+    {
+      "name": "mirra_refresh",
+      "value": "ssqgdQa5rVQYSR8boMioFDC8jsHXz6RU-FEQRGVwf4o",
+      "domain": "localhost",
+      "path": "/api/v1/auth",
+      "expires": 1796886011.066198,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Strict"
+    }
+  ],
+  "origins": []
+}

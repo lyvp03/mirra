@@ -1,0 +1,419 @@
+{
+ "results": [
+  {
+   "id": "cat1-01",
+   "flow": "1-Catalog",
+   "title": "Home: hero, sections, photos, no sideways scroll",
+   "status": "PASS",
+   "detail": "{\"sections\":[\"Mới\",\"Đầm & váy liền\",\"Áo\",\"Áo khoác\",\"Túi xách\",\"Chân váy\",\"Quần\"],\"images\":24}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-01.png",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "id": "cat1-02",
+   "flow": "1-Catalog",
+   "title": "Menu \"Mới\": heading and count equal API",
+   "status": "PASS",
+   "detail": "{\"heading\":\"Tất cả sản phẩm\",\"q\":{},\"shown\":\"193 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-02.png",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "id": "cat1-03",
+   "flow": "1-Catalog",
+   "title": "Menu \"Áo\": heading and count equal API",
+   "status": "PASS",
+   "detail": "{\"heading\":\"Áo\",\"q\":{\"category\":\"ao-so-mi-ao-kieu,ao-thun-croptop,ao-len-cardigan\"},\"shown\":\"64 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-03.png",
+   "url": "http://localhost:3000/products?category=ao-so-mi-ao-kieu,ao-thun-croptop,ao-len-cardigan"
+  },
+  {
+   "id": "cat1-04",
+   "flow": "1-Catalog",
+   "title": "Menu \"Quần\": heading and count equal API",
+   "status": "PASS",
+   "detail": "{\"heading\":\"Quần\",\"q\":{\"category\":\"quan\"},\"shown\":\"18 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-04.png",
+   "url": "http://localhost:3000/products?category=quan"
+  },
+  {
+   "id": "cat1-05",
+   "flow": "1-Catalog",
+   "title": "Menu \"Chân váy\": heading and count equal API",
+   "status": "PASS",
+   "detail": "{\"heading\":\"Chân váy\",\"q\":{\"category\":\"chan-vay\"},\"shown\":\"25 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-05.png",
+   "url": "http://localhost:3000/products?category=chan-vay"
+  },
+  {
+   "id": "cat1-06",
+   "flow": "1-Catalog",
+   "title": "Menu \"Đầm & váy liền\": heading and count equal API",
+   "status": "PASS",
+   "detail": "{\"heading\":\"Đầm & váy liền\",\"q\":{\"category\":\"dam-vay-lien\"},\"shown\":\"73 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-06.png",
+   "url": "http://localhost:3000/products?category=dam-vay-lien"
+  },
+  {
+   "id": "cat1-07",
+   "flow": "1-Catalog",
+   "title": "Menu \"Jumpsuit\": heading and count equal API",
+   "status": "PASS",
+   "detail": "{\"heading\":\"Jumpsuit\",\"q\":{\"category\":\"jumpsuit\"},\"expected\":0,\"empty\":true}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-07.png",
+   "url": "http://localhost:3000/products?category=jumpsuit"
+  },
+  {
+   "id": "cat1-08",
+   "flow": "1-Catalog",
+   "title": "Menu \"Áo khoác\": heading and count equal API",
+   "status": "PASS",
+   "detail": "{\"heading\":\"Áo khoác\",\"q\":{\"category\":\"ao-khoac\"},\"shown\":\"2 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-08.png",
+   "url": "http://localhost:3000/products?category=ao-khoac"
+  },
+  {
+   "id": "cat1-09",
+   "flow": "1-Catalog",
+   "title": "Menu \"Giày dép\": heading and count equal API",
+   "status": "PASS",
+   "detail": "{\"heading\":\"Giày dép\",\"q\":{\"category\":\"giay-dep\"},\"shown\":\"3 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-09.png",
+   "url": "http://localhost:3000/products?category=giay-dep"
+  },
+  {
+   "id": "cat1-10",
+   "flow": "1-Catalog",
+   "title": "Menu \"Túi xách\": heading and count equal API",
+   "status": "PASS",
+   "detail": "{\"heading\":\"Túi xách\",\"q\":{\"category\":\"tui-xach\"},\"shown\":\"8 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-10.png",
+   "url": "http://localhost:3000/products?category=tui-xach"
+  },
+  {
+   "id": "cat1-11",
+   "flow": "1-Catalog",
+   "title": "Menu \"Sale\": heading and count equal API",
+   "status": "PASS",
+   "detail": "{\"heading\":\"Sale\",\"q\":{\"on_sale\":\"true\"},\"shown\":\"50 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-11.png",
+   "url": "http://localhost:3000/products?on_sale=true"
+  },
+  {
+   "id": "cat1-12",
+   "flow": "1-Catalog",
+   "title": "Áo: drawer colour Đen, size M, max price, in stock → count = API, chips",
+   "status": "PASS",
+   "detail": "{\"q\":{\"category\":\"ao-so-mi-ao-kieu,ao-thun-croptop,ao-len-cardigan\",\"color\":\"Đen\",\"size\":\"M\",\"price_max\":\"1800000\",\"in_stock\":\"true\",\"sort\":\"price\"},\"shown\":\"8 sản phẩm\",\"chips\":[\"Màu: Đen\",\"Size: M\",\"Giá đến 1.800.000đ\",\"Còn hàng\"]}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-12.png",
+   "url": "http://localhost:3000/products?category=ao-so-mi-ao-kieu,ao-thun-croptop,ao-len-cardigan&color=%C4%90en&size=M&price_max=1800000&in_stock=true&sort=price"
+  },
+  {
+   "id": "cat1-13",
+   "flow": "1-Catalog",
+   "title": "Remove chip 'Size: M' keeps the other filters",
+   "status": "PASS",
+   "detail": "{\"q\":{\"category\":\"ao-so-mi-ao-kieu,ao-thun-croptop,ao-len-cardigan\",\"color\":\"Đen\",\"price_max\":\"1800000\",\"in_stock\":\"true\",\"sort\":\"price\"},\"shown\":\"8 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-13.png",
+   "url": "http://localhost:3000/products?category=ao-so-mi-ao-kieu,ao-thun-croptop,ao-len-cardigan&color=%C4%90en&price_max=1800000&in_stock=true&sort=price"
+  },
+  {
+   "id": "cat1-14",
+   "flow": "1-Catalog",
+   "title": "'Xóa tất cả' keeps the menu page (Áo) and sort",
+   "status": "PASS",
+   "detail": "{\"q\":{\"category\":\"ao-so-mi-ao-kieu,ao-thun-croptop,ao-len-cardigan\",\"sort\":\"price\"},\"shown\":\"64 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-14.png",
+   "url": "http://localhost:3000/products?category=ao-so-mi-ao-kieu,ao-thun-croptop,ao-len-cardigan&sort=price"
+  },
+  {
+   "id": "cat1-15",
+   "flow": "1-Catalog",
+   "title": "Drawer 'Xóa lọc' keeps the menu page (Áo) and sort",
+   "status": "PASS",
+   "detail": "{\"q\":{\"category\":\"ao-so-mi-ao-kieu,ao-thun-croptop,ao-len-cardigan\",\"sort\":\"price\"},\"count\":\"64 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-15.png",
+   "url": "http://localhost:3000/products?category=ao-so-mi-ao-kieu,ao-thun-croptop,ao-len-cardigan&sort=price"
+  },
+  {
+   "id": "cat1-16",
+   "flow": "1-Catalog",
+   "title": "Sale: sort desc + colour Đen, then 'Xóa tất cả' and 'Xóa lọc' keep Sale and sort",
+   "status": "PASS",
+   "detail": "{\"filtered\":\"9 sản phẩm\",\"q1\":{\"on_sale\":\"true\",\"sort\":\"-price\"},\"q2\":{\"on_sale\":\"true\",\"sort\":\"-price\"}}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-16.png",
+   "url": "http://localhost:3000/products?on_sale=true&sort=-price"
+  },
+  {
+   "id": "cat1-17",
+   "flow": "1-Catalog",
+   "title": "Toolbar toggles 'Đang giảm giá' and 'Có thử đồ AI' on all products (50 / 182)",
+   "status": "PASS",
+   "detail": "{\"a\":\"50 sản phẩm\",\"b\":\"182 sản phẩm\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-17.png",
+   "url": "http://localhost:3000/products?try_on=true"
+  },
+  {
+   "id": "cat1-18",
+   "flow": "1-Catalog",
+   "title": "Sort 'Giá thấp đến cao' / 'Giá cao đến thấp': first card equals API",
+   "status": "PASS",
+   "detail": "{\"price\":\"Mirra |  | Áo Croptop Thun Gân |  | Giá khuyến mãi | 325.000đ | Giá gốc | 420.000đ |  | -23% | Thử đồ AI\",\"-price\":\"Mirra |  | Đầm Mini Lụa Dây Lệch |  | 1.640.000đ |  | Thử đồ AI\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-18.png",
+   "url": "http://localhost:3000/products?sort=-price"
+  },
+  {
+   "id": "cat1-19",
+   "flow": "1-Catalog",
+   "title": "Load more: 48 cards, 'Đã xem 48 / 193', scroll place kept",
+   "status": "PASS",
+   "detail": "{\"before\":1495.5555419921875,\"after\":1495.5555419921875,\"url\":\"http://localhost:3000/products?page=2\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-19.png",
+   "url": "http://localhost:3000/products?page=2"
+  },
+  {
+   "id": "cat1-20",
+   "flow": "1-Catalog",
+   "title": "Empty result: 'Không tìm thấy sản phẩm', 'Bỏ bộ lọc' and the assistant suggestion",
+   "status": "PASS",
+   "detail": "{\"askButtons\":1,\"text\":\"Trang chủ\\n—\\nÁo khoác\\nÁo khoác\\nMàu: Hồng\\nSize: XL\\nKhoảng giá\\nĐang giảm giá\\nCó thử đồ AI\\nTất cả bộ lọc\\n\\n0 sản phẩm\\n\\n4\\n6\\nSắp xếp:\\nMới nhất\\nGiá thấp đến cao\\nGiá cao đến thấp\\n\\nĐang lọc:\\n\\nMàu: Hồng\\nSize: XL\\nXóa tất cả\\nKhông tìm thấy sản phẩm\\n\\nKhông có sản phẩm nào khớp bộ lọc. Bạn thử bỏ bớt bộ lọc.\\n\\nBỏ b\"}",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-20.png",
+   "url": "http://localhost:3000/products?category=ao-khoac&size=XL&color=H%E1%BB%93ng"
+  },
+  {
+   "id": "cat1-21",
+   "flow": "1-Catalog",
+   "title": "Empty result: 'Bỏ bộ lọc' returns to the category",
+   "status": "PASS",
+   "detail": "",
+   "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\cat1-21.png",
+   "url": "http://localhost:3000/products?category=ao-khoac"
+  }
+ ],
+ "logs": [
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 1,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 2,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 2,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 3,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 3,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 4,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 4,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 5,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 5,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 6,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 6,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 7,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 7,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 8,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 8,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 9,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 9,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 10,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 10,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 11,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 11,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 12,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 12,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "step": 17,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "step": 18,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "step": 18,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "step": 19,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "step": 19,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products"
+  },
+  {
+   "step": 20,
+   "tab": "tab1",
+   "kind": "http401",
+   "text": "POST http://localhost:8000/api/v1/auth/refresh",
+   "url": "http://localhost:3000/products?category=ao-khoac&size=XL&color=H%E1%BB%93ng"
+  },
+  {
+   "step": 20,
+   "tab": "tab1",
+   "kind": "console.error",
+   "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "url": "http://localhost:3000/products?category=ao-khoac&size=XL&color=H%E1%BB%93ng"
+  }
+ ]
+}

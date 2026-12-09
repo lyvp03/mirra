@@ -1,0 +1,100 @@
+[
+  {
+    "step": "D0 Mở sổ địa chỉ trống",
+    "expected": "'Bạn chưa lưu địa chỉ nào.' và nút Thêm địa chỉ",
+    "ok": "ĐẠT",
+    "shot": "24-addresses-empty.png",
+    "note": ""
+  },
+  {
+    "step": "D1 Thêm địa chỉ 1 (HN, tìm 'hoang mai')",
+    "expected": "Ô mặc định khóa + ghi chú; tìm ra 'Phường Hoàng Mai'; thẻ có nhãn Mặc định và dòng địa chỉ đầy đủ",
+    "ok": "ĐẠT",
+    "shot": "26-add1-saved-default.png",
+    "note": "locked=true line=true default=true (25-add1-hoang-mai-form.png)"
+  },
+  {
+    "step": "D2a Thêm địa chỉ 2, 3 (TP HCM), 4",
+    "expected": "4 thẻ; mặc định vẫn là địa chỉ 1 và đứng đầu, rồi mới → cũ",
+    "ok": "ĐẠT",
+    "shot": "32-add4-bach-mai-saved.png",
+    "note": "Lê Thị Uyên Nhi > Phạm Bảo Châu > Trần Minh Anh > Nguyễn Thu Hà"
+  },
+  {
+    "step": "D2b Lưu địa chỉ thứ 6 từ form đang mở (slot 5 đã bị lấp qua API)",
+    "expected": "Form báo ADDRESS_LIMIT_REACHED: 'Sổ địa chỉ đã đầy.'",
+    "ok": "ĐẠT",
+    "shot": "33-add6th-refused-in-form.png",
+    "note": "api=201 banner=true"
+  },
+  {
+    "step": "D2c Sổ có 5 địa chỉ",
+    "expected": "Thông báo giới hạn, nút Thêm địa chỉ ẩn, 5 thẻ",
+    "ok": "ĐẠT",
+    "shot": "35-five-addresses-limit.png",
+    "note": "limit=true addHidden=true cards=5; sau Hủy (chưa tải lại) danh sách hiện 4 thẻ (34-after-cancel-stale-list.png)"
+  },
+  {
+    "step": "D3 POST /me/addresses lần 6 (API)",
+    "expected": "409 ADDRESS_LIMIT_REACHED",
+    "ok": "ĐẠT",
+    "shot": "35-five-addresses-limit.png",
+    "note": "409 ADDRESS_LIMIT_REACHED"
+  },
+  {
+    "step": "D4 Đặt địa chỉ TP HCM làm mặc định",
+    "expected": "Banner; nhãn Mặc định chuyển sang thẻ đó, thẻ lên đầu, chỉ một mặc định",
+    "ok": "ĐẠT",
+    "shot": "36-default-changed-hcm.png",
+    "note": "Trần Minh Anh* > Đỗ Thị Lan (API) > Phạm Bảo Châu > Nguyễn Thu Hà > Lê Thị Uyên Nhi"
+  },
+  {
+    "step": "D5 Sửa địa chỉ 2 (tên, đường, phường)",
+    "expected": "Form điền sẵn; thẻ cập nhật; PATCH chỉ gửi trường đổi (+ tỉnh đi cùng phường)",
+    "ok": "ĐẠT",
+    "shot": "38-edit2-saved.png",
+    "note": "prefilled={\"name\":\"Nguyễn Thu Hà\",\"province\":\"01\",\"ward\":\"00337\",\"street\":\"Số 12, ngõ 90 Linh Đàm\"} body={\"receiver_name\":\"Nguyễn Văn Giao\",\"street\":\"Ngõ 5 Linh Đàm\",\"province_code\":\"01\",\"ward_code\":\"00322\"} (37-edit2-form.png)"
+  },
+  {
+    "step": "D6 Phường của tỉnh khác (INVALID_WARD)",
+    "expected": "API 422 INVALID_WARD; form báo lỗi tại trường Phường/Xã",
+    "ok": "ĐẠT",
+    "shot": "39-invalid-ward-refused.png",
+    "note": "api=422 INVALID_WARD; ui=true"
+  },
+  {
+    "step": "D8 Xóa địa chỉ mặc định",
+    "expected": "Hộp thoại cảnh báo; 'Giữ lại' không xóa; xóa xong còn 4, địa chỉ mới nhất còn lại (Đỗ Thị Lan (API), thêm sau cùng) thành mặc định",
+    "ok": "ĐẠT",
+    "shot": "41-deleted-default-new-default.png",
+    "note": "warn=true kept=5 Đỗ Thị Lan (API)* > Phạm Bảo Châu > Nguyễn Văn Giao > Lê Thị Uyên Nhi (40-delete-default-dialog.png)"
+  },
+  {
+    "step": "D7 Lưu form trống",
+    "expected": "5 lỗi bắt buộc, không gọi POST",
+    "ok": "ĐẠT",
+    "shot": "42-required-fields.png",
+    "note": "seen=true,true,true,true,true post=0"
+  },
+  {
+    "step": "D7b SĐT 'abc' trong form địa chỉ",
+    "expected": "Lỗi định dạng SĐT",
+    "ok": "ĐẠT",
+    "shot": "43-phone-format-error.png",
+    "note": ""
+  },
+  {
+    "step": "D10 Hủy form",
+    "expected": "Form đóng, focus về nút Thêm địa chỉ",
+    "ok": "ĐẠT",
+    "shot": "44-after-cancel-focus.png",
+    "note": "focus=\"Thêm địa chỉ\""
+  },
+  {
+    "step": "D9 So sánh với GET /me/addresses",
+    "expected": "Cùng thứ tự (mặc định trước, rồi mới → cũ), cùng tên/SĐT/dòng địa chỉ/mặc định",
+    "ok": "ĐẠT",
+    "shot": "44-after-cancel-focus.png",
+    "note": "khớp 4/4"
+  }
+]

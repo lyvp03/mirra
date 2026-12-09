@@ -1,0 +1,121 @@
+{
+ "log": [
+  {
+   "t": "09:59:43.887",
+   "method": "POST",
+   "path": "CORE/auth/refresh",
+   "status": 401,
+   "bearer": null,
+   "guest": null
+  },
+  {
+   "t": "09:59:43.888",
+   "console": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  },
+  {
+   "t": "09:59:46.592",
+   "method": "POST",
+   "path": "CORE/auth/register",
+   "status": 201,
+   "bearer": null,
+   "guest": null
+  },
+  {
+   "t": "09:59:46.749",
+   "method": "POST",
+   "path": "CORE/auth/login",
+   "status": 200,
+   "bearer": null,
+   "guest": null
+  },
+  {
+   "t": "09:59:46.761",
+   "method": "GET",
+   "path": "CORE/me",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "09:59:46.812",
+   "method": "GET",
+   "path": "CORE/cart",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "09:59:48.781",
+   "method": "POST",
+   "path": "CORE/auth/refresh",
+   "status": 200,
+   "bearer": null,
+   "guest": null
+  },
+  {
+   "t": "09:59:48.815",
+   "method": "GET",
+   "path": "CORE/me",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "09:59:48.919",
+   "method": "GET",
+   "path": "CORE/cart",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "09:59:48.963",
+   "method": "POST",
+   "path": "CORE/auth/verify-email",
+   "status": 204,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "09:59:49.000",
+   "method": "POST",
+   "path": "CORE/auth/refresh",
+   "status": 200,
+   "bearer": null,
+   "guest": null
+  },
+  {
+   "t": "09:59:49.014",
+   "method": "GET",
+   "path": "CORE/me",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "09:59:49.397",
+   "method": "POST",
+   "path": "CORE/auth/refresh",
+   "status": 200,
+   "bearer": null,
+   "guest": null
+  },
+  {
+   "t": "09:59:49.409",
+   "method": "GET",
+   "path": "CORE/me",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  },
+  {
+   "t": "09:59:49.447",
+   "method": "GET",
+   "path": "CORE/cart",
+   "status": 200,
+   "bearer": "Bearer eyJhbG…",
+   "guest": null
+  }
+ ],
+ "sse": []
+}

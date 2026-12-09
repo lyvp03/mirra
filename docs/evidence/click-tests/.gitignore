@@ -1,0 +1,5 @@
+# Screenshots stay on the owner's disk (about 78 MB); only scenarios and results are versioned.
+*.png
+*.jpg
+*.jpeg
+*.webm

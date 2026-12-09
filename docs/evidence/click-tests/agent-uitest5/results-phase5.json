@@ -1,0 +1,16 @@
+[
+  {
+    "step": "G1 Menu tài khoản trên header",
+    "expected": "Hồ sơ, Sổ địa chỉ, Đăng xuất",
+    "ok": "ĐẠT",
+    "shot": "52-header-account-menu.png",
+    "note": "Hồ sơ | Sổ địa chỉ | Đăng xuất"
+  },
+  {
+    "step": "G2 Menu → Sổ địa chỉ",
+    "expected": "Mở /account/addresses",
+    "ok": "ĐẠT",
+    "shot": "52-header-account-menu.png",
+    "note": "http://localhost:3000/account/addresses"
+  }
+]
