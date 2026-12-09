@@ -1,6 +1,6 @@
 """RealtimeTryOnProvider (B6 4-3): the browser streams straight to this service (WebRTC); the
-server only opens, limits and stops sessions. The real adapter is `DecartRealtimeProvider`
-(roadmap track P, ADR 0023)."""
+server only opens, limits and stops sessions. The real adapters are `IkawnRealtimeProvider`
+(ADR 0033) and `DecartRealtimeProvider` (roadmap track P, ADR 0023)."""
 
 from __future__ import annotations
 

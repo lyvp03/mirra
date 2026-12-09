@@ -106,6 +106,9 @@ class Settings(BaseSettings):
     ai_unit_prices: dict[str, Decimal] = {
         "fashn:tryon-v1.6": Decimal("0.075"),
         "decart:lucy-vton-3.6": Decimal("0.02"),
+        # iKawn base rate per connected second, platform.ikawn.com usage-billing (2026-12-09).
+        "ikawn:mirror-1": Decimal("0.008"),
+        "ikawn:mirror-pro-1": Decimal("0.016"),
     }
 
     # Sensitive photos (UC12.2, ADR 0014): OpenAI moderation with OPENAI_API_KEY. With
@@ -136,11 +139,15 @@ class Settings(BaseSettings):
 
     # Webcam try-on (UC33): Decart `lucy-vton-3.6` (ADR 0023). The base URL and the token path
     # are configurable because the REST path behind the SDK's `tokens.create` is unconfirmed.
-    realtime_provider: Literal["", "decart"] = ""
+    realtime_provider: Literal["", "decart", "ikawn"] = ""
     decart_api_key: SecretStr = SecretStr("")
     decart_base_url: str = "https://api.decart.ai"
     decart_tokens_path: str = "/v1/client/tokens"
     decart_token_seconds: int = Field(default=120, ge=1, le=3600)  # Decart's `expiresIn` range
+    # ... or iKawn Mirror (ADR 0033): no cap at creation, the server ends the session.
+    ikawn_api_key: SecretStr = SecretStr("")
+    ikawn_base_url: str = "https://api.ikawn.com/v1"
+    ikawn_model: Literal["mirror-1", "mirror-pro-1"] = "mirror-1"
     # MediaPipe pose model: python scripts/fetch_models.py
     person_model_path: str = ".models/pose_landmarker_lite.task"
 

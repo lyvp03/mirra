@@ -14,6 +14,7 @@ from ai_service.adapters.decart_realtime import DecartRealtimeProvider
 from ai_service.adapters.embedding import EmbeddingProvider
 from ai_service.adapters.fashn_tryon import FashnTryOnProvider
 from ai_service.adapters.gemini_embedding import GeminiEmbeddingProvider
+from ai_service.adapters.ikawn_realtime import IkawnRealtimeProvider
 from ai_service.adapters.image_moderation import (
     ImageModerator,
     NoImageModerator,
@@ -160,8 +161,11 @@ def create_tryon_provider(settings: Settings) -> TryOnProvider | None:
 def create_realtime_provider(
     settings: Settings, storage: ObjectStorage | None
 ) -> RealtimeTryOnProvider | None:
-    """REALTIME_PROVIDER=decart with DECART_API_KEY and MinIO (the garment picture is handed to
-    the browser by a presigned URL); otherwise None and the webcam is unavailable."""
+    """REALTIME_PROVIDER=ikawn with IKAWN_API_KEY, or decart with DECART_API_KEY, and MinIO (the
+    garment picture is handed to the browser by a presigned URL); otherwise None and the webcam
+    is unavailable."""
+    if settings.realtime_provider == "ikawn":
+        return _ikawn_provider(settings, storage)
     if settings.realtime_provider != "decart":
         return None
     key = settings.decart_api_key.get_secret_value()
@@ -179,6 +183,25 @@ def create_realtime_provider(
         base_url=settings.decart_base_url,
         token_seconds=settings.decart_token_seconds,
         tokens_path=settings.decart_tokens_path,
+    )
+
+
+def _ikawn_provider(
+    settings: Settings, storage: ObjectStorage | None
+) -> RealtimeTryOnProvider | None:
+    key = settings.ikawn_api_key.get_secret_value()
+    if not key:
+        logger.warning("REALTIME_PROVIDER=ikawn without IKAWN_API_KEY: webcam try-on is off")
+        return None
+    if storage is None:
+        logger.warning("REALTIME_PROVIDER=ikawn without MinIO: webcam try-on is off")
+        return None
+    return IkawnRealtimeProvider(
+        key,
+        storage,
+        bucket=settings.minio_tryon_bucket,
+        model=settings.ikawn_model,
+        base_url=settings.ikawn_base_url,
     )
 
 

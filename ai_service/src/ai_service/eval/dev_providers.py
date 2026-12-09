@@ -1,8 +1,8 @@
 """Which try-on providers the dev app and the dev worker run with (plan c10 section 6).
 
-The configured provider when its keys are set (FASHN, Decart: ADR 0023), else the fake, so the
-same two commands switch to the real ones once the keys exist. Lives in `eval` because runtime
-code never imports the fakes (import-linter contract).
+The configured provider when its keys are set (FASHN: ADR 0023; iKawn: ADR 0033), else the
+fake, so the same two commands switch to the real ones once the keys exist. Lives in `eval`
+because runtime code never imports the fakes (import-linter contract).
 """
 
 from __future__ import annotations
