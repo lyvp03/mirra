@@ -30,7 +30,7 @@
   {
    "id": "acc2-04",
    "flow": "2-Accounts",
-   "title": "Old password (Matkhau123) refused after reset, message at the password field",
+   "title": "Old password (<redacted>) refused after reset, message at the password field",
    "status": "PASS",
    "detail": "Email hoặc mật khẩu không đúng. Còn 4 lần thử trước khi tạm khóa.",
    "shot": "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\1c6aa0023644fc9c\\1144c476-4b18-4703-9bfa-af8ba9cd2ac1\\scratchpad\\agent-uitest2\\shots\\acc2-04.png",

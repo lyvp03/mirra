@@ -1,3 +1,3 @@
-uitest2-1796185501271@example.com Matkhau123 -> Matkhau456
+uitest2-1796185501271@example.com <redacted> -> <redacted>
 uitest2-lock-1796185501271@example.com (never registered)
 uitest2-lock2-1796185670180@example.com (never registered)
