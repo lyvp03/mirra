@@ -322,3 +322,23 @@ async def test_wc08_abandoned_sessions_are_charged_in_full(booth, sessionmaker) 
     assert booth.provider.stopped == [booth.provider.created[0]["ref"]]
     assert len(await rows(sessionmaker, "SELECT 1 FROM ai.ai_cost_records")) == 1
     assert code(await booth.end(lan, session["id"], 5)) == (409, "SESSION_NOT_OPEN")
+
+
+async def test_wc08_a_slow_starting_provider_gets_its_start_up_time(booth, sessionmaker) -> None:
+    # ADR 0033: iKawn shows its first frame 15 to 25 s after the session was created, so the
+    # sweeper must not cut a session that has only just begun.
+    booth.provider.startup_seconds = 60
+    lan = await booth.customer()
+    await booth.open(lan)
+
+    booth.offset = timedelta(seconds=85)  # within max_seconds + start-up + grace
+    await WebcamSweepJob(booth.service).run()
+    assert await rows(sessionmaker, "SELECT status FROM ai.webcam_sessions") == [("OPEN",)]
+    assert booth.provider.stopped == []
+    booth.offset = timedelta(seconds=91)
+    await WebcamSweepJob(booth.service).run()
+
+    assert await rows(sessionmaker, "SELECT status, used_seconds FROM ai.webcam_sessions") == [
+        ("EXPIRED", 20)
+    ]
+    assert booth.provider.stopped == [booth.provider.created[0]["ref"]]

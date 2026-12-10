@@ -329,8 +329,10 @@ class WebcamService:
         return [VariantInfo.from_core(item) for item in body["items"]]
 
     async def sweep_stale(self, now: datetime | None = None) -> int:
-        """Sessions the browser never closed: stopped and charged in full (UC33 7a)."""
+        """Sessions the browser never closed: stopped and charged in full (UC33 7a). A provider
+        that starts slowly gets its start-up time on top (ADR 0033)."""
         now = now or self._clock()
+        allowance = SWEEP_GRACE + timedelta(seconds=self._deps.provider.startup_seconds)
         async with self._deps.uow_factory() as uow:
             rows = [
                 (s.id, s.provider_session_ref, s.max_seconds, s.started_at)
@@ -340,7 +342,7 @@ class WebcamService:
             ]
         expired = 0
         for id, ref, max_seconds, started_at in rows:
-            if now < started_at + timedelta(seconds=max_seconds) + SWEEP_GRACE:
+            if now < started_at + timedelta(seconds=max_seconds) + allowance:
                 continue
             if ref:
                 await self._stop(ref)

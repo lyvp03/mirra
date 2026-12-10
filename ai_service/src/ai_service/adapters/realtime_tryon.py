@@ -17,6 +17,9 @@ class ProviderSession:
 
 class RealtimeTryOnProvider(ABC):
     model_id: str = "unknown:webcam"  # key of cost records and unit prices (per second)
+    # How long the provider may need between the session's creation and its first frame. The
+    # sweeper leaves a session open this much longer, since `started_at` is the creation.
+    startup_seconds: int = 0
 
     @abstractmethod
     async def create_session(

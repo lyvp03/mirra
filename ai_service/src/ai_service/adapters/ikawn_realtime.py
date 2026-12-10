@@ -46,6 +46,10 @@ IkawnModel = Literal["mirror-1", "mirror-pro-1"]
 
 
 class IkawnRealtimeProvider(RealtimeTryOnProvider):
+    # Allocation, garment upload and warm-up: 15 to 25 s measured on 2026-12-10; the web waits
+    # the same 60 s for the first frame (IKAWN_FIRST_TICK_MS).
+    startup_seconds = 60
+
     def __init__(
         self,
         api_key: str,

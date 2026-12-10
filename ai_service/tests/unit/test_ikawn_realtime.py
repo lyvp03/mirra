@@ -53,6 +53,7 @@ async def test_ik01_the_session_request_carries_the_key_the_model_and_an_idempot
     subject, _, seen = provider()
     assert isinstance(subject, RealtimeTryOnProvider)
     assert subject.model_id == "ikawn:mirror-1"
+    assert subject.startup_seconds == 60  # the sweeper waits for iKawn's slow start (ADR 0033)
 
     await subject.create_session(JPEG, 20, prompt="Substitute the top")
 
