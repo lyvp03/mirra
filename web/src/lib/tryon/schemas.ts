@@ -62,6 +62,8 @@ export const availabilitySchema = z.object({
   has_session_today: z.boolean(),
   has_budget: z.boolean(),
   session_seconds: z.int(),
+  /** "ikawn", "decart" or "fake": whose client to load early, and whether the start is slow. */
+  provider: z.string().nullish(),
 });
 
 /**

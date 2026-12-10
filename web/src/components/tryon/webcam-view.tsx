@@ -23,7 +23,11 @@ import {
   useGarments,
   useWebcamAvailability,
 } from "@/lib/tryon/queries";
-import { connectRealtime, type RealtimeConnection } from "@/lib/tryon/realtime";
+import {
+  connectRealtime,
+  preloadRealtime,
+  type RealtimeConnection,
+} from "@/lib/tryon/realtime";
 import type { WebcamSession } from "@/lib/tryon/schemas";
 
 import { GarmentList } from "./photo-tryon";
@@ -67,6 +71,9 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   const requireConsent = useRequireConsent();
   const { pending, error, garments, refetch } = useGarments(items);
   const availability = useWebcamAvailability();
+  // The provider's client is fetched while the customer still reads the box.
+  const preload = availability.data?.available ? availability.data.provider : null;
+  useEffect(() => preloadRealtime(preload), [preload]);
   const [colors, setColors] = useState<Record<number, string>>({});
   const [phase, setPhase] = useState<Phase>({ name: "intro" });
   const [shots, setShots] = useState(0);
@@ -156,6 +163,8 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   const today = availability.data;
   const blocked = today ? !today.available : false;
   const seconds = today?.session_seconds;
+  // iKawn shows its first frame 15 to 25 s after the start (ADR 0033).
+  const slowStart = today?.provider === "ikawn";
 
   async function start() {
     if (untriable) return;
@@ -167,6 +176,8 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
       show({ name: "denied" });
       return;
     }
+    // The customer sees their own camera while the try-on warms up, not an empty box.
+    if (video.current) video.current.srcObject = camera.current;
     await open(0, false);
   }
 
@@ -304,9 +315,17 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
               </p>
             ) : null}
             {phase.name === "opening" ? (
-              <p role="status" className="absolute inset-x-0 bottom-2 text-center text-caption text-white">
-                {t("connecting")}
-              </p>
+              <div
+                role="status"
+                className="absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-foreground/75 px-3 py-2 text-center text-caption text-background"
+              >
+                <p>{slowStart ? t("warmingUp") : t("connecting")}</p>
+                {slowStart ? (
+                  <div aria-hidden className="h-1 bg-background/30">
+                    <div className="h-full animate-[warm-up_20s_ease-out_forwards] bg-ai motion-reduce:w-1/2 motion-reduce:animate-none" />
+                  </div>
+                ) : null}
+              </div>
             ) : null}
           </div>
           {phase.name === "live" ? (

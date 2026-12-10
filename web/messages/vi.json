@@ -1953,6 +1953,7 @@
       "videoLabel": "Hình thử đồ trực tiếp",
       "remaining": "Đang chiếu · còn {time}",
       "connecting": "Đang kết nối…",
+      "warmingUp": "Đang chuẩn bị hình thử đồ, thường mất 15–20 giây. Thời gian chờ không tính vào phiên của bạn.",
       "snapshot": "Chụp khung hình",
       "end": "Kết thúc phiên",
       "saved": "Đã lưu {count} khung hình vào lịch sử.",

@@ -47,18 +47,26 @@ const ikawn = vi.hoisted(() => ({
   client: null as MirrorOptions | null,
   connect: null as unknown as ReturnType<typeof vi.fn>,
   disconnect: null as unknown as ReturnType<typeof vi.fn>,
+  loads: 0,
 }));
 
 // iKawn's SDK comes from iKawn's host at run time; the page gets this stand-in instead.
 vi.mock("@/lib/tryon/ikawn-sdk", () => ({
-  loadMirrorSdk: async () => ({
+  loadMirrorSdk: async () => {
+    ikawn.loads += 1;
+    return ikawnSdk();
+  },
+}));
+
+function ikawnSdk() {
+  return {
     prepareMirrorRuntime: async () => {},
     createMirrorClient: (options: MirrorOptions) => {
       ikawn.client = options;
       return { connect: ikawn.connect };
     },
-  }),
-}));
+  };
+}
 
 const t = vi_.tryon.webcam;
 const order: string[] = [];
@@ -83,6 +91,7 @@ function connected() {
 
 beforeEach(() => {
   order.length = 0;
+  ikawn.loads = 0;
   decart.clients.length = 0;
   decart.listeners = {};
   decart.disconnect = vi.fn();
@@ -292,6 +301,46 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
     await waitFor(() => expect(core.count(END)).toBe(1));
     expect(ikawn.disconnect).toHaveBeenCalled();
     expect(track.stop).toHaveBeenCalled();
+  });
+
+  it("loads iKawn's client early and shows the camera with a notice while it warms up", async () => {
+    const created = { id: "ses_1", session_token: "st_1", api_base_url: "https://api.ikawn.com/v1" };
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(["x"], { type: "image/jpeg" }) })));
+    ikawn.disconnect = vi.fn(async () => ({ status: "ended" }));
+    // The connect stays pending: iKawn is still allocating the stream.
+    ikawn.connect = vi.fn(() => new Promise(() => {}));
+    show({
+      [route("GET", "/webcam/availability")]: () =>
+        json(200, { available: true, has_session_today: true, has_budget: true, session_seconds: 20, provider: "ikawn" }),
+      [OPEN]: () =>
+        json(201, {
+          ...session(),
+          provider_session: { provider: "ikawn", model: "mirror-1", token: "st_1", image_url: "http://minio.test/g.jpg", prompt: "", session: created },
+        }),
+    });
+    const box = await openWebcam();
+    const start = await box.findByRole("button", { name: t.start });
+    // Before the customer starts: the SDK is already on its way.
+    await waitFor(() => expect(ikawn.loads).toBeGreaterThan(0));
+    expect(getUserMedia).not.toHaveBeenCalled();
+
+    fireEvent.click(start);
+    await waitFor(() => expect(ikawn.connect).toHaveBeenCalledTimes(1));
+    expect(await box.findByText(t.warmingUp)).toBeInTheDocument();
+    const video = box.getByLabelText(t.videoLabel) as HTMLVideoElement;
+    expect(video.srcObject).toBe(camera); // their own camera, not an empty box
+    expect(video).toBeVisible();
+    expect(box.queryByRole("timer")).not.toBeInTheDocument(); // the wait is not session time
+  });
+
+  it("keeps the short notice for a provider that starts at once", async () => {
+    decart.connect = vi.fn(() => new Promise(() => {}));
+    show();
+    const box = await openWebcam();
+    fireEvent.click(await box.findByRole("button", { name: t.start }));
+    expect(await box.findByText(t.connecting)).toBeInTheDocument();
+    expect(box.queryByText(t.warmingUp)).not.toBeInTheDocument();
+    expect(ikawn.loads).toBe(0);
   });
 
   it("waits longer for iKawn's first frame than for the other providers", () => {

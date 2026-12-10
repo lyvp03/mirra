@@ -1953,6 +1953,7 @@
       "videoLabel": "Live try-on picture",
       "remaining": "Live · {time} left",
       "connecting": "Connecting…",
+      "warmingUp": "Preparing your try-on, usually 15–20 seconds. The wait does not count towards your session.",
       "snapshot": "Capture frame",
       "end": "End session",
       "saved": "{count, plural, one {# frame} other {# frames}} saved to your history.",

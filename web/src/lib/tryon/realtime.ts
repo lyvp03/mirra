@@ -60,6 +60,18 @@ async function connectDecart(
   return { stop: () => realtime.disconnect() };
 }
 
+/**
+ * Loads the client of `provider` before the customer starts, so the start does not wait for the
+ * download (iKawn's SDK is 600 kB from its own host). A failed preload stays silent: the connect
+ * loads it again and reports the failure.
+ */
+export function preloadRealtime(
+  provider: string | null | undefined,
+  load: MirrorSdkLoader = loadMirrorSdk,
+): void {
+  if (provider === "ikawn") void load().catch(() => {});
+}
+
 /** iKawn sends no seconds of its own: the page counts them from the first output frame. */
 export const IKAWN_TICK_MS = 1_000;
 
