@@ -52,6 +52,26 @@ and its switch stay in the code. `RealtimeTryOnProvider` (B6 4-3) is unchanged.
    loaded only when an iKawn session starts. It has no per-second event, so the page's timer starts at the first
    output frame and counts locally. The CSP gains `api.ikawn.com` (script and connect) and `*.livekit.cloud`.
 
+## First real sessions (2026-12-10) and what they changed
+
+Two full sessions on the local stack with the owner's key (Chrome with a fake camera):
+
+7. **iKawn starts slowly: the first frame came 19 s and 24.5 s after the start** (allocation and queue, LiveKit
+   handshake, garment upload, warm-up). Two limits tuned for Decart ended every session before it began:
+   - the page waited 5 s for the first second (`FIRST_TICK_MS`); for iKawn it waits 60 s
+     (`IKAWN_FIRST_TICK_MS`, `firstTickMs`);
+   - the sweeper counted `max_seconds` + 10 s from the creation of the session. `RealtimeTryOnProvider` gains
+     `startup_seconds` (default 0, iKawn 60), added to the sweeper's limit. This is an addition to B6 4-3. With
+     it, the bound of item 4 becomes about 85 extra seconds, 0.68 USD, per abandoned session.
+8. **The usage field is `usage_seconds`, a decimal string** (`"12.345"`); the adapter reads strings and tries
+   that name first. The create answer also carries `rate_usd_per_second: "0.008"`, which matches the unit price.
+9. **`queue: false` still answers `status: "queued"`, position 1**; the browser SDK polls until the stream is
+   ready. A second create while the first session is still ending is refused with 429.
+10. The garment picture on MinIO is readable from the page (CORS answers the web origin), and the CSP hosts of
+    item 6 are the ones the session used (`api.ikawn.com`, `*.livekit.cloud`).
+
+Not yet seen: a real person in front of the camera (the fake camera shows a test pattern), and a phone.
+
 ## Consequences
 
 - **Consent text (ADR 0014).** The webcam paragraph names iKawn (iKawn Inc., USA) instead of Decart.
@@ -60,10 +80,9 @@ and its switch stay in the code. `RealtimeTryOnProvider` (B6 4-3) is unchanged.
 - **Privacy.** iKawn says live video is processed to deliver the try-on and never used for training; an account
   can turn off saving recordings (Settings → Privacy), which the owner does (owner-todo row 2). Retention of live
   frames with recording off is not stated in the docs.
-- **Not verified against the real service**: the adapter and the web client are covered by unit tests on mocked
-  HTTP and a mocked SDK, written from the public docs and the SDK source (release `ffab24ae90968f8a`). The first
-  session with a real key checks the create answer (`id`, `session_token`), the usage field (item 5) and the CSP
-  hosts. Until the key exists, availability stays false and the development app uses the fake.
+- The adapter and the web client were written from the public docs and the SDK source (release
+  `ffab24ae90968f8a`) and are covered by unit tests on mocked HTTP and a mocked SDK; the section above records
+  what the real service then showed. Without a key, availability stays false and the development app uses the fake.
 - iKawn refuses a start (402) below 20 seconds of balance; the budget setting `webcam.*` keeps counting in
   seconds, now at 0.008 USD each.
 - The B9 provider benchmark row for the webcam is filled with iKawn, not Decart.
