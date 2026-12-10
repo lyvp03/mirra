@@ -43,6 +43,18 @@ export const FIRST_TICK_MS = 5_000;
 export const IKAWN_FIRST_TICK_MS = 60_000;
 
 /** How long the page waits for the first second of the try-on before it calls the connect failed. */
+/**
+ * The front camera at 1280 × 720, 24 frames a second: the shape of the try-on stream (16:9), so
+ * nothing is padded, and enough pixels of the face for the provider to keep it (ADR 0033 item 15).
+ * These are wishes: a camera that cannot do it still opens.
+ */
+export const CAMERA: MediaTrackConstraints = {
+  facingMode: "user",
+  width: { ideal: 1280 },
+  height: { ideal: 720 },
+  frameRate: { ideal: 24, max: 24 },
+};
+
 /** Settles once `element` has a frame of the stream just given to it. */
 export function firstFrame(element: HTMLVideoElement): Promise<void> {
   return new Promise((resolve) => {
@@ -182,7 +194,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
     show({ name: "camera" });
     try {
       // D3: the camera before the session.
-      camera.current = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      camera.current = await navigator.mediaDevices.getUserMedia({ video: CAMERA, audio: false });
     } catch {
       show({ name: "denied" });
       return;
@@ -322,7 +334,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
               aria-hidden
               data-preview
               hidden={!live || painted}
-              className="size-full object-contain"
+              className="size-full object-cover"
             />
             <video
               ref={video}
@@ -331,7 +343,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
               playsInline
               aria-label={t("videoLabel")}
               hidden={!live}
-              className={cn("absolute inset-0 size-full object-contain", !painted && "opacity-0")}
+              className={cn("absolute inset-0 size-full object-cover", !painted && "opacity-0")}
             />
             {phase.name === "live" ? (
               <p

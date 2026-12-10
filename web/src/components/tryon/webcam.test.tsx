@@ -13,7 +13,7 @@ import { renderApp } from "@/test/render";
 import { route, SESSION_ID, tryOnRoutes, withTryOn } from "@/test/tryon";
 
 import vi_ from "../../../messages/vi.json";
-import { firstTickMs } from "./webcam-view";
+import { CAMERA, firstTickMs } from "./webcam-view";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/products/linh-lan-dress",
@@ -163,7 +163,8 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
 
     await waitFor(() => expect(decart.connect).toHaveBeenCalledTimes(1));
     expect(order).toEqual(["camera", "session"]); // D3
-    expect(getUserMedia).toHaveBeenCalledWith({ video: true, audio: false });
+    expect(getUserMedia).toHaveBeenCalledWith({ video: CAMERA, audio: false });
+    expect(CAMERA).toMatchObject({ facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } });
     expect(decart.clients).toEqual([{ apiKey: "ek_test" }]);
     const options = decart.connect.mock.calls[0][1] as { initialState: unknown; retries: number };
     expect(options.initialState).toEqual({
