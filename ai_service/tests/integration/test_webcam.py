@@ -133,6 +133,7 @@ async def test_wc02_open_use_and_the_day_is_spent(booth: Booth, sessionmaker) ->
         "available": True,
         "has_session_today": True,
         "has_budget": True,
+        "provider": "fake",
         "session_seconds": 20,
     }
 

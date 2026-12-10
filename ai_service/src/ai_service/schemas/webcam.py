@@ -16,6 +16,9 @@ class AvailabilityOut(BaseModel):
     has_session_today: bool  # the customer still has one
     has_budget: bool
     session_seconds: int
+    # "ikawn", "decart" or "fake": the page loads that provider's client before the customer
+    # starts, and tells them when the first frame takes a while (ADR 0033).
+    provider: str | None = None
 
 
 class OpenSessionIn(BaseModel):

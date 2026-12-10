@@ -1593,6 +1593,17 @@
           "session_seconds": {
             "type": "integer",
             "title": "Session Seconds"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
           }
         },
         "type": "object",

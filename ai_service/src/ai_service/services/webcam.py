@@ -126,6 +126,7 @@ class WebcamService:
             has_session_today=has_session,
             has_budget=has_budget,
             session_seconds=limits.session_seconds,
+            provider=self._deps.provider.model_id.partition(":")[0],
         )
 
     # ------------------------------------------------------------------ open and end
