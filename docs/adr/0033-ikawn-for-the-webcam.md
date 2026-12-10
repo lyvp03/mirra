@@ -72,6 +72,25 @@ Two full sessions on the local stack with the owner's key (Chrome with a fake ca
 
 Not yet seen: a real person in front of the camera (the fake camera shows a test pattern), and a phone.
 
+## The wait before the first frame (2026-12-10)
+
+The owner asked for a shorter start and for no black box while the customer waits. Most of the 19 to 25 seconds
+is iKawn's own allocation and warm-up, which the app cannot remove; what it can do:
+
+11. **`GET /tryon/webcam/availability` also returns `provider`** (`"ikawn"`, `"decart"` or `"fake"`, the part of
+    `model_id` before the colon). This is an addition to B5 5-4. The page needs it before a session exists, for
+    the two items below.
+12. **The page fetches iKawn's SDK as soon as the dialog knows the provider**, not at the click on Start, so the
+    download (about 3 s on the first visit) no longer sits inside the wait.
+13. **While the session opens the box shows the customer's own camera**, with a notice (`tryon.webcam.warmingUp`:
+    the usual 15 to 20 seconds, and that the wait is not counted) and a progress bar. The notice is true because
+    the page counts seconds from the first output frame (item 6) and the server charges iKawn's own figure
+    (item 5). Other providers keep the short "connecting" notice.
+
+Not done: creating the iKawn session when the dialog opens, before the click. It would hide a further 6 to 8
+seconds, but it reverses the order of the plan (camera permission first, then the session) and every dialog that
+is opened and closed without a start would hold a paid slot until the sweeper ends it.
+
 ## Consequences
 
 - **Consent text (ADR 0014).** The webcam paragraph names iKawn (iKawn Inc., USA) instead of Decart.
