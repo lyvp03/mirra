@@ -180,7 +180,10 @@ async def test_ik06_a_failed_stop_is_reported(answer) -> None:
         ({"usage": {"charged_credits": 9, "credits_per_second": 1}}, 9),
         ({"used_seconds": 0}, 0),
         ({"status": "ended"}, None),  # no figure: the browser's one is charged
-        ({"used_seconds": "12"}, None),
+        ({"usage_seconds": "12.345", "usage_is_provisional": True}, 13),  # the real answer
+        ({"usage_seconds": "0"}, 0),
+        ({"usage_seconds": "soon"}, None),
+        ({"usage_seconds": "nan"}, None),
         ({"used_seconds": True}, None),
         ({"used_seconds": -3}, None),
         ({"charged_credits": 5, "credits_per_second": 0}, None),

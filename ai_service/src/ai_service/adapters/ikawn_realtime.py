@@ -38,7 +38,9 @@ ERROR = "REALTIME_PROVIDER_ERROR"
 RETRY_STATUSES = frozenset({409, 502, 503, 504})
 ATTEMPTS = 3
 # Usage fields, in the order tried: seconds first, then credits over the per-second rate.
-SECONDS_FIELDS = ("used_seconds", "usage_seconds", "billable_seconds", "active_seconds")
+# `usage_seconds` is what the real service sends (first session, 2026-12-10); the rest are kept
+# as fallbacks from the docs.
+SECONDS_FIELDS = ("usage_seconds", "used_seconds", "billable_seconds", "active_seconds")
 
 IkawnModel = Literal["mirror-1", "mirror-pro-1"]
 
@@ -180,6 +182,12 @@ def _seconds(value: float) -> int:
 
 
 def _number(value: object) -> float | None:
+    # iKawn writes its figures as decimal strings ("usage_seconds": "12.345", seen 2026-12-10).
+    if isinstance(value, str):
+        try:
+            value = float(value)
+        except ValueError:
+            return None
     if isinstance(value, bool) or not isinstance(value, int | float):
         return None
-    return float(value) if value >= 0 else None
+    return float(value) if math.isfinite(value) and value >= 0 else None
