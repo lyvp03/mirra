@@ -29,6 +29,7 @@ import {
   type RealtimeConnection,
 } from "@/lib/tryon/realtime";
 import type { WebcamSession } from "@/lib/tryon/schemas";
+import { cn } from "@/lib/utils";
 
 import { GarmentList } from "./photo-tryon";
 import { useRequireConsent } from "./refusal";
@@ -42,6 +43,13 @@ export const FIRST_TICK_MS = 5_000;
 export const IKAWN_FIRST_TICK_MS = 60_000;
 
 /** How long the page waits for the first second of the try-on before it calls the connect failed. */
+/** Settles once `element` has a frame of the stream just given to it. */
+export function firstFrame(element: HTMLVideoElement): Promise<void> {
+  return new Promise((resolve) => {
+    element.addEventListener("loadeddata", () => resolve(), { once: true });
+  });
+}
+
 export const firstTickMs = (provider: string) =>
   provider === "ikawn" ? IKAWN_FIRST_TICK_MS : FIRST_TICK_MS;
 /** The page's own cut-off after `max_seconds`, should the provider not stop. */
@@ -80,6 +88,9 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   const [shotProblem, setShotProblem] = useState<unknown>(null);
   const [adding, setAdding] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+  const preview = useRef<HTMLVideoElement>(null);
+  // The try-on stream has a frame on screen; until then the camera stays in the box.
+  const [painted, setPainted] = useState(false);
   const camera = useRef<MediaStream | null>(null);
   const connection = useRef<RealtimeConnection | null>(null);
   const session = useRef<WebcamSession | null>(null);
@@ -177,12 +188,13 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
       return;
     }
     // The customer sees their own camera while the try-on warms up, not an empty box.
-    if (video.current) video.current.srcObject = camera.current;
+    if (preview.current) preview.current.srcObject = camera.current;
     await open(0, false);
   }
 
   async function open(attempt: number, retried: boolean): Promise<void> {
     show({ name: "opening" });
+    if (mounted.current) setPainted(false);
     let opened: WebcamSession;
     try {
       opened = await api.openWebcamSession(variants as string[]);
@@ -215,7 +227,13 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
     try {
       connection.current = await connectRealtime(provider, camera.current, {
         onRemoteStream: (stream) => {
-          if (video.current) video.current.srcObject = stream;
+          const element = video.current;
+          if (!element) return;
+          element.srcObject = stream;
+          // A provider opens its stream before it has a picture: the camera stays until then.
+          return firstFrame(element).then(() => {
+            if (mounted.current) setPainted(true);
+          });
         },
         onTick: (tick) => {
           if (ended.current) return;
@@ -297,13 +315,23 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
         <div className="flex flex-col gap-4">
           <div className="relative aspect-product bg-foreground">
             <video
+              ref={preview}
+              autoPlay
+              muted
+              playsInline
+              aria-hidden
+              data-preview
+              hidden={!live || painted}
+              className="size-full object-contain"
+            />
+            <video
               ref={video}
               autoPlay
               muted
               playsInline
               aria-label={t("videoLabel")}
               hidden={!live}
-              className="size-full object-contain"
+              className={cn("absolute inset-0 size-full object-contain", !painted && "opacity-0")}
             />
             {phase.name === "live" ? (
               <p
@@ -314,7 +342,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
                 {t("remaining", { time: clock(phase.remaining) })}
               </p>
             ) : null}
-            {phase.name === "opening" ? (
+            {phase.name === "opening" && !painted ? (
               <div
                 role="status"
                 className="absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-foreground/75 px-3 py-2 text-center text-caption text-background"

@@ -293,9 +293,24 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
     expect(decart.connect).not.toHaveBeenCalled();
     expect(box.queryByRole("timer")).not.toBeInTheDocument();
 
-    // The page's timer starts with the first output frame, counted by the connector.
-    act(() => options.onRemoteStream(camera));
-    expect(await box.findByRole("timer")).toHaveTextContent("còn 00:19");
+    // iKawn opens its stream before it has a picture: the camera stays, and nothing is counted.
+    const output = box.getByLabelText(t.videoLabel) as HTMLVideoElement;
+    const preview = document.querySelector("video[data-preview]") as HTMLVideoElement;
+    const remote = { id: "remote" };
+    act(() => options.onRemoteStream(remote));
+    expect(output.srcObject).toBe(remote);
+    expect(output).toHaveClass("opacity-0");
+    expect(preview.srcObject).toBe(camera);
+    expect(preview).toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, 1_200));
+    expect(box.queryByRole("timer")).not.toBeInTheDocument();
+    expect(box.getByText(t.connecting)).toBeInTheDocument();
+
+    // The first frame on screen: the try-on replaces the camera and the timer starts.
+    fireEvent.loadedData(output);
+    await waitFor(() => expect(output).not.toHaveClass("opacity-0"));
+    expect(preview).not.toBeVisible();
+    expect(await box.findByRole("timer", {}, { timeout: 2_500 })).toHaveTextContent("còn 00:19");
 
     fireEvent.click(box.getByRole("button", { name: t.end }));
     await waitFor(() => expect(core.count(END)).toBe(1));
@@ -327,7 +342,7 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
     fireEvent.click(start);
     await waitFor(() => expect(ikawn.connect).toHaveBeenCalledTimes(1));
     expect(await box.findByText(t.warmingUp)).toBeInTheDocument();
-    const video = box.getByLabelText(t.videoLabel) as HTMLVideoElement;
+    const video = document.querySelector("video[data-preview]") as HTMLVideoElement;
     expect(video.srcObject).toBe(camera); // their own camera, not an empty box
     expect(video).toBeVisible();
     expect(box.queryByRole("timer")).not.toBeInTheDocument(); // the wait is not session time

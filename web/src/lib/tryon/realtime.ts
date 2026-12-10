@@ -7,8 +7,11 @@ import { loadMirrorSdk, type MirrorSdkLoader } from "./ikawn-sdk";
 import type { ProviderSession } from "./schemas";
 
 export type RealtimeHandlers = {
-  /** The camera with the garment on, to show. */
-  onRemoteStream(stream: MediaStream): void;
+  /**
+   * The camera with the garment on, to show. A returned promise settles once its first frame is
+   * on screen: a provider that counts the seconds locally starts counting only then.
+   */
+  onRemoteStream(stream: MediaStream): void | Promise<void>;
   /** Seconds generated so far; the first one starts the timer (rule 12). */
   onTick(seconds: number): void;
   /** The provider ended the session (time up, a policy, no credits). */
@@ -91,7 +94,8 @@ export type IkawnDeps = {
 /**
  * iKawn Mirror (ADR 0033): ai-service has created the session on the server, so the SDK gets
  * that answer back unchanged; the garment picture goes as a Blob, the prompt only when there is
- * one. The local ticker starts with the output stream and stops with the session.
+ * one. The local ticker starts once the output stream has a frame on screen (the track is
+ * subscribed before iKawn sends a picture) and stops with the session.
  */
 export async function connectIkawn(
   session: ProviderSession,
@@ -122,9 +126,6 @@ export async function connectIkawn(
 
   const client = sdk.createMirrorClient({
     sessionProvider: async () => created,
-    onStage: ({ stage }) => {
-      if (stage === "output_connected") startTicking();
-    },
     onUsage: (usage) => {
       if (typeof usage?.status === "string" && IKAWN_OVER.has(usage.status)) ended();
     },
@@ -143,8 +144,9 @@ export async function connectIkawn(
       ...(session.prompt?.trim() ? { prompt: session.prompt } : {}),
       onRemoteStream: (stream) => {
         if (over) return;
-        handlers.onRemoteStream(stream);
-        startTicking();
+        // A stream without a picture is not session time: nothing ticks, and the page's own
+        // limit for the first second ends the attempt.
+        void Promise.resolve(handlers.onRemoteStream(stream)).then(startTicking, () => {});
       },
     });
   } catch (error) {

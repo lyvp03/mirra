@@ -362,14 +362,20 @@ describe("the iKawn Mirror connector (ADR 0033)", () => {
     const on = handlers();
     const connection = await connectIkawn(ikawnSession(), camera, on, { load: sdk.load, fetch: garment() });
 
-    sdk.seen.client!.onStage!({ stage: "waiting_for_frames", elapsed_ms: 900 });
-    vi.advanceTimersByTime(3 * IKAWN_TICK_MS);
+    await vi.advanceTimersByTimeAsync(3 * IKAWN_TICK_MS);
     expect(on.onTick).not.toHaveBeenCalled();
 
+    // iKawn opens the stream before it has a picture: the page says when a frame is on screen.
+    let shown = () => {};
+    on.onRemoteStream.mockReturnValueOnce(new Promise<void>((resolve) => (shown = resolve)));
     sdk.seen.connect!.onRemoteStream(output);
-    sdk.seen.client!.onStage!({ stage: "output_connected", elapsed_ms: 1_000 }); // one ticker only
     expect(on.onRemoteStream).toHaveBeenCalledWith(output);
-    vi.advanceTimersByTime(2 * IKAWN_TICK_MS);
+    await vi.advanceTimersByTimeAsync(3 * IKAWN_TICK_MS);
+    expect(on.onTick).not.toHaveBeenCalled();
+
+    shown();
+    sdk.seen.connect!.onRemoteStream(output); // subscribed again: one ticker only
+    await vi.advanceTimersByTimeAsync(2 * IKAWN_TICK_MS);
     expect(on.onTick.mock.calls).toEqual([[1], [2]]);
 
     connection.stop();
@@ -386,8 +392,8 @@ describe("the iKawn Mirror connector (ADR 0033)", () => {
     const sdk = mirror();
     const on = handlers();
     await connectIkawn(ikawnSession(), camera, on, { load: sdk.load, fetch: garment() });
-    sdk.seen.client!.onStage!({ stage: "output_connected", elapsed_ms: 1_000 });
-    vi.advanceTimersByTime(IKAWN_TICK_MS);
+    sdk.seen.connect!.onRemoteStream(output);
+    await vi.advanceTimersByTimeAsync(IKAWN_TICK_MS);
 
     sdk.seen.client!.onError!(new Error("Session ended"));
     sdk.seen.client!.onUsage!({ status: "ended" });
@@ -423,14 +429,14 @@ describe("the iKawn Mirror connector (ADR 0033)", () => {
     vi.useFakeTimers();
     const sdk = mirror();
     const on = handlers();
-    sdk.connect.mockImplementationOnce(async () => {
-      sdk.seen.client!.onStage!({ stage: "output_connected", elapsed_ms: 1_000 });
+    sdk.connect.mockImplementationOnce(async (_camera, options) => {
+      options.onRemoteStream(output);
       throw new Error("Unable to start stream");
     });
     await expect(
       connectIkawn(ikawnSession(), camera, on, { load: sdk.load, fetch: garment() }),
     ).rejects.toThrow("Unable to start stream");
-    vi.advanceTimersByTime(3 * IKAWN_TICK_MS);
+    await vi.advanceTimersByTimeAsync(3 * IKAWN_TICK_MS);
     expect(on.onTick).not.toHaveBeenCalled();
   });
 });
