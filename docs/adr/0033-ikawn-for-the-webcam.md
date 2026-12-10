@@ -96,6 +96,22 @@ is iKawn's own allocation and warm-up, which the app cannot remove; what it can 
     session got no picture at all is not known yet (a traced session in the same Chrome, with a model photo as
     the camera, showed the try-on from the first frame).
 
+15. **What the owner saw in a first session with a real camera: a small picture, and a person who did not look
+    like them.** Three changes, the first two from iKawn's own documentation (read 2026-12-10):
+    - **No prompt of ours.** "For ordinary try-on, provide one garment reference and leave the prompt blank"; a
+      custom prompt replaces iKawn's default, which is the one that says to preserve the person, face, hair,
+      skin, body, pose, lighting and background. The adapter now hands the browser an empty prompt (this replaces
+      the prompt of item 3; Decart still gets it).
+    - **The camera is asked for 1280 × 720 at 24 frames a second, front facing** (wishes, not requirements): the
+      output is always 1280 × 720, so a 4:3 camera came back padded, and a larger face is easier to keep.
+    - **Both pictures fill the box** (`object-cover`) instead of being fitted into it: a landscape stream fitted
+      into the portrait box was a small strip. The box shows the middle of the frame; a snapshot keeps the whole
+      frame.
+
+    Still open: the reference picture is the catalogue photo of a model wearing the garment, while iKawn asks for
+    a garment picture with "unrelated people" cropped out. In a traced session the output took the hair and face
+    of that model. Cropping the model's head from the reference is not done yet.
+
 Not done: creating the iKawn session when the dialog opens, before the click. It would hide a further 6 to 8
 seconds, but it reverses the order of the plan (camera permission first, then the session) and every dialog that
 is opened and closed without a start would hold a paid slot until the sweeper ends it.
