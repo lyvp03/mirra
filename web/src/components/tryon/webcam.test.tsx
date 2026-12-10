@@ -12,8 +12,21 @@ import { fakeCore, json, problem } from "@/test/core";
 import { renderApp } from "@/test/render";
 import { route, SESSION_ID, tryOnRoutes, withTryOn } from "@/test/tryon";
 
+import { CAMERA } from "@/lib/tryon/camera";
+
 import vi_ from "../../../messages/vi.json";
-import { CAMERA, firstTickMs } from "./webcam-view";
+import { firstTickMs } from "./webcam-view";
+
+// What the camera shows (0 to 255): jsdom plays no video, so the look at its frames is given.
+const lens = vi.hoisted(() => ({ brightness: 128 as number | null }));
+
+vi.mock("@/lib/tryon/camera", async (original) => {
+  const actual = await original<typeof import("@/lib/tryon/camera")>();
+  return {
+    ...actual,
+    openCamera: () => actual.openCamera({ brightness: async () => lens.brightness }),
+  };
+});
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/products/linh-lan-dress",
@@ -70,7 +83,7 @@ function ikawnSdk() {
 
 const t = vi_.tryon.webcam;
 const order: string[] = [];
-const track = { stop: vi.fn() };
+const track = { stop: vi.fn(), getSettings: () => ({ deviceId: "default-camera" }) };
 const camera = { getTracks: () => [track], getVideoTracks: () => [track], getAudioTracks: () => [] };
 let getUserMedia: ReturnType<typeof vi.fn>;
 
@@ -97,11 +110,15 @@ beforeEach(() => {
   decart.disconnect = vi.fn();
   decart.connect = vi.fn(connected());
   track.stop.mockClear();
+  lens.brightness = 128;
   getUserMedia = vi.fn(async () => {
     order.push("camera");
     return camera;
   });
-  Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia }, configurable: true });
+  Object.defineProperty(navigator, "mediaDevices", {
+    value: { getUserMedia, enumerateDevices: async () => [] },
+    configurable: true,
+  });
 });
 
 afterEach(() => {
@@ -202,6 +219,21 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
 
     fireEvent.click(box.getByRole("button", { name: t.photo }));
     expect(await screen.findByRole("dialog", { name: vi_.tryon.box.photoTitle })).toBeInTheDocument();
+  });
+
+  it("opens no session on a camera that shows nothing, and says so", async () => {
+    lens.brightness = 1; // a covered lens, or a virtual camera whose app is not running
+    const core = show();
+    const box = await openWebcam();
+    fireEvent.click(await box.findByRole("button", { name: t.start }));
+    expect(await box.findByText(t.noPicture)).toBeInTheDocument();
+    expect(core.count(OPEN)).toBe(0); // nothing is paid for, no session of the day is used
+    expect(track.stop).toHaveBeenCalled();
+
+    // The camera works again: the same button starts the try-on.
+    lens.brightness = 128;
+    fireEvent.click(box.getByRole("button", { name: vi_.tryon.box.retry }));
+    await waitFor(() => expect(core.count(OPEN)).toBe(1));
   });
 
   it("ends a failed connect with 0 seconds and tries once more", async () => {

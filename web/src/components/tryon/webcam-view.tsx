@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError, errorMessage } from "@/lib/api";
 import { useSession } from "@/lib/auth/context";
 import { useTryOnApi } from "@/lib/tryon/api";
+import { CameraDark, openCamera } from "@/lib/tryon/camera";
 import type { TryOnItem } from "@/lib/tryon/context";
 import {
   canonicalVariant,
@@ -43,18 +44,6 @@ export const FIRST_TICK_MS = 5_000;
 export const IKAWN_FIRST_TICK_MS = 60_000;
 
 /** How long the page waits for the first second of the try-on before it calls the connect failed. */
-/**
- * The front camera at 1280 × 720, 24 frames a second: the shape of the try-on stream (16:9), so
- * nothing is padded, and enough pixels of the face for the provider to keep it (ADR 0033 item 15).
- * These are wishes: a camera that cannot do it still opens.
- */
-export const CAMERA: MediaTrackConstraints = {
-  facingMode: "user",
-  width: { ideal: 1280 },
-  height: { ideal: 720 },
-  frameRate: { ideal: 24, max: 24 },
-};
-
 /** Settles once `element` has a frame of the stream just given to it. */
 export function firstFrame(element: HTMLVideoElement): Promise<void> {
   return new Promise((resolve) => {
@@ -71,6 +60,7 @@ type Phase =
   | { name: "intro" }
   | { name: "camera" }
   | { name: "denied" }
+  | { name: "dark" }
   | { name: "opening" }
   | { name: "live"; remaining: number }
   | { name: "ended" }
@@ -194,9 +184,10 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
     show({ name: "camera" });
     try {
       // D3: the camera before the session.
-      camera.current = await navigator.mediaDevices.getUserMedia({ video: CAMERA, audio: false });
-    } catch {
-      show({ name: "denied" });
+      // A camera that shows a picture: a black one would be paid for and show nothing.
+      camera.current = await openCamera();
+    } catch (problem) {
+      show({ name: problem instanceof CameraDark ? "dark" : "denied" });
       return;
     }
     // The customer sees their own camera while the try-on warms up, not an empty box.
@@ -419,6 +410,13 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
               {availability.error ? (
                 <Banner tone="danger">{errorMessage(errors, availability.error)}</Banner>
               ) : null}
+            </>
+          ) : null}
+
+          {phase.name === "dark" ? (
+            <>
+              <Banner tone="info">{t("noPicture")}</Banner>
+              <Button onClick={() => void start()}>{box("retry")}</Button>
             </>
           ) : null}
 
