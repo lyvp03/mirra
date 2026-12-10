@@ -85,7 +85,8 @@ async def test_ik02_the_browser_gets_ikawns_answer_unchanged_and_the_presigned_g
         "token": "st_scoped",
         "expires_at": None,
         "image_url": f"memory://private/{key}?ttl=140",
-        "prompt": "Substitute the top",
+        # Blank on purpose: iKawn's own default prompt is the one that keeps the person.
+        "prompt": "",
         "session": SESSION,
     }
     assert "ik_secret" not in json.dumps(session.client)  # the permanent key stays here

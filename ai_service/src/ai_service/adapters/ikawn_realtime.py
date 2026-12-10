@@ -91,7 +91,10 @@ class IkawnRealtimeProvider(RealtimeTryOnProvider):
                 "token": session["session_token"],
                 "expires_at": None,
                 "image_url": image_url,
-                "prompt": prompt,
+                # No prompt of ours: iKawn's docs say to leave it blank with one garment
+                # picture. A custom prompt replaces their default, which is the one that keeps
+                # the person's face, hair, body, pose and background (ADR 0033 item 15).
+                "prompt": "",
                 # The SDK's sessionProvider must return iKawn's answer unchanged.
                 "session": session,
             },
