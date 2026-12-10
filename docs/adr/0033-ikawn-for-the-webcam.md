@@ -108,9 +108,16 @@ is iKawn's own allocation and warm-up, which the app cannot remove; what it can 
       into the portrait box was a small strip. The box shows the middle of the frame; a snapshot keeps the whole
       frame.
 
+    Checked with two traced sessions (a model photo as a 1280 × 720 camera, Fleur Top as the garment). Before
+    these changes the output showed another person: the hair, face and pose of the model in the garment photo.
+    With them it keeps the pose, the framing, the hair parting and the direction of the look of the camera
+    picture, and changes the top only; the face is close but smoothed.
+
     Still open: the reference picture is the catalogue photo of a model wearing the garment, while iKawn asks for
-    a garment picture with "unrelated people" cropped out. In a traced session the output took the hair and face
-    of that model. Cropping the model's head from the reference is not done yet.
+    a garment picture with "unrelated people" cropped out. In the second session the page was given that photo
+    cropped to the garment (no head): the hair kept the length of the camera picture instead of growing towards
+    the model's. The gain is small next to the two changes above, so the crop is not built yet; it needs the
+    pose landmarks of the catalogue photo.
 
 Not done: creating the iKawn session when the dialog opens, before the click. It would hide a further 6 to 8
 seconds, but it reverses the order of the plan (camera permission first, then the session) and every dialog that
