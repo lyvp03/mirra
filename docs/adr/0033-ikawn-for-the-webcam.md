@@ -87,6 +87,15 @@ is iKawn's own allocation and warm-up, which the app cannot remove; what it can 
     the page counts seconds from the first output frame (item 6) and the server charges iKawn's own figure
     (item 5). Other providers keep the short "connecting" notice.
 
+14. **The seconds count from the first frame on screen, not from the open stream.** The SDK's `onRemoteStream`
+    fires when the output track is subscribed, which is before iKawn sends a picture. The owner's own session
+    showed the camera, then a black box while the 20 seconds ran out; a traced session showed the same gap,
+    under a second there. The page now keeps the camera in the box and shows the try-on stream only once its
+    `<video>` reports a frame (`loadeddata`), and the connector starts its ticker then. A stream that never gets a
+    picture is not counted: the 60 s limit of item 7 ends it with zero seconds and an error. Why the owner's
+    session got no picture at all is not known yet (a traced session in the same Chrome, with a model photo as
+    the camera, showed the try-on from the first frame).
+
 Not done: creating the iKawn session when the dialog opens, before the click. It would hide a further 6 to 8
 seconds, but it reverses the order of the plan (camera permission first, then the session) and every dialog that
 is opened and closed without a start would hold a paid slot until the sweeper ends it.
