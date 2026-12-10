@@ -119,6 +119,16 @@ is iKawn's own allocation and warm-up, which the app cannot remove; what it can 
     the model's. The gain is small next to the two changes above, so the crop is not built yet; it needs the
     pose landmarks of the catalogue photo.
 
+16. **A camera that shows nothing does not get a session.** The owner's black sessions had one cause outside the
+    code: the browser's default camera was a virtual camera (DroidCam) whose phone app was not running. It opens
+    without an error and sends black frames (measured: mean brightness 1 of 255, against 133 for the built-in
+    camera of the same laptop); iKawn was paid to dress a black picture. The page now looks at the camera
+    before it opens a session (`lib/tryon/camera.ts`): a few frames, the brightest of them against a limit of 10.
+    A dark default camera is let go and the device's other cameras are tried in turn; when none shows a picture
+    the box says so (`tryon.webcam.noPicture`) with a retry button, and no session is opened, so nothing is
+    charged and no session of the day is used. A camera that cannot be measured is taken as it is. This adds a
+    state to S22 that the B8 mock-up does not have.
+
 Not done: creating the iKawn session when the dialog opens, before the click. It would hide a further 6 to 8
 seconds, but it reverses the order of the plan (camera permission first, then the session) and every dialog that
 is opened and closed without a start would hold a paid slot until the sweeper ends it.
