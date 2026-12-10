@@ -31,6 +31,15 @@ import { useRequireConsent } from "./refusal";
 
 /** No generated second this long after connecting: the connection failed (rule 12). */
 export const FIRST_TICK_MS = 5_000;
+/**
+ * iKawn first allocates a stream, takes the garment picture and warms up; its own SDK waits far
+ * longer for that than Decart needs (ADR 0033).
+ */
+export const IKAWN_FIRST_TICK_MS = 60_000;
+
+/** How long the page waits for the first second of the try-on before it calls the connect failed. */
+export const firstTickMs = (provider: string) =>
+  provider === "ikawn" ? IKAWN_FIRST_TICK_MS : FIRST_TICK_MS;
 /** The page's own cut-off after `max_seconds`, should the provider not stop. */
 export const WALL_GRACE_MS = 5_000;
 
@@ -191,7 +200,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
       failing = true;
       void failed(attempt);
     };
-    timers.current.push(setTimeout(fail, FIRST_TICK_MS));
+    timers.current.push(setTimeout(fail, firstTickMs(provider.provider)));
     try {
       connection.current = await connectRealtime(provider, camera.current, {
         onRemoteStream: (stream) => {

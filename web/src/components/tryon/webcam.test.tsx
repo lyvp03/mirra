@@ -13,6 +13,7 @@ import { renderApp } from "@/test/render";
 import { route, SESSION_ID, tryOnRoutes, withTryOn } from "@/test/tryon";
 
 import vi_ from "../../../messages/vi.json";
+import { firstTickMs } from "./webcam-view";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/products/linh-lan-dress",
@@ -291,6 +292,14 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
     await waitFor(() => expect(core.count(END)).toBe(1));
     expect(ikawn.disconnect).toHaveBeenCalled();
     expect(track.stop).toHaveBeenCalled();
+  });
+
+  it("waits longer for iKawn's first frame than for the other providers", () => {
+    // Measured 2026-12-10: iKawn's first frame came 24.5 s after the start; the 5 s that suit
+    // Decart ended every iKawn session before it began.
+    expect(firstTickMs("decart")).toBe(5_000);
+    expect(firstTickMs("fake")).toBe(5_000);
+    expect(firstTickMs("ikawn")).toBe(60_000);
   });
 
   it("says why no session could be opened", async () => {
