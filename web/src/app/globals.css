@@ -108,6 +108,13 @@
   }
 }
 
+/* The promo bar: each of its two copies moves left by its own width, then starts again. */
+@keyframes promo-run {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
 /* The wait for the first frame of the webcam try-on (S22): fills most of the bar, never all. */
 @keyframes warm-up {
   from {

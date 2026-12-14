@@ -26,6 +26,9 @@ beforeEach(() => {
 });
 
 const frame = <ShopFrame>content</ShopFrame>;
+/** What a screen reader hears of a text: the promo bar shows its line twice, one copy hidden. */
+const announced = (text: string | RegExp) =>
+  screen.getAllByText(text).filter((element) => !element.closest("[aria-hidden]"));
 /** Radix menus open on pointer down or with the keyboard. */
 const openMenu = (name: string) =>
   fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
@@ -40,10 +43,10 @@ describe("shop frame", () => {
     expect(screen.getByRole("link", { name: "Mirra" })).toHaveAttribute("href", "/");
     const { delivery, returns, tryOn } = messages.shop.promo;
     for (const item of [delivery, returns, tryOn]) {
-      expect(screen.getByText(item)).toBeInTheDocument();
+      expect(announced(item)).toHaveLength(1);
     }
     // Without the settings the bar announces the default threshold.
-    expect(screen.getByText(/499K.*30 km/)).toBeInTheDocument();
+    expect(announced(/499K.*30 km/)).toHaveLength(1);
     for (const line of [
       messages.shop.slogan,
       messages.shop.tagline,
@@ -69,8 +72,9 @@ describe("shop frame", () => {
       fakeCore(GUEST_ROUTES),
     );
 
-    expect(screen.getByText("Freeship đơn từ 650K")).toBeInTheDocument();
-    expect(screen.getByText("Freeship từ 650K · Đổi hàng 7 ngày")).toBeInTheDocument();
+    expect(announced("Freeship đơn từ 650K")).toHaveLength(1);
+    // The running text is the line twice; the second copy is not read out.
+    expect(screen.getAllByText("Freeship đơn từ 650K")).toHaveLength(2);
     expect(screen.queryByText(viMessages.shop.promo.tryOn)).not.toBeInTheDocument();
   });
 
@@ -128,7 +132,6 @@ describe("shop frame", () => {
 
   it("promises returns within 7 days", () => {
     expect(viMessages.shop.promo.returns).toContain("7 ngày");
-    expect(viMessages.shop.promo.short).toContain("7 ngày");
     expect(en.shop.promo.returns).toContain("7 days");
   });
 

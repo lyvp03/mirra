@@ -9,10 +9,7 @@ test.beforeEach(async ({ page }) => {
   await mockCore(page); // a guest
 });
 
-test("the home page opens in Vietnamese without errors or sideways scrolling", async ({
-  page,
-  isMobile,
-}) => {
+test("the home page opens in Vietnamese without errors or sideways scrolling", async ({ page }) => {
   const problems = collectErrors(page);
 
   await page.goto("/");
@@ -22,12 +19,11 @@ test("the home page opens in Vietnamese without errors or sideways scrolling", a
   await expect(page.getByRole("link", { name: vi.account.signIn })).toBeVisible();
   // The threshold is the first free-shipping rule of the shop's settings.
   const { delivery, returns, tryOn } = vi.shop.promo;
+  // Running text on every width: the line is there twice, the second copy hidden from readers.
   for (const item of [delivery, "Freeship đơn từ 499K trong 30 km", returns, tryOn]) {
-    await expect(page.getByText(item, { exact: true }).first()).toBeVisible({ visible: !isMobile });
+    await expect(page.getByText(item, { exact: true })).toHaveCount(2);
+    await expect(page.getByText(item, { exact: true }).first()).toBeVisible();
   }
-  await expect(page.getByText("Freeship từ 499K · Đổi hàng 7 ngày")).toBeVisible({
-    visible: isMobile,
-  });
   await expect(page.getByRole("contentinfo")).toContainText(vi.shop.warehouse);
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
   expect(problems).toEqual([]);

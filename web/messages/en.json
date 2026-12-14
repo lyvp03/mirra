@@ -10,8 +10,7 @@
       "freeShipping": "Free delivery from {amount} within {km} km",
       "freeShippingAnywhere": "Free delivery from {amount}",
       "returns": "Returns within 7 days",
-      "tryOn": "Free AI try-on for members",
-      "short": "Free delivery from {amount} · 7-day returns"
+      "tryOn": "Free AI try-on for members"
     },
     "nav": {
       "label": "Categories",

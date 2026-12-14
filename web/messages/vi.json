@@ -10,8 +10,7 @@
       "freeShipping": "Freeship đơn từ {amount} trong {km} km",
       "freeShippingAnywhere": "Freeship đơn từ {amount}",
       "returns": "Đổi hàng trong 7 ngày",
-      "tryOn": "Thử đồ AI miễn phí cho thành viên",
-      "short": "Freeship từ {amount} · Đổi hàng 7 ngày"
+      "tryOn": "Thử đồ AI miễn phí cho thành viên"
     },
     "nav": {
       "label": "Danh mục",
