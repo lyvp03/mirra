@@ -129,6 +129,17 @@ is iKawn's own allocation and warm-up, which the app cannot remove; what it can 
     charged and no session of the day is used. A camera that cannot be measured is taken as it is. This adds a
     state to S22 that the B8 mock-up does not have.
 
+17. **A camera that goes away ends the session (2026-12-14).** On the owner's laptop the built-in camera passed
+    the check of item 16 and was dropped by Windows a few seconds later (`pnputil` showed it going from Started
+    to Disconnected and back every 10 to 15 seconds). The session would have gone on: iKawn keeps the room open
+    and counts its time on a camera that sends nothing. The page now listens to the `ended` event of the camera
+    track, which the browser raises when the device goes away and not when the page itself stops the camera.
+    Before the first second on screen the session is ended with zero seconds and is not tried a second time,
+    since there is no camera left to try with; after it, the session ends as any other and the seconds shown
+    are charged. The box says the camera was disconnected (`tryon.webcam.cameraLost`) with a retry button, also
+    when the connect that the loss broke fails afterwards. Like item 16, this is a state of S22 that the B8
+    mock-up does not have.
+
 Not done: creating the iKawn session when the dialog opens, before the click. It would hide a further 6 to 8
 seconds, but it reverses the order of the plan (camera permission first, then the session) and every dialog that
 is opened and closed without a start would hold a paid slot until the sweeper ends it.
