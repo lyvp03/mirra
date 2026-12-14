@@ -61,6 +61,7 @@ type Phase =
   | { name: "camera" }
   | { name: "denied" }
   | { name: "dark" }
+  | { name: "lost" }
   | { name: "opening" }
   | { name: "live"; remaining: number }
   | { name: "ended" }
@@ -94,6 +95,8 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   // The try-on stream has a frame on screen; until then the camera stays in the box.
   const [painted, setPainted] = useState(false);
   const camera = useRef<MediaStream | null>(null);
+  /** The camera went away by itself: what ends later says so, not that the connection failed. */
+  const gone = useRef(false);
   const connection = useRef<RealtimeConnection | null>(null);
   const session = useRef<WebcamSession | null>(null);
   const used = useRef(0);
@@ -182,6 +185,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   async function start() {
     if (untriable) return;
     show({ name: "camera" });
+    gone.current = false;
     try {
       // D3: the camera before the session.
       // A camera that shows a picture: a black one would be paid for and show nothing.
@@ -190,9 +194,34 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
       show({ name: problem instanceof CameraDark ? "dark" : "denied" });
       return;
     }
+    // Unplugged, or dropped by its driver: stop() of ours does not raise this event.
+    camera.current.getVideoTracks()[0]?.addEventListener("ended", lost, { once: true });
     // The customer sees their own camera while the try-on warms up, not an empty box.
     if (preview.current) preview.current.srcObject = camera.current;
     await open(0, false);
+  }
+
+  /**
+   * The camera went away while a session was opening or running. Seconds already shown are
+   * charged as usual; before the first one the session ends with zero and is not tried again,
+   * since there is no camera left to try with.
+   */
+  function lost() {
+    if (!mounted.current || !camera.current) return;
+    gone.current = true;
+    if (!ended.current && used.current > 0) {
+      finish();
+      return;
+    }
+    clearTimers();
+    connection.current?.stop();
+    connection.current = null;
+    const open_ = session.current;
+    if (open_ && !ended.current) void api.endWebcamSession(open_.id, 0).catch(() => {});
+    ended.current = true;
+    session.current = null;
+    stopCamera();
+    show({ name: "lost" });
   }
 
   async function open(attempt: number, retried: boolean): Promise<void> {
@@ -271,6 +300,10 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
     if (open_) await api.endWebcamSession(open_.id, 0).catch(() => {});
     session.current = null;
     if (!mounted.current) return;
+    if (gone.current) {
+      show({ name: "lost" });
+      return;
+    }
     if (attempt === 0 && camera.current) {
       await open(1, true);
       return;
@@ -413,9 +446,9 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
             </>
           ) : null}
 
-          {phase.name === "dark" ? (
+          {phase.name === "dark" || phase.name === "lost" ? (
             <>
-              <Banner tone="info">{t("noPicture")}</Banner>
+              <Banner tone="info">{t(phase.name === "lost" ? "cameraLost" : "noPicture")}</Banner>
               <Button onClick={() => void start()}>{box("retry")}</Button>
             </>
           ) : null}

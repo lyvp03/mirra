@@ -1965,6 +1965,7 @@
       "noBudget": "Webcam try-on is resting: the shared limit has been reached. You can still try on with a photo.",
       "denied": "Mirra may not use your camera. Allow the camera in your browser, or try on with a photo.",
       "noPicture": "Your camera shows no picture: the lens is covered, or a virtual camera is not running. Check the camera and try again; today's session has not been used.",
+      "cameraLost": "Your camera was disconnected, so Mirra stopped the try-on; this session has not been used. Check the camera and try again.",
       "photo": "Try on with a photo",
       "ended": "The webcam session has ended.",
       "addToCart": "Add to bag",

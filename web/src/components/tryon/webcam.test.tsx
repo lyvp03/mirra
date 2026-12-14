@@ -83,7 +83,16 @@ function ikawnSdk() {
 
 const t = vi_.tryon.webcam;
 const order: string[] = [];
-const track = { stop: vi.fn(), getSettings: () => ({ deviceId: "default-camera" }) };
+// The camera's own events: `unplug()` is the device going away while it is in use.
+const cameraEvents: Record<string, () => void> = {};
+const unplug = () => act(() => cameraEvents.ended?.());
+const track = {
+  stop: vi.fn(),
+  getSettings: () => ({ deviceId: "default-camera" }),
+  addEventListener: (event: string, listener: () => void) => {
+    cameraEvents[event] = listener;
+  },
+};
 const camera = { getTracks: () => [track], getVideoTracks: () => [track], getAudioTracks: () => [] };
 let getUserMedia: ReturnType<typeof vi.fn>;
 
@@ -234,6 +243,50 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
     lens.brightness = 128;
     fireEvent.click(box.getByRole("button", { name: vi_.tryon.box.retry }));
     await waitFor(() => expect(core.count(OPEN)).toBe(1));
+  });
+
+  it("stops a session whose camera is unplugged before the first second, without charging it", async () => {
+    decart.connect = vi.fn(() => new Promise(() => {})); // still connecting
+    const core = show();
+    const box = await openWebcam();
+    fireEvent.click(await box.findByRole("button", { name: t.start }));
+    await waitFor(() => expect(decart.connect).toHaveBeenCalledTimes(1));
+
+    unplug();
+    expect(await box.findByText(t.cameraLost)).toBeInTheDocument();
+    await waitFor(() => expect(core.count(END)).toBe(1));
+    expect(core.calls.find((call) => call.route === END)!.body).toEqual({ used_seconds: 0 });
+    expect(core.count(OPEN)).toBe(1); // no second try without a camera
+    expect(box.getByRole("button", { name: vi_.tryon.box.retry })).toBeInTheDocument();
+  });
+
+  it("still says the camera was unplugged when the connect it broke fails afterwards", async () => {
+    let refuse: (problem: Error) => void = () => {};
+    decart.connect = vi.fn(() => new Promise((_, reject) => (refuse = reject)));
+    const core = show();
+    const box = await openWebcam();
+    fireEvent.click(await box.findByRole("button", { name: t.start }));
+    await waitFor(() => expect(decart.connect).toHaveBeenCalledTimes(1));
+
+    unplug();
+    await act(async () => refuse(new Error("no camera track")));
+    expect(await box.findByText(t.cameraLost)).toBeInTheDocument();
+    expect(core.count(END)).toBe(1);
+    expect(core.count(OPEN)).toBe(1);
+  });
+
+  it("ends a running session with the seconds shown when its camera is unplugged", async () => {
+    const core = show();
+    const box = await openWebcam();
+    fireEvent.click(await box.findByRole("button", { name: t.start }));
+    await waitFor(() => expect(decart.connect).toHaveBeenCalled());
+    tick(6);
+    await box.findByRole("timer");
+
+    unplug();
+    expect(await box.findByText(t.ended)).toBeInTheDocument();
+    await waitFor(() => expect(core.count(END)).toBe(1));
+    expect(core.calls.find((call) => call.route === END)!.body).toEqual({ used_seconds: 6 });
   });
 
   it("ends a failed connect with 0 seconds and tries once more", async () => {

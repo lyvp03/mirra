@@ -1965,6 +1965,7 @@
       "noBudget": "Thử qua webcam tạm nghỉ do đã đạt giới hạn chung. Bạn vẫn thử đồ bằng ảnh được.",
       "denied": "Mirra chưa được dùng camera. Bạn cho phép camera trong trình duyệt, hoặc thử đồ bằng ảnh.",
       "noPicture": "Camera của bạn đang không có hình: ống kính bị che, hoặc camera ảo chưa được bật. Bạn kiểm tra camera rồi thử lại; lượt thử hôm nay chưa bị tính.",
+      "cameraLost": "Camera vừa bị ngắt nên Mirra đã dừng phiên thử; lượt này chưa bị tính. Bạn kiểm tra camera rồi thử lại.",
       "photo": "Thử bằng ảnh",
       "ended": "Phiên webcam đã kết thúc.",
       "addToCart": "Thêm vào giỏ",
