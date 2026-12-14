@@ -305,6 +305,15 @@ def test_search_products_description_is_the_b7_example() -> None:
     assert query == 'the user\'s description in their words, e.g. "đầm đi tiệc nhẹ nhàng"'
 
 
+def test_search_products_names_every_category_and_when_to_set_one() -> None:
+    # The model can only filter by a slug it has been told: a bag asked "for this dress" came
+    # back as the dress, two bags and two more dresses while "tui-xach" was not in the list.
+    description = SearchProductsArgs.model_json_schema()["properties"]["category"]["description"]
+    for slug in FakeCoreApiClient().store.categories:
+        assert f'"{slug}"' in description
+    assert "go with a product" in description
+
+
 def test_hg01_merchant_text_in_a_product_line_is_not_a_price_source() -> None:
     product = {
         "name": "A",

@@ -104,7 +104,16 @@ class SearchProductsArgs(BaseModel):
         None,
         max_length=500,
         pattern=NO_NUL,
-        description='category slug, e.g. "dam-vay-lien", "ao-so-mi-ao-kieu", "chan-vay"',
+        # Every slug of the shop, and when to set one: without "tui-xach" the model searched
+        # bags by words alone and got the dress they were for, and other dresses, back.
+        description=(
+            'category slug, to get one kind of item only, e.g. "dam-vay-lien", '
+            '"ao-so-mi-ao-kieu", "ao-thun-croptop", "ao-len-cardigan", "ao-khoac", "quan", '
+            '"chan-vay", "jumpsuit", "giay-dep", "tui-xach". Set it whenever the user asks for '
+            "one kind of item, also when it must go with a product they already chose: for "
+            '"túi nào hợp với váy này" use "tui-xach" and keep the name of that product out of '
+            "query"
+        ),
     )
     color: str | None = Field(
         None, max_length=50, pattern=NO_NUL, description='color in Vietnamese, e.g. "Kem", "Đen"'
