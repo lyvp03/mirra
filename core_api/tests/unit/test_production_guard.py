@@ -47,8 +47,10 @@ def test_production_names_every_dev_value_at_once() -> None:
     assert dev_values_in(settings) == ["MINIO_SECRET_KEY", "AI_SERVICE_KEY", "JWT_PRIVATE_KEY_PATH"]
 
 
-def test_the_settings_defaults_are_all_dev_values() -> None:
+def test_the_settings_defaults_are_all_dev_values(monkeypatch: pytest.MonkeyPatch) -> None:
     """Production that forgets to set them never starts on the defaults."""
+    for name in Settings.model_fields:  # CI sets DATABASE_URL and others for the whole job
+        monkeypatch.delenv(name.upper(), raising=False)
     bare = Settings(_env_file=None, env="prod")
 
     assert dev_values_in(bare) == ["DATABASE_URL", "MINIO_SECRET_KEY", "JWT_PRIVATE_KEY_PATH"]
