@@ -21,8 +21,8 @@ pytestmark = pytest.mark.integration
 SEEDED_SALE = seed_id("promotion", "lily-top")
 
 
-def at(days: float) -> str:
-    return (datetime.now(UTC) + timedelta(days=days)).isoformat()
+def at(days: float, now: datetime | None = None) -> str:
+    return ((now or datetime.now(UTC)) + timedelta(days=days)).isoformat()
 
 
 def promotions_of(studio: Studio, id) -> str:
@@ -30,7 +30,8 @@ def promotions_of(studio: Studio, id) -> str:
 
 
 async def promote(studio: Studio, id, sale: int, start: float, end: float, headers=None):
-    body = {"sale_price": sale, "starts_at": at(start), "ends_at": at(end)}
+    now = datetime.now(UTC)  # one reading: two would differ by microseconds on Linux
+    body = {"sale_price": sale, "starts_at": at(start, now), "ends_at": at(end, now)}
     return await studio.call(
         "POST", promotions_of(studio, id), headers=headers or studio.admin, json=body
     )
