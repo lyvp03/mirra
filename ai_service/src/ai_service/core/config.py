@@ -75,9 +75,10 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 30.0
     openai_api_key: SecretStr = SecretStr("")
     # Chosen by docs/eval/2026-11-28-chat-llm-comparison.md: same cost per turn as gpt-5-nano
-    # (shorter answers), fewer mistakes. Guardrail = classification only: cheapest model.
+    # (shorter answers), fewer mistakes. The guardrail ran on gpt-5-nano until OpenAI retired
+    # it (ADR 0006, amendment 2026-12-18).
     openai_chat_model: str = "gpt-6-luna"
-    openai_guardrail_model: str = "gpt-5-nano"
+    openai_guardrail_model: str = "gpt-6-luna"
     openai_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "low"
     openai_guardrail_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "minimal"
     # ADR 0008: the scope check runs on the guardrail model with its own (3 s) budget.

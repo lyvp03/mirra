@@ -1,7 +1,7 @@
 """LLMProvider (B6 4-1): one chat model per purpose ("chat", "guardrail", later "outfit").
 
 Two implementations, chosen by LLM_PROVIDER (docs/adr/0006-chat-llm-openai.md):
-- OpenAILLMProvider (default): cheapest model gpt-5-nano, reasoning effort "low".
+- OpenAILLMProvider (default): gpt-6-luna for every purpose, reasoning effort "low".
 - GeminiLLMProvider: Gemini free tier (assistant plan D1, kept as an alternative).
 Models are built lazily, so the service starts without a key; the first chat then fails with a
 clear error. `max_retries=1` is B7 3-5: one retry, then LLM_UNAVAILABLE.

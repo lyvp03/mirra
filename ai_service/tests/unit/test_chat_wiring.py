@@ -65,7 +65,7 @@ def test_llm_provider_follows_settings() -> None:
     openai = create_llm_provider(build_settings(llm_provider="openai", openai_api_key="sk"))
     assert isinstance(openai, OpenAILLMProvider)
     assert openai.chat_model("chat").model_name == "gpt-6-luna"  # default after the eval (ADR 0006)
-    assert openai.chat_model("guardrail").model_name == "gpt-5-nano"  # classification: cheapest
+    assert openai.chat_model("guardrail").model_name == "gpt-6-luna"
     gemini = create_llm_provider(build_settings(llm_provider="gemini", gemini_api_key="g"))
     assert isinstance(gemini, GeminiLLMProvider)
 
@@ -83,8 +83,8 @@ def test_guardrail_reasoning_effort_comes_from_settings() -> None:
 
     provider = create_llm_provider(build_settings(openai_api_key="sk"))
     assert provider.chat_model("guardrail").reasoning_effort == "minimal"
-    # ADR 0008: the scope check uses the same cheap model with more reasoning.
-    assert provider.chat_model("scope").model_name == "gpt-5-nano"
+    # ADR 0008: the scope check uses the guardrail model with more reasoning.
+    assert provider.chat_model("scope").model_name == "gpt-6-luna"
     assert provider.chat_model("scope").reasoning_effort == "low"
 
 

@@ -41,6 +41,14 @@ remains the cheaper fallback; `gpt-4o-mini` costs more and listed off-target pro
 `gpt-6-luna` answers arrive as content blocks (Responses API style); code must read message text
 through `.text`, never `str(message.content)`.
 
+## Amendment (2026-12-18): the guardrail moves to gpt-6-luna
+
+OpenAI retired `gpt-5-nano`: calls answer 404 "has been deprecated". The guardrail classifier and the scope check
+(ADR 0008) let a message through when their model fails, so both were silently skipped. Owner decision:
+**`OPENAI_GUARDRAIL_MODEL=gpt-6-luna`**, the chat model, already priced and evaluated; a guardrail call costs about
+$0.10 / $0.50 per 1M tokens instead of $0.05 / $0.40. Reasoning efforts and time budgets are unchanged; their
+latency and block rate on the new model still have to be measured. There is no cheaper fallback any more.
+
 ## Alternatives rejected
 
 - Gemini free tier: overloaded and very small quota during testing.
