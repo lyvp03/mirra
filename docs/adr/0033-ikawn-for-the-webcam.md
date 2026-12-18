@@ -140,6 +140,12 @@ is iKawn's own allocation and warm-up, which the app cannot remove; what it can 
     when the connect that the loss broke fails afterwards. Like item 16, this is a state of S22 that the B8
     mock-up does not have.
 
+18. **No camera is not a refusal (2026-12-18).** Every failure to open a camera was shown as "Mirra may not use
+    your camera", with the photo try-on as the only way on. On the owner's laptop the permission was given and
+    Chrome listed no camera at all ("Camera (0)"), since Windows had dropped both of them. Only
+    `NotAllowedError` and `SecurityError` now say that; the rest (no camera, or one held by another program) has
+    its own text (`tryon.webcam.noCamera`), a retry button and the photo try-on.
+
 Not done: creating the iKawn session when the dialog opens, before the click. It would hide a further 6 to 8
 seconds, but it reverses the order of the plan (camera permission first, then the session) and every dialog that
 is opened and closed without a start would hold a paid slot until the sweeper ends it.
