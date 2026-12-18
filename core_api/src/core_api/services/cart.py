@@ -21,7 +21,7 @@ from core_api.domain.catalog import (
     PRODUCTS_BUCKET,
     ProductStatus,
     colour_order,
-    ordered_images,
+    shop_images,
     size_order,
 )
 from core_api.models.catalog import Product, ProductVariant
@@ -178,7 +178,7 @@ def variant_thumbnail(
     storage: ObjectStorage, variant: ProductVariant, product: Product
 ) -> str | None:
     """The first photo of the colour in the product's order, else the product's first."""
-    images = ordered_images(product.images, colour_order(product.variants))
+    images = shop_images(product.images, colour_order(product.variants))
     own = [i for i in images if i.color == variant.color]
     chosen = (own or images or [None])[0]
     if chosen is None:

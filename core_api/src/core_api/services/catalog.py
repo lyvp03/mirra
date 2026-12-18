@@ -23,7 +23,7 @@ from core_api.domain.catalog import (
     TryOnPolicy,
     colour_order,
     low_stock,
-    ordered_images,
+    shop_images,
     size_order,
 )
 from core_api.domain.reviews import rating_average
@@ -156,7 +156,7 @@ class CatalogService(ProductAdmin):
                     kind=i.kind,
                     position=i.position,
                 )
-                for i in ordered_images(product.images, colors)
+                for i in shop_images(product.images, colors)
             ],
         )
 

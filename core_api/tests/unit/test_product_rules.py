@@ -24,6 +24,7 @@ from core_api.domain.catalog import (
     TryOnRefusal,
     next_sku,
     numbered_slug,
+    shop_images,
     sku_number,
     slugify,
     to_webp,
@@ -82,6 +83,22 @@ def test_prd01_a_photo_of_a_colour_no_variant_has_does_not_count() -> None:
     missing = PublishPolicy().check(Product(), [Variant("Kem")], [Photo("Đen")])
 
     assert missing == [Missing.IMAGE]
+
+
+# --------------------------------------------------------------------------- shop_images
+
+
+def test_prd01_customers_do_not_see_the_flat_lay_made_for_try_on() -> None:
+    flat = Photo("Kem", ImageKind.FLAT_LAY, position=0)
+    second, first, other = Photo("Kem", position=2), Photo("Kem", position=1), Photo("Đen")
+
+    assert shop_images([other, flat, second, first], ["Kem", "Đen"]) == [first, second, other]
+
+
+def test_prd01_a_product_with_flat_lays_only_still_has_a_photo() -> None:
+    flat = Photo("Kem", ImageKind.FLAT_LAY)
+
+    assert shop_images([flat], ["Kem"]) == [flat]
 
 
 # --------------------------------------------------------------------------- TryOnPolicy

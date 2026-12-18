@@ -122,6 +122,14 @@ def ordered_images[I: Image](images: Iterable[I], colours: list[str]) -> list[I]
     return sorted(images, key=lambda i: (rank.get(i.color, len(rank)), i.position, i.object_key))
 
 
+def shop_images[P: Photo](images: Iterable[P], colours: list[str]) -> list[P]:
+    """What customers see, in the order of `ordered_images`: the MODEL photos. A FLAT_LAY is the
+    garment cut out for the try-on providers (ADR 0003) and is shown only when the product has
+    no other photo."""
+    ordered = ordered_images(images, colours)
+    return [i for i in ordered if i.kind != ImageKind.FLAT_LAY] or ordered
+
+
 # --------------------------------------------------------------------------- publishing (D3)
 
 
