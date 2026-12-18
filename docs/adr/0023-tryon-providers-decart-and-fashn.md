@@ -83,3 +83,6 @@
 
 - 2026-12-05: the token path is `/v1/client/tokens` (read in `@decartai/sdk` 0.2.14, `dist/tokens/client.js`), not the
   guessed `/v1/tokens`; the default of `DECART_TOKENS_PATH` follows. Request body and answer fields matched the adapter.
+- 2026-12-18: item 7's `garment_photo_type` is now `auto`. The catalogue got garment-only pictures for the try-on
+  (ADR 0003, addition of the same day) next to its on-model photos; FASHN's reference says `model` raises `PoseError`
+  when the garment picture shows no body, and `auto` detects the kind. Not yet run against the real FASHN.

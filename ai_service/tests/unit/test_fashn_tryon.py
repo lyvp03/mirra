@@ -84,7 +84,7 @@ async def test_ft01_an_image_run_sends_data_uris_and_a_signed_webhook_url() -> N
     assert inputs["garment_image"] == "data:image/png;base64," + base64.b64encode(GARMENT).decode()
     assert {k: v for k, v in inputs.items() if not k.endswith("_image")} == {
         "category": "auto",
-        "garment_photo_type": "model",
+        "garment_photo_type": "auto",
         "mode": "quality",
         "num_samples": 1,
         "output_format": "jpeg",

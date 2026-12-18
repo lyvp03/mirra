@@ -74,7 +74,9 @@ class FashnTryOnProvider(TryOnProvider):
             "model_image": data_uri(person),
             "garment_image": data_uri(garment),
             "category": "auto",  # a full outfit swap for a set sheet (plan 4)
-            "garment_photo_type": "model",  # our catalogue has on-model photos (ADR 0003)
+            # A garment-only picture where the catalogue has one, else an on-model photo (ADR
+            # 0003); "model" would fail on the former, which has no body pose.
+            "garment_photo_type": "auto",
             "mode": self._mode,
             "num_samples": 1,
             "output_format": "jpeg",
