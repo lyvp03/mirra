@@ -245,6 +245,23 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
     await waitFor(() => expect(core.count(OPEN)).toBe(1));
   });
 
+  it.each(["NotFoundError", "NotReadableError"])(
+    "says that no camera opened on %s, not that it is not allowed, and tries again",
+    async (name) => {
+      getUserMedia.mockRejectedValueOnce(new DOMException("no camera", name));
+      const core = show();
+      const box = await openWebcam();
+      fireEvent.click(await box.findByRole("button", { name: t.start }));
+
+      expect(await box.findByText(t.noCamera)).toBeInTheDocument();
+      expect(box.queryByText(t.denied)).not.toBeInTheDocument();
+      expect(core.count(OPEN)).toBe(0);
+
+      fireEvent.click(box.getByRole("button", { name: vi_.tryon.box.retry })); // plugged in again
+      await waitFor(() => expect(core.count(OPEN)).toBe(1));
+    },
+  );
+
   it("stops a session whose camera is unplugged before the first second, without charging it", async () => {
     decart.connect = vi.fn(() => new Promise(() => {})); // still connecting
     const core = show();

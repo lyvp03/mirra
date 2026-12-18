@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError, errorMessage } from "@/lib/api";
 import { useSession } from "@/lib/auth/context";
 import { useTryOnApi } from "@/lib/tryon/api";
-import { CameraDark, openCamera } from "@/lib/tryon/camera";
+import { cameraProblem, openCamera } from "@/lib/tryon/camera";
 import type { TryOnItem } from "@/lib/tryon/context";
 import {
   canonicalVariant,
@@ -60,6 +60,7 @@ type Phase =
   | { name: "intro" }
   | { name: "camera" }
   | { name: "denied" }
+  | { name: "missing" }
   | { name: "dark" }
   | { name: "lost" }
   | { name: "opening" }
@@ -191,7 +192,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
       // A camera that shows a picture: a black one would be paid for and show nothing.
       camera.current = await openCamera();
     } catch (problem) {
-      show({ name: problem instanceof CameraDark ? "dark" : "denied" });
+      show({ name: cameraProblem(problem) });
       return;
     }
     // Unplugged, or dropped by its driver: stop() of ours does not raise this event.
@@ -457,6 +458,16 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
             <>
               <Banner tone="info">{t("denied")}</Banner>
               <Button onClick={onPhoto}>{t("photo")}</Button>
+            </>
+          ) : null}
+
+          {phase.name === "missing" ? (
+            <>
+              <Banner tone="info">{t("noCamera")}</Banner>
+              <Button onClick={() => void start()}>{box("retry")}</Button>
+              <Button variant="outline" onClick={onPhoto}>
+                {t("photo")}
+              </Button>
             </>
           ) : null}
 

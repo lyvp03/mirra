@@ -30,6 +30,16 @@ export class CameraDark extends Error {
   }
 }
 
+/**
+ * Why no camera opened. Only a refusal is something to allow in the browser; everything else
+ * (none connected, dropped by its driver, held by another program) is about the camera itself.
+ */
+export function cameraProblem(problem: unknown): "dark" | "denied" | "missing" {
+  if (problem instanceof CameraDark) return "dark";
+  const name = problem instanceof DOMException ? problem.name : "";
+  return name === "NotAllowedError" || name === "SecurityError" ? "denied" : "missing";
+}
+
 /** The brightest look at the stream, 0 to 255; null when it cannot be measured. */
 export type Brightness = (stream: MediaStream) => Promise<number | null>;
 
