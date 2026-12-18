@@ -96,3 +96,12 @@ The sources in `../mirra-export/*.md` were edited and `docs/design/` was regener
 - Mockup screens still show sample text from the old catalog (names like "Đầm Ngắn Linh Lan", and
   the slot dropdown in A04 without ACCESSORY or a `name_vi` field). They only illustrate the layout
   and are left as they are.
+
+## Addition (2026-12-18): a FLAT_LAY is for the try-on, not for the shop
+
+The first FLAT_LAY pictures were added to three products, so that a try-on provider sees the garment without the
+model who wears it, and they showed up in the gallery of the product page. The owner does not want them there. The
+shop (product list and page, cart, orders) now shows the MODEL photos only; a product that has nothing but
+FLAT_LAY pictures still shows those. The administration screen lists both kinds, and the try-on reference of item
+5 is unchanged. A matching set keeps one shared MODEL photo, but each piece gets its own FLAT_LAY, so trying on
+the top no longer puts the skirt on as well; for the set, `OutfitComposer` puts the two pictures together.
