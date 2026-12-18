@@ -225,6 +225,10 @@ def port_in_use(port: int) -> bool:
         if probe.connect_ex(("127.0.0.1", port)) == 0:
             return True
     with socket.socket() as probe:
+        if sys.platform != "win32":
+            # Connections closed a moment ago (TIME_WAIT) hold the port for a minute on Linux; a
+            # server may bind over them, as uvicorn does. Windows would let it take a live port.
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind(("127.0.0.1", port))
         except OSError:
