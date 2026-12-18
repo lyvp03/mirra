@@ -124,8 +124,8 @@ services:
     restart: unless-stopped
 
   minio:
-    # TODO(ADR 0031): the owner chooses the image (plan C11 section 3); infra.env names it.
-    image: ${MINIO_IMAGE:?set MINIO_IMAGE in infra.env (ADR 0031)}
+    # The image ci.yml tests (ADR 0035); infra.env names it.
+    image: ${MINIO_IMAGE:?set MINIO_IMAGE in infra.env (ADR 0035)}
     logging: *logging
     networks: [edge, backend]
     # The console is not started on a public port and Caddy never routes to it (B3 5-2).

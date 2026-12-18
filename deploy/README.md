@@ -20,8 +20,8 @@ where they fit below.
    `mirra-ai`, `mirra-web` and pushes `ghcr.io/<owner>/mirra-*:sha-<12>` and `:main`. In GitHub,
    Packages, make the three packages public (plan section 9 item 4), or log the server in with
    a read-only token (`docker login ghcr.io`).
-2. **MinIO image** (ADR 0031, row 12): pick the image and put it in `MINIO_IMAGE` (infra.env)
-   and in `MINIO_IMAGE` at the top of `ci.yml`.
+2. **MinIO image** (ADR 0035): copy the value of `MINIO_IMAGE` at the top of `ci.yml` into
+   `MINIO_IMAGE` of infra.env, so the server runs the image CI tested.
 3. **Accounts and keys** (rows 1-4, 10, 14): payOS, SMTP (Brevo or Resend; SPF and DKIM records on
    the domain), production OpenAI and Gemini keys with a spend limit, FASHN, iKawn, Langfuse.
    Nothing from a dev `.env` goes to the server (row 14).
