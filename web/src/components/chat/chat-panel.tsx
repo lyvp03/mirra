@@ -1,6 +1,6 @@
 "use client";
 
-import { Send, X } from "lucide-react";
+import { Send, SquarePen, X } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
@@ -53,6 +53,7 @@ export function ChatPanel({
     draft,
     askingSize,
     renewed,
+    canGoBack,
     elsewhere,
   } = state;
   const input = useRef<HTMLInputElement>(null);
@@ -112,6 +113,18 @@ export function ChatPanel({
             {t("subtitle")}
           </Dialog.Description>
         </div>
+        {ready && said ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("new")}
+            title={t("new")}
+            disabled={busy || elsewhere}
+            onClick={then(() => chat.renew(page))}
+          >
+            <SquarePen aria-hidden className="size-5" />
+          </Button>
+        ) : null}
         <Dialog.Close asChild>
           <Button variant="ghost" size="icon" aria-label={t("close")}>
             <X aria-hidden className="size-5" />
@@ -154,9 +167,14 @@ export function ChatPanel({
       >
         <AssistantBubble>{t("greeting")}</AssistantBubble>
         {renewed && status === "ready" ? (
-          <p role="status" className="text-center text-caption text-muted">
-            {topic?.name ? t("renewedAbout", { product: topic.name }) : t("renewed")}
-          </p>
+          <div className="flex flex-col items-center text-center text-caption text-muted">
+            <p role="status">
+              {topic?.name ? t("renewedAbout", { product: topic.name }) : t("renewed")}
+            </p>
+            {canGoBack && !said ? (
+              <NoticeButton onClick={then(() => chat.goBack())}>{t("goBack")}</NoticeButton>
+            ) : null}
+          </div>
         ) : null}
         {arranged(messages, actions).map((item) =>
           item.kind === "entry" ? (

@@ -772,6 +772,8 @@
     },
     "elsewhere": "Mirra đang trả lời bạn ở một thẻ khác. Bạn chờ một chút nhé.",
     "renewedAbout": "Đã mở cuộc trò chuyện mới về {product}",
+    "new": "Cuộc trò chuyện mới",
+    "goBack": "Quay lại cuộc trò chuyện trước",
     "renewed": "Đã mở cuộc trò chuyện mới",
     "action": {
       "title": "Cần bạn xác nhận",

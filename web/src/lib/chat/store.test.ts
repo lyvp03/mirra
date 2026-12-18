@@ -214,6 +214,60 @@ describe("the product page", () => {
   });
 });
 
+describe("a new conversation on request", () => {
+  async function talked() {
+    let count = 0;
+    const api = fakeAi();
+    const create = api.createConversation.getMockImplementation()!;
+    api.createConversation.mockImplementation(async (...args) => ({
+      ...(await create(...args)),
+      id: MESSAGE(++count), // each conversation its own
+    }));
+    const made = await ready(api, "linh-lan-dress");
+    await made.chat.send("Còn size S không?");
+    made.api.listMessages.mockResolvedValue([
+      { id: MESSAGE(5), role: "USER", content: "Còn size S không?", cards: null },
+      { id: MESSAGE(6), role: "ASSISTANT", content: "Chào bạn", cards: null },
+    ]);
+    made.chat.renew(null);
+    await vi.waitFor(() => expect(made.chat.getState().status).toBe("ready"));
+    return made;
+  }
+
+  it("starts empty in the same session, and can go back to what was said", async () => {
+    const { chat, api, storage } = await talked();
+    const old = MESSAGE(1);
+    expect(chat.getState()).toMatchObject({ messages: [], topic: null, renewed: true, canGoBack: true });
+    expect(storage.value?.conversation).not.toBe(old);
+    expect(api.createSession).toHaveBeenCalledTimes(1);
+
+    chat.goBack();
+    await vi.waitFor(() => expect(chat.getState().messages).toHaveLength(2));
+    expect(api.listMessages).toHaveBeenLastCalledWith("session-1", old);
+    expect(storage.value).toMatchObject({ conversation: old, product: "linh-lan-dress", said: true });
+    expect(chat.getState()).toMatchObject({ renewed: false, canGoBack: false });
+  });
+
+  it("still goes back to what was said after moving to a product page", async () => {
+    const { chat, storage } = await talked();
+    chat.visit("may-silk-dress");
+    await vi.waitFor(() => expect(chat.getState().topic?.name).toBeTruthy());
+    expect(chat.getState().canGoBack).toBe(true);
+
+    chat.goBack();
+    expect(storage.value?.conversation).toBe(MESSAGE(1));
+  });
+
+  it("does not go back once something was said in the new one", async () => {
+    const { chat, storage } = await talked();
+    await chat.send("Tìm áo");
+    const current = storage.value?.conversation;
+
+    chat.goBack();
+    expect(storage.value?.conversation).toBe(current);
+  });
+});
+
 describe("a message", () => {
   it("is answered in words, a status line and a product card, as they arrive", async () => {
     const seen: string[] = [];

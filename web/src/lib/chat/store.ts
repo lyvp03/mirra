@@ -111,6 +111,8 @@ export type ChatState = {
   askingSize: boolean;
   /** A conversation that had messages was replaced by this one. */
   renewed: boolean;
+  /** The replaced conversation is still known: `goBack` shows it again. */
+  canGoBack: boolean;
   /** Another tab is waiting for an answer: nothing can be sent from here until it is in. */
   elsewhere: boolean;
 };
@@ -127,6 +129,7 @@ export const CLOSED_CHAT: ChatState = {
   draft: "",
   askingSize: false,
   renewed: false,
+  canGoBack: false,
   elsewhere: false,
 };
 
@@ -149,6 +152,10 @@ export type Chat = {
   retry(page: string | null): void;
   /** A new conversation, after one that expired or closed. */
   restart(page: string | null): void;
+  /** Leaves a conversation with messages for a new one; nothing happens during an answer. */
+  renew(page: string | null): void;
+  /** Back to the conversation the last one replaced, while nothing was said in the new one. */
+  goBack(): void;
   /** Drops everything, the stored session included: someone signed in, or out. */
   forget(): void;
 };
@@ -204,6 +211,7 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
   let entries = 0;
   let waiting: ReturnType<typeof setTimeout> | undefined; // when another tab's turn runs out
   let missed = false; // another tab changed the chat while an answer was on its way
+  let previous: SavedChat | null = null; // the conversation with messages that was replaced last
   let visited: string | null | undefined; // the last page this tab showed with the chat open
 
   function publish(change: Partial<ChatState>) {
@@ -288,6 +296,9 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
 
   /** A new conversation about `product`, or about nothing in particular. */
   async function start(product: string | null, renewed = false): Promise<void> {
+    // An empty conversation in between does not count as the one to go back to.
+    if (!renewed) previous = null;
+    else if (!state.renewed || hasSaid(state)) previous = load();
     const mine = begin();
     again = null;
     const topic = product ? { slug: product, name: null } : null;
@@ -300,6 +311,7 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
       block: null,
       error: null,
       renewed,
+      canGoBack: false,
     });
     try {
       const stored = Boolean(load()?.session);
@@ -329,6 +341,7 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
         status: "ready",
         topic: product ? { slug: product, name } : null,
         block: limit(),
+        canGoBack: Boolean(previous?.conversation) && previous?.session === session,
       });
     } catch (error) {
       if (mine === run) fail(error, () => void start(product, renewed));
@@ -351,6 +364,7 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
       block: null,
       error: null,
       renewed: false,
+      canGoBack: false,
     });
     try {
       const history = await api.listMessages(session, conversation);
@@ -560,7 +574,9 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
     // is shown as it is: taking it back would make the two tabs replace each other's for ever.
     const moved = page !== visited;
     visited = page;
-    if (moved && page && page !== state.topic?.slug && !hasSaid(state)) void start(page);
+    if (moved && page && page !== state.topic?.slug && !hasSaid(state)) {
+      void start(page, state.renewed);
+    }
   }
 
   // ---------------------------------------------------------------- one turn
@@ -853,8 +869,23 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
     restart(page) {
       void start(page ?? state.topic?.slug ?? null);
     },
+    renew(page) {
+      if (state.status !== "ready" || state.busy || state.block || otherTurn()) return;
+      publish({ askingSize: false });
+      void start(page, hasSaid(state));
+    },
+    goBack() {
+      const stored = load();
+      if (!state.canGoBack || state.busy || hasSaid(state) || !stored || !previous) return;
+      const { conversation, product, productName, said, action } = previous;
+      const chat = { ...stored, conversation, product, productName, said, action };
+      save(chat);
+      publish({ askingSize: false });
+      void resume(chat);
+    },
     forget() {
       owner += 1;
+      previous = null;
       asking = null;
       again = null;
       begin();

@@ -115,6 +115,28 @@ describe("the panel", () => {
     expect(await launcher()).toHaveFocus();
   });
 
+  it("starts a new conversation from the header, and takes it back", async () => {
+    const { api } = await open();
+    const fresh = () => panel().queryByRole("button", { name: "Cuộc trò chuyện mới" });
+    expect(fresh()).not.toBeInTheDocument(); // nothing to leave yet
+    ask("Còn size S không?");
+    await within(log()).findByText("Chào bạn");
+    await waitFor(() => expect(fresh()).toBeEnabled());
+    api.listMessages.mockResolvedValue([
+      { id: MESSAGE(5), role: "USER", content: "Còn size S không?", cards: null },
+    ]);
+
+    fireEvent.click(fresh()!);
+
+    const back = await panel().findByRole("button", { name: "Quay lại cuộc trò chuyện trước" });
+    expect(within(log()).queryByText("Còn size S không?")).not.toBeInTheDocument();
+    expect(panel().getByRole("button", { name: "Cách chọn size" })).toBeInTheDocument();
+    expect(field()).toHaveFocus();
+
+    fireEvent.click(back);
+    expect(await within(log()).findByText("Còn size S không?")).toBeInTheDocument();
+  });
+
   it("sends a question and writes the answer as it comes, as text", async () => {
     const { api } = await open({
       send: vi.fn(async () =>

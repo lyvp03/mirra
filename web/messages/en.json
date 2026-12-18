@@ -772,6 +772,8 @@
     },
     "elsewhere": "Mirra is answering you in another tab. Please wait a moment.",
     "renewedAbout": "Started a new conversation about {product}",
+    "new": "New chat",
+    "goBack": "Back to the previous chat",
     "renewed": "Started a new conversation",
     "action": {
       "title": "Please confirm",
