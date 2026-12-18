@@ -293,7 +293,7 @@ describe("another tab", () => {
 
 describe("the states that stop the chat", () => {
   it("locks the input when the limit is reached, and says until when", async () => {
-    const reset = new Date(2030, 0, 2, 9, 5).toISOString();
+    const reset = "2030-01-02T02:05:00Z"; // 09:05 in Vietnam, wherever the test runs
     const { api } = await open();
     api.send.mockRejectedValueOnce(refusal(429, "CHAT_LIMIT_REACHED", { reset_at: reset }));
 
