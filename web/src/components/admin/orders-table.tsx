@@ -119,7 +119,7 @@ function OrderRow({ order }: { order: AdminOrderSummary }) {
         <Link
           href={adminOrderHref(order.id)}
           aria-label={t("ordersList.openOf", { code: order.code })}
-          className="underline underline-offset-4"
+          className="inline-block py-1.5 underline underline-offset-4"
         >
           {t("ordersList.open")}
         </Link>

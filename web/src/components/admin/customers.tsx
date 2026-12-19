@@ -146,7 +146,7 @@ function CustomerTableRow({ row }: { row: CustomerRow }) {
         <Link
           href={customerHref(row.id)}
           aria-label={t("openOf", { name: row.full_name })}
-          className="underline underline-offset-4"
+          className="inline-block py-1.5 underline underline-offset-4"
         >
           {t("open")}
         </Link>

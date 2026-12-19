@@ -33,7 +33,7 @@ export function Th({ className, ...props }: ComponentProps<"th">) {
   return (
     <th
       scope="col"
-      className={cn("bg-surface px-3 py-2 text-left text-caption font-medium text-muted", className)}
+      className={cn("bg-surface px-3 py-2 text-left text-small font-medium whitespace-nowrap text-muted", className)}
       {...props}
     />
   );
@@ -132,13 +132,13 @@ export function Pagination({
 function PageLink({ href, disabled, children }: { href: string; disabled: boolean; children: string }) {
   if (disabled) {
     return (
-      <span aria-disabled className="min-h-9 px-2 leading-9 text-muted opacity-50">
+      <span aria-disabled className="inline-flex min-h-9 items-center px-2 text-muted opacity-50">
         {children}
       </span>
     );
   }
   return (
-    <Link href={href} className="min-h-9 px-2 leading-9 underline underline-offset-4">
+    <Link href={href} className="inline-flex min-h-9 items-center px-2 underline underline-offset-4">
       {children}
     </Link>
   );

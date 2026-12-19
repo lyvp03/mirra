@@ -18,7 +18,7 @@ import { ProductPhoto } from "./product-photo";
 
 export type ProductCardProps = {
   product: ProductCardData;
-  /** False while try-on is switched off (`tryon.enabled`). */
+  /** Kept for callers; the card no longer shows a try-on badge (the product page does). */
   showTryOn?: boolean;
   /** Set for the newest products, which say so. */
   isNew?: boolean;
@@ -53,7 +53,6 @@ const ON_HOVER =
 
 export function ProductCard({
   product,
-  showTryOn = true,
   isNew = false,
   heading: Heading = "h2",
   eager,
@@ -126,15 +125,6 @@ export function ProductCard({
        * keyboard reaches the link before the controls; the photo is placed first to the eye.
        */}
       <div className="flex flex-col gap-0.5 px-2.5 pt-2.5">
-        {/* The try-on badge stays off the photo, so the model is never covered. */}
-        <div className="flex min-h-5 items-center justify-between gap-2">
-          <p className="text-caption text-muted">{t("brand")}</p>
-          {showTryOn && product.try_on_enabled ? (
-            <Badge tone="ai" className="shrink-0">
-              {t("tryOnBadge")}
-            </Badge>
-          ) : null}
-        </div>
         <Heading className="text-small font-normal">
           {/* The link covers the whole card; the controls stand above its cover. */}
           <CatalogLink
@@ -150,7 +140,7 @@ export function ProductCard({
           <div
             role="group"
             aria-label={t("colorsOf", { name })}
-            className="relative z-20 -ml-1 flex flex-wrap gap-0.5 pt-1"
+            className="relative z-20 -ml-3.5 flex flex-wrap gap-0 pt-1 lg:-ml-1 lg:gap-0.5"
           >
             {colors.map((option) => (
               <button
@@ -162,7 +152,7 @@ export function ProductCard({
                 aria-pressed={option.value === active}
                 title={option.value}
                 onClick={() => choose(option.value)}
-                className="grid size-6 place-items-center rounded-full border border-transparent aria-pressed:border-foreground"
+                className="grid size-11 place-items-center rounded-full lg:size-6 border border-transparent aria-pressed:border-foreground"
               >
                 <span
                   aria-hidden
@@ -222,7 +212,7 @@ export function ProductCard({
                       }
                       onClick={() => buy(variant)}
                       className={cn(
-                        "grid h-7 min-w-7 place-items-center px-1 text-caption",
+                        "grid h-control-sm min-w-control-sm place-items-center px-1 text-caption",
                         variant.in_stock
                           ? "hover:bg-foreground hover:text-white"
                           : "text-muted line-through",
@@ -237,7 +227,7 @@ export function ProductCard({
                 type="button"
                 aria-label={t("addToCart", { name })}
                 onClick={bag}
-                className="grid size-7 shrink-0 place-items-center bg-foreground text-white hover:bg-foreground/85"
+                className="grid size-control-sm shrink-0 place-items-center bg-foreground text-white hover:bg-foreground/85"
               >
                 <ShoppingBag aria-hidden className="size-4" />
               </button>

@@ -41,6 +41,7 @@ export const productCardSchema = z.object({
   try_on_enabled: z.boolean(),
   rating_avg: z.number().nullable(),
   rating_count: z.int(),
+  sold_count: z.int(), // units on delivered orders
   variants: z.array(cardVariantSchema), // by colour, then size
   images: z.array(imageSchema), // by colour, then position; the first is the thumbnail
 });

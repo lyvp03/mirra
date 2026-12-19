@@ -1,6 +1,6 @@
 // WCAT-03: colours, sizes, the low-stock line and the size chart of a product.
-import { fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { productBySlug } from "@/test/catalog";
 import { fakeCore, GUEST_ROUTES } from "@/test/core";
@@ -168,11 +168,12 @@ describe("product page", () => {
     expect(photos()).toEqual(expected);
   });
 
-  it("puts several photos in two columns from the desktop width", () => {
+  it("swipes through the photos on mobile and shows one large photo from the desktop width", () => {
     show("linh-lan-dress");
 
     const list = screen.getByRole("list", { name: "Ảnh sản phẩm" });
-    expect(list).toHaveClass("md:grid", "md:grid-cols-2");
+    expect(list).toHaveClass("md:hidden");
+    expect(screen.getByRole("button", { name: "Ảnh sau" })).toBeEnabled();
   });
 
   it.each(["linh-lan-dress", "may-silk-dress"])(
@@ -188,16 +189,16 @@ describe("product page", () => {
     },
   );
 
-  it("centres a single photo in the column", () => {
+  it("keeps a single photo flush with the left edge of the column", () => {
     show("linh-lan-dress", "Đen");
 
     const list = screen.getByRole("list", { name: "Ảnh sản phẩm" });
     expect(list).not.toHaveClass("md:grid-cols-2");
     expect(list.parentElement!.className).toContain("md:max-w-[calc((100dvh-8rem)*0.8)]");
-    expect(list.parentElement).toHaveClass("md:mx-auto");
+    expect(list.parentElement).not.toHaveClass("md:mx-auto");
   });
 
-  it("opens the product's size chart in a drawer", () => {
+  it("opens the product's size chart in a dialog", () => {
     show("linh-lan-dress");
 
     fireEvent.click(screen.getByRole("button", { name: "Hướng dẫn chọn size" }));
@@ -216,5 +217,77 @@ describe("product page", () => {
     ]);
     expect(dialog.getByRole("row", { name: /^Eo/ })).toHaveTextContent("62-66");
     expect(dialog.getByText("Eo: vòng nhỏ nhất trên rốn.")).toBeInTheDocument();
+    // A cross in the corner and the button at the foot both close it.
+    expect(dialog.getByRole("button", { name: "Đóng" })).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Đóng bảng size" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Hướng dẫn chọn size" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Đóng" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("says how many of the product were sold, only when some were", () => {
+    const { unmount } = show("linh-lan-dress");
+    expect(screen.getByText(`Đã bán ${productBySlug("linh-lan-dress").sold_count}`))
+      .toBeInTheDocument();
+    unmount();
+
+    renderApp(
+      <ProductView
+        product={{ ...productBySlug("linh-lan-dress"), sold_count: 0 }}
+        breadcrumb={<nav aria-label="crumbs" />}
+        freeRules={FREE_RULES}
+      />,
+      fakeCore(GUEST_ROUTES),
+    );
+    expect(screen.queryByText(/^Đã bán/)).not.toBeInTheDocument();
+  });
+
+  describe("the bar of buttons on a phone", () => {
+    function windowOf(width: number) {
+      const rem = (query: string) => Number(/min-width: ([\d.]+)rem/.exec(query)?.[1] ?? 0) * 16;
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        value: (query: string) => ({
+          matches: width >= rem(query),
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }),
+      });
+    }
+    afterEach(() => {
+      Reflect.deleteProperty(window, "matchMedia");
+      vi.restoreAllMocks();
+    });
+
+    it("fixes the two buttons to the bottom below md and tells the chat button its height", async () => {
+      windowOf(390);
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(76);
+      const { unmount } = show("linh-lan-dress");
+
+      const add = await screen.findByRole("button", { name: "Thêm vào giỏ" });
+      expect(screen.getByRole("button", { name: "Mua ngay" })).toBeEnabled();
+      expect(add.parentElement?.parentElement).toHaveClass("max-md:fixed", "max-md:bottom-0");
+      await waitFor(() =>
+        expect(document.documentElement.style.getPropertyValue("--bottom-bar")).toBe("76px"),
+      );
+
+      // The size is still asked for, in the bar itself.
+      fireEvent.click(add);
+      expect(await screen.findByRole("alert")).toHaveTextContent("Bạn chọn size trước nhé.");
+      fireEvent.click(size("M"));
+      expect(screen.getByRole("button", { name: "Thêm vào giỏ" })).toBeEnabled();
+
+      unmount();
+      expect(document.documentElement.style.getPropertyValue("--bottom-bar")).toBe("");
+    });
+
+    it("sets no bar height on a wider screen", async () => {
+      windowOf(1024);
+      show("linh-lan-dress");
+      await screen.findByRole("button", { name: "Mua ngay" });
+      expect(document.documentElement.style.getPropertyValue("--bottom-bar")).toBe("");
+    });
   });
 });

@@ -57,6 +57,16 @@ describe("shop frame", () => {
     }
   });
 
+  it("keeps the slogan to the home page", () => {
+    path.current = "/cart";
+    renderApp(frame, fakeCore(GUEST_ROUTES));
+
+    expect(screen.queryByText(viMessages.shop.slogan)).not.toBeInTheDocument();
+    // The rest of the footer stays.
+    expect(screen.getByText(viMessages.shop.tagline)).toBeInTheDocument();
+    expect(screen.getByText(viMessages.shop.copyright)).toBeInTheDocument();
+  });
+
   it("announces the free-shipping threshold of the settings", () => {
     renderApp(
       <ShopFrame

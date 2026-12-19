@@ -3,7 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ApiError, errorMessage } from "@/lib/api";
@@ -12,6 +12,7 @@ import { useCart, useCartActions } from "@/lib/cart/context";
 import { LINE_LIMIT } from "@/lib/cart/guest";
 import { LINE_MAX } from "@/lib/cart/schemas";
 import { writeSelection } from "@/lib/orders/storage";
+import { useBottomBar } from "@/lib/use-bottom-bar";
 
 import { QuantityStepper } from "./quantity-stepper";
 
@@ -70,6 +71,10 @@ export function AddToCart({
     onSuccess: () => router.push("/checkout"),
   });
   const busy = add.isPending || buy.isPending;
+  // On a phone the buttons sit in a bar fixed to the bottom; the chat button stands above it.
+  const bar = useRef<HTMLDivElement>(null);
+  // The bar is not there while the session is restored or for Staff, so the hook is told when it is.
+  useBottomBar(bar, status !== "restoring" && mode !== "none");
 
   // While the session is restored the place is kept; Staff and Admin never get it.
   if (status === "restoring") return <div aria-hidden className="h-26" />;
@@ -98,22 +103,28 @@ export function AddToCart({
           onChange={setQuantity}
         />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Button variant="outline" disabled={busy} onClick={() => submit(add)}>
-          {add.isPending ? t("adding") : t("addToCart")}
-        </Button>
-        <Button disabled={busy} onClick={() => submit(buy)}>
-          {buy.isPending ? t("buying") : t("buyNow")}
-        </Button>
+      {/* One set of buttons: a bar fixed to the bottom below md, in the page from md. */}
+      <div
+        ref={bar}
+        className="max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-t max-md:border-border max-md:bg-background max-md:p-4 max-md:pb-[max(1rem,env(safe-area-inset-bottom))]"
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="outline" disabled={busy} onClick={() => submit(add)}>
+            {add.isPending ? t("adding") : t("addToCart")}
+          </Button>
+          <Button disabled={busy} onClick={() => submit(buy)}>
+            {buy.isPending ? t("buying") : t("buyNow")}
+          </Button>
+        </div>
+        {/* Always there, so a screen reader hears the message appear. */}
+        <p role="alert" className="text-caption text-danger empty:hidden max-md:mt-2 md:mt-3">
+          {missingSize && !variant
+            ? t("pickSize")
+            : (add.error ?? buy.error)
+              ? problemText(add.error ?? buy.error)
+              : null}
+        </p>
       </div>
-      {/* Always there, so a screen reader hears the message appear. */}
-      <p role="alert" className="text-caption text-danger empty:hidden">
-        {missingSize && !variant
-          ? t("pickSize")
-          : (add.error ?? buy.error)
-            ? problemText(add.error ?? buy.error)
-            : null}
-      </p>
     </div>
   );
 }

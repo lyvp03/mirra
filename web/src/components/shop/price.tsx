@@ -23,7 +23,7 @@ export function Price({
         <span className="sr-only">{t("salePrice")} </span>
         {formatVnd(salePrice)}
       </span>
-      <span className="text-[0.85em] text-muted">
+      <span className="text-caption text-muted">
         <span className="sr-only">{t("originalPrice")} </span>
         <s>{formatVnd(price)}</s>
       </span>

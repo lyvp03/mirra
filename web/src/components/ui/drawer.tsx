@@ -70,7 +70,7 @@ export function Drawer({
           )}
         >
           <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border pr-2.5 pl-6">
-            <Dialog.Title className="text-section">{title}</Dialog.Title>
+            <Dialog.Title className="text-subtitle">{title}</Dialog.Title>
             <Dialog.Close asChild>
               <Button variant="ghost" size="icon" aria-label={t("close")}>
                 <X aria-hidden className="size-5" />

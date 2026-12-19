@@ -40,7 +40,7 @@ export function TryOnEntry({ item, enabled }: { item: TryOnItem; enabled: boolea
           {t("title")}
         </h2>
       </div>
-      <p className="text-caption text-muted">{t("text")}</p>
+      <p className="text-small text-muted">{t("text")}</p>
 
       {access === "guest" ? (
         <Button asChild variant="outline">
@@ -66,15 +66,15 @@ export function TryOnEntry({ item, enabled }: { item: TryOnItem; enabled: boolea
       )}
 
       {access === "unverified" ? (
-        <p id="tryon-entry-reason" className="text-caption text-warning">
+        <p id="tryon-entry-reason" className="text-small text-warning">
           {t("unverified")}
         </p>
       ) : access === "paused" ? (
-        <p id="tryon-entry-reason" className="text-caption text-warning">
+        <p id="tryon-entry-reason" className="text-small text-warning">
           {t("pausedText")}
         </p>
       ) : ready && noQuota && quota.data ? (
-        <p id="tryon-entry-reason" className="text-caption text-warning">
+        <p id="tryon-entry-reason" className="text-small text-warning">
           {t("noQuota", {
             limit: tryOn.settings.dailyImageQuota,
             time: format.dateTime(new Date(quota.data.reset_at), {
@@ -84,7 +84,7 @@ export function TryOnEntry({ item, enabled }: { item: TryOnItem; enabled: boolea
           })}
         </p>
       ) : ready && quota.data ? (
-        <p className="text-caption text-muted">
+        <p className="text-small text-muted">
           {t("quota", {
             image: quota.data.image_remaining,
             imageLimit: tryOn.settings.dailyImageQuota,

@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { CatalogLink } from "./catalog-link";
+import { FooterSlogan } from "./footer-slogan";
 import { LanguageSwitch } from "./language-switch";
 
 const HEADING = "mb-3 text-caption font-semibold tracking-wider uppercase";
@@ -15,9 +16,7 @@ export function Footer() {
   const language = useTranslations("language");
   return (
     <footer>
-      <div className="container-page pt-12 pb-2">
-        <p className="max-w-180 text-title-mobile font-medium md:text-title">{t("slogan")}</p>
-      </div>
+      <FooterSlogan>{t("slogan")}</FooterSlogan>
       <div className="mt-2 border-t border-border">
         <div className="container-page grid gap-6 py-6 md:grid-cols-[2fr_1fr_1fr_1fr] md:py-9">
           <div>
@@ -31,7 +30,7 @@ export function Footer() {
                 <li key={key}>
                   <CatalogLink
                     href={href}
-                    className="inline-block py-1 text-small underline-offset-4 hover:underline"
+                    className="inline-flex min-h-control items-center text-small underline-offset-4 hover:underline"
                   >
                     {t(key)}
                   </CatalogLink>

@@ -16,9 +16,9 @@ const buttonVariants = cva(
         link: "text-wine underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-11 px-6 text-body",
-        sm: "h-9 px-4 text-small",
-        icon: "size-11",
+        default: "h-control px-6 text-body",
+        sm: "h-control px-4 lg:h-control-sm text-small",
+        icon: "size-control",
         inline: "text-small", // a link within a sentence
       },
     },

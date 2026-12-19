@@ -11,6 +11,7 @@ import { adminReview, pageOf, review } from "@/test/administration";
 import { fakeCore, GUEST_ROUTES, json, signedInRoutes } from "@/test/core";
 import { stockedProduct } from "@/test/products";
 import { renderApp } from "@/test/render";
+import { watchScrolling } from "@/test/scroll";
 
 import vi_ from "../../../messages/vi.json";
 import { ProductReviews, RatingSummary } from "./product-reviews";
@@ -22,6 +23,7 @@ vi.mock("next/navigation", () => ({
 
 const t = vi_.reviews;
 const SLUG = "linh-lan-dress";
+const scrolled = watchScrolling();
 const PAGE_2 = `GET /products/${SLUG}/reviews?page=2&page_size=5`;
 
 describe("the reviews of S04 (C9 WADM-06)", () => {
@@ -66,6 +68,14 @@ describe("the reviews of S04 (C9 WADM-06)", () => {
     expect(within(block).getAllByRole("article")).toHaveLength(6);
     expect(within(block).queryByRole("button", { name: t.more })).not.toBeInTheDocument();
     expect(core.count(PAGE_2)).toBe(1);
+
+    // Collapsing goes back to the first page; reading more again fetches the next page again.
+    expect(within(block).queryByRole("button", { name: t.less })).toBeInTheDocument();
+    fireEvent.click(within(block).getByRole("button", { name: t.less }));
+    expect(within(block).getAllByRole("article")).toHaveLength(5);
+    expect(within(block).queryByRole("button", { name: t.less })).not.toBeInTheDocument();
+    expect(within(block).getByRole("button", { name: t.more })).toBeInTheDocument();
+    expect(scrolled()).toEqual([block]);
   });
 
   it("offers to load the reviews when the server could not read them", async () => {
@@ -85,7 +95,6 @@ describe("the reviews of S04 (C9 WADM-06)", () => {
     renderApp(<ProductReviews slug={SLUG} average={null} count={0} first={pageOf([], 1, 5, 0)} />, fakeCore(GUEST_ROUTES));
 
     expect(screen.getByText(t.none)).toBeInTheDocument();
-    expect(screen.getByText(t.whoCan)).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

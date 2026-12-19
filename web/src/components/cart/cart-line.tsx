@@ -103,7 +103,7 @@ export function CartLineView({ line, compact = false, selected, onSelect, onLeav
         </div>
         {compact ? price : <div className="md:hidden">{price}</div>}
         {compact || !line.purchasable ? (
-          <p className="text-caption text-muted">
+          <p className="text-small text-muted">
             {compact ? t("variantLong", { color: line.color, size: line.size }) : variant}
           </p>
         ) : (
@@ -113,7 +113,7 @@ export function CartLineView({ line, compact = false, selected, onSelect, onLeav
             onChange={(to) => change.mutate(() => actions.changeVariant(line, to))}
           />
         )}
-        {warning ? <p className="text-caption text-warning">{warning}</p> : null}
+        {warning ? <p className="text-small text-warning">{warning}</p> : null}
         <div className="mt-1 flex items-center gap-4">
           {line.purchasable ? (
             <QuantityControl
@@ -129,7 +129,7 @@ export function CartLineView({ line, compact = false, selected, onSelect, onLeav
               aria-label={t("removeOf", { name })}
               disabled={busy}
               onClick={() => change.mutate(() => actions.remove([line.variant_id]))}
-              className="grid size-9 place-items-center hover:bg-surface disabled:opacity-40"
+              className="grid size-11 place-items-center md:size-9 hover:bg-surface disabled:opacity-40"
             >
               <Trash2 aria-hidden className="size-4" />
             </button>
@@ -139,14 +139,14 @@ export function CartLineView({ line, compact = false, selected, onSelect, onLeav
               aria-label={t("removeOf", { name })}
               disabled={busy}
               onClick={() => change.mutate(() => actions.remove([line.variant_id]))}
-              className="min-h-9 text-small underline underline-offset-4 disabled:opacity-40"
+              className="min-h-11 text-small underline md:min-h-9 underline-offset-4 disabled:opacity-40"
             >
               {t("remove")}
             </button>
           )}
         </div>
         {change.error ? (
-          <p role="alert" className="text-caption text-danger">
+          <p role="alert" className="text-small text-danger">
             {errorMessage(errors, change.error)}
           </p>
         ) : null}

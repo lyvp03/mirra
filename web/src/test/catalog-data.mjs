@@ -117,6 +117,8 @@ function product(media, number, { slug, name, nameVi, category, price, salePrice
       ? Math.round((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length) * 10) / 10
       : null,
     rating_count: ratings.length,
+    // A stable number of sales per product, so the fixtures stay the same between runs.
+    sold_count: ((number * 37) % 400) + 12,
     variants: colors.flatMap((color) =>
       sizes.map((size) => {
         const left = stock[`${color}/${size}`] ?? 10;

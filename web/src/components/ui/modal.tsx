@@ -1,5 +1,7 @@
 "use client";
 
+import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
 import type { ReactNode } from "react";
 
@@ -16,6 +18,8 @@ export function Modal({
   description,
   wide,
   above,
+  closeButton,
+  afterClose,
   children,
 }: {
   open: boolean;
@@ -26,8 +30,16 @@ export function Modal({
   wide?: boolean;
   /** Opened from inside the try-on box (z-40), so it must lie over it, overlay included. */
   above?: boolean;
+  /** A cross in the corner, for a dialog with no button of its own to close it. */
+  closeButton?: boolean;
+  /**
+   * Runs once the dialog has closed. True: it moved the focus itself, e.g. by opening something
+   * else, so the focus is not returned to the opener.
+   */
+  afterClose?: () => boolean;
   children: ReactNode;
 }) {
+  const t = useTranslations("drawer");
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -36,13 +48,24 @@ export function Modal({
         />
         <Dialog.Content
           aria-describedby={description ? undefined : undefined}
+          onCloseAutoFocus={(event) => {
+            if (afterClose?.()) event.preventDefault();
+          }}
           className={cn(
             "fixed top-1/2 left-1/2 flex max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] -translate-1/2 flex-col gap-4 overflow-y-auto bg-background p-6 shadow-float",
             wide ? "max-w-160" : "max-w-110",
             above ? "z-50" : "z-30",
           )}
         >
-          <Dialog.Title className="text-subtitle">{title}</Dialog.Title>
+          <Dialog.Title className={cn("text-subtitle", closeButton && "pr-10")}>{title}</Dialog.Title>
+          {closeButton ? (
+            <Dialog.Close
+              aria-label={t("close")}
+              className="absolute top-1.5 right-1.5 grid size-control place-items-center"
+            >
+              <X aria-hidden className="size-5" />
+            </Dialog.Close>
+          ) : null}
           {description ? (
             <Dialog.Description className="text-small text-muted">{description}</Dialog.Description>
           ) : null}

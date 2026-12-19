@@ -89,7 +89,6 @@ export function ProductReviews({
         ) : (
           <p className="text-small text-muted">{t("none")}</p>
         )}
-        <p className="w-full text-caption text-muted">{t("whoCan")}</p>
       </div>
 
       {items.length ? (
@@ -103,16 +102,31 @@ export function ProductReviews({
       ) : null}
       {more.error ? <Banner tone="danger">{`${t("loadFailed")} ${errorMessage(errors, more.error)}`}</Banner> : null}
       {!first && !pages.length && !more.error ? <p className="text-small text-muted">{t("unavailable")}</p> : null}
-      {count > 0 && hasMore ? (
-        <Button
-          variant="outline"
-          className="self-center"
-          disabled={more.isPending}
-          aria-busy={more.isPending}
-          onClick={() => more.mutate()}
-        >
-          {pages.length ? t("more") : t("load")}
-        </Button>
+      {count > 0 && (hasMore || pages.length > 1) ? (
+        <div className="flex flex-wrap justify-center gap-3">
+          {hasMore ? (
+            <Button
+              variant="outline"
+              disabled={more.isPending}
+              aria-busy={more.isPending}
+              onClick={() => more.mutate()}
+            >
+              {pages.length ? t("more") : t("load")}
+            </Button>
+          ) : null}
+          {pages.length > 1 ? (
+            <Button
+              variant="outline"
+              onClick={() => {
+                // Back to the first page, and to the top of the section so the list does not jump away.
+                setPages((current) => current.slice(0, 1));
+                document.getElementById(REVIEWS_ANCHOR)?.scrollIntoView({ block: "start" });
+              }}
+            >
+              {t("less")}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </section>
   );

@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { AskMirra } from "@/components/chat/ask-mirra";
 import { Button } from "@/components/ui/button";
-import { Drawer } from "@/components/ui/drawer";
+import { Modal } from "@/components/ui/modal";
 import type { SizeChart } from "@/lib/catalog/schemas";
 import { useChat } from "@/lib/chat/context";
 
@@ -46,7 +46,7 @@ export function SizeGuide({
   const t = useTranslations("sizeGuide");
   const chat = useChat();
   const [open, setOpen] = useState(false);
-  const asking = useRef(false); // the chat opens once the drawer is gone
+  const asking = useRef(false); // the chat opens once the dialog is gone
   const table = readSizeChart(chart);
   if (!chart || !table) return null;
 
@@ -63,21 +63,18 @@ export function SizeGuide({
         <Ruler aria-hidden className="size-4" />
         {t("open")}
       </button>
-      <Drawer
+      <Modal
         open={open}
         onOpenChange={setOpen}
         title={t("title")}
+        wide
+        closeButton
         afterClose={() => {
           if (!asking.current) return false;
           asking.current = false;
           chat.askAbout(product, { size: true });
           return true;
         }}
-        footer={
-          <Button className="w-full" onClick={() => setOpen(false)}>
-            {t("done")}
-          </Button>
-        }
       >
         <div className="overflow-x-auto">
           <table className="w-full text-center text-small">
@@ -137,7 +134,10 @@ export function SizeGuide({
             }}
           />
         ) : null}
-      </Drawer>
+        <Button className="w-full" onClick={() => setOpen(false)}>
+          {t("done")}
+        </Button>
+      </Modal>
     </>
   );
 }

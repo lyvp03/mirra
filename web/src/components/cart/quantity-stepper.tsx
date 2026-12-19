@@ -27,7 +27,7 @@ export function QuantityStepper({
   size?: "default" | "sm";
 }) {
   const t = useTranslations("cart");
-  const box = size === "sm" ? "size-9" : "size-11";
+  const box = size === "sm" ? "size-11 md:size-9" : "size-11";
   const button = cn(
     "grid place-items-center hover:bg-surface disabled:pointer-events-none disabled:opacity-40",
     box,

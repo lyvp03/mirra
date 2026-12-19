@@ -46,7 +46,7 @@ describe("ProductCard", () => {
     expect(link).toHaveAttribute("href", "/products/linh-lan-dress");
     expect(screen.getByRole("heading", { level: 2 })).toContainElement(link);
     expect(screen.getByText("995.000đ")).toBeInTheDocument();
-    expect(screen.getByText("Mirra")).toBeInTheDocument();
+    expect(screen.queryByText("Mirra")).not.toBeInTheDocument();
   });
 
   it("uses the same trade name in English", () => {
@@ -111,24 +111,15 @@ describe("ProductCard", () => {
   });
 
   it.each([
-    ["a product that can be tried on", "linh-lan-dress", true, 1],
-    ["try-on switched off", "linh-lan-dress", false, 0],
-    ["a product that cannot", "thu-wool-coat", true, 0],
-  ])("badges try-on for %s", (_name, slug, showTryOn, count) => {
+    ["a product that can be tried on", "linh-lan-dress", true],
+    ["try-on switched off", "linh-lan-dress", false],
+    ["a product that cannot", "thu-wool-coat", true],
+  ])("carries no try-on badge or brand line for %s", (_name, slug, showTryOn) => {
     show({ product: productBySlug(slug), showTryOn });
 
-    expect(screen.queryAllByText("Thử đồ AI")).toHaveLength(count);
-  });
-
-  it("keeps the try-on badge off the photo, beside the brand", () => {
-    const { container } = show({ product: productBySlug("linh-lan-dress") });
-
-    const badge = screen.getByText("Thử đồ AI");
-    const photo = container.querySelector("img")!.parentElement!;
-    // Not laid over the model: neither in the photo's frame nor in a layer above it.
-    expect(photo.contains(badge)).toBe(false);
-    expect(badge.closest(".absolute")).toBeNull();
-    expect(badge.parentElement).toContainElement(screen.getByText("Mirra"));
+    // The product page says it can be tried on; the list does not repeat it on every card.
+    expect(screen.queryByText("Thử đồ AI")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mirra")).not.toBeInTheDocument();
   });
 });
 

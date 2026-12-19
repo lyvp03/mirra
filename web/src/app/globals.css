@@ -28,10 +28,10 @@
   --font-logo: var(--font-dancing), cursive;
 
   --text-*: initial;
-  --text-micro: 0.6875rem;
-  --text-micro--line-height: 0.875rem;
-  --text-caption: 0.75rem;
-  --text-caption--line-height: 1rem;
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1rem;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.125rem;
   --text-small: 0.875rem;
   --text-small--line-height: 1.25rem;
   --text-body: 1rem;
@@ -61,6 +61,37 @@
   --shadow-float: 0 4px 16px rgb(17 17 17 / 16%); /* menus */
 
   --aspect-product: 4 / 5;
+
+  /* Control heights: 44 px for a finger, 36 px for a pointer (compact, from `lg`). */
+  --control-h: 2.75rem;
+  --control-h-compact: 2.25rem;
+}
+
+@utility h-control {
+  height: var(--control-h);
+}
+@utility h-control-sm {
+  height: var(--control-h-compact);
+}
+@utility min-h-control {
+  min-height: var(--control-h);
+}
+@utility min-h-control-sm {
+  min-height: var(--control-h-compact);
+}
+@utility size-control {
+  width: var(--control-h);
+  height: var(--control-h);
+}
+@utility size-control-sm {
+  width: var(--control-h-compact);
+  height: var(--control-h-compact);
+}
+@utility min-w-control-sm {
+  min-width: var(--control-h-compact);
+}
+@utility min-w-control {
+  min-width: var(--control-h);
 }
 
 @layer base {

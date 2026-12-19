@@ -114,7 +114,7 @@ export function ProductsTable({ filter }: { filter: ProductFilter }) {
             <thead>
               <tr>
                 <Th className="w-16">{t("columns.photo")}</Th>
-                <Th>{t("columns.name")}</Th>
+                <Th className="min-w-48">{t("columns.name")}</Th>
                 <Th>{t("columns.category")}</Th>
                 <Th className="text-right">{t("columns.price")}</Th>
                 <Th>{t("columns.status")}</Th>
@@ -188,19 +188,19 @@ function ProductLine({ row }: { row: AdminProductRow }) {
           formatVnd(row.price)
         )}
       </Td>
-      <Td>
+      <Td className="whitespace-nowrap">
         <span className={cn(row.status === "PUBLISHED" ? "text-success" : "text-muted")}>
           {t(`status.${row.status}`)}
         </span>
       </Td>
-      <Td>{row.try_on_enabled ? t("tryOnOn") : t("tryOnOff")}</Td>
+      <Td className="whitespace-nowrap">{row.try_on_enabled ? t("tryOnOn") : t("tryOnOff")}</Td>
       <Td className="whitespace-nowrap">{t("variantsStock", { count: row.variant_count, stock: row.stock_total })}</Td>
       <Td className="whitespace-nowrap">{date(row.updated_at)}</Td>
       <Td className="text-right">
         <Link
           href={productHref(row.id)}
           aria-label={t("editOf", { name: row.name })}
-          className="text-small underline underline-offset-4"
+          className="inline-block py-1.5 text-small underline underline-offset-4"
         >
           {t("edit")}
         </Link>

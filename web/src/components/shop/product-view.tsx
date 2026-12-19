@@ -86,7 +86,7 @@ export function ProductView({
   );
 
   return (
-    <div className="grid gap-4 md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] md:items-start md:gap-8 md:pt-4 page-xl:gap-12">
+    <div className="grid gap-4 max-md:pb-(--bottom-bar,0px) md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] md:items-start md:gap-8 md:pt-4 page-xl:gap-12">
       <div className="-mx-4 md:mx-0">
         <Gallery
           key={color}
@@ -98,22 +98,32 @@ export function ProductView({
         />
       </div>
 
-      <div className="flex min-w-0 flex-col gap-4 md:sticky md:top-4">
+      <div className="flex min-w-0 flex-col gap-4 md:sticky md:top-4 md:pb-16">
         {breadcrumb}
         <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-1">
-            <h1 className="text-section">{name}</h1>
+            <h1 className="text-title-mobile md:text-title">{name}</h1>
             {nameVi ? (
-              <p lang="vi" className="text-small text-muted">
+              <p lang="vi" className="text-body text-muted">
                 {nameVi}
               </p>
             ) : null}
           </div>
-          <RatingSummary average={product.rating_avg} count={product.rating_count} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <RatingSummary average={product.rating_avg} count={product.rating_count} />
+            {product.sold_count > 0 ? (
+              <>
+                <span aria-hidden className="h-3 w-px bg-border" />
+                <span className="text-small text-muted">
+                  {t("sold", { count: product.sold_count })}
+                </span>
+              </>
+            ) : null}
+          </div>
           <Price
             price={product.price}
             salePrice={product.sale_price}
-            className="text-subtitle"
+            className="text-section"
           />
         </div>
 
@@ -146,7 +156,7 @@ export function ProductView({
             <SizeGuide chart={product.size_chart} product={product.slug} />
           </div>
           {/* Always there, so a screen reader hears the line appear. */}
-          <p role="status" className="mt-2 text-caption text-warning empty:mt-0">
+          <p role="status" className="mt-2 text-small text-warning empty:mt-0">
             {soldOut
               ? t("allSoldOut")
               : variant?.low_stock
@@ -165,7 +175,7 @@ export function ProductView({
         {/* "Khối Thử đồ AI" (B8 S04): the colour shown is the one tried on. */}
         <TryOnEntry item={{ slug: product.slug, color }} enabled={product.try_on_enabled} />
 
-        <ul className="grid gap-2 text-small page-xl:grid-cols-2">
+        <ul className="grid gap-2 text-small">
           {freeShipping[0] ? (
             <li className="flex items-start gap-2">
               <Truck aria-hidden className="mt-0.5 size-4 shrink-0" />

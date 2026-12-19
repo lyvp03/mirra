@@ -27,7 +27,7 @@ function Chip({ active = false, className, ...props }: ComponentProps<"button"> 
     <button
       type="button"
       className={cn(
-        "h-11 items-center justify-center gap-1.5 border px-3 text-small whitespace-nowrap md:h-9",
+        "h-control items-center justify-center gap-1.5 border px-3 text-small whitespace-nowrap lg:h-control-sm",
         active ? "border-foreground bg-foreground text-white" : "border-border hover:border-muted",
         className ?? "inline-flex",
       )}
@@ -150,7 +150,7 @@ export function FilterToolbar({
           </Chip>
         ))}
       </div>
-      <div className="flex h-11 flex-1 items-center border border-border pl-3 text-small hover:border-muted md:h-9 md:flex-none">
+      <div className="flex h-control flex-1 items-center border border-border pl-3 text-small hover:border-muted md:flex-none lg:h-control-sm">
         <label htmlFor={sortId} className="sr-only md:not-sr-only md:whitespace-nowrap">
           {t("sortLabel")}
         </label>

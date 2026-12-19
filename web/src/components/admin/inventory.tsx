@@ -133,7 +133,7 @@ function StockLine({ row, onAdjusted }: { row: StockRow; onAdjusted: (row: Stock
           <Link
             href={ledgerHref({ variantId: row.variant_id })}
             aria-label={t("ledgerOf", { sku: row.sku })}
-            className="text-small underline underline-offset-4"
+            className="inline-block py-1.5 text-small underline underline-offset-4"
           >
             {t("ledger")}
           </Link>

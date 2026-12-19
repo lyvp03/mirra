@@ -206,7 +206,7 @@ export function ChatPanel({
                   type="button"
                   disabled={elsewhere}
                   onClick={then(() => void chat.send(t(key)))}
-                  className="min-h-9 rounded-full border border-ai px-3 py-1.5 text-left text-small hover:bg-ai-light disabled:opacity-50"
+                  className="min-h-11 rounded-full border border-ai md:min-h-9 px-3 py-1.5 text-left text-small hover:bg-ai-light disabled:opacity-50"
                 >
                   {t(key)}
                 </button>

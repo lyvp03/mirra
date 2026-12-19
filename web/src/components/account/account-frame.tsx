@@ -103,7 +103,7 @@ function AccountNav({ user, pathname }: { user: User; pathname: string }) {
   ];
   return (
     <nav aria-label={t("menu")} className="flex min-w-0 flex-col gap-2">
-      <p className="px-3 text-small">
+      <p className="text-small md:px-3">
         {t("hello", { name: givenName(user.full_name) })}
       </p>
       <ul className="flex gap-1 overflow-x-auto md:flex-col">

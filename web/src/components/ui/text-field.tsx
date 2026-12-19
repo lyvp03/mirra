@@ -28,14 +28,14 @@ export function TextField({ label, error, help, aside, className, ...props }: Te
         aria-invalid={error ? true : undefined}
         aria-describedby={note ? noteId : undefined}
         className={cn(
-          "h-11 w-full border border-border bg-background px-3 text-body hover:border-muted",
+          "h-control w-full border border-border bg-background px-3 text-body hover:border-muted",
           "aria-invalid:border-danger",
           className,
         )}
         {...props}
       />
       {note ? (
-        <p id={noteId} className={cn("text-caption", error ? "text-danger" : "text-muted")}>
+        <p id={noteId} className={cn("text-small", error ? "text-danger" : "text-muted")}>
           {note}
         </p>
       ) : null}

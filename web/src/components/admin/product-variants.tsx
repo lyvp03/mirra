@@ -149,14 +149,14 @@ function VariantLine({
           <Link
             href={inventoryHref({ q: variant.sku })}
             aria-label={t("inventoryOf", { sku: variant.sku })}
-            className="underline underline-offset-4"
+            className="inline-block py-1.5 underline underline-offset-4"
           >
             {t("inventory")}
           </Link>
           <Link
             href={ledgerHref({ variantId: variant.id })}
             aria-label={t("ledgerOf", { sku: variant.sku })}
-            className="underline underline-offset-4"
+            className="inline-block py-1.5 underline underline-offset-4"
           >
             {t("ledger")}
           </Link>
