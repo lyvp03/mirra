@@ -266,6 +266,7 @@ async def test_adm05_the_csv_export(checkout: Checkout) -> None:
     revenue = placed["A"]["total"] + placed["B"]["total"]
     assert ["Doanh thu (VND)", str(revenue)] in rows
     assert ["Chi phí AI (USD)", "0.225"] in rows
+    assert ["Khách đã thử đồ", "0"] in rows  # the same words as screen A10
     assert ["Tỉ lệ thử đồ rồi mua", ""] in rows  # nothing tried
     assert ["2026-11-02", "0", "0"] in rows
     assert ['\'=HYPERLINK("x")', "lily-top", "3", "900000"] in rows  # never a formula

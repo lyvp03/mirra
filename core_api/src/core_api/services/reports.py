@@ -108,7 +108,7 @@ class ReportService:
             overview.append(["Chi phí AI (USD)", cost])
         if report.tryon_conversion is not None:
             conversion = report.tryon_conversion
-            overview.append(["Lượt thử đồ", conversion.tried])
+            overview.append(["Khách đã thử đồ", conversion.tried])
             overview.append(["Thử đồ rồi mua", conversion.bought])
             overview.append(["Tỉ lệ thử đồ rồi mua", conversion.rate])
         return build_csv(
