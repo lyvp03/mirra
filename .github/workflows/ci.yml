@@ -289,13 +289,13 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
-      # Next.js build cache: exact hit when neither the lock file nor the sources changed.
+      # Next.js build cache: only an exact hit, when neither the lock file nor the sources changed.
+      # No restore-keys: a build on the cache of older sources kept the old globals.css (Tailwind
+      # through Turbopack, 2026-12-19), so new utilities were missing from the stylesheet.
       - uses: actions/cache@v4
         with:
           path: web/.next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}-${{ hashFiles('web/src/**', 'web/messages/**', 'web/public/**', 'web/*.ts', 'web/*.mjs', 'web/*.json') }}
-          restore-keys: |
-            nextjs-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}-
 
       - name: Build
         run: pnpm build
