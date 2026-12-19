@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 from minio import Minio
+from sqlalchemy import make_url
 from tests.conftest import TEST_DATABASE_URL, build_settings
 
 from core_api.composition import create_storage
@@ -35,7 +36,10 @@ REPO = Path(__file__).resolve().parents[3]
 COMPOSE = REPO / "docker-compose.yml"
 TEST_BACKUP_DATABASE_URL = os.environ.get(
     "TEST_BACKUP_DATABASE_URL",
-    TEST_DATABASE_URL.replace("mirra_core:mirra_core_dev", "mirra_backup:mirra_backup_dev"),
+    # init-backup.sh creates the role with this password, whatever password mirra_core has.
+    make_url(TEST_DATABASE_URL)
+    .set(username="mirra_backup", password="mirra_backup_dev")
+    .render_as_string(hide_password=False),
 )
 
 
@@ -149,7 +153,7 @@ async def test_a_second_run_on_the_same_day_drops_photos_gone_from_the_shop(stor
 
 
 async def test_the_dump_holds_both_schemas_and_is_made_by_the_read_only_role(
-    stores, tmp_path
+    stores, tmp_path, migrated_db
 ) -> None:
     storage, products, target, client, offsite = stores
     await storage.put(products, "a.webp", b"a", "image/webp")

@@ -158,12 +158,21 @@ jobs:
           PGPASSWORD: postgres_ci
           POSTGRES_USER: postgres
           POSTGRES_DB: mirra
+          AI_DB_PASSWORD: mirra_ai_ci
         run: |
+          bash ../docker/postgres/init-ai.sh
           bash ../docker/postgres/init-core.sh
           bash ../docker/postgres/init-backup.sh
 
       - name: Migrate
         run: uv run alembic upgrade head
+
+      # The backup test dumps both schemas (B3 5-6); the runner has a pg_dump, so it runs here.
+      - name: Migrate the schema ai of the test database
+        working-directory: ai_service
+        env:
+          DATABASE_URL: postgresql+asyncpg://mirra_ai:mirra_ai_ci@127.0.0.1:5432/mirra_test
+        run: uv run --locked alembic upgrade head
 
       # As in the ai_service job; the storage tests need it.
       - name: Start MinIO
