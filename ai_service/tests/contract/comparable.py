@@ -38,7 +38,7 @@ def image_path(url: str | None) -> str | None:
 def product(answer: dict[str, Any]) -> dict[str, Any]:
     """A product card or page. The keys stay, so a missing or added field still shows."""
     shown = dict(answer)
-    shown["rating_avg"] = shown["rating_count"] = "not compared"
+    shown["rating_avg"] = shown["rating_count"] = shown["sold_count"] = "not compared"
     if shown["id"] == INJECTED_ID:
         shown["description"] = "not compared"
     shown["images"] = [{**image, "url": image_path(image["url"])} for image in shown["images"]]

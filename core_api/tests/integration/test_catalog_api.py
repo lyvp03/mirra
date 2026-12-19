@@ -180,6 +180,7 @@ async def test_cat08_a_card(shop: Shop) -> None:
         "try_on_enabled": True,
         "rating_avg": None,
         "rating_count": 0,
+        "sold_count": 0,
         "variants": [
             {
                 "id": variant_id,

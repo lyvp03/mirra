@@ -57,6 +57,7 @@ class ProductCard(BaseModel):
     try_on_enabled: bool
     rating_avg: float | None  # visible reviews, one decimal; None without any (D15)
     rating_count: int
+    sold_count: int  # units on delivered orders (ADR 0038)
     variants: list[CardVariant]  # by colour, then size
     images: list[ImageOut]  # by colour, then position; the first is the thumbnail
 

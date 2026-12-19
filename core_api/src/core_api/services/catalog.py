@@ -88,8 +88,14 @@ class CatalogService(ProductAdmin):
             prices = await self._pricing.of_products(
                 uow, {p.id: _base(p) for p in found.items}, now
             )
-            ratings = await ReviewRepository(uow.session).ratings([p.id for p in found.items])
-            cards = [self._card(p, prices[p.id], ratings.get(p.id)) for p in found.items]
+            ids = [p.id for p in found.items]
+            reviews = ReviewRepository(uow.session)
+            ratings = await reviews.ratings(ids)
+            sold = await reviews.sold(ids)
+            cards = [
+                self._card(p, prices[p.id], ratings.get(p.id), sold.get(p.id, 0))
+                for p in found.items
+            ]
         return Page(cards, found.page, found.page_size, found.total)
 
     async def get_product(self, slug: str) -> ProductDetail:
@@ -100,8 +106,12 @@ class CatalogService(ProductAdmin):
             if product is None or product.status != ProductStatus.PUBLISHED:
                 raise AppError("NOT_FOUND", "No such product")
             prices = await self._pricing.of_products(uow, {product.id: _base(product)}, now)
-            ratings = await ReviewRepository(uow.session).ratings([product.id])
-            card = self._card(product, prices[product.id], ratings.get(product.id))
+            reviews = ReviewRepository(uow.session)
+            ratings = await reviews.ratings([product.id])
+            sold = await reviews.sold([product.id])
+            card = self._card(
+                product, prices[product.id], ratings.get(product.id), sold.get(product.id, 0)
+            )
             stock = {v.id: v.stock for v in product.variants}
             chart = product.size_chart
             return ProductDetail(
@@ -115,7 +125,9 @@ class CatalogService(ProductAdmin):
                 else None,
             )
 
-    def _card(self, product: Product, price: int, rating: tuple[int, int] | None) -> ProductCard:
+    def _card(
+        self, product: Product, price: int, rating: tuple[int, int] | None, sold: int = 0
+    ) -> ProductCard:
         """`rating`: (sum, count) of the visible reviews (D15)."""
         base = _base(product)
         total, count = rating or (0, 0)
@@ -138,6 +150,7 @@ class CatalogService(ProductAdmin):
             try_on_enabled=product.try_on_enabled,
             rating_avg=rating_average(total, count),
             rating_count=count,
+            sold_count=sold,
             variants=[
                 CardVariant(
                     id=v.id,

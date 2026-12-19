@@ -98,6 +98,20 @@ class ReviewRepository(Repository[Review]):
         rows = await self._session.execute(query)
         return {product: (int(total), int(count)) for product, total, count in rows}
 
+    async def sold(self, product_ids: Sequence[UUID]) -> dict[UUID, int]:
+        """product id -> units on delivered orders; products with none are absent."""
+        if not product_ids:
+            return {}
+        query = (
+            select(ProductVariant.product_id, func.sum(OrderItem.quantity))
+            .join(ProductVariant, ProductVariant.id == OrderItem.variant_id)
+            .join(Order, Order.id == OrderItem.order_id)
+            .where(ProductVariant.product_id.in_(product_ids), Order.status == "DELIVERED")
+            .group_by(ProductVariant.product_id)
+        )
+        rows = await self._session.execute(query)
+        return {product: int(units) for product, units in rows}
+
     async def for_order(self, order_id: UUID) -> dict[UUID, Review]:
         """variant id -> review of this order's lines, hidden ones too (the author sees them)."""
         found = await self._session.scalars(select(Review).where(Review.order_id == order_id))

@@ -8892,6 +8892,10 @@
             "type": "integer",
             "title": "Rating Count"
           },
+          "sold_count": {
+            "type": "integer",
+            "title": "Sold Count"
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/CardVariant"
@@ -8921,6 +8925,7 @@
           "try_on_enabled",
           "rating_avg",
           "rating_count",
+          "sold_count",
           "variants",
           "images"
         ],
@@ -9095,6 +9100,10 @@
             "type": "integer",
             "title": "Rating Count"
           },
+          "sold_count": {
+            "type": "integer",
+            "title": "Sold Count"
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/DetailVariant"
@@ -9134,6 +9143,7 @@
           "try_on_enabled",
           "rating_avg",
           "rating_count",
+          "sold_count",
           "variants",
           "images",
           "size_chart"

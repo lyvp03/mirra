@@ -184,6 +184,7 @@
    "try_on_enabled": true,
    "rating_avg": 4.8,
    "rating_count": 25,
+   "sold_count": 132,
    "variants": [
     {
      "id": "48a3b910-d163-5aba-b0c0-092cffa9b98f",
@@ -237,6 +238,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "0bc5a2a1-dbff-5265-8778-d172a95557e5",
@@ -296,6 +298,7 @@
    "try_on_enabled": false,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "21d36005-e47c-51c0-b052-763c8a7b84f5",
@@ -391,6 +394,7 @@
    "try_on_enabled": true,
    "rating_avg": 4.6,
    "rating_count": 41,
+   "sold_count": 210,
    "variants": [
     {
      "id": "43577512-0eaf-55ca-bebd-4c9667c7d675",
@@ -516,6 +520,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "b5edfcbf-4fa2-52e8-b239-953110399cc6",
@@ -623,6 +628,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "6124e887-fba7-5396-9d2d-e423789ce297",
@@ -676,6 +682,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "2db26d93-987e-590d-9559-d815d466fdb7",
@@ -735,6 +742,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "edbc4fcf-2756-502c-baaf-f82323f18dc7",
@@ -839,6 +847,7 @@
    "try_on_enabled": true,
    "rating_avg": 4.5,
    "rating_count": 38,
+   "sold_count": 187,
    "variants": [
     {
      "id": "f6d00c9e-5e8f-532d-a2c0-055e5ea1477d",
@@ -973,6 +982,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "58d39b3c-fd64-54c0-85ec-c1a82e2701d0",
@@ -1026,6 +1036,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "22027e9f-6418-5e5e-985a-225462cbacb1",
@@ -1163,6 +1174,7 @@
    "try_on_enabled": true,
    "rating_avg": 3.9,
    "rating_count": 7,
+   "sold_count": 28,
    "variants": [
     {
      "id": "c4d402c6-f6e2-5c3d-b3d2-0b4c7fd98cd2",
@@ -1231,6 +1243,7 @@
    "try_on_enabled": true,
    "rating_avg": 4.2,
    "rating_count": 9,
+   "sold_count": 41,
    "variants": [
     {
      "id": "17e40734-3f2c-5e94-8afb-43decb6cc804",
@@ -1293,6 +1306,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "60bea7a6-e736-536d-8a9c-c0a54504b38f",
@@ -1394,6 +1408,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "99178d3d-bfab-5b01-a0e1-490afdf0f23c",
@@ -1447,6 +1462,7 @@
    "try_on_enabled": true,
    "rating_avg": 4.9,
    "rating_count": 17,
+   "sold_count": 96,
    "variants": [
     {
      "id": "faf0203c-ee52-58ef-aa87-c8d00392cb76",
@@ -1500,6 +1516,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "afef08d0-ee4d-5015-972e-4ec213b35bb4",
@@ -1586,6 +1603,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "dbcaf1d5-70ae-53f4-b7a1-a0feb0bd65d0",
@@ -1639,6 +1657,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "eea078b1-3f03-565c-b406-b9d309224e19",
@@ -1734,6 +1753,7 @@
    "try_on_enabled": true,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "007b2e0b-af6b-50f0-b332-14314495798e",
@@ -1787,6 +1807,7 @@
    "try_on_enabled": false,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "03e41ade-2ee9-55b3-9189-6910063195f4",
@@ -2062,6 +2083,7 @@
    "try_on_enabled": false,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "f5ad10a1-2b73-57b1-96a3-009f704de366",
@@ -2127,6 +2149,7 @@
    "try_on_enabled": false,
    "rating_avg": null,
    "rating_count": 0,
+   "sold_count": 0,
    "variants": [
     {
      "id": "533e9e04-e739-536c-a71c-bab640009a99",

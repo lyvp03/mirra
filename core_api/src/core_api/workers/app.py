@@ -8,7 +8,8 @@ editor would, with its history row and `settings.updated` (plan C10 D2); raising
 `photo.retention_days` also takes `--terms-version` (plan C9 D20). VALUE is read as JSON when
 it is JSON (5, true, {"lat": 1, "lng": 2}), else as text (2026-12); quote it for text that looks
 like JSON ('"2026"'). `backup [--pg-dump CMD]` runs the nightly backup once (B3 5-6); `run`
-schedules it at 02:00 Asia/Ho_Chi_Minh when BACKUP_S3_ENDPOINT is set.
+schedules it at 02:00 Asia/Ho_Chi_Minh when BACKUP_S3_ENDPOINT is set. `seed-demo` adds demo
+customers, delivered orders and reviews for the published products (ADR 0038); development only.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ import os
 import signal
 import socket
 from contextlib import suppress
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +54,7 @@ from core_api.core.redis import create_consumer_redis, create_redis
 from core_api.core.telemetry import instrument_engine, setup_telemetry, shutdown_telemetry
 from core_api.domain.admin_units import resolve
 from core_api.services.bootstrap import create_first_admin
+from core_api.services.demo_data import DemoDataService
 from core_api.services.seed import SeedService
 from core_api.services.settings import DbSettingsProvider, SettingsService
 from core_api.workers.backup import TIMEZONE, BackupJob, create_backup_job
@@ -61,7 +64,7 @@ from core_api.workers.order_expiry import OrderExpiryJob
 logger = logging.getLogger(__name__)
 
 BLOCK_MS = 5000
-COMMANDS = ("run", "create-admin", "seed", "confirm-webhook", "set-setting", "backup")
+COMMANDS = ("run", "create-admin", "seed", "seed-demo", "confirm-webhook", "set-setting", "backup")
 EXPIRY_JOB_ID = "order-expiry"
 BACKUP_JOB_ID = "backup"
 # The archive lives with ai_service, which builds its fixtures from it.
@@ -192,6 +195,16 @@ async def seed(settings: Settings, archive: Path, admin_units: Path = DEFAULT_AD
         await engine.dispose()
 
 
+async def seed_demo(settings: Settings) -> None:
+    engine = create_engine(settings)
+    instrument_engine(engine)
+    try:
+        factory = uow_factory(create_sessionmaker(engine))
+        await DemoDataService(factory, lambda: datetime.now(UTC)).seed()
+    finally:
+        await engine.dispose()
+
+
 async def load_admin_units(settings: Settings, path: Path) -> None:
     """Only the provinces and wards: needs neither storage nor the archive."""
     units = resolve(read_admin_units(path))  # checked before connecting
@@ -270,6 +283,8 @@ def main(argv: list[str] | None = None) -> int:
                     asyncio.run(create_admin(settings))
                 case "seed":
                     asyncio.run(seed(settings, args.zip, args.admin_units))
+                case "seed-demo":
+                    asyncio.run(seed_demo(settings))
                 case "confirm-webhook":
                     asyncio.run(confirm_webhook(settings, args.url))
                 case "set-setting":
