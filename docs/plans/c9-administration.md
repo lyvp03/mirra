@@ -176,3 +176,5 @@ web customers and staff with set-password → reports → settings editor → re
   for Lưu; S19 has no photo upload (no route).
 - Not done: click tests of the admin screens need the owner's Admin login (owner-todo row 8; after C9 the owner can
   invite Staff from A09); `scripts/e2e_settings.py` (the exit is covered by CON-25 and the settings tests).
+- 2026-12-19: the admin screens were click-tested with a real Admin; findings and fixes in
+  `docs/evidence/click-tests/README.md`.

@@ -177,3 +177,5 @@ product, variant and photo management with product.changed` → `feat(core_api):
 - To revisit (owner): by D5 a variant created with initial stock gets a RECEIVE ledger row and can never be deleted.
 - Not done: the click test of the admin screens on the real services needs an Admin login (owner-todo row 8); the
   "within a minute" exit is covered by CON-21 and the index consumer, not yet by `scripts/e2e_catalog.py`.
+- 2026-12-19: the admin screens were click-tested with a real Admin; findings and fixes in
+  `docs/evidence/click-tests/README.md`.

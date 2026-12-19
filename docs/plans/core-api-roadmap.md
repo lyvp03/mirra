@@ -94,12 +94,12 @@ Track P (provider benchmark, ai_service): start now, independent of core.
 - web: S08.
 - Exit: a paid order moves on by itself; a lost webhook never cancels a paid order. Live check needs D2.
 
-### C7 — Staff operations (M): UC19, UC20, UC23 — done 2026-12-04 (`c7-staff-operations.md`); admin click test waits for an Admin login
+### C7 — Staff operations (M): UC19, UC20, UC23 — done 2026-12-04 (`c7-staff-operations.md`); admin screens click-tested 2026-12-19
 - Order transitions, refunds, stock list, adjustments and ledger.
 - web: A01, A02, A05, A06.
 - Exit: chat for staff works on real orders and stock (list, update with confirmation, low stock).
 
-### C8 — Products and prices (M): UC17, UC18, UC22 — done 2026-12-05 (`c8-products-prices.md`); admin click test waits for an Admin login
+### C8 — Products and prices (M): UC17, UC18, UC22 — done 2026-12-05 (`c8-products-prices.md`); admin screens click-tested 2026-12-19
 - Product, variant and image management, try-on switch, publish rules, prices and promotions.
 - web: A03, A04 (with the "draft from photos" button calling `ai_service`), A07.
 - Exit: an edit reaches the assistant's search within a minute.
@@ -143,7 +143,7 @@ supervisor.
 | First-token latency (NFR03; options in the evaluation report) | C11 |
 | Load run on staging | C11 |
 | `IdempotencyStore` methods are `get`/`put`; B6 `2` says `get`/`save` with a scope | C11 |
-| **CI is red** (deferred by the owner, 2026-11-30): the "Start MinIO" step fails and `minio/minio` is no longer on Docker Hub, so the integration tests do not run in CI, and a machine without the cached image cannot start the stack. Replacing the image departs from B3 `5-2` and needs an ADR | C0 (its exit is a green CI) |
+| ~~**CI is red**~~ Done 2026-12-19: MinIO comes from `pgsty/minio` (the ADR records it) and every job is green, the integration tests included | C0 |
 
 ## 8. Decisions needed
 

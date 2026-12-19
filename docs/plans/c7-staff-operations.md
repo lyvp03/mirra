@@ -172,3 +172,5 @@ fields beyond the fake; Vietnam-day date filters; the `REFUNDED` subject and par
 - Not done: click tests of the admin screens on the real services need an Admin login, which the assistant may not
   create (owner-todo row 8). Staff-only refusals are covered by the API tests (no Staff account can be made before
   C9's invitations).
+- 2026-12-19: the admin screens were click-tested with a real Admin; findings and fixes in
+  `docs/evidence/click-tests/README.md`.
