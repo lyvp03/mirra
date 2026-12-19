@@ -71,6 +71,20 @@ bucket `products-restore` and prints PASS or FAIL:
 core_api/.venv/Scripts/python.exe -I scripts/restore_drill.py     --pg-prefix "docker compose exec -T -e PGPASSWORD postgres"
 ```
 
+### Moving the dev data to another machine
+
+Git holds the code and the seed only. Accounts, orders, chats, settings and the pictures added since live in the
+Docker volumes `mirra_pg_data` and `mirra_minio_data`. From the repo root (Git Bash on Windows):
+
+```bash
+bash scripts/dev_data.sh save DIR            # old machine: DIR/mirra.dump and DIR/minio.tar
+bash scripts/dev_data.sh restore DIR --yes   # new machine: replaces its data with them
+```
+
+Keep DIR private and out of git: it holds accounts and customers' photos (the bucket `tryon`, which the nightly
+backup leaves out on purpose). The `.env` files are copied by hand; `.dev-keys/` is made again by
+`scripts/dev_keys.py`, after which everyone signs in again. `docker compose down -v` deletes the volumes.
+
 ## Checks
 
 ```bash
