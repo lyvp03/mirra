@@ -23,3 +23,9 @@ The APIs run separately: `core_api` on port 8000, `ai_service` on 8001 (see thei
 - Design tokens are in `src/app/globals.css`. Components come from shadcn/ui where it helps
   (`components.json`).
 - TypeScript 6 and ESLint 9 on purpose: the lint plugins do not support newer versions yet.
+
+## Styles look old after a merge
+
+Turbopack can keep the stylesheet of the sources before the merge (new Tailwind utilities do nothing, for
+example buttons lose their height). Stop the server, delete `.next/cache` (build) or `.next/dev/cache` (dev)
+and start again.
