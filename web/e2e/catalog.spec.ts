@@ -32,7 +32,8 @@ const query = (page: Page) => Object.fromEntries(new URL(page.url()).searchParam
 
 /** Waits for every photo on the screen and checks that it arrived. */
 async function photosLoaded(page: Page) {
-  const first = page.getByRole("main").locator("img").first();
+  // The product page holds the photos twice, the strip of phones hidden on a wide window.
+  const first = page.getByRole("main").locator("img").filter({ visible: true }).first();
   await expect(first).toBeVisible();
   await expect
     .poll(() =>
@@ -227,7 +228,7 @@ test("a product shows colours, sizes, stock and its size chart", async ({ page }
   await radio("M").press("ArrowRight");
   await expect(radio("S")).toBeChecked();
 
-  const photo = page.getByRole("list", { name: vi.product.photos }).locator("img").first();
+  const photo = page.getByRole("img", { name: /^Linh Lan Dress, ảnh 1/ });
   await expect(photo).toHaveAttribute("src", /linh-lan-dress\/0-0/);
   await expect(photo).toHaveCSS("object-fit", "contain");
   // Inside the fieldset: the related cards below carry the same colour names.
@@ -236,12 +237,12 @@ test("a product shows colours, sizes, stock and its size chart", async ({ page }
 
   const guide = button(page, vi.sizeGuide.open);
   await guide.click();
-  const drawer = dialog(page, vi.sizeGuide.title);
-  await expect(drawer.getByRole("table")).toBeVisible();
-  await expect(drawer.getByRole("button", { name: vi.drawer.close, exact: true })).toBeFocused();
+  const popup = dialog(page, vi.sizeGuide.title);
+  await expect(popup.getByRole("table")).toBeVisible();
+  await expect(popup.getByRole("button", { name: vi.drawer.close, exact: true })).toBeFocused();
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
   await page.keyboard.press("Escape");
-  await expect(drawer).toBeHidden();
+  await expect(popup).toBeHidden();
   await expect(guide).toBeFocused();
 
   await expect(page.getByRole("heading", { name: vi.product.related })).toBeVisible();

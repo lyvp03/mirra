@@ -3,7 +3,7 @@
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -40,6 +40,8 @@ export function Modal({
   children: ReactNode;
 }) {
   const t = useTranslations("drawer");
+  // Opened by buttons that are no Radix trigger, so the one to return to is remembered here.
+  const opener = useRef<HTMLElement | null>(null);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -47,9 +49,14 @@ export function Modal({
           className={cn("fixed inset-0 bg-foreground/30", above ? "z-50" : "z-30")}
         />
         <Dialog.Content
-          aria-describedby={description ? undefined : undefined}
+          // Radix names the description itself; without one it must be told so.
+          {...(description ? {} : { "aria-describedby": undefined })}
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement as HTMLElement | null;
+          }}
           onCloseAutoFocus={(event) => {
-            if (afterClose?.()) event.preventDefault();
+            event.preventDefault();
+            if (!afterClose?.()) opener.current?.focus();
           }}
           className={cn(
             "fixed top-1/2 left-1/2 flex max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] -translate-1/2 flex-col gap-4 overflow-y-auto bg-background p-6 shadow-float",

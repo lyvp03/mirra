@@ -111,7 +111,7 @@ test("a colour filter shows that colour on the card and on the product page", as
   await link.click();
 
   await expect(page.getByRole("radio", { name: /^Đen/ })).toBeChecked();
-  await expect(page.getByRole("list", { name: vi.product.photos }).locator("img")).toHaveAttribute(
+  await expect(page.getByRole("img", { name: /^Linh Lan Dress, ảnh 1/ })).toHaveAttribute(
     "src",
     /linh-lan-dress\/1-0/,
   );
@@ -121,19 +121,23 @@ test("a photo of the product page is never taller than the window", async ({ pag
   test.skip(isMobile, "the desktop gallery");
   await page.setViewportSize({ width: 1280, height: 620 });
   await page.goto("/products/linh-lan-dress");
-  const photos = page.getByRole("list", { name: vi.product.photos }).getByRole("listitem");
+  const fits = async (name: RegExp) => {
+    const box = await page.getByRole("img", { name }).boundingBox();
+    expect(box!.height).toBeLessThanOrEqual(620 - 100);
+    expect(box!.width / box!.height).toBeCloseTo(0.8, 1);
+  };
 
-  // Two photos side by side, as in the mockup.
-  const [first, second] = await Promise.all([photos.nth(0).boundingBox(), photos.nth(1).boundingBox()]);
-  expect(second!.x).toBeGreaterThan(first!.x + first!.width - 1);
-  expect(first!.height).toBeLessThanOrEqual(620 - 100);
+  // One photo at a time (ADR 0037): the arrow brings the next one in its place.
+  await fits(/^Linh Lan Dress, ảnh 1 \//);
+  // The first of the page: the cards of related products have arrows of the same name.
+  await page.getByRole("button", { name: vi.product.nextPhoto, exact: true }).first().click();
+  await expect(page.getByRole("img", { name: /^Linh Lan Dress, ảnh 1 \// })).toHaveCount(0);
+  await fits(/^Linh Lan Dress, ảnh 2 \//);
 
-  // One photo (the black one) is limited by the window, not by the column.
+  // A colour with one photo (the black one) has the same limit.
   await page.getByRole("radio", { name: /^Đen/ }).check({ force: true });
-  await expect(photos).toHaveCount(1);
-  const single = await photos.first().boundingBox();
-  expect(single!.height).toBeLessThanOrEqual(620 - 100);
-  expect(single!.width / single!.height).toBeCloseTo(0.8, 1);
+  await expect(page.getByRole("img", { name: "Linh Lan Dress, ảnh 1 / 1", exact: true })).toBeVisible();
+  await fits(/^Linh Lan Dress, ảnh 1 \/ 1$/);
 });
 
 test("the page has an icon", async ({ page, request }) => {
