@@ -11,14 +11,27 @@ import { Button } from "@/components/ui/button";
 import { useAdminOrders, type OrderFilter } from "@/lib/admin/api";
 import type { AdminOrderSummary } from "@/lib/admin/schemas";
 import { formatVnd } from "@/lib/catalog/format";
-import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders/schemas";
+import {
+  ORDER_STATUSES,
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
+  type OrderStatus,
+  type PaymentMethod,
+  type PaymentStatus,
+} from "@/lib/orders/schemas";
 
 import { DataTable, FilterTabs, ListState, PageHeader, Pagination, Td, Th } from "./table";
 
-/** `/admin/orders?status=&q=&page=`: the tab, the search and the page live in the address. */
-export function adminOrdersHref({ status, q, page }: Partial<OrderFilter>): string {
+/** `/admin/orders?status=&payment_status=&payment_method=&from=&to=&q=&page=`: every filter lives
+ * in the address. */
+export function adminOrdersHref(filter: Partial<OrderFilter>): string {
+  const { status, paymentStatus, paymentMethod, from, to, q, page } = filter;
   const query = new URLSearchParams();
   if (status) query.set("status", status);
+  if (paymentStatus) query.set("payment_status", paymentStatus);
+  if (paymentMethod) query.set("payment_method", paymentMethod);
+  if (from) query.set("from", from);
+  if (to) query.set("to", to);
   if (q) query.set("q", q);
   if (page && page > 1) query.set("page", String(page));
   const text = query.toString();
@@ -27,18 +40,18 @@ export function adminOrdersHref({ status, q, page }: Partial<OrderFilter>): stri
 
 export const adminOrderHref = (id: string) => `/admin/orders/${encodeURIComponent(id)}`;
 
-/** Screen A01 (UC20.1): every order, newest first, by status and search, page by page. */
+/** Screen A01 (UC20.1): every order, newest first, by status, payment, day and search. */
 export function OrdersTable({ filter }: { filter: OrderFilter }) {
   const t = useTranslations("admin.ordersList");
   const statuses = useTranslations("orders.status");
   const list = useAdminOrders(filter);
-  const filtered = Boolean(filter.status || filter.q);
+  const filtered = adminOrdersHref({ ...filter, page: 1 }) !== adminOrdersHref({});
   const tabs: { value: OrderStatus | undefined; label: string; href: string }[] = [
-    { value: undefined, label: t("all"), href: adminOrdersHref({ q: filter.q }) },
+    { value: undefined, label: t("all"), href: adminOrdersHref({ ...filter, status: undefined, page: 1 }) },
     ...ORDER_STATUSES.map((status) => ({
       value: status,
       label: statuses(status),
-      href: adminOrdersHref({ status, q: filter.q }),
+      href: adminOrdersHref({ ...filter, status, page: 1 }),
     })),
   ];
   return (
@@ -47,6 +60,10 @@ export function OrdersTable({ filter }: { filter: OrderFilter }) {
         <SearchForm filter={filter} />
       </PageHeader>
       <FilterTabs label={t("tabs")} tabs={tabs} current={filter.status} />
+      <PaymentFilters
+        key={adminOrdersHref({ ...filter, status: undefined, q: undefined, page: 1 })}
+        filter={filter}
+      />
       {filter.q ? <p className="text-small text-muted">{t("searching", { q: filter.q })}</p> : null}
       <ListState
         pending={list.isPending}
@@ -128,6 +145,108 @@ function OrderRow({ order }: { order: AdminOrderSummary }) {
   );
 }
 
+/** How an order is paid, whether it is, and the days it was placed on; back to page 1. */
+function PaymentFilters({ filter }: { filter: OrderFilter }) {
+  const t = useTranslations("admin.ordersList");
+  const o = useTranslations("orders");
+  const router = useRouter();
+  const id = useId();
+  const [status, setStatus] = useState<PaymentStatus | "">(filter.paymentStatus ?? "");
+  const [method, setMethod] = useState<PaymentMethod | "">(filter.paymentMethod ?? "");
+  const [from, setFrom] = useState(filter.from ?? "");
+  const [to, setTo] = useState(filter.to ?? "");
+  const none = { paymentStatus: undefined, paymentMethod: undefined, from: undefined, to: undefined, page: 1 };
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    router.push(
+      adminOrdersHref({
+        ...filter,
+        paymentStatus: status || undefined,
+        paymentMethod: method || undefined,
+        from: from || undefined,
+        to: to || undefined,
+        page: 1,
+      }),
+    );
+  }
+  const field = "h-9 border border-border bg-background px-2 text-small hover:border-muted";
+  const label = "text-caption font-medium";
+  return (
+    <form onSubmit={submit} aria-label={t("filters")} className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${id}-status`} className={label}>
+          {t("paymentStatus")}
+        </label>
+        <select
+          id={`${id}-status`}
+          value={status}
+          onChange={(event) => setStatus(event.target.value as PaymentStatus | "")}
+          className={field}
+        >
+          <option value="">{t("all")}</option>
+          {PAYMENT_STATUSES.map((value) => (
+            <option key={value} value={value}>
+              {o(`payment.${value}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${id}-method`} className={label}>
+          {t("paymentMethod")}
+        </label>
+        <select
+          id={`${id}-method`}
+          value={method}
+          onChange={(event) => setMethod(event.target.value as PaymentMethod | "")}
+          className={field}
+        >
+          <option value="">{t("all")}</option>
+          {PAYMENT_METHODS.map((value) => (
+            <option key={value} value={value}>
+              {o(`method.${value}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${id}-from`} className={label}>
+          {t("from")}
+        </label>
+        <input
+          id={`${id}-from`}
+          type="date"
+          value={from}
+          max={to || undefined}
+          onChange={(event) => setFrom(event.target.value)}
+          className={field}
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${id}-to`} className={label}>
+          {t("to")}
+        </label>
+        <input
+          id={`${id}-to`}
+          type="date"
+          value={to}
+          min={from || undefined}
+          onChange={(event) => setTo(event.target.value)}
+          className={field}
+        />
+      </div>
+      <Button type="submit" size="sm" variant="outline">
+        {t("filter")}
+      </Button>
+      {filter.paymentStatus || filter.paymentMethod || filter.from || filter.to ? (
+        <Button asChild size="sm" variant="ghost">
+          <Link href={adminOrdersHref({ ...filter, ...none })}>{t("clearFilters")}</Link>
+        </Button>
+      ) : null}
+    </form>
+  );
+}
+
 /** The search box: code, phone or e-mail; submitting changes the address, back to page 1. */
 function SearchForm({ filter }: { filter: OrderFilter }) {
   const t = useTranslations("admin.ordersList");
@@ -136,7 +255,7 @@ function SearchForm({ filter }: { filter: OrderFilter }) {
   const [q, setQ] = useState(filter.q ?? "");
   function submit(event: FormEvent) {
     event.preventDefault();
-    router.push(adminOrdersHref({ status: filter.status, q: q.trim() || undefined }));
+    router.push(adminOrdersHref({ ...filter, q: q.trim() || undefined, page: 1 }));
   }
   return (
     <form role="search" onSubmit={submit} className="flex items-end gap-2">
@@ -158,7 +277,7 @@ function SearchForm({ filter }: { filter: OrderFilter }) {
       </Button>
       {filter.q ? (
         <Button asChild size="sm" variant="ghost">
-          <Link href={adminOrdersHref({ status: filter.status })} onClick={() => setQ("")}>
+          <Link href={adminOrdersHref({ ...filter, q: undefined, page: 1 })} onClick={() => setQ("")}>
             {t("clear")}
           </Link>
         </Button>

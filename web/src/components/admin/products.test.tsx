@@ -289,6 +289,10 @@ describe("a new product from the AI draft (WPRD-02)", () => {
       target: { files: [png("1.png"), png("2.png"), png("3.png"), png("4.png"), png("5.png")] },
     });
     expect(await screen.findByText(t.draft.tooMany)).toBeInTheDocument();
+    // Pressing the button does not turn "too many" into "none".
+    fireEvent.click(screen.getByRole("button", { name: t.draft.submit }));
+    expect(screen.getByText(t.draft.tooMany)).toBeInTheDocument();
+    expect(screen.queryByText(t.draft.none)).not.toBeInTheDocument();
 
     await pickPhotos([new File(["x"], "a.gif", { type: "image/gif" })]);
     expect(screen.getByText(vi_.admin.products.images.problems.type)).toBeInTheDocument();

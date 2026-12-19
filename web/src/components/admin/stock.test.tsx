@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { fakeCore, json, problem, signedInRoutes, type Call } from "@/test/core";
 import { ADMIN, ledgerRow, ORDER_ID, pageOf, PAYMENT_ID, refundRow, STAFF, STOCK_ROWS, stockRow } from "@/test/admin";
+import { CATEGORIES } from "@/test/catalog";
 import { renderApp } from "@/test/render";
 
 import vi_ from "../../../messages/vi.json";
@@ -24,6 +25,7 @@ const REFUNDS = "GET /admin/refunds?status=REFUND_REQUIRED&page=1&page_size=20";
 const REFUND = `POST /admin/payments/${PAYMENT_ID}/refund`;
 const LOW = "GET /admin/inventory?low_stock=true&page=1&page_size=20";
 const ALL = "GET /admin/inventory?page=1&page_size=20";
+const CATEGORY_LIST = "GET /categories";
 const ADJUST = "POST /admin/inventory/adjustments";
 const dialog = () => within(screen.getByRole("dialog"));
 const body = (core: ReturnType<typeof fakeCore>, route: string) =>
@@ -122,6 +124,7 @@ describe("the inventory (WADM-06)", () => {
       ...signedInRoutes(STAFF),
       [LOW]: () => json(200, pageOf([STOCK_ROWS[0]])),
       [ALL]: () => json(200, pageOf(STOCK_ROWS)),
+      [CATEGORY_LIST]: () => json(200, { items: CATEGORIES }),
       ...routes,
     });
     renderApp(<InventoryScreen filter={filter} />, core);
@@ -161,11 +164,28 @@ describe("the inventory (WADM-06)", () => {
     expect(navigation.push).toHaveBeenCalledWith("/admin/inventory");
   });
 
+  it("counts every low SKU and filters by category", async () => {
+    const category = CATEGORIES[0];
+    const core = show({ lowStock: false, page: 1 }, { [LOW]: () => json(200, pageOf([STOCK_ROWS[0]], 1, 20, 37)) });
+
+    expect(await screen.findByText("37")).toBeInTheDocument();
+    expect(screen.getByText(t.inventoryList.lowCount)).toBeInTheDocument();
+    const select = screen.getByRole("combobox", { name: t.inventoryList.category });
+    await within(select).findByRole("option", { name: category.name });
+    fireEvent.change(select, { target: { value: category.slug } });
+    fireEvent.click(screen.getByRole("checkbox", { name: t.inventoryList.lowOnly }));
+
+    // The second change keeps the first although the address has not caught up.
+    expect(navigation.push).toHaveBeenLastCalledWith(`/admin/inventory?low_stock=true&category=${category.slug}`);
+    expect(core.count(LOW)).toBe(1);
+  });
+
   it("follows the address once the navigation lands", async () => {
     const core = fakeCore({
       ...signedInRoutes(STAFF),
       [LOW]: () => json(200, pageOf([STOCK_ROWS[0]])),
       [ALL]: () => json(200, pageOf(STOCK_ROWS)),
+      [CATEGORY_LIST]: () => json(200, { items: CATEGORIES }),
     });
     // Stands in for the page: the address decides the filter.
     function Page() {
@@ -305,6 +325,19 @@ describe("the ledger (WADM-07)", () => {
     expect(within(order).getByText(t.ledgerList.system)).toBeInTheDocument();
     expect(screen.getByText("SKU đang xem: MR-D2611-KEM-S")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: t.ledgerList.all })).toHaveAttribute("href", "/admin/inventory/ledger");
+  });
+
+  it("shows no id for a variant without changes", async () => {
+    const variant = STOCK_ROWS[0].variant_id;
+    const core = fakeCore({
+      ...signedInRoutes(STAFF),
+      [`GET /admin/inventory/ledger?variant_id=${variant}&page=1&page_size=20`]: () => json(200, pageOf([])),
+    });
+    renderApp(<LedgerScreen filter={{ variantId: variant, page: 1 }} />, core);
+
+    expect(await screen.findByText(t.ledgerList.empty)).toBeInTheDocument();
+    expect(screen.getByText(t.ledgerList.oneVariant)).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(variant))).not.toBeInTheDocument();
   });
 
   it("filters by dates from the address", async () => {

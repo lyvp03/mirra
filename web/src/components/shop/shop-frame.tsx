@@ -9,6 +9,7 @@ import { TryOnProvider } from "@/lib/tryon/context";
 import { Footer } from "./footer";
 import { Header } from "./header";
 import { PromoBar } from "./promo-bar";
+import { ShopNotice } from "./shop-notice";
 import { VerifyEmailBanner } from "./verify-email-banner";
 
 /**
@@ -36,6 +37,7 @@ export function ShopFrame({
             freeRules={settings.freeRules}
           />
           <VerifyEmailBanner />
+          <ShopNotice />
           <main className="container-page flex-1">{children}</main>
           <Footer />
         </BesideChat>

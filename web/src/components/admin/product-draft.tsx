@@ -59,6 +59,7 @@ export function DraftPanel({
     const picked = Array.from(files ?? []);
     draft.reset();
     if (picked.length > DRAFT_PHOTOS_MAX) {
+      setPhotos([]);
       setProblem("tooMany");
       return;
     }
@@ -73,7 +74,7 @@ export function DraftPanel({
     event.preventDefault();
     if (draft.isPending) return;
     if (!photos.length) {
-      setProblem("none");
+      setProblem((current) => current ?? "none");
       return;
     }
     if (photos.some((photo) => draftPhotoProblems(photo.file).length) || [...note].length > DRAFT_NOTE_MAX) return;

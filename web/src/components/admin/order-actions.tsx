@@ -15,6 +15,7 @@ import {
   REASON_MAX,
   reasonSchema,
   shipSchema,
+  typedReasonSchema,
   refusedAdminFields,
   TRACKING_MAX,
   type AdminValidationKey,
@@ -51,7 +52,7 @@ type Invalid = Partial<Record<string, AdminValidationKey>>;
  * The transition buttons of A02 (UC20.2–20.5, UC23.1), drawn from `detail.actions`: core has
  * already applied B6 3-3-1 to this status and this role. Confirming a guest's COD order asks for
  * the phone call (BR13); shipping asks for the tracking number; a failed delivery and a cancel
- * ask for a reason. Every call is `POST /admin/orders/{id}/{action}` and answers the order anew.
+ * ask for a reason; a delivery and a return ask once more, as nobody can take them back. Every call is `POST /admin/orders/{id}/{action}` and answers the order anew.
  */
 export function OrderActions({
   detail,
@@ -87,10 +88,6 @@ export function OrderActions({
   function press(action: OrderAction) {
     run.reset();
     switch (action) {
-      case "deliver":
-      case "return":
-        run.mutate({ action, body: {} });
-        return;
       case "confirm":
         if (guestCod) setDialog(action);
         else run.mutate({ action, body: {} });
@@ -145,6 +142,19 @@ export function OrderActions({
         error={run.error}
         onSubmit={(body) => run.mutate({ action: "ship", body })}
       />
+      {(["deliver", "return"] as const).map((action) => (
+        <SureDialog
+          key={action}
+          action={action}
+          open={dialog === action}
+          onClose={() => setDialog(null)}
+          code={detail.code}
+          cod={detail.payment.method === "COD" && detail.payment.status === "UNPAID"}
+          pending={run.isPending}
+          error={run.error}
+          onSubmit={(body) => run.mutate({ action, body })}
+        />
+      ))}
       <FailDialog
         open={dialog === "delivery-failed"}
         onClose={() => setDialog(null)}
@@ -293,6 +303,42 @@ function ShipDialog({ open, onClose, code, pending, error, onSubmit }: DialogPro
   );
 }
 
+/** "Đã giao thành công" and "Đã hoàn hàng về kho": what the press will do, and one more press. */
+function SureDialog({
+  action,
+  cod,
+  open,
+  onClose,
+  code,
+  pending,
+  error,
+  onSubmit,
+}: DialogProps<Record<never, never>> & {
+  action: "deliver" | "return";
+  /** The courier collected the money: delivering also marks the payment as paid. */
+  cod: boolean;
+}) {
+  const t = useTranslations(`admin.${action}Dialog`);
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!pending) onSubmit({});
+  }
+  return (
+    <Modal
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      title={t("title", { code })}
+      description={action === "deliver" && cod ? t("textCod") : t("text")}
+    >
+      <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+        <DialogFooter pending={pending} error={error} invalid={{}} submit={t("submit")} submitting={t("submitting")} />
+      </form>
+    </Modal>
+  );
+}
+
 /** A labelled free text with its error; the shape of every reason box here. */
 function ReasonField({
   id,
@@ -341,7 +387,7 @@ function FailDialog({ open, onClose, code, pending, error, onSubmit }: DialogPro
   function submit(event: FormEvent) {
     event.preventDefault();
     if (pending) return;
-    const result = check(reasonSchema, { reason });
+    const result = check(typedReasonSchema, { reason });
     setOwn((result.errors ?? {}) as Invalid);
     if (result.data) onSubmit(result.data);
   }
@@ -362,7 +408,7 @@ function FailDialog({ open, onClose, code, pending, error, onSubmit }: DialogPro
           label={t("reason")}
           value={reason}
           onChange={setReason}
-          error={invalid.reason ? v(invalid.reason) : undefined}
+          error={invalid.reason ? v(invalid.reason === "reasonRequired" ? "reasonEmpty" : invalid.reason) : undefined}
         />
         <DialogFooter pending={pending} error={error} invalid={invalid} submit={t("submit")} submitting={t("submitting")} />
       </form>

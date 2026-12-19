@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 
 import { Banner } from "@/components/ui/banner";
-import { errorMessage } from "@/lib/api";
+import { ApiError, errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 /** The B8 `DataTable`: a grey header row, square, scrolling sideways when the window is narrow. */
@@ -21,7 +21,8 @@ export function DataTable({
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto border border-border">
+    // `relative`: the sr-only headers are absolute and would widen the page instead of scrolling here.
+    <div className="relative overflow-x-auto border border-border">
       <table aria-label={label} aria-busy={busy || undefined} className={cn("w-full text-small", className)}>
         {children}
       </table>
@@ -56,7 +57,31 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   );
 }
 
-/** What a list says while it has no rows to show: loading, a refusal with a retry, or nothing. */
+/** The B8 `StatCard`: a label, a number, and a line under it; inside a `<dl>`. */
+export function StatCard({
+  label,
+  value,
+  note,
+  tone,
+}: {
+  label: string;
+  value: string;
+  note?: ReactNode;
+  tone?: "warning";
+}) {
+  return (
+    <div className="flex flex-col gap-1 border border-border p-4">
+      <dt className="text-caption text-muted">{label}</dt>
+      <dd className="text-section font-medium">{value}</dd>
+      {note ? <dd className={cn("text-caption", tone === "warning" ? "text-warning" : "text-muted")}>{note}</dd> : null}
+    </div>
+  );
+}
+
+/**
+ * What a screen says while it has nothing to show: loading, "not there" (asking again would not
+ * help), another refusal with a retry, or an empty list.
+ */
 export function ListState({
   pending,
   error,
@@ -76,6 +101,13 @@ export function ListState({
       <p role="status" className="py-6 text-small text-muted">
         {t("loading")}
       </p>
+    );
+  }
+  if (error instanceof ApiError && error.status === 404) {
+    return (
+      <div className="py-4">
+        <Banner tone="info">{errorMessage(errors, error)}</Banner>
+      </div>
     );
   }
   if (error) {

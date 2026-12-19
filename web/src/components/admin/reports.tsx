@@ -28,7 +28,7 @@ import { productHref } from "@/lib/chat/links";
 import { ORDER_STATUSES } from "@/lib/orders/schemas";
 import { cn } from "@/lib/utils";
 
-import { DataTable, FilterTabs, ListState, PageHeader, Td, Th } from "./table";
+import { DataTable, FilterTabs, ListState, PageHeader, StatCard, Td, Th } from "./table";
 
 /** The budget meter turns to a warning from here (B5 7-2, `ai.budget_usd_month`). */
 const BUDGET_WARNING = 0.8;
@@ -81,7 +81,11 @@ export function ReportsScreen({ period }: { period: ReportPeriod }) {
         <FilterTabs label={t("period")} tabs={tabs} current={period.preset ?? "custom"} />
         <CustomPeriod key={`${period.from}${period.to}`} period={period} />
       </div>
-      {period.invalid ? <Banner tone="info">{t("invalidPeriod", { max: MAX_REPORT_DAYS })}</Banner> : null}
+      {period.invalid ? (
+        <Banner tone="info">
+          {t("invalidPeriod", { max: MAX_REPORT_DAYS })} {t("showingThisMonth")}
+        </Banner>
+      ) : null}
       {report.data ? (
         <Report data={report.data} />
       ) : (
@@ -167,17 +171,6 @@ function CsvButton({ from, to }: { from: string; to: string }) {
           {t("exportFailed")} {errorMessage(errors, download.error)}
         </p>
       ) : null}
-    </div>
-  );
-}
-
-/** The B8 `StatCard`: a label, a number, and a line under it. */
-function StatCard({ label, value, note, tone }: { label: string; value: string; note?: ReactNode; tone?: "warning" }) {
-  return (
-    <div className="flex flex-col gap-1 border border-border p-4">
-      <dt className="text-caption text-muted">{label}</dt>
-      <dd className="text-section font-medium">{value}</dd>
-      {note ? <dd className={cn("text-caption", tone === "warning" ? "text-warning" : "text-muted")}>{note}</dd> : null}
     </div>
   );
 }

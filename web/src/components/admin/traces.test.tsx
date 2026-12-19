@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isUuid } from "@/lib/admin/params";
 import { spanTree, traceQuery, tracesHref } from "@/lib/admin/traces";
 import { ADMIN, STAFF } from "@/test/admin";
-import { fakeCore, json, signedInRoutes } from "@/test/core";
+import { fakeCore, json, problem, signedInRoutes } from "@/test/core";
 import { renderApp } from "@/test/render";
 
 import vi_ from "../../../messages/vi.json";
@@ -56,7 +56,7 @@ const detail = (available = true) => ({
   actions: [
     { id: "a1", tool_name: "add_to_cart", args: { variant_id: "v", quantity: 1 }, status: "CONFIRMED", expires_at: "2026-12-05T02:10:00Z", decided_at: "2026-12-05T02:01:00Z", created_at: "2026-12-05T02:00:30Z" },
   ],
-  costs: [{ feature: "chat", units: 2, cost_usd: 0.0123 }],
+  costs: [{ feature: "GUARDRAIL", units: 2, cost_usd: 0.0123 }],
   traces: available
     ? [
         {
@@ -132,7 +132,7 @@ describe("the trace viewer A12 (WTRY-08)", () => {
     expect(screen.getByText("OUTPUT_UNVERIFIED_PRICE")).toBeInTheDocument();
     expect(screen.getByText("1 thẻ")).toBeInTheDocument();
     expect(within(screen.getByRole("table", { name: t.actions })).getByText("add_to_cart")).toBeInTheDocument();
-    expect(within(screen.getByRole("table", { name: t.costs })).getByText("chat")).toBeInTheDocument();
+    expect(within(screen.getByRole("table", { name: t.costs })).getByText(vi_.admin.reports.features.GUARDRAIL)).toBeInTheDocument();
     expect(screen.queryByText(t.tracesUnavailable)).not.toBeInTheDocument();
 
     const spans = within(screen.getByRole("list", { name: "Các bước của trace tr-1" }));
@@ -142,6 +142,21 @@ describe("the trace viewer A12 (WTRY-08)", () => {
     expect(items[1]).toHaveTextContent("900 → 80 token");
     expect(items[2]).toHaveTextContent("timeout");
     expect(screen.getByRole("link", { name: t.langfuse })).toHaveAttribute("href", "https://langfuse.test/trace/tr-1");
+  });
+
+  it("says when the address names no possible user, and that a conversation is not there", async () => {
+    const core = fakeCore({
+      ...signedInRoutes(ADMIN),
+      [LIST]: () => json(200, { items: [], page: 1, page_size: 20, total: 0 }),
+      "GET /ai/v1/admin/conversations/gone": () => problem(404, "NOT_FOUND"),
+    });
+    const list = renderApp(<TracesScreen filter={{ flagged: false, page: 1 }} ignoredUser />, core);
+    expect(await screen.findByText(`${t.userIdInvalid} ${t.showingAll}`)).toBeInTheDocument();
+    list.unmount();
+
+    renderApp(<TraceDetailScreen id="gone" />, core);
+    expect(await screen.findByText(vi_.errors.NOT_FOUND)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: vi_.admin.retry })).not.toBeInTheDocument();
   });
 
   it("says when Langfuse could not be read", async () => {

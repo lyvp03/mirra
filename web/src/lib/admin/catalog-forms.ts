@@ -86,14 +86,13 @@ export const productInfoSchema = z.object({
 export type ProductInfoInput = z.input<typeof productInfoSchema>;
 export type ProductInfo = z.output<typeof productInfoSchema>;
 
-/** A whole number of đồng written with or without the dots of 649.000. */
+/** A whole number of đồng, its thousands apart or not: 649000, 649.000, 649 000. Never 12.5. */
 const money = (invalid: ProductValidationKey) =>
   z
     .string()
     .trim()
-    .transform((value) => value.replace(/[.,\s]/g, ""))
-    .refine((value) => /^\d{1,9}$/.test(value), message(invalid))
-    .transform(Number);
+    .refine((value) => /^(?:\d{1,9}|\d{1,3}(?:[.,\s]\d{3}){1,2})$/.test(value), message(invalid))
+    .transform((value) => Number(value.replace(/\D/g, "")));
 
 /** `PUT /admin/products/{id}/price` (Admin). */
 export const priceSchema = z.object({

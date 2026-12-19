@@ -42,6 +42,10 @@ describe("Vietnam time (D15)", () => {
 describe("the forms", () => {
   it("reads a price with or without dots, within 1–100,000,000", () => {
     expect(check(priceSchema, { price: "690.000" }).data).toEqual({ price: 690_000 });
+    for (const written of ["12.5", "12,50", "649.00", "6.49.000", "1 2"]) {
+      expect(check(priceSchema, { price: written }).errors, written).toEqual({ price: "priceInvalid" });
+    }
+    expect(check(priceSchema, { price: "12.500.000" }).data).toEqual({ price: 12_500_000 });
     expect(check(priceSchema, { price: "0" }).errors).toEqual({ price: "priceInvalid" });
     expect(check(priceSchema, { price: "100000001" }).errors).toEqual({ price: "priceInvalid" });
   });

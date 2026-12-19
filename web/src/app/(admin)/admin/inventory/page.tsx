@@ -11,6 +11,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Screen A05.
 export default async function InventoryPage({ searchParams }: PageProps<"/admin/inventory">) {
-  const { low_stock, q, page } = await searchParams;
-  return <InventoryScreen filter={{ lowStock: low_stock === "true", q: text(q), page: pageNumber(page) }} />;
+  const { low_stock, q, category, page } = await searchParams;
+  return (
+    <InventoryScreen
+      filter={{ lowStock: low_stock === "true", q: text(q), category: text(category), page: pageNumber(page) }}
+    />
+  );
 }

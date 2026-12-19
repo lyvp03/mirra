@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Modal, ModalClose } from "@/components/ui/modal";
 import { TextField } from "@/components/ui/text-field";
 import { ADMIN_KEY, useAdminApi, useInventory, type StockFilter } from "@/lib/admin/api";
+import { useAdminCategories } from "@/lib/admin/catalog";
 import { adjustSchema, NOTE_MAX, refusedAdminFields, type AdminValidationKey } from "@/lib/admin/forms";
 import { ADJUST_REASONS, type AdjustmentBody, type AdjustReason, type StockRow } from "@/lib/admin/schemas";
 import { ApiError, errorMessage } from "@/lib/api";
@@ -18,32 +19,47 @@ import { check } from "@/lib/auth/forms";
 import { cn } from "@/lib/utils";
 
 import { ledgerHref } from "./ledger";
-import { DataTable, ListState, PageHeader, Pagination, Td, Th } from "./table";
+import { DataTable, ListState, PageHeader, Pagination, StatCard, Td, Th } from "./table";
 
-/** `/admin/inventory?low_stock=true&q=&page=`. */
-export function inventoryHref({ lowStock, q, page }: Partial<StockFilter>): string {
+/** `/admin/inventory?low_stock=true&q=&category=&page=`. */
+export function inventoryHref({ lowStock, q, category, page }: Partial<StockFilter>): string {
   const query = new URLSearchParams();
   if (lowStock) query.set("low_stock", "true");
   if (q) query.set("q", q);
+  if (category) query.set("category", category);
   if (page && page > 1) query.set("page", String(page));
   const text = query.toString();
   return text ? `/admin/inventory?${text}` : "/admin/inventory";
 }
+
+/** The filters picked on the screen, ahead of the address while it loads. */
+type Chosen = Pick<StockFilter, "lowStock" | "category">;
 
 /** Screen A05 (UC19.1, UC19.2): the stock of every variant, low stock marked, each adjustable. */
 export function InventoryScreen({ filter }: { filter: StockFilter }) {
   const t = useTranslations("admin.inventoryList");
   const router = useRouter();
   const list = useInventory(filter);
+  // Every low SKU of the shop, whatever the list is filtered by.
+  const low = useInventory({ lowStock: true, page: 1 });
+  const categories = useAdminCategories();
+  const id = useId();
   const client = useQueryClient();
   const [done, setDone] = useState<StockRow | null>(null);
   // The box follows the click at once and the address afterwards: bound to the address alone it
   // would not move until the navigation lands (a controlled input a click cannot change).
-  const [lowStock, setLowStock] = useState(filter.lowStock);
-  const [seen, setSeen] = useState(filter.lowStock);
-  if (seen !== filter.lowStock) {
-    setSeen(filter.lowStock);
-    setLowStock(filter.lowStock);
+  // The category does the same, and a second change builds on the first (see the products screen).
+  const [chosen, setChosen] = useState<Chosen>({ lowStock: filter.lowStock, category: filter.category });
+  const [seen, setSeen] = useState<Chosen>(chosen);
+  if (seen.lowStock !== filter.lowStock || seen.category !== filter.category) {
+    const fromAddress = { lowStock: filter.lowStock, category: filter.category };
+    setSeen(fromAddress);
+    setChosen(fromAddress);
+  }
+  function choose(change: Partial<Chosen>) {
+    const next = { ...chosen, ...change };
+    setChosen(next);
+    router.push(inventoryHref({ ...filter, ...next, page: 1 }));
   }
 
   function adjusted(row: StockRow) {
@@ -55,18 +71,38 @@ export function InventoryScreen({ filter }: { filter: StockFilter }) {
       <PageHeader title={t("title")} subtitle={t("subtitle")}>
         <SearchForm filter={filter} />
       </PageHeader>
-      <label className="flex cursor-pointer items-center gap-2 text-small">
-        <input
-          type="checkbox"
-          checked={lowStock}
-          onChange={(event) => {
-            setLowStock(event.target.checked);
-            router.push(inventoryHref({ ...filter, lowStock: event.target.checked, page: 1 }));
-          }}
-          className="size-4 accent-foreground"
-        />
-        {t("lowOnly")}
-      </label>
+      <dl className="grid grid-cols-4">
+        <StatCard label={t("lowCount")} value={low.data ? String(low.data.total) : "—"} />
+      </dl>
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-category`} className="text-caption font-medium">
+            {t("category")}
+          </label>
+          <select
+            id={`${id}-category`}
+            value={chosen.category ?? ""}
+            onChange={(event) => choose({ category: event.target.value || undefined })}
+            className="h-9 w-56 border border-border bg-background px-2 text-small hover:border-muted"
+          >
+            <option value="">{t("allCategories")}</option>
+            {categories.data?.map((category) => (
+              <option key={category.slug} value={category.slug}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <label className="flex h-9 cursor-pointer items-center gap-2 text-small">
+          <input
+            type="checkbox"
+            checked={chosen.lowStock}
+            onChange={(event) => choose({ lowStock: event.target.checked })}
+            className="size-4 accent-foreground"
+          />
+          {t("lowOnly")}
+        </label>
+      </div>
       {done ? <Banner tone="info">{t("done", { sku: done.sku })}</Banner> : null}
       <ListState
         pending={list.isPending}

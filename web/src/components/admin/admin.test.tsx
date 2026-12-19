@@ -9,6 +9,8 @@ import { ADMIN, adminOrderDetail, adminOrderSummary, ORDER_ID, pageOf, STAFF } f
 import { renderApp } from "@/test/render";
 
 import vi_ from "../../../messages/vi.json";
+import { ShopNotice } from "@/components/shop/shop-notice";
+
 import { AdminFrame } from "./admin-frame";
 import { OrderDetailScreen } from "./order-detail";
 import { adminOrdersHref, OrdersTable } from "./orders-table";
@@ -48,6 +50,17 @@ describe("the admin frame (WADM-01)", () => {
 
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/"));
     expect(screen.queryByText("inner")).not.toBeInTheDocument();
+
+    // The home page says why, the next page no longer does.
+    navigation.pathname = "/";
+    const shop = renderApp(<ShopNotice />, fakeCore(GUEST_ROUTES));
+    expect(await screen.findByText(vi_.shop.notice.staffOnly)).toBeInTheDocument();
+    shop.unmount();
+    navigation.pathname = "/products";
+    renderApp(<ShopNotice />, fakeCore(GUEST_ROUTES)).unmount();
+    navigation.pathname = "/";
+    renderApp(<ShopNotice />, fakeCore(GUEST_ROUTES));
+    expect(screen.queryByText(vi_.shop.notice.staffOnly)).not.toBeInTheDocument();
   });
 
   it("lets Staff in, without the refunds", async () => {
@@ -197,6 +210,39 @@ describe("the orders list (WADM-02)", () => {
     fireEvent.submit(box.closest("form")!);
 
     expect(navigation.push).toHaveBeenCalledWith("/admin/orders?status=SHIPPING&q=thuha.ng%40gmail.com");
+  });
+
+  it("filters by payment and day, keeping the tab and the search", async () => {
+    const core = fakeCore({
+      ...signedInRoutes(STAFF),
+      "GET /admin/orders?status=DELIVERED&payment_status=PAID&from=2026-12-01&q=0912&page=1&page_size=20": () =>
+        json(200, pageOf([adminOrderSummary()])),
+    });
+    renderApp(
+      <OrdersTable filter={{ status: "DELIVERED", paymentStatus: "PAID", from: "2026-12-01", q: "0912", page: 1 }} />,
+      core,
+    );
+
+    await screen.findByRole("table", { name: t.ordersList.table });
+    const form = within(screen.getByRole("form", { name: t.ordersList.filters }));
+    expect(form.getByRole("combobox", { name: t.ordersList.paymentStatus })).toHaveValue("PAID");
+    expect(form.getByLabelText(t.ordersList.to)).toHaveAttribute("min", "2026-12-01");
+    fireEvent.change(form.getByRole("combobox", { name: t.ordersList.paymentMethod }), { target: { value: "VIETQR" } });
+    fireEvent.change(form.getByLabelText(t.ordersList.to), { target: { value: "2026-12-05" } });
+    fireEvent.click(form.getByRole("button", { name: t.ordersList.filter }));
+
+    expect(navigation.push).toHaveBeenCalledWith(
+      "/admin/orders?status=DELIVERED&payment_status=PAID&payment_method=VIETQR&from=2026-12-01&to=2026-12-05&q=0912",
+    );
+    expect(form.getByRole("link", { name: t.ordersList.clearFilters })).toHaveAttribute(
+      "href",
+      "/admin/orders?status=DELIVERED&q=0912",
+    );
+    const tabs = within(screen.getByRole("navigation", { name: t.ordersList.tabs }));
+    expect(tabs.getByRole("link", { name: t.ordersList.all })).toHaveAttribute(
+      "href",
+      "/admin/orders?payment_status=PAID&from=2026-12-01&q=0912",
+    );
   });
 
   it("asks nothing for a Customer and shows the refusal with a retry", async () => {
@@ -369,13 +415,22 @@ describe("the order detail and its actions (WADM-03, WADM-04)", () => {
     expect(body(core, action("ship"))).toEqual({});
   });
 
-  it("delivers at once; a COD payment is then paid", async () => {
+  it("delivers after one more press; a COD payment is then paid", async () => {
     const after = adminOrderDetail({ status: "DELIVERED", payment: { status: "PAID", paid_at: "2026-12-05T03:00:00Z" } });
     const { core } = show(adminOrderDetail({ status: "SHIPPING" }), STAFF, {
       [action("deliver")]: () => json(200, after),
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: t.actions.deliver }));
+    const button = await screen.findByRole("button", { name: t.actions.deliver });
+    button.focus();
+    fireEvent.click(button);
+    expect(dialog().getByText(t.deliverDialog.textCod)).toBeInTheDocument();
+    fireEvent.click(dialog().getByRole("button", { name: t.close }));
+    expect(core.count(action("deliver"))).toBe(0);
+    await waitFor(() => expect(button).toHaveFocus()); // the dialog gives the focus back
+
+    fireEvent.click(button);
+    fireEvent.click(dialog().getByRole("button", { name: t.deliverDialog.submit }));
 
     expect(await screen.findByText(t.order.updated)).toBeInTheDocument();
     expect(body(core, action("deliver"))).toEqual({});
@@ -393,7 +448,7 @@ describe("the order detail and its actions (WADM-03, WADM-04)", () => {
     fireEvent.click(dialog().getByRole("button", { name: t.failDialog.submit }));
     const reason = dialog().getByRole("textbox", { name: t.failDialog.reason });
     expect(reason).toHaveAttribute("aria-invalid", "true");
-    expect(dialog().getByText(t.validation.reasonRequired)).toBeInTheDocument();
+    expect(dialog().getByText(t.validation.reasonEmpty)).toBeInTheDocument();
 
     fireEvent.change(reason, { target: { value: "Khách không nhận máy" } });
     fireEvent.click(dialog().getByRole("button", { name: t.failDialog.submit }));
@@ -402,6 +457,8 @@ describe("the order detail and its actions (WADM-03, WADM-04)", () => {
     expect(body(core, action("delivery-failed"))).toEqual({ reason: "Khách không nhận máy" });
 
     fireEvent.click(screen.getByRole("button", { name: t.actions.return }));
+    expect(dialog().getByText(t.returnDialog.text)).toBeInTheDocument();
+    fireEvent.click(dialog().getByRole("button", { name: t.returnDialog.submit }));
     await waitFor(() => expect(core.count(action("return"))).toBe(1));
     expect(await screen.findByText(t.order.noActions)).toBeInTheDocument();
   });

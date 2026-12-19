@@ -62,7 +62,7 @@ test("C9 WADM-E1: Staff look a customer up; an Admin locks her with a reason", a
   await page.getByRole("button", { name: t.customers.lock }).click();
   const dialog = page.getByRole("dialog", { name: t.customers.lockTitle });
   await dialog.getByRole("button", { name: t.customers.lockConfirm }).click();
-  await expect(dialog.getByText(t.validation.reasonRequired)).toBeVisible();
+  await expect(dialog.getByText(t.validation.reasonEmpty)).toBeVisible();
   await dialog.getByLabel(t.customers.reason).fill("Bom hàng 3 lần");
   await dialog.getByRole("button", { name: t.customers.lockConfirm }).click();
   await expect(dialog).toBeHidden();

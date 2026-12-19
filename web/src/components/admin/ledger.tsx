@@ -31,6 +31,7 @@ const REASONS = ["RECEIVE", "ADJUST", "ORDER_PLACED", "ORDER_CANCELLED", "RETURN
 export function LedgerScreen({ filter }: { filter: LedgerFilter }) {
   const t = useTranslations("admin.ledgerList");
   const list = useLedger(filter);
+  // An empty page names no SKU, and an id says nothing to a person.
   const sku = list.data?.items[0]?.sku;
   return (
     <div className="flex flex-col gap-4">
@@ -39,7 +40,7 @@ export function LedgerScreen({ filter }: { filter: LedgerFilter }) {
       </PageHeader>
       {filter.variantId ? (
         <p className="flex flex-wrap items-center gap-3 text-small">
-          <span>{t("variant", { sku: sku ?? filter.variantId })}</span>
+          <span>{sku ? t("variant", { sku }) : t("oneVariant")}</span>
           <Link href={ledgerHref({ from: filter.from, to: filter.to })} className="underline underline-offset-4">
             {t("all")}
           </Link>
@@ -129,13 +130,13 @@ function DateForm({ filter }: { filter: LedgerFilter }) {
         <label htmlFor={`${id}-from`} className="text-caption font-medium">
           {t("from")}
         </label>
-        <input id={`${id}-from`} type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={field} />
+        <input id={`${id}-from`} type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={field} />
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-to`} className="text-caption font-medium">
           {t("to")}
         </label>
-        <input id={`${id}-to`} type="date" value={to} onChange={(e) => setTo(e.target.value)} className={field} />
+        <input id={`${id}-to`} type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={field} />
       </div>
       <Button type="submit" size="sm" variant="outline">
         {t("filter")}

@@ -37,13 +37,26 @@ function useLabel(group: "roles" | "messageRoles") {
   return (value: string) => (t.has(`${group}.${value}`) ? t(`${group}.${value}`) : value);
 }
 
+/** What a cost was for, in the words of the report (A10). */
+function useFeature() {
+  const t = useTranslations("admin.reports");
+  return (value: string) => (t.has(`features.${value}`) ? t(`features.${value}`) : value);
+}
+
 export function useUsd() {
   const format = useFormatter();
   return (amount: number) =>
     format.number(amount, { style: "currency", currency: "USD", maximumFractionDigits: 4 });
 }
 
-export function TracesScreen({ filter }: { filter: TraceFilter }) {
+export function TracesScreen({
+  filter,
+  ignoredUser = false,
+}: {
+  filter: TraceFilter;
+  /** The address asked for a user whose id is none: everyone's conversations are shown. */
+  ignoredUser?: boolean;
+}) {
   const t = useTranslations("admin.traces");
   const a = useTranslations("admin");
   const date = useOrderDate();
@@ -58,6 +71,11 @@ export function TracesScreen({ filter }: { filter: TraceFilter }) {
     <div className="flex flex-col gap-4">
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
       <Filters filter={filter} />
+      {ignoredUser ? (
+        <Banner tone="info">
+          {t("userIdInvalid")} {t("showingAll")}
+        </Banner>
+      ) : null}
       <ListState
         pending={list.isPending}
         error={list.error}
@@ -148,7 +166,7 @@ function Filters({ filter }: { filter: TraceFilter }) {
   }
 
   return (
-    <form onSubmit={submit} aria-label={t("filters")} className="flex flex-wrap items-end gap-3" noValidate>
+    <form onSubmit={submit} aria-label={t("filters")} className="flex flex-wrap items-end gap-3">
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-user`} className="text-caption font-medium">
           {t("userId")}
@@ -172,13 +190,13 @@ function Filters({ filter }: { filter: TraceFilter }) {
         <label htmlFor={`${id}-from`} className="text-caption font-medium">
           {t("from")}
         </label>
-        <input id={`${id}-from`} type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={FIELD} />
+        <input id={`${id}-from`} type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={FIELD} />
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-to`} className="text-caption font-medium">
           {t("to")}
         </label>
-        <input id={`${id}-to`} type="date" value={to} onChange={(e) => setTo(e.target.value)} className={FIELD} />
+        <input id={`${id}-to`} type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={FIELD} />
       </div>
       <div className="pb-2">
         <Checkbox label={t("flagged")} checked={flagged} onChange={(e) => setFlagged(e.target.checked)} />
@@ -218,6 +236,7 @@ function Detail({ data }: { data: ConversationDetail }) {
   const t = useTranslations("admin.traces");
   const date = useOrderDate();
   const usd = useUsd();
+  const feature = useFeature();
   const role = useLabel("roles");
   const messageRole = useLabel("messageRoles");
   const { conversation } = data;
@@ -305,7 +324,7 @@ function Detail({ data }: { data: ConversationDetail }) {
             <tbody>
               {data.costs.map((cost) => (
                 <tr key={cost.feature}>
-                  <Td className="font-mono text-caption">{cost.feature}</Td>
+                  <Td>{feature(cost.feature)}</Td>
                   <Td>{cost.units}</Td>
                   <Td>{usd(cost.cost_usd)}</Td>
                 </tr>

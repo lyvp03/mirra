@@ -31,7 +31,7 @@ import {
   type CustomerStatus,
   type UserStatus,
 } from "@/lib/admin/account-schemas";
-import { REASON_MAX, reasonSchema, type AdminValidationKey } from "@/lib/admin/forms";
+import { REASON_MAX, typedReasonSchema, type AdminValidationKey } from "@/lib/admin/forms";
 import { errorMessage } from "@/lib/api";
 import { check } from "@/lib/auth/forms";
 import { useSession } from "@/lib/auth/context";
@@ -413,7 +413,7 @@ function LockDialog({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (mutation.isPending) return;
-    const checked = check(reasonSchema, { reason });
+    const checked = check(typedReasonSchema, { reason });
     setInvalid((checked.errors?.reason as AdminValidationKey | undefined) ?? null);
     if (checked.data) mutation.mutate(checked.data.reason);
   }

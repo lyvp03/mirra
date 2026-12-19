@@ -13,10 +13,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TracesPage({ searchParams }: PageProps<"/admin/traces">) {
   const params = await searchParams;
   const userId = text(params.user_id);
+  const known = userId !== undefined && isUuid(userId);
   return (
     <TracesScreen
+      ignoredUser={userId !== undefined && !known}
       filter={{
-        userId: userId && isUuid(userId) ? userId : undefined,
+        userId: known ? userId : undefined,
         from: isoDate(params.from),
         to: isoDate(params.to),
         flagged: params.flagged === "true",

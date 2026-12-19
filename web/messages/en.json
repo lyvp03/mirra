@@ -21,7 +21,10 @@
     },
     "support": "Customer support",
     "faqLink": "Frequently asked questions",
-    "policiesLink": "Policies"
+    "policiesLink": "Policies",
+    "notice": {
+      "staffOnly": "The back office is for Mirra staff only."
+    }
   },
   "home": {
     "hero": {
@@ -850,7 +853,14 @@
       "empty": "No orders yet.",
       "emptyFiltered": "No order matches the filter.",
       "open": "Open",
-      "openOf": "Open order {code}"
+      "openOf": "Open order {code}",
+      "filters": "Filter by payment and day",
+      "paymentStatus": "Payment status",
+      "paymentMethod": "Method",
+      "from": "Placed from",
+      "to": "To",
+      "filter": "Filter",
+      "clearFilters": "Clear the filters"
     },
     "order": {
       "title": "Order #{code}",
@@ -992,7 +1002,10 @@
       "hidden": "Hidden product",
       "ledger": "Ledger",
       "ledgerOf": "Ledger of {sku}",
-      "noteRequiredLabel": "Note (required for an adjustment)"
+      "noteRequiredLabel": "Note (required for an adjustment)",
+      "lowCount": "SKUs low or out of stock",
+      "category": "Category",
+      "allCategories": "All categories"
     },
     "validation": {
       "trackingRequired": "Enter the tracking number.",
@@ -1006,7 +1019,8 @@
       "deltaInvalid": "The quantity is a whole number other than zero.",
       "receiveNegative": "Received stock is a positive number.",
       "stockNegative": "The stock cannot go below zero.",
-      "noteRequired": "An adjustment needs a note."
+      "noteRequired": "An adjustment needs a note.",
+      "reasonEmpty": "Enter a reason."
     },
     "ledger": "Stock ledger",
     "ledgerList": {
@@ -1035,7 +1049,8 @@
         "RETURNED": "Returned"
       },
       "system": "System",
-      "empty": "No rows yet."
+      "empty": "No rows yet.",
+      "oneVariant": "Showing one SKU"
     },
     "productsNav": "Products",
     "faqsNav": "FAQ & policies",
@@ -1450,7 +1465,8 @@
       "langfuse": "Open in Langfuse ↗",
       "spansOf": "Steps of trace {id}",
       "latency": "{ms} ms",
-      "tokens": "{input} → {output} tokens"
+      "tokens": "{input} → {output} tokens",
+      "showingAll": "Showing every conversation."
     },
     "customersNav": "Customers",
     "staffNav": "Staff",
@@ -1582,7 +1598,7 @@
         "last-month": "Last month",
         "custom": "Custom"
       },
-      "invalidPeriod": "A period is 1 to {max} days, its start not after its end. Showing this month.",
+      "invalidPeriod": "A period is 1 to {max} days, its start not after its end.",
       "customPeriod": "Pick a period",
       "from": "From",
       "to": "To",
@@ -1658,7 +1674,8 @@
         "STAFF": "Staff",
         "ADMIN": "Admins"
       },
-      "day": "{month}/{day}"
+      "day": "{month}/{day}",
+      "showingThisMonth": "Showing this month."
     },
     "settings": {
       "title": "Settings",
@@ -1832,6 +1849,19 @@
       "show": "Show",
       "hideOf": "Hide the review by {name}",
       "showOf": "Show the review by {name}"
+    },
+    "deliverDialog": {
+      "title": "Order #{code} was delivered?",
+      "text": "The order becomes Delivered. This cannot be undone.",
+      "textCod": "The order becomes Delivered and its COD payment is marked as paid. This cannot be undone.",
+      "submit": "Confirm the delivery",
+      "submitting": "Updating…"
+    },
+    "returnDialog": {
+      "title": "The goods of order #{code} are back?",
+      "text": "The order becomes Returned and its quantities go back into the stock. This cannot be undone.",
+      "submit": "Confirm the return",
+      "submitting": "Updating…"
     }
   },
   "tryon": {

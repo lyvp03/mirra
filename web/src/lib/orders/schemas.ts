@@ -26,7 +26,8 @@ export const PAYMENT_STATUSES = ["UNPAID", "PAID", "REFUND_REQUIRED", "REFUNDED"
 export const paymentStatusSchema = z.enum(PAYMENT_STATUSES);
 export type PaymentStatus = z.infer<typeof paymentStatusSchema>;
 
-export const paymentMethodSchema = z.enum(["COD", "VIETQR"]);
+export const PAYMENT_METHODS = ["COD", "VIETQR"] as const;
+export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
 
 /** A cancel reason is stored in `order_status_history.note` (ADR 0025 D7). */

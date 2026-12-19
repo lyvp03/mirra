@@ -98,7 +98,7 @@ describe("the customers A08 (C9 WADM-01)", () => {
     fireEvent.click(screen.getByRole("button", { name: t.lock }));
     const dialog = await screen.findByRole("dialog", { name: t.lockTitle });
     fireEvent.click(within(dialog).getByRole("button", { name: t.lockConfirm }));
-    expect(await within(dialog).findByText(vi_.admin.validation.reasonRequired)).toBeInTheDocument();
+    expect(await within(dialog).findByText(vi_.admin.validation.reasonEmpty)).toBeInTheDocument();
     expect(core.count(`POST /admin/customers/${CUSTOMER_ID}/lock`)).toBe(0);
 
     fireEvent.change(within(dialog).getByRole("textbox", { name: t.reason }), { target: { value: "Bom hàng 3 lần" } });
@@ -139,6 +139,8 @@ describe("the customers A08 (C9 WADM-01)", () => {
     const core = fakeCore({ ...signedInRoutes(STAFF), [DETAIL]: () => problem(404, "NOT_FOUND") });
     renderApp(<CustomerDetailScreen id={CUSTOMER_ID} />, core);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(vi_.errors.NOT_FOUND);
+    expect(await screen.findByText(vi_.errors.NOT_FOUND)).toBeInTheDocument();
+    // Asking again would not bring the customer back.
+    expect(screen.queryByRole("button", { name: vi_.admin.retry })).not.toBeInTheDocument();
   });
 });

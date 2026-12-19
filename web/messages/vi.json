@@ -21,7 +21,10 @@
     },
     "support": "Hỗ trợ khách hàng",
     "faqLink": "Câu hỏi thường gặp",
-    "policiesLink": "Chính sách"
+    "policiesLink": "Chính sách",
+    "notice": {
+      "staffOnly": "Trang quản trị chỉ dành cho nhân viên Mirra."
+    }
   },
   "home": {
     "hero": {
@@ -850,7 +853,14 @@
       "empty": "Không có đơn nào.",
       "emptyFiltered": "Không có đơn nào khớp bộ lọc.",
       "open": "Mở",
-      "openOf": "Mở đơn {code}"
+      "openOf": "Mở đơn {code}",
+      "filters": "Lọc theo thanh toán và ngày đặt",
+      "paymentStatus": "Tình trạng thanh toán",
+      "paymentMethod": "Hình thức",
+      "from": "Đặt từ ngày",
+      "to": "Đến ngày",
+      "filter": "Lọc",
+      "clearFilters": "Bỏ lọc"
     },
     "order": {
       "title": "Đơn #{code}",
@@ -992,7 +1002,10 @@
       "hidden": "Sản phẩm ẩn",
       "ledger": "Sổ kho",
       "ledgerOf": "Sổ kho của {sku}",
-      "noteRequiredLabel": "Ghi chú (bắt buộc với điều chỉnh)"
+      "noteRequiredLabel": "Ghi chú (bắt buộc với điều chỉnh)",
+      "lowCount": "SKU sắp hết hoặc đã hết",
+      "category": "Danh mục",
+      "allCategories": "Tất cả danh mục"
     },
     "validation": {
       "trackingRequired": "Bạn nhập mã vận đơn.",
@@ -1006,7 +1019,8 @@
       "deltaInvalid": "Số lượng là số nguyên khác 0.",
       "receiveNegative": "Nhập kho phải là số dương.",
       "stockNegative": "Tồn sau điều chỉnh không được âm.",
-      "noteRequired": "Điều chỉnh cần ghi chú lý do."
+      "noteRequired": "Điều chỉnh cần ghi chú lý do.",
+      "reasonEmpty": "Bạn nhập lý do."
     },
     "ledger": "Sổ kho",
     "ledgerList": {
@@ -1035,7 +1049,8 @@
         "RETURNED": "Hoàn hàng"
       },
       "system": "Hệ thống",
-      "empty": "Chưa có dòng nào."
+      "empty": "Chưa có dòng nào.",
+      "oneVariant": "Đang xem một SKU"
     },
     "productsNav": "Sản phẩm",
     "faqsNav": "FAQ & chính sách",
@@ -1450,7 +1465,8 @@
       "langfuse": "Mở trong Langfuse ↗",
       "spansOf": "Các bước của trace {id}",
       "latency": "{ms} ms",
-      "tokens": "{input} → {output} token"
+      "tokens": "{input} → {output} token",
+      "showingAll": "Đang hiển thị tất cả hội thoại."
     },
     "customersNav": "Khách hàng",
     "staffNav": "Nhân viên",
@@ -1582,7 +1598,7 @@
         "last-month": "Tháng trước",
         "custom": "Tùy chọn"
       },
-      "invalidPeriod": "Khoảng thời gian cần từ 1 đến {max} ngày, ngày bắt đầu không sau ngày kết thúc. Đang hiển thị tháng này.",
+      "invalidPeriod": "Khoảng thời gian cần từ 1 đến {max} ngày, ngày bắt đầu không sau ngày kết thúc.",
       "customPeriod": "Chọn khoảng thời gian",
       "from": "Từ ngày",
       "to": "Đến ngày",
@@ -1658,7 +1674,8 @@
         "STAFF": "Nhân viên",
         "ADMIN": "Admin"
       },
-      "day": "{day}/{month}"
+      "day": "{day}/{month}",
+      "showingThisMonth": "Đang hiển thị tháng này."
     },
     "settings": {
       "title": "Cấu hình",
@@ -1832,6 +1849,19 @@
       "show": "Hiện",
       "hideOf": "Ẩn đánh giá của {name}",
       "showOf": "Hiện đánh giá của {name}"
+    },
+    "deliverDialog": {
+      "title": "Đơn #{code} đã giao thành công?",
+      "text": "Đơn chuyển sang Đã giao. Thao tác này không hoàn tác được.",
+      "textCod": "Đơn chuyển sang Đã giao và khoản COD được ghi là Đã thanh toán. Thao tác này không hoàn tác được.",
+      "submit": "Xác nhận đã giao",
+      "submitting": "Đang cập nhật…"
+    },
+    "returnDialog": {
+      "title": "Đã nhận lại hàng của đơn #{code}?",
+      "text": "Đơn chuyển sang Đã hoàn về và số lượng được cộng lại vào tồn kho. Thao tác này không hoàn tác được.",
+      "submit": "Xác nhận đã hoàn hàng",
+      "submitting": "Đang cập nhật…"
     }
   },
   "tryon": {

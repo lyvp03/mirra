@@ -14,7 +14,7 @@ export function Banner({ tone, children }: { tone: keyof typeof TONES; children:
       role={tone === "danger" ? "alert" : "status"}
       // A refused form moves the focus here (`useShowProblem`).
       tabIndex={tone === "danger" ? -1 : undefined}
-      className={cn("px-4 py-3 text-small", TONES[tone])}
+      className={cn("px-4 py-3 text-small wrap-anywhere", TONES[tone])}
     >
       {children}
     </div>

@@ -75,6 +75,11 @@ export const reasonSchema = z.object({
   reason: required(REASON_MAX, "reasonRequired", "reasonTooLong"),
 });
 
+/** The same where there is nothing to choose from: a failed delivery, a lock. */
+export const typedReasonSchema = z.object({
+  reason: required(REASON_MAX, "reasonEmpty", "reasonTooLong"),
+});
+
 /** `POST .../confirm` of a guest's COD order: the call must have been made (BR13). */
 export const phoneCheckSchema = z.object({
   phone_call_checked: z.boolean().refine((checked) => checked, message("phoneCheckRequired")),

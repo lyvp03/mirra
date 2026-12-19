@@ -131,6 +131,8 @@ test("WADM-E1: Staff confirm, ship and deliver an order from the list", async ({
   // Staff may not cancel a shipping order (B6 3-3-1): core did not offer it, so there is no button.
   await expect(page.getByRole("button", { name: t.actions.cancel })).toHaveCount(0);
   await page.getByRole("button", { name: t.actions.deliver }).click();
+  expect(core.count(`POST /admin/orders/${ORDER_ID}/deliver`)).toBe(0);
+  await dialog(page).getByRole("button", { name: t.deliverDialog.submit }).click();
   await expect(page.getByText(t.order.noActions)).toBeVisible();
   await expect(page.getByText("COD · Đã thanh toán").first()).toBeVisible();
   expect(core.unexpected).toEqual([]);
@@ -217,10 +219,25 @@ test("WADM-E4: Staff receive stock for a low SKU, never below zero", async ({ pa
   await expect(page.getByRole("table", { name: t.ledgerList.table }).getByText("-1")).toBeVisible();
 });
 
+test("WADM-E6: the ledger from the menu shows every variant", async ({ page }) => {
+  const { core } = await staff(page);
+  await page.setViewportSize({ width: 1024, height: 768 }); // the narrowest supported (D12)
+
+  await page.goto("/admin/orders?payment_status=UNPAID");
+  await expect(page.getByRole("table", { name: t.ordersList.table })).toBeVisible();
+  expect(await sidewaysOverflow(page)).toBe(0);
+  await page.getByRole("navigation", { name: t.nav }).getByRole("link", { name: t.ledger }).click();
+
+  await expect(page).toHaveURL("/admin/inventory/ledger");
+  await expect(page.getByRole("table", { name: t.ledgerList.table }).getByText("-1")).toBeVisible();
+  expect(core.calls.find((call) => call.route === "GET /admin/inventory/ledger")?.query).toBe("?page=1&page_size=20");
+});
+
 test("WADM-E5: a Customer is sent to the shop, a guest to the sign-in screen", async ({ page }) => {
   const core = await mockCore(page, true); // the default user is a Customer
   await page.goto("/admin/orders");
   await expect(page).toHaveURL("/");
+  await expect(page.getByText(vi.shop.notice.staffOnly)).toBeVisible();
   expect(core.calls.some((call) => call.route.startsWith("GET /admin"))).toBe(false);
 
   core.signedIn = false;

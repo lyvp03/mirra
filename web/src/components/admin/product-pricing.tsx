@@ -103,7 +103,7 @@ export function TryOnSection({ product }: { product: AdminProduct }) {
         <p id={`${id}-reason`} className="text-small text-muted">
           {t("accessory", { category: product.category.name })}
         </p>
-      ) : missing.length ? (
+      ) : missing.length && !refusal ? (
         <p className="text-small text-warning">{t("missing", { colors: missing.join(", ") })}</p>
       ) : null}
       {done ? <Banner tone="info">{done}</Banner> : null}
