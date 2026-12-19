@@ -36,7 +36,7 @@ export function TryOnEntry({ item, enabled }: { item: TryOnItem; enabled: boolea
     >
       <div className="flex items-center gap-2">
         <Badge tone="ai">{t("badge")}</Badge>
-        <h2 id="tryon-entry-title" className="text-small font-semibold">
+        <h2 id="tryon-entry-title" className="text-small font-medium">
           {t("title")}
         </h2>
       </div>

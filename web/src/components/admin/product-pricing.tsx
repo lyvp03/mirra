@@ -154,7 +154,7 @@ export function PricingSection({ product, admin }: { product: AdminProduct; admi
         </dl>
       )}
       <div className="flex flex-col gap-2 border-t border-border pt-4">
-        <h3 className="text-small font-semibold">{t("visibility")}</h3>
+        <h3 className="text-small font-medium">{t("visibility")}</h3>
         <p className="text-small">{published ? t("published") : t("hidden")}</p>
         {hint ? <p className="text-small text-warning">{hint}</p> : null}
         {product.price !== null ? (

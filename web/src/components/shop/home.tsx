@@ -17,7 +17,7 @@ export function Hero({ photos }: { photos: ProductImage[] }) {
   return (
     <section className="-mx-4 grid bg-image md:-mx-9 md:grid-cols-2 lg:grid-cols-[2fr_3fr]">
       <div className="order-last flex flex-col items-start justify-end gap-3 px-4 py-6 md:order-none md:p-9">
-        <p className="text-caption font-medium tracking-wider uppercase">{t("eyebrow")}</p>
+        <p className="text-small font-medium tracking-wider uppercase">{t("eyebrow")}</p>
         <h1 className="text-hero-mobile uppercase md:text-hero">{t("title")}</h1>
         <p className="max-w-md">{t("text")}</p>
         <Button asChild className="mt-2">

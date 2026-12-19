@@ -181,7 +181,7 @@ function OrderCard({ order }: { order: OrderSummary }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-small">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="text-body font-semibold">{name}</h2>
+          <h2 className="text-body font-medium">{name}</h2>
           <OrderStatusBadge status={order.status} />
           <PaymentBadge method={order.payment.method} status={order.payment.status} />
         </div>

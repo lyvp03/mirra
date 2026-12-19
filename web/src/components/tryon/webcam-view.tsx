@@ -424,7 +424,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
             onColor={(index, color) => setColors({ ...colors, [index]: color })}
           />
           <section className="flex flex-col gap-1 text-small">
-            <h3 className="font-semibold">{t("howTitle")}</h3>
+            <h3 className="font-medium">{t("howTitle")}</h3>
             <p className="text-muted">{t("how", { seconds: seconds ?? 20 })}</p>
           </section>
 

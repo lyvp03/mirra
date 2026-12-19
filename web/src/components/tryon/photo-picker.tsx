@@ -99,7 +99,7 @@ export function PhotoPicker({
 
   return (
     <section aria-labelledby={`${inputId}-title`} className="flex flex-col gap-3">
-      <h3 id={`${inputId}-title`} className="text-small font-semibold">
+      <h3 id={`${inputId}-title`} className="text-small font-medium">
         {t("title")}
       </h3>
       {photos.error ? (

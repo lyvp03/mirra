@@ -175,7 +175,7 @@ function AddressCard({
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 text-body font-semibold wrap-anywhere">{name}</h2>
+        <h2 className="min-w-0 text-body font-medium wrap-anywhere">{name}</h2>
         {address.is_default ? (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-badge bg-success-soft px-2 py-0.5 text-caption text-success">
             <span aria-hidden className="size-1.5 rounded-full bg-success" />

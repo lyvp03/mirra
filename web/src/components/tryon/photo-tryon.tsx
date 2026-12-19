@@ -277,7 +277,7 @@ export function GarmentList({
   const t = useTranslations("tryon.box");
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-small font-semibold">{t("product")}</h3>
+      <h3 className="text-small font-medium">{t("product")}</h3>
       <ul className="flex flex-col gap-3">
         {garments.map((garment, index) => {
           const color = colorOf(index);

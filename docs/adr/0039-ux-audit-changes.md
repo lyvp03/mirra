@@ -18,11 +18,15 @@
 5. **Type scale (F14, F28).** `micro` 11 to 12 px and `caption` 12 to 13 px. Errors, hints, warnings and
    explanations use `small` (14 px) instead of `caption`. On the product page the name is `title` (28 px on a
    desktop), the price `section` (24 px) and the breadcrumb `small`.
-6. **Size chart (S04b)** opens as a centred dialog and the gallery shows one photo at a time: see ADR 0037.
+6. **Weight rule (F30).** Headings (`h1`-`h3`, dialog titles) are medium (500), as `globals.css` sets them; no
+   heading carries `font-semibold`. Semibold is for figures (prices, totals, codes, stock), small badges, the
+   active tab and uppercase labels.
+7. **Home page (F28).** The small label above the hero title is `small` (14 px), so the page has one step less
+   next to the 12 px promo bar.
+8. **Size chart (S04b)** opens as a centred dialog and the gallery shows one photo at a time: see ADR 0037.
 
 ## Consequences
 
 - B8 names `micro` as 11 px and `caption` as 12 px; the web now differs by one pixel each.
-- Not done yet: fewer type steps on the home page (F28) and a rule for `font-semibold` (F30).
 - The promo bar keeps running under `prefers-reduced-motion` (ADR 0034 stands); it now also pauses on focus
   and while a finger is held on it.

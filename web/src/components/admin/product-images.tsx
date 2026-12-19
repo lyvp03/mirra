@@ -128,7 +128,7 @@ function Group({
   const title = group.color === null ? t("groupAll") : t("group", { color: group.color });
   return (
     <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 border-t border-border pt-4">
-      <h3 id={`${id}-title`} className="flex items-center gap-2 text-small font-semibold">
+      <h3 id={`${id}-title`} className="flex items-center gap-2 text-small font-medium">
         {group.hex ? <span aria-hidden className="inline-block size-4 border border-border" style={{ backgroundColor: group.hex }} /> : null}
         {title}
       </h3>

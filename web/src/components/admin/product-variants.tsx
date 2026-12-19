@@ -435,7 +435,7 @@ function AddVariants({ product, onDone }: { product: AdminProduct; onDone: (mess
 
   return (
     <form noValidate onSubmit={submit} aria-labelledby={`${id}-title`} className="flex flex-col gap-4 border-t border-border pt-4">
-      <h3 id={`${id}-title`} className="text-small font-semibold">
+      <h3 id={`${id}-title`} className="text-small font-medium">
         {t("helper")}
       </h3>
       {suggestions.length ? (

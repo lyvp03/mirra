@@ -108,7 +108,7 @@ export function ChatPanel({
           M
         </span>
         <div className="min-w-0 flex-1">
-          <Dialog.Title className="text-small font-semibold">{t("title")}</Dialog.Title>
+          <Dialog.Title className="text-small font-medium">{t("title")}</Dialog.Title>
           <Dialog.Description className="text-caption text-muted">
             {t("subtitle")}
           </Dialog.Description>
