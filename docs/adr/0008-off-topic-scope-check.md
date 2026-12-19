@@ -69,6 +69,11 @@ showed (poems), and adding one example per case is a blocklist that never ends.
 - B7 5-6 and 6-3 should describe the scope check in their next revision. B9 has no IDs for it, so
   the tests use OT-01..OT-04.
 
+## Amendment 2026-12-19: gpt-6-luna, C1 without reasoning
+
+OpenAI retired gpt-5-nano (ADR 0006). Both checks run on gpt-6-luna; C1 uses `none`, because the model has no
+`minimal`. The 120 messages were measured again, with the current prompt: see the addendum of the evaluation.
+
 ## Amendment 2026-11-29: staff and admin operations named
 
 The agent evaluation (`docs/eval/2026-11-29-agent-eval-dev-baseline.md`, case ADM-NORMAL-011) showed the scope

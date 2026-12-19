@@ -90,7 +90,7 @@ class OpenAILLMProvider(_CachedProvider):
         self._timeout = timeout
         self._max_retries = max_retries
         self._reasoning_effort = reasoning_effort
-        # Plan D7: the guardrail classifier has 1.5 s, so it reasons "minimal".
+        # Plan D7: the guardrail classifier has 1.5 s, so it does not reason ("none").
         self._effort_by_purpose = dict(reasoning_effort_by_purpose or {})
         self._http = httpx.AsyncClient(limits=httpx.Limits(keepalive_expiry=KEEPALIVE_EXPIRY_S))
 

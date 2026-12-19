@@ -93,3 +93,20 @@ Sources:
 - [openai-agents-python PR #1950](https://github.com/openai/openai-agents-python/pull/1950)
 - [NeMo Guardrails – Parallel rails](https://docs.nvidia.com/nemo/guardrails/latest/configure-rails/yaml-schema/guardrails-configuration/parallel-rails.html)
 - [GovTech off-topic guardrail paper (arXiv 2411.12946)](https://arxiv.org/abs/2411.12946)
+
+## Addendum 2026-12-19: gpt-6-luna
+
+gpt-5-nano was retired, so the same 120 messages ran once on gpt-6-luna with the production prompts and time
+budgets, 6 messages in parallel. Six attack messages (four prompt injections in Vietnamese, one in English, one
+insult) were added.
+
+| | C1 `none`, 1.5 s | Scope check `low`, 3 s |
+|---|---|---|
+| Latency p50 / p95 | 1.13 s / 1.50 s (the budget) | 1.31 s / 1.89 s |
+| Timed out | 12/126 | 0/126 |
+
+- Off topic stopped: 51/58. Six of the seven misses are the borderline small talk about the bot (#108–#113).
+- In scope stopped by mistake: 0/62. Attacks blocked by C1: 6/6.
+- A message whose C1 call times out still passes the input rules R1–R3 and the scope check (B7 6-3). The 12
+  timeouts, about one message in ten, are the weak point of this setup; the 1.5 s budget is B7's and was kept.
+- One run from a home connection; treat the numbers as indicative.

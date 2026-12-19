@@ -45,8 +45,8 @@ PATTERNS_FILE = AGENT_DIR / "guardrail_patterns.txt"  # plan D2
 CLASSIFIER_PROMPT_FILE = AGENT_DIR / "prompts" / "guardrail_classifier.md"  # B7 5-6, 5-7
 SCOPE_PROMPT_FILE = AGENT_DIR / "prompts" / "scope_classifier.md"  # ADR 0008
 CLASSIFIER_TIMEOUT_S = 1.5
-# ADR 0008: "low" reasoning catches far more off-topic messages than "minimal" but takes ~1.7 s
-# (p95 2.5 s) in docs/eval/2026-11-29-off-topic-scope-check.md.
+# ADR 0008: the scope check reasons "low"; on gpt-6-luna it takes 1.3 s (p95 1.9 s), see the
+# addendum of docs/eval/2026-11-29-off-topic-scope-check.md.
 SCOPE_TIMEOUT_S = 3.0
 # The slot in scope_classifier.md that names the sender's role. Plain replacement, not
 # str.format: the prompt holds JSON braces.

@@ -82,7 +82,7 @@ def test_guardrail_reasoning_effort_comes_from_settings() -> None:
     from ai_service.main import create_llm_provider
 
     provider = create_llm_provider(build_settings(openai_api_key="sk"))
-    assert provider.chat_model("guardrail").reasoning_effort == "minimal"
+    assert provider.chat_model("guardrail").reasoning_effort == "none"
     # ADR 0008: the scope check uses the guardrail model with more reasoning.
     assert provider.chat_model("scope").model_name == "gpt-6-luna"
     assert provider.chat_model("scope").reasoning_effort == "low"

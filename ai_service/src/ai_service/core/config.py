@@ -79,10 +79,11 @@ class Settings(BaseSettings):
     # it (ADR 0006, amendment 2026-12-18).
     openai_chat_model: str = "gpt-6-luna"
     openai_guardrail_model: str = "gpt-6-luna"
-    openai_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "low"
-    openai_guardrail_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "minimal"
+    openai_reasoning_effort: Literal["none", "low", "medium", "high"] = "low"
+    # gpt-6-luna refuses "minimal" (400), which would skip the classifier on every message.
+    openai_guardrail_reasoning_effort: Literal["none", "low", "medium", "high"] = "none"
     # ADR 0008: the scope check runs on the guardrail model with its own (3 s) budget.
-    openai_scope_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "low"
+    openai_scope_reasoning_effort: Literal["none", "low", "medium", "high"] = "low"
     gemini_chat_model: str = "gemini-3.5-flash-lite"
     gemini_guardrail_model: str = "gemini-3.5-flash-lite"
 

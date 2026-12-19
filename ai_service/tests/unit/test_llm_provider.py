@@ -78,17 +78,17 @@ def test_openai_missing_key_fails_only_when_a_model_is_needed() -> None:
 
 
 def test_openai_reasoning_effort_per_purpose() -> None:
-    # Plan D7: the classifier has a 1.5 s budget, so it reasons "minimal"; chat keeps "low".
+    # Plan D7: the classifier has a 1.5 s budget, so it does not reason; chat keeps "low".
     from ai_service.adapters.llm import OpenAILLMProvider
 
     provider = OpenAILLMProvider(
         "sk-test",
         OPENAI_MODELS,
         reasoning_effort="low",
-        reasoning_effort_by_purpose={"guardrail": "minimal"},
+        reasoning_effort_by_purpose={"guardrail": "none"},
     )
     assert provider.chat_model("chat").reasoning_effort == "low"
-    assert provider.chat_model("guardrail").reasoning_effort == "minimal"
+    assert provider.chat_model("guardrail").reasoning_effort == "none"
 
 
 def test_openai_models_share_one_keep_alive_client() -> None:

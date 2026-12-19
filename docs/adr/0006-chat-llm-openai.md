@@ -46,8 +46,12 @@ through `.text`, never `str(message.content)`.
 OpenAI retired `gpt-5-nano`: calls answer 404 "has been deprecated". The guardrail classifier and the scope check
 (ADR 0008) let a message through when their model fails, so both were silently skipped. Owner decision:
 **`OPENAI_GUARDRAIL_MODEL=gpt-6-luna`**, the chat model, already priced and evaluated; a guardrail call costs about
-$0.10 / $0.50 per 1M tokens instead of $0.05 / $0.40. Reasoning efforts and time budgets are unchanged; their
-latency and block rate on the new model still have to be measured. There is no cheaper fallback any more.
+$0.10 / $0.50 per 1M tokens instead of $0.05 / $0.40. There is no cheaper fallback any more.
+
+The classifier's reasoning effort moves from `minimal` to **`none`**: `gpt-6-luna` answers 400 to `minimal`, so the
+classifier would have been skipped on every message. The scope check keeps `low`, and both time budgets stay.
+Measured on 2026-12-19 (addendum of `docs/eval/2026-11-29-off-topic-scope-check.md`): 51/58 off-topic messages
+redirected, 0/62 in-scope messages stopped, 6/6 attacks blocked.
 
 ## Alternatives rejected
 
