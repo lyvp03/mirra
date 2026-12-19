@@ -196,6 +196,10 @@ async def seed(settings: Settings, archive: Path, admin_units: Path = DEFAULT_AD
 
 
 async def seed_demo(settings: Settings) -> None:
+    """Invented orders and reviews never go into a real shop: they would count as revenue and
+    as ratings (ADR 0038)."""
+    if settings.env == "prod":
+        raise RuntimeError("seed-demo is for development only; ENV is prod (or not set)")
     engine = create_engine(settings)
     instrument_engine(engine)
     try:

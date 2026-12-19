@@ -22,6 +22,7 @@
      payment, one status-history row), and a review on about half of the lines, weighted towards 4 and 5 stars;
    - is idempotent: the real order code is `yymmdd` plus 4 digits and never starts with `88`, so a second run finds
      those orders and adds nothing;
+   - refuses to run when `ENV` is `prod`, which is also the value of an unset `ENV` (exit code 2, nothing written);
    - needs the products and the wards (`workers seed`) to be there first, and says so when they are not.
 
 ## Consequences
