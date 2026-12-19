@@ -32,6 +32,8 @@ class SearchHit:
 class SearchFilters:
     # Category, price and stock are filtered by core on fresh data (plan D3).
     source_type: SourceType = SourceType.PRODUCT
+    # Rank only these documents: the ones core kept (ADR 0036). None: all of them.
+    source_ids: frozenset[UUID] | None = None
 
 
 class ProductSearch(Protocol):

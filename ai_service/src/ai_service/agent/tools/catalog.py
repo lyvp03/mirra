@@ -17,7 +17,10 @@ from ai_service.domain.cards import ProductCardItem, ProductsCard, ToolResult
 from ai_service.domain.guardrail import free_text
 from ai_service.domain.search import ProductSearch, SearchFilters, SourceType
 
-SEMANTIC_CANDIDATES = 30  # B7 4-5: top 30 search_documents, then core filters
+SEMANTIC_CANDIDATES = 30  # B7 4-5: without filters, the top 30 search_documents
+# ADR 0036: with filters core lists what passes them, page by page, and the index ranks that.
+FILTERED_PAGE_SIZE = 100  # core's largest page
+FILTERED_MAX_PAGES = 5
 FAQ_TOP_K = 3
 DESCRIPTION_CHARS = 200
 SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
@@ -164,8 +167,11 @@ class SearchProductsTool(CoreBackedTool):
 
     async def run(self, args: BaseModel, runtime: ToolRuntime) -> ToolResult:
         assert isinstance(args, SearchProductsArgs)
-        params = {**args.core_filters(), "in_stock": "true"}
-        if args.query.strip():
+        filters = args.core_filters()
+        params = {**filters, "in_stock": "true"}
+        if args.query.strip() and filters:
+            products = await self._filter_then_rank(args, params, runtime)
+        elif args.query.strip():
             hits = await self._search.search(
                 args.query, SearchFilters(SourceType.PRODUCT), SEMANTIC_CANDIDATES
             )
@@ -187,6 +193,28 @@ class SearchProductsTool(CoreBackedTool):
             content="\n".join(describe(p) for p in products),
             card=ProductsCard(items=[card_item(p) for p in products]),
         )
+
+    async def _filter_then_rank(
+        self, args: SearchProductsArgs, params: dict[str, str], runtime: ToolRuntime
+    ) -> list[dict[str, Any]]:
+        """Everything core's filters keep, the closest to the query first (ADR 0036)."""
+        products: list[dict[str, Any]] = []
+        for page in range(1, FILTERED_MAX_PAGES + 1):
+            paging = {"page_size": str(FILTERED_PAGE_SIZE), "page": str(page)}
+            listed = await self._get_products({**params, **paging}, runtime)
+            products += listed
+            if len(listed) < FILTERED_PAGE_SIZE:
+                break
+        if len(products) < 2:
+            return products  # nothing to rank: save the embedding
+        kept = frozenset(UUID(p["id"]) for p in products)
+        hits = await self._search.search(
+            args.query, SearchFilters(SourceType.PRODUCT, kept), args.limit
+        )
+        rank = {hit.source_id: n for n, hit in enumerate(hits)}
+        # A product the index does not have (yet) still passes the filters: it goes last.
+        products.sort(key=lambda p: rank.get(UUID(p["id"]), len(rank)))
+        return products
 
     async def _get_products(
         self, params: dict[str, str], runtime: ToolRuntime

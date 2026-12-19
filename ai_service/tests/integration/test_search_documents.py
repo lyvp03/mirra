@@ -12,7 +12,7 @@ from sqlalchemy import cast, literal, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from ai_service.domain.search import SourceType
+from ai_service.domain.search import SearchFilters, SourceType
 from ai_service.models.search_document import EMBEDDING_DIMENSIONS, SearchDocument
 from ai_service.repositories.search_document import SearchDocumentRepository
 from tests.integration.conftest import alembic_config
@@ -161,9 +161,9 @@ async def test_kn09_nearest_orders_by_cosine_and_filters(
 
     async with sessionmaker() as session:
         repo = SearchDocumentRepository(session)
-        hits = await repo.nearest(axis(1, 1.0), k=10, source_type=SourceType.PRODUCT)
-        top_two = await repo.nearest(axis(1, 1.0), k=2, source_type=SourceType.PRODUCT)
-        faq_hits = await repo.nearest(axis(1, 1.0), k=10, source_type=SourceType.FAQ)
+        hits = await repo.nearest(axis(1, 1.0), k=10, filters=SearchFilters(SourceType.PRODUCT))
+        top_two = await repo.nearest(axis(1, 1.0), k=2, filters=SearchFilters(SourceType.PRODUCT))
+        faq_hits = await repo.nearest(axis(1, 1.0), k=10, filters=SearchFilters(SourceType.FAQ))
 
     assert [h.content for h in hits] == ["best", "good", "weak"]
     assert hits[0].source_id == best.source_id

@@ -139,6 +139,12 @@ async def test_kn15_search_ranks_the_lexically_closest_product_first(service, co
     assert all(h.source_type is SourceType.PRODUCT for h in hits)
     assert hits[0].score > hits[1].score
 
+    # ADR 0036: ranked among the given products only, and all of those come back.
+    others = frozenset({DRESS_ID, hits[1].source_id})
+    ranked = await service.search(query, SearchFilters(source_ids=others), k=8)
+    assert {h.source_id for h in ranked} == others
+    assert await service.search(query, SearchFilters(source_ids=frozenset()), k=8) == []
+
     policy = core.store.faqs[str(RETURNS_FAQ_ID)]["answer"][:300]
     faq_hits = await service.search(policy, SearchFilters(source_type=SourceType.FAQ), k=3)
     assert faq_hits[0].source_id == RETURNS_FAQ_ID

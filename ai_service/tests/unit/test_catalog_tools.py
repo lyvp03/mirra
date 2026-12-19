@@ -9,6 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from ai_service.agent.state import AgentContext
+from ai_service.agent.tools import catalog
 from ai_service.agent.tools.base import ToolRuntime
 from ai_service.agent.tools.catalog import (
     FaqPolicyArgs,
@@ -41,7 +42,8 @@ class StubSearch:
 
     async def search(self, query: str, filters: SearchFilters, k: int) -> list[SearchHit]:
         self.calls.append((query, filters, k))
-        return self.hits
+        kept = filters.source_ids
+        return [h for h in self.hits if kept is None or h.source_id in kept][:k]
 
 
 @pytest.fixture
@@ -111,14 +113,47 @@ async def test_as04_semantic_order_is_kept_after_core_filtering(core, runtime) -
 
 
 async def test_as04_filters_and_limit_are_applied(core, runtime) -> None:
-    tool = SearchProductsTool(core, StubSearch([PANTS, DRESS, SKIRT]))
-    dress_args = SearchProductsArgs(query="đầm", category="dam-vay-lien")
+    search = StubSearch([PANTS, DRESS, SKIRT])
+    tool = SearchProductsTool(core, search)
+    dress_args = SearchProductsArgs(query="đầm", category="dam-vay-lien", limit=8)
     only_dresses = await tool.run(dress_args, runtime)
-    assert [i.slug for i in only_dresses.card.items] == ["lily-mini-dress"]
+    slugs = [i.slug for i in only_dresses.card.items]
+    assert slugs[0] == "lily-mini-dress"  # the only dress the index knows
+    assert len(slugs) > 1  # the others pass the filter too: they follow, they are not lost
+    assert all(core.store.slugs[s]["category"] == "dam-vay-lien" for s in slugs)
     assert last_query(core)["category"] == ["dam-vay-lien"]
+    assert core.calls[-1][2] == "customer-token"  # BR17: the user's own token
 
     first_only = await tool.run(SearchProductsArgs(query="đồ", limit=1), runtime)
     assert [i.slug for i in first_only.card.items] == ["aurelia-pants"]
+
+
+async def test_as04_filters_come_before_the_ranking(core, runtime) -> None:
+    # ADR 0036: 30 closer products of other kinds must not push the only match out.
+    search = StubSearch([*(uuid4() for _ in range(30)), SKIRT, DRESS])
+    args = SearchProductsArgs(query="đồ dưới 1 triệu", price_max=1_000_000, limit=2)
+    result = await SearchProductsTool(core, search).run(args, runtime)
+
+    assert [i.slug for i in result.card.items] == ["florence-skirt", "lily-mini-dress"]
+    [(query, filters, k)] = search.calls
+    assert (query, k) == ("đồ dưới 1 triệu", 2)
+    assert {SKIRT, DRESS} <= filters.source_ids
+    assert "ids" not in last_query(core)
+
+
+async def test_as04_every_page_of_core_is_ranked(core, runtime, monkeypatch) -> None:
+    monkeypatch.setattr(catalog, "FILTERED_PAGE_SIZE", 3)
+    search = StubSearch([DRESS])
+    args = SearchProductsArgs(query="đầm", category="dam-vay-lien", limit=1)
+    result = await SearchProductsTool(core, search).run(args, runtime)
+
+    total = sum(
+        p["category"] == "dam-vay-lien" and p["status"] == "PUBLISHED"
+        for p in core.store.products.values()
+    )
+    assert total > 3
+    assert len(search.calls[0][1].source_ids) == total
+    assert [i.slug for i in result.card.items] == ["lily-mini-dress"]
 
 
 async def test_as04_on_sale_and_try_on_go_to_core(core, runtime) -> None:
@@ -127,7 +162,7 @@ async def test_as04_on_sale_and_try_on_go_to_core(core, runtime) -> None:
 
     on_sale = await tool.run(SearchProductsArgs(query="đồ giảm giá", on_sale=True), runtime)
 
-    assert [i.slug for i in on_sale.card.items] == ["florence-skirt"]
+    assert on_sale.card.items[0].slug == "florence-skirt"  # the closest of those on sale
     assert last_query(core)["on_sale"] == ["true"]
     assert all(i.sale_price is not None for i in on_sale.card.items)
 
@@ -139,7 +174,12 @@ async def test_as04_on_sale_and_try_on_go_to_core(core, runtime) -> None:
 
 async def test_as04_out_of_stock_colour_is_not_returned(core, runtime) -> None:
     tool = SearchProductsTool(core, StubSearch([ADELE]))
-    result = await tool.run(SearchProductsArgs(query="đầm trắng", color="Trắng"), runtime)
+    args = SearchProductsArgs(query="đầm trắng", color="Trắng", limit=8)
+    result = await tool.run(args, runtime)
+    assert "adele-midi-dress" not in [i.slug for i in result.card.items]
+
+    nothing = SearchProductsArgs(query="đầm trắng", price_max=1)
+    result = await tool.run(nothing, runtime)
     assert result.card is None
     assert "Không tìm thấy" in result.content
 

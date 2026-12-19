@@ -131,9 +131,7 @@ class SearchIndexService:
             return []  # B7: without a query the tool skips the vector step
         [vector] = await self._embed(query, EmbeddingTask.QUERY)
         async with self._uow_factory() as uow:
-            return await SearchDocumentRepository(uow.session).nearest(
-                vector, k, filters.source_type
-            )
+            return await SearchDocumentRepository(uow.session).nearest(vector, k, filters)
 
 
 def _lock_key(source_type: SourceType, id: UUID) -> int:

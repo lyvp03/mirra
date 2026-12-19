@@ -12,7 +12,7 @@ from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ai_service.domain.search import SearchHit, SourceType
+from ai_service.domain.search import SearchFilters, SearchHit, SourceType
 from ai_service.models.search_document import SearchDocument
 
 
@@ -47,15 +47,19 @@ class SearchDocumentRepository:
             )
         )
 
-    async def nearest(
-        self, vector: list[float], k: int, source_type: SourceType
-    ) -> list[SearchHit]:
-        """The k visible documents of `source_type` closest to `vector` by cosine similarity."""
+    async def nearest(self, vector: list[float], k: int, filters: SearchFilters) -> list[SearchHit]:
+        """The k visible documents the filters allow, closest to `vector` by cosine similarity."""
         # pgvector >= 0.8: keep scanning the HNSW graph until k rows pass the WHERE filter, in exact
         # distance order. Without it, a filter can return fewer than k rows. SET LOCAL = this
         # transaction only.
         await self._session.execute(text("SET LOCAL hnsw.iterative_scan = strict_order"))
         distance = SearchDocument.embedding.cosine_distance(vector)
+        wanted = [
+            SearchDocument.source_type == filters.source_type,
+            SearchDocument.visible.is_(True),
+        ]
+        if filters.source_ids is not None:
+            wanted.append(SearchDocument.source_id.in_(filters.source_ids))
         rows = await self._session.execute(
             select(
                 SearchDocument.source_type,
@@ -63,7 +67,7 @@ class SearchDocumentRepository:
                 SearchDocument.content,
                 (1 - distance).label("score"),
             )
-            .where(SearchDocument.source_type == source_type, SearchDocument.visible.is_(True))
+            .where(*wanted)
             .order_by(distance)
             .limit(k)
         )
