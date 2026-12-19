@@ -45,7 +45,7 @@ async def adjust(body: AdjustCmd, user: StaffUser, inventory: Inventory) -> Stoc
 @router.get("/ledger")
 async def ledger(
     inventory: Inventory,
-    variant_id: UUID,
+    variant_id: UUID | None = None,
     date_from: Annotated[date | None, Query(alias="from")] = None,
     date_to: Annotated[date | None, Query(alias="to")] = None,
     page: Annotated[int, Query(ge=1)] = 1,

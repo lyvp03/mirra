@@ -1,6 +1,6 @@
 """STF-07: /admin/inventory (B5 3-3; UC19; plan C7): the stock list with its low-stock flag,
 receipts and adjustments through StockPolicy with their ledger rows, the paged ledger of a
-variant, the roles."""
+variant and of all, the roles."""
 
 from __future__ import annotations
 
@@ -140,10 +140,8 @@ async def test_stf07_an_unknown_variant(checkout: Checkout) -> None:
         checkout, staff, variant_id=str(uuid.uuid4()), delta=1, reason="RECEIVE"
     )
     ledger = await ledger_of(checkout, staff, variant_id=str(uuid.uuid4()))
-    unspecified = await ledger_of(checkout, staff)
 
     assert code(adjusted) == (404, "NOT_FOUND") and code(ledger) == (404, "NOT_FOUND")
-    assert code(unspecified) == (422, "VALIDATION_ERROR")  # variant_id is required
 
 
 async def test_stf07_the_ledger_of_a_variant_newest_first_and_paged(checkout: Checkout) -> None:
@@ -198,6 +196,28 @@ async def test_stf07_the_ledger_of_a_variant_newest_first_and_paged(checkout: Ch
         )
     ).json()
     assert (tomorrow["total"], yesterday_only["total"], whole_day["total"]) == (0, 0, 2)
+
+
+async def test_stf07_the_ledger_of_every_variant(checkout: Checkout) -> None:
+    """The "Sổ kho" entry of the admin menu names no variant."""
+    staff = await checkout.staff()
+    for variant_id, delta in ((KEM_S, 4), (BAG, 1)):
+        received = await adjust(
+            checkout, staff, variant_id=str(variant_id), delta=delta, reason="RECEIVE"
+        )
+        assert received.status_code == 201, received.text
+
+    response = await ledger_of(checkout, staff)
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["total"] == 2
+    assert [(r["variant_id"], r["sku"], r["delta"]) for r in body["items"]] == [
+        (str(BAG), "nora-bag-0", 1),  # newest first
+        (str(KEM_S), "lily-top-1", 4),
+    ]
+    later = str(datetime.now(VIETNAM).date() + timedelta(days=1))
+    assert (await ledger_of(checkout, staff, **{"from": later})).json()["total"] == 0
 
 
 async def test_stf07_customers_and_guests_are_refused(checkout: Checkout) -> None:

@@ -341,20 +341,22 @@ class LedgerRepository(Repository[InventoryLedger]):
 
     async def list_for(
         self,
-        variant_id: UUID,
+        variant_id: UUID | None,
         start: datetime | None,
         end: datetime | None,
         page: int,
         size: int,
-    ) -> tuple[list[tuple[InventoryLedger, str | None, User | None]], int]:
-        """UC19.3: the rows of one variant in a period, newest first, with the order code and
-        the actor when there are any."""
+    ) -> tuple[list[tuple[InventoryLedger, str, str | None, User | None]], int]:
+        """UC19.3: the rows of one variant (of all without one) in a period, newest first, with
+        the SKU, and the order code and the actor when there are any."""
         query = (
-            select(InventoryLedger, Order.code, User)
+            select(InventoryLedger, ProductVariant.sku, Order.code, User)
+            .join(ProductVariant, ProductVariant.id == InventoryLedger.variant_id)
             .outerjoin(Order, Order.id == InventoryLedger.order_id)
             .outerjoin(User, User.id == InventoryLedger.actor_id)
-            .where(InventoryLedger.variant_id == variant_id)
         )
+        if variant_id is not None:
+            query = query.where(InventoryLedger.variant_id == variant_id)
         if start is not None:
             query = query.where(InventoryLedger.created_at >= start)
         if end is not None:
@@ -365,7 +367,7 @@ class LedgerRepository(Repository[InventoryLedger]):
             .offset((page - 1) * size)
             .limit(size)
         )
-        return [(row[0], row[1], row[2]) for row in rows], int(total or 0)
+        return [(row[0], row[1], row[2], row[3]) for row in rows], int(total or 0)
 
 
 def _subtotals():

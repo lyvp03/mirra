@@ -84,14 +84,14 @@ class InventoryService:
 
     async def ledger(
         self,
-        variant_id: UUID,
+        variant_id: UUID | None,
         date_from: date | None,
         date_to: date | None,
         page: int,
         page_size: int,
     ) -> LedgerPage:
-        """UC19.3: the changes of one variant in a period (Vietnam days, both ends included),
-        newest first."""
+        """UC19.3: the changes of one variant, or of all when none is named, in a period
+        (Vietnam days, both ends included), newest first."""
         start = None if date_from is None else datetime.combine(date_from, time(), VIETNAM)
         end = (
             None
@@ -99,8 +99,8 @@ class InventoryService:
             else datetime.combine(date_to, time(), VIETNAM) + timedelta(days=1)
         )
         async with self._uow_factory() as uow:
-            variant = await VariantRepository(uow.session).get(variant_id)
-            if variant is None:
+            variants = VariantRepository(uow.session)
+            if variant_id is not None and await variants.get(variant_id) is None:
                 raise AppError("NOT_FOUND", "No such variant")
             rows, total = await LedgerRepository(uow.session).list_for(
                 variant_id, start, end, page, page_size
@@ -109,8 +109,8 @@ class InventoryService:
                 LedgerRow(
                     id=entry.id,
                     created_at=entry.created_at,
-                    variant_id=variant_id,
-                    sku=variant.sku,
+                    variant_id=entry.variant_id,
+                    sku=sku,
                     delta=entry.delta,
                     reason=entry.reason,
                     order_id=entry.order_id,
@@ -120,7 +120,7 @@ class InventoryService:
                     else LedgerActor(id=actor.id, full_name=actor.full_name),
                     note=entry.note,
                 )
-                for entry, order_code, actor in rows
+                for entry, sku, order_code, actor in rows
             ]
         return LedgerPage(items=items, page=page, page_size=page_size, total=total)
 

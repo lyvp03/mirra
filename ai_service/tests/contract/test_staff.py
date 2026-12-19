@@ -445,6 +445,10 @@ async def test_con19_a_received_delivery_and_its_ledger_row(core, sign_in) -> No
     assert set(ledger["actor"]) == {"id", "full_name"}  # LedgerRow (plan C7, no role)
     assert ledger["actor"]["full_name"] == "Phạm Thị Hoa"
     assert comparable.instant(ledger["created_at"])
+    # Without a variant: the rows of all of them, newest first.
+    everything = await core.request("GET", "/admin/inventory/ledger?page_size=100", staff)
+    assert everything["total"] >= page["total"]
+    assert ledger["id"] in {row["id"] for row in everything["items"]}
     too_far = {"variant_id": RECEIVED, "delta": -1000, "reason": "ADJUST", "note": "Kiểm kê"}
     refusal = core.request("POST", "/admin/inventory/adjustments", staff, too_far)
     assert await refused(refusal) == "INVALID_QUANTITY"
