@@ -157,7 +157,8 @@ class Settings(BaseSettings):
     # Modal Secret `mirra-wearact` (TRYON_GPU_SERVICE_KEY); the browser never sees it.
     selfhost_tryon_url: str = ""
     selfhost_tryon_key: SecretStr = SecretStr("")
-    selfhost_tryon_fps: int = Field(default=20, ge=1, le=30)  # frames the browser sends
+    # frames the browser sends: 30 with tryon_gpu's TAEHV decoder, 20 with Wan's
+    selfhost_tryon_fps: int = Field(default=30, ge=1, le=30)
     # MediaPipe pose model: python scripts/fetch_models.py
     person_model_path: str = ".models/pose_landmarker_lite.task"
 

@@ -29,8 +29,9 @@ logger = logging.getLogger(__name__)
 
 MODEL = "wearact-h100"
 ERROR = "REALTIME_PROVIDER_ERROR"
-# What the browser sends: 832x480 landscape frames, 20 a second (one H100 keeps up with 20).
-FRAME_WIDTH, FRAME_HEIGHT, FRAME_RATE = 832, 480, 20
+# What the browser sends: 832x480 landscape frames, 30 a second. One H100 keeps up with 30 when
+# tryon_gpu decodes with TAEHV (30.5 fps measured), with 20 when it uses Wan's own decoder.
+FRAME_WIDTH, FRAME_HEIGHT, FRAME_RATE = 832, 480, 30
 # tryon_gpu's garment kinds, by the slots of the prompt (domain.webcam.prompt_slots).
 CATEGORIES = {
     ("TOP",): "tops",

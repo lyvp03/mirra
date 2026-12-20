@@ -206,14 +206,13 @@ async def test_sh09_composition_and_price():
         realtime_provider="selfhost",
         selfhost_tryon_url=URL,
         selfhost_tryon_key="k",
-        selfhost_tryon_fps=20,
     )
     subject = create_realtime_provider(settings, None)  # no MinIO needed
     assert isinstance(subject, SelfhostRealtimeProvider)
     session = await SelfhostRealtimeProvider(
         URL, "k", transport=httpx.MockTransport(lambda _: httpx.Response(201, json=SESSION))
     ).create_session(JPEG, 20)
-    assert session.client["fps"] == 20
+    assert session.client["fps"] == 30  # TAEHV keeps an H100 at 30 fps
     await subject.aclose()
     # A unit price, so a session's cost is recorded (ADR 0010).
     assert create_price_table(settings).cost("selfhost:wearact-h100", Feature.WEBCAM, 20) == (
