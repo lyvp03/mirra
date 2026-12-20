@@ -67,9 +67,11 @@ describe("the setting editors (C9 WADM-04)", () => {
   });
 
   it("offers only terms versions the web has a text for", () => {
-    expect(termsVersions()).toEqual(["2026-11", "2026-12"]);
-    expect(newerTerms("2026-11")).toEqual(["2026-12"]);
-    expect(newerTerms("2026-12")).toEqual([]);
+    // 2026-12-modal: the webcam point names Modal, for the self-hosted provider (ADR 0040).
+    expect(termsVersions()).toEqual(["2026-11", "2026-12", "2026-12-modal"]);
+    expect(newerTerms("2026-11")).toEqual(["2026-12", "2026-12-modal"]);
+    expect(newerTerms("2026-12")).toEqual(["2026-12-modal"]);
+    expect(newerTerms("2026-12-modal")).toEqual([]);
   });
 
   it("reads a size chart into a table and back, leaving empty cells out", () => {

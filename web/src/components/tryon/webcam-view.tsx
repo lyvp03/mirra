@@ -42,6 +42,14 @@ export const FIRST_TICK_MS = 5_000;
  * longer for that than Decart needs (ADR 0033).
  */
 export const IKAWN_FIRST_TICK_MS = 60_000;
+/**
+ * Mirra's own GPU (ADR 0040): opening the session already waited for a cold start, and the first
+ * chunk follows in about 2 s; more when the machine has only just loaded the model.
+ */
+export const SELFHOST_FIRST_TICK_MS = 20_000;
+/** How long a cold self-hosted start may take (76 to 86 s measured): the progress bar's length. */
+const SELFHOST_WARM_UP_S = 90;
+const IKAWN_WARM_UP_S = 20;
 
 /** How long the page waits for the first second of the try-on before it calls the connect failed. */
 /** Settles once `element` has a frame of the stream just given to it. */
@@ -52,7 +60,11 @@ export function firstFrame(element: HTMLVideoElement): Promise<void> {
 }
 
 export const firstTickMs = (provider: string) =>
-  provider === "ikawn" ? IKAWN_FIRST_TICK_MS : FIRST_TICK_MS;
+  provider === "ikawn"
+    ? IKAWN_FIRST_TICK_MS
+    : provider === "selfhost"
+      ? SELFHOST_FIRST_TICK_MS
+      : FIRST_TICK_MS;
 /** The page's own cut-off after `max_seconds`, should the provider not stop. */
 export const WALL_GRACE_MS = 5_000;
 
@@ -86,6 +98,14 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   // The provider's client is fetched while the customer still reads the box.
   const preload = availability.data?.available ? availability.data.provider : null;
   useEffect(() => preloadRealtime(preload), [preload]);
+  // A cold self-hosted GPU starts while the customer reads the box (ADR 0040, option C); the
+  // server warms at most once every 2 minutes per customer and only with a session left.
+  const warmed = useRef(false);
+  useEffect(() => {
+    if (preload !== "selfhost" || warmed.current) return;
+    warmed.current = true; // once per opening of the box
+    void api.warmWebcam().catch(() => {});
+  }, [preload, api]);
   const [colors, setColors] = useState<Record<number, string>>({});
   const [phase, setPhase] = useState<Phase>({ name: "intro" });
   const [shots, setShots] = useState(0);
@@ -180,8 +200,10 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   const today = availability.data;
   const blocked = today ? !today.available : false;
   const seconds = today?.session_seconds;
-  // iKawn shows its first frame 15 to 25 s after the start (ADR 0033).
-  const slowStart = today?.provider === "ikawn";
+  // iKawn shows its first frame 15 to 25 s after the start (ADR 0033); Mirra's own GPU may be
+  // loading its model for up to 90 s (ADR 0040).
+  const slowStart = today?.provider === "ikawn" || today?.provider === "selfhost";
+  const coldStart = today?.provider === "selfhost";
 
   async function start() {
     if (untriable) return;
@@ -384,10 +406,17 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
                 role="status"
                 className="absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-foreground/75 px-3 py-2 text-center text-caption text-background"
               >
-                <p>{slowStart ? t("warmingUp") : t("connecting")}</p>
+                <p>
+                  {coldStart ? t("warmingUpGpu") : slowStart ? t("warmingUp") : t("connecting")}
+                </p>
                 {slowStart ? (
                   <div aria-hidden className="h-1 bg-background/30">
-                    <div className="h-full animate-[warm-up_20s_ease-out_forwards] bg-ai motion-reduce:w-1/2 motion-reduce:animate-none" />
+                    <div
+                      className="h-full animate-[warm-up_20s_ease-out_forwards] bg-ai motion-reduce:w-1/2 motion-reduce:animate-none"
+                      style={{
+                        animationDuration: `${coldStart ? SELFHOST_WARM_UP_S : IKAWN_WARM_UP_S}s`,
+                      }}
+                    />
                   </div>
                 ) : null}
               </div>

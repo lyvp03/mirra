@@ -4,7 +4,7 @@
 // end when the page is left, and the way back to the photo try-on. An iKawn Mirror session
 // (ADR 0033) runs through a mocked SDK loader.
 import { act, configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import { ProductView } from "@/components/shop/product-view";
 import { productBySlug } from "@/test/catalog";
@@ -80,6 +80,14 @@ function ikawnSdk() {
     },
   };
 }
+
+// Mirra's own GPU stream (ADR 0040) has its own tests (lib/tryon/selfhost.test.ts); here it stays
+// connecting, as a GPU that is still loading its model.
+type Connect = (...args: unknown[]) => Promise<unknown>;
+const selfhost = vi.hoisted(() => ({ connect: null as unknown as Mock<Connect> }));
+vi.mock("@/lib/tryon/selfhost", () => ({
+  connectSelfhost: (...args: unknown[]) => selfhost.connect(...args),
+}));
 
 const t = vi_.tryon.webcam;
 const order: string[] = [];
@@ -476,5 +484,55 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
     expect(await box.findByText(vi_.errors.WEBCAM_DAILY_LIMIT)).toBeInTheDocument();
     expect(track.stop).toHaveBeenCalled();
     expect(core.count(END)).toBe(0);
+  });
+});
+
+describe("the webcam try-on on Mirra's own GPU (ADR 0040)", () => {
+  const WARM = route("POST", "/webcam/warm");
+  const selfhostAvailability = () =>
+    json(200, { available: true, has_session_today: true, has_budget: true, session_seconds: 20, provider: "selfhost" });
+
+  it("warms the GPU when the box opens and explains a long start", async () => {
+    selfhost.connect = vi.fn<Connect>(() => new Promise(() => {}));
+    const core = show({
+      [route("GET", "/webcam/availability")]: selfhostAvailability,
+      [WARM]: () => json(204),
+      [OPEN]: () =>
+        json(201, {
+          ...session(),
+          provider_session: {
+            provider: "selfhost",
+            model: "wearact-h100",
+            token: "a1b2.1800000140.sig",
+            expires_at: "2027-01-15T08:02:20+00:00",
+            ws_url: "wss://gpu.modal.run/v1/stream?token=a1b2.1800000140.sig",
+            fps: 20,
+            width: 832,
+            height: 480,
+          },
+        }),
+    });
+    const box = await openWebcam();
+    const start = await box.findByRole("button", { name: t.start });
+    // Before the customer starts: the GPU is already starting (option C).
+    await waitFor(() => expect(core.count(WARM)).toBe(1));
+    expect(getUserMedia).not.toHaveBeenCalled();
+
+    fireEvent.click(start);
+    await waitFor(() => expect(selfhost.connect).toHaveBeenCalledTimes(1));
+    expect(selfhost.connect.mock.calls[0][0]).toMatchObject({ provider: "selfhost", fps: 20 });
+    expect(await box.findByText(t.warmingUpGpu)).toBeInTheDocument();
+    expect(box.queryByRole("timer")).not.toBeInTheDocument(); // the wait is not session time
+  });
+
+  it("warms nothing for a provider that starts at once", async () => {
+    const core = show({ [WARM]: () => json(204) });
+    const box = await openWebcam();
+    await box.findByRole("button", { name: t.start });
+    expect(core.count(WARM)).toBe(0);
+  });
+
+  it("waits 20 s for the first frame once the session is open", () => {
+    expect(firstTickMs("selfhost")).toBe(20_000);
   });
 });

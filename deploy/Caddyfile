@@ -33,9 +33,10 @@
 	# try-on results come from the media host. The webcam try-on runs on the provider ai-service
 	# picks: iKawn Mirror loads its SDK from api.ikawn.com, calls its API there and streams over
 	# LiveKit Cloud (*.livekit.cloud, https and wss); Decart, still selectable, streams to its own
-	# hosts. To enforce it, set CSP_HEADER=Content-Security-Policy in infra.env and restart caddy:
+	# hosts; Mirra's own WearAct streams to its Modal app over wss://*.modal.run (ADR 0040).
+	# To enforce it, set CSP_HEADER=Content-Security-Policy in infra.env and restart caddy:
 	#   header Content-Security-Policy "default-src 'self'; ..."
-	header {$CSP_HEADER:Content-Security-Policy-Report-Only} "default-src 'self'; script-src 'self' 'unsafe-inline' https://api.ikawn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://media.{$DOMAIN}; media-src 'self' blob: https://media.{$DOMAIN}; font-src 'self' data:; connect-src 'self' https://media.{$DOMAIN} https://api.ikawn.com wss://api.ikawn.com https://*.livekit.cloud wss://*.livekit.cloud https://api.decart.ai wss://api.decart.ai https://lk.decart.ai wss://lk.decart.ai https://*.lkc.decart.ai wss://*.lkc.decart.ai; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	header {$CSP_HEADER:Content-Security-Policy-Report-Only} "default-src 'self'; script-src 'self' 'unsafe-inline' https://api.ikawn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://media.{$DOMAIN}; media-src 'self' blob: https://media.{$DOMAIN}; font-src 'self' data:; connect-src 'self' https://media.{$DOMAIN} https://api.ikawn.com wss://api.ikawn.com https://*.livekit.cloud wss://*.livekit.cloud https://api.decart.ai wss://api.decart.ai https://lk.decart.ai wss://lk.decart.ai https://*.lkc.decart.ai wss://*.lkc.decart.ai https://*.modal.run wss://*.modal.run; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 	header X-Frame-Options "DENY"
 
 	# Product photos and try-on uploads (UC12, UC28). Larger bodies get 413 here.

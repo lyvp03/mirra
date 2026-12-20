@@ -1,10 +1,11 @@
-// The live camera try-on (S22, UC33; ADR 0023, 0033, plan C10 rules 11–14). ai-service picks the
-// provider and hands out what the browser connects with (`provider_session`): iKawn Mirror's
-// scoped session (ADR 0033), Decart's short-lived client token, or the fake of the development
-// app; each carries the garment picture. A provider's SDK is loaded only when one of its sessions
+// The live camera try-on (S22, UC33; ADR 0023, 0033, 0040, plan C10 rules 11–14). ai-service
+// picks the provider and hands out what the browser connects with (`provider_session`): iKawn
+// Mirror's scoped session (ADR 0033), Decart's short-lived client token, the WebSocket of Mirra's
+// own WearAct service (ADR 0040, `./selfhost`), or the fake of the development app. A provider's SDK is loaded only when one of its sessions
 // starts, so no shop page carries it: Decart's from npm, iKawn's from iKawn's own host.
 import { loadMirrorSdk, type MirrorSdkLoader } from "./ikawn-sdk";
 import type { ProviderSession } from "./schemas";
+import { connectSelfhost } from "./selfhost";
 
 export type RealtimeHandlers = {
   /**
@@ -36,6 +37,8 @@ export const connectRealtime: RealtimeConnector = (session, camera, handlers) =>
       return connectIkawn(session, camera, handlers);
     case "decart":
       return connectDecart(session, camera, handlers);
+    case "selfhost":
+      return connectSelfhost(session, camera, handlers);
   }
 };
 

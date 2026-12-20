@@ -1979,6 +1979,18 @@
         "delete": "Bạn có thể xóa ảnh của mình bất cứ lúc nào trong mục “Ảnh của tôi” (Tài khoản → Thử đồ của tôi); các kết quả tạo từ ảnh đó bị xóa theo.",
         "request": "Bạn có thể yêu cầu xóa toàn bộ dữ liệu thử đồ bằng cách gửi email cho Mirra từ địa chỉ email của tài khoản.",
         "ownPhoto": "Nên dùng ảnh của chính bạn. Không tải ảnh người khác khi chưa được họ đồng ý."
+      },
+      "2026-12-modal": {
+        "intro": "Để tạo ảnh thử đồ, Mirra cần xử lý ảnh bạn tải lên. Trước khi tiếp tục, bạn đọc và đồng ý với các điều sau:",
+        "purpose": "Ảnh của bạn chỉ dùng để tạo kết quả thử đồ cho chính bạn, không dùng cho mục đích khác.",
+        "moderation": "Khi bạn tải ảnh lên, Mirra gửi ảnh tới dịch vụ kiểm duyệt của OpenAI để kiểm tra nội dung nhạy cảm trước khi dùng.",
+        "photos": "Ảnh và video thử đồ do FASHN tạo: Mirra gửi ảnh của bạn và ảnh sản phẩm tới FASHN, và FASHN có thể giữ bản sao trên máy chủ phân phối (CDN) của họ tới 3 ngày.",
+        "webcam": "Khi thử qua webcam, hình từ camera được truyền trực tiếp tới máy chủ GPU mà Mirra thuê của Modal (công ty tại Hoa Kỳ), nơi mô hình thử đồ của Mirra chiếu sản phẩm lên người bạn theo thời gian thực. Mirra không ghi lại luồng video này; chỉ khung hình bạn tự bấm chụp mới được lưu.",
+        "retention": "Mirra tự động xóa ảnh của bạn, ảnh và video kết quả sau {days} ngày.",
+        "limits": "Mỗi ngày bạn có {images} lượt thử bằng ảnh, {videos} lượt tạo video và {sessions} phiên webcam dài tối đa {seconds} giây.",
+        "delete": "Bạn có thể xóa ảnh của mình bất cứ lúc nào trong mục “Ảnh của tôi” (Tài khoản → Thử đồ của tôi); các kết quả tạo từ ảnh đó bị xóa theo.",
+        "request": "Bạn có thể yêu cầu xóa toàn bộ dữ liệu thử đồ bằng cách gửi email cho Mirra từ địa chỉ email của tài khoản.",
+        "ownPhoto": "Nên dùng ảnh của chính bạn. Không tải ảnh người khác khi chưa được họ đồng ý."
       }
     },
     "webcam": {
@@ -1988,6 +2000,7 @@
       "remaining": "Đang chiếu · còn {time}",
       "connecting": "Đang kết nối…",
       "warmingUp": "Đang chuẩn bị hình thử đồ, thường mất 15–20 giây. Thời gian chờ không tính vào phiên của bạn.",
+      "warmingUpGpu": "Đang khởi động máy thử đồ. Nếu máy đang nghỉ, việc này có thể mất tới một phút rưỡi. Thời gian chờ không tính vào phiên của bạn.",
       "snapshot": "Chụp khung hình",
       "end": "Kết thúc phiên",
       "saved": "Đã lưu {count} khung hình vào lịch sử.",

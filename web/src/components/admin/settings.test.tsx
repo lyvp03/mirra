@@ -110,7 +110,7 @@ describe("the settings A11 (C9 WADM-04)", () => {
     expect(await retention.findByText(t.termsBumpRequired)).toBeInTheDocument();
 
     const bump = retention.getByRole("combobox", { name: t.termsBumpLabel });
-    expect(within(bump).getAllByRole("option").map((option) => option.textContent)).toEqual([t.termsBumpNone, "2026-12"]);
+    expect(within(bump).getAllByRole("option").map((option) => option.textContent)).toEqual([t.termsBumpNone, "2026-12", "2026-12-modal"]);
     fireEvent.change(bump, { target: { value: "2026-12" } });
     fireEvent.click(retention.getByRole("button", { name: t.save }));
 
@@ -126,7 +126,7 @@ describe("the settings A11 (C9 WADM-04)", () => {
 
     const terms = await card(t.keys.tryon_terms_version);
     const select = terms.getByRole("combobox", { name: t.keys.tryon_terms_version });
-    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual(["2026-11", "2026-12"]);
+    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual(["2026-11", "2026-12", "2026-12-modal"]);
     expect(terms.queryByText(t.termsWarning)).not.toBeInTheDocument();
     fireEvent.change(select, { target: { value: "2026-12" } });
     expect(terms.getByText(t.termsWarning)).toBeInTheDocument();

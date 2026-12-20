@@ -1979,6 +1979,18 @@
         "delete": "You can delete your photos at any time under “My photos” (Account → My try-ons); results made from a photo go with it.",
         "request": "You can ask for all your try-on data to be deleted by e-mailing Mirra from your account's e-mail address.",
         "ownPhoto": "Use a photo of yourself. Do not upload someone else's photo without their consent."
+      },
+      "2026-12-modal": {
+        "intro": "To make try-on pictures, Mirra needs to process the photo you upload. Before you go on, please read and agree to the following:",
+        "purpose": "Your photo is used only to make try-on results for you, and for nothing else.",
+        "moderation": "When you upload a photo, Mirra sends it to OpenAI's moderation service to check for sensitive content before using it.",
+        "photos": "Try-on pictures and videos are made by FASHN: Mirra sends your photo and the product picture to FASHN, which may keep copies on its delivery network (CDN) for up to 3 days.",
+        "webcam": "When you try on by webcam, your camera picture is streamed directly to a GPU server Mirra rents from Modal, a US company, where Mirra's try-on model shows the product on you in real time. Mirra does not record this stream; only frames you capture yourself are saved.",
+        "retention": "Mirra deletes your photos and the result pictures and videos automatically after {days} days.",
+        "limits": "Each day you have {images} photo try-ons, {videos} videos and {sessions} webcam session of up to {seconds} seconds.",
+        "delete": "You can delete your photos at any time under “My photos” (Account → My try-ons); results made from a photo go with it.",
+        "request": "You can ask for all your try-on data to be deleted by e-mailing Mirra from your account's e-mail address.",
+        "ownPhoto": "Use a photo of yourself. Do not upload someone else's photo without their consent."
       }
     },
     "webcam": {
@@ -1988,6 +2000,7 @@
       "remaining": "Live · {time} left",
       "connecting": "Connecting…",
       "warmingUp": "Preparing your try-on, usually 15–20 seconds. The wait does not count towards your session.",
+      "warmingUpGpu": "Starting the try-on machine. If it is resting, this can take up to a minute and a half. The wait does not count towards your session.",
       "snapshot": "Capture frame",
       "end": "End session",
       "saved": "{count, plural, one {# frame} other {# frames}} saved to your history.",

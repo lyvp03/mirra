@@ -17,6 +17,19 @@ export const TERMS: Readonly<Record<string, readonly string[]>> = {
     "request",
     "ownPhoto",
   ],
+  // As 2026-12, the webcam point naming Modal: in force while the webcam runs on Mirra's own
+  // GPU service (ADR 0040, REALTIME_PROVIDER=selfhost); the owner moves tryon.terms_version.
+  "2026-12-modal": [
+    "purpose",
+    "moderation",
+    "photos",
+    "webcam",
+    "retention",
+    "limits",
+    "delete",
+    "request",
+    "ownPhoto",
+  ],
 };
 
 export function hasTerms(version: string | null | undefined): version is string {

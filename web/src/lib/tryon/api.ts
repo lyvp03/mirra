@@ -72,6 +72,8 @@ export type TryOnApi = {
   ): Promise<StreamEnd>;
   history(page: number): Promise<HistoryPage>;
   webcamAvailability(): Promise<Availability>;
+  /** The webcam box opened: a cold provider starts while the customer reads it (ADR 0040). */
+  warmWebcam(): Promise<void>;
   openWebcamSession(variantIds: string[]): Promise<WebcamSession>;
   /** `keepalive`: the page is being left; the request outlives it (ADR 0029 D4). */
   endWebcamSession(id: string, usedSeconds: number, keepalive?: boolean): Promise<void>;
@@ -167,6 +169,9 @@ export function createTryOnApi(client: ApiClient): TryOnApi {
       }),
     webcamAvailability: () =>
       client.request("/webcam/availability", { schema: availabilitySchema, signal: signal() }),
+    warmWebcam: async () => {
+      await client.request("/webcam/warm", { method: "POST", signal: signal() });
+    },
     openWebcamSession: (variantIds) =>
       client.request("/webcam/sessions", {
         method: "POST",

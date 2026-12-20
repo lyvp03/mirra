@@ -62,17 +62,21 @@ export const availabilitySchema = z.object({
   has_session_today: z.boolean(),
   has_budget: z.boolean(),
   session_seconds: z.int(),
-  /** "ikawn", "decart" or "fake": whose client to load early, and whether the start is slow. */
+  /**
+   * "ikawn", "decart", "selfhost" or "fake": whose client to load early, whether the start is
+   * slow, and whether to warm the provider when the box opens (ADR 0040).
+   */
   provider: z.string().nullish(),
 });
 
 /**
  * What the browser connects with, by the provider ai-service picked: iKawn Mirror's scoped session
- * (ADR 0033), Decart's client token, or the fake of the development app (`provider: "fake"`, plan
- * C10 section 6). `image_url` is the garment picture, signed on our media host.
+ * (ADR 0033), Decart's client token, Mirra's own WearAct stream (ADR 0040), or the fake of the
+ * development app (`provider: "fake"`, plan C10 section 6). `image_url` is the garment picture,
+ * signed on our media host.
  */
 export const providerSessionSchema = z.object({
-  provider: z.enum(["ikawn", "decart", "fake"]),
+  provider: z.enum(["ikawn", "decart", "selfhost", "fake"]),
   model: z.string(),
   token: z.string(),
   expires_at: z.string().nullish(),
@@ -80,6 +84,11 @@ export const providerSessionSchema = z.object({
   prompt: z.string().nullish(),
   /** iKawn only: its complete create-session answer, handed to its SDK unchanged. */
   session: z.record(z.string(), z.unknown()).nullish(),
+  /** Self-hosted only: the session's WebSocket (its token in the query) and the frames to send. */
+  ws_url: z.string().nullish(),
+  fps: z.int().positive().nullish(),
+  width: z.int().positive().nullish(),
+  height: z.int().positive().nullish(),
 });
 
 export const webcamSessionSchema = z.object({
