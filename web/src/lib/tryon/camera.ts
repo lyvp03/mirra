@@ -50,9 +50,14 @@ export type CameraDeps = {
 
 const stop = (stream: MediaStream) => stream.getTracks().forEach((track) => track.stop());
 
+/** Whether the camera was dropped while it was looked at: its track has ended for good. */
+const dropped = (stream: MediaStream) =>
+  stream.getVideoTracks().some((track) => track.readyState === "ended");
+
 /**
  * Opens a camera that shows a picture: the browser's choice, or else the device's other cameras
- * in turn. Throws what `getUserMedia` throws (no permission, no camera), or `CameraDark`.
+ * in turn, also when that first one does not open (held by another program, or dropped by its
+ * driver). Throws what `getUserMedia` threw first (no permission, no camera), or `CameraDark`.
  * A camera that cannot be measured is taken as it is.
  */
 export async function openCamera({
@@ -61,13 +66,21 @@ export async function openCamera({
 }: CameraDeps = {}): Promise<MediaStream> {
   const shows = async (stream: MediaStream) => {
     const level = await brightness(stream);
-    return level === null || level >= DARK_BELOW;
+    return !dropped(stream) && (level === null || level >= DARK_BELOW);
   };
-  const first = await media.getUserMedia({ video: CAMERA, audio: false });
-  if (await shows(first)) return first;
-
-  const used = first.getVideoTracks()[0]?.getSettings().deviceId;
-  stop(first);
+  let used: string | undefined;
+  let failure: unknown;
+  let dark = false;
+  try {
+    const first = await media.getUserMedia({ video: CAMERA, audio: false });
+    if (await shows(first)) return first;
+    used = first.getVideoTracks()[0]?.getSettings().deviceId;
+    dark = true;
+    stop(first);
+  } catch (problem) {
+    if (cameraProblem(problem) === "denied") throw problem; // the same answer for every camera
+    failure = problem;
+  }
   const devices = await media.enumerateDevices().catch(() => []);
   for (const device of devices) {
     if (device.kind !== "videoinput" || !device.deviceId || device.deviceId === used) continue;
@@ -81,9 +94,10 @@ export async function openCamera({
       continue; // in use, or unplugged since the list was read
     }
     if (await shows(other)) return other;
+    dark = true;
     stop(other);
   }
-  throw new CameraDark();
+  throw dark ? new CameraDark() : failure;
 }
 
 /** Plays the stream off screen and looks at a few frames; a camera starts dark and brightens. */

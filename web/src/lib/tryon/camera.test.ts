@@ -7,7 +7,8 @@ type Fake = MediaStream & { id: string; stopped: ReturnType<typeof vi.fn> };
 
 function stream(deviceId: string): Fake {
   const stopped = vi.fn();
-  const track = { stop: stopped, getSettings: () => ({ deviceId }) };
+  const readyState = deviceId.startsWith("dropped") ? "ended" : "live";
+  const track = { stop: stopped, readyState, getSettings: () => ({ deviceId }) };
   return { id: deviceId, stopped, getTracks: () => [track], getVideoTracks: () => [track] } as unknown as Fake;
 }
 
@@ -70,8 +71,29 @@ describe("opening the customer's camera", () => {
     expect((await openCamera(device({ dim: DARK_BELOW }))).id).toBe("dim");
   });
 
-  it("passes a refusal of the camera on as it is", async () => {
-    const pc = device({ built_in: new DOMException("denied", "NotAllowedError") });
+  it("passes a refusal of the camera on as it is, without asking for the others", async () => {
+    const pc = device({ built_in: new DOMException("denied", "NotAllowedError"), usb: 120 });
     await expect(openCamera(pc)).rejects.toMatchObject({ name: "NotAllowedError" });
+    expect(pc.getUserMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves on from a default camera that does not open", async () => {
+    // Measured on the owner's laptop: the built-in camera leaves the USB bus every few seconds.
+    const pc = device({ built_in: new DOMException("no source", "NotReadableError"), usb: 120 });
+    expect((await openCamera(pc)).id).toBe("usb");
+  });
+
+  it("moves on from a camera dropped while it was looked at", async () => {
+    const pc = device({ dropped_built_in: 133, usb: 120 });
+    expect((await openCamera(pc)).id).toBe("usb");
+    expect(pc.opened[0].stopped).toHaveBeenCalled();
+  });
+
+  it("passes the first failure on when no camera opens", async () => {
+    const pc = device({
+      built_in: new DOMException("no source", "NotReadableError"),
+      usb: new DOMException("aborted", "AbortError"),
+    });
+    await expect(openCamera(pc)).rejects.toMatchObject({ name: "NotReadableError" });
   });
 });
