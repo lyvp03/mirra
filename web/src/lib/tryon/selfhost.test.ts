@@ -6,6 +6,8 @@ import type { ProviderSession } from "./schemas";
 import {
   connectSelfhost,
   SELFHOST_MAX_BUFFERED,
+  SELFHOST_MAX_IN_FLIGHT,
+  SELFHOST_STALL_MS,
   SELFHOST_TICK_MS,
   type FrameGrabber,
   type FrameScreen,
@@ -126,6 +128,35 @@ describe("the self-hosted WearAct connector (ADR 0040)", () => {
     socket.bufferedAmount = 0;
     await vi.advanceTimersByTimeAsync(100);
     expect(socket.sent).toHaveLength(2);
+  });
+
+  it("skips frames while too many are still on the way, so the picture does not fall behind", async () => {
+    const { socket } = await connect();
+    await vi.advanceTimersByTimeAsync(1_900);
+    expect(socket.sent).toHaveLength(SELFHOST_MAX_IN_FLIGHT);
+
+    for (let i = 0; i < 8; i++) socket.receive(frame());
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(socket.sent).toHaveLength(SELFHOST_MAX_IN_FLIGHT + 8);
+  });
+
+  it("sends at the full rate while frames come back in chunks", async () => {
+    const { socket } = await connect();
+    await vi.advanceTimersByTimeAsync(800); // 16 on the way: the steady delay at 20 fps
+    const sent = socket.sent.length;
+    for (let chunk = 0; chunk < 10; chunk++) {
+      await vi.advanceTimersByTimeAsync(400);
+      for (let i = 0; i < 8; i++) socket.receive(frame());
+    }
+    expect(socket.sent).toHaveLength(sent + 80);
+  });
+
+  it("goes on after a stall: lost frames do not stop the stream", async () => {
+    const { socket } = await connect();
+    await vi.advanceTimersByTimeAsync(SELFHOST_STALL_MS - 100);
+    expect(socket.sent).toHaveLength(SELFHOST_MAX_IN_FLIGHT);
+    await vi.advanceTimersByTimeAsync(500); // nothing came back: well within the server's 5 s
+    expect(socket.sent.length).toBeGreaterThan(SELFHOST_MAX_IN_FLIGHT);
   });
 
   it("shows the dressed frames and counts seconds from the first one on screen", async () => {

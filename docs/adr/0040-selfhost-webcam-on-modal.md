@@ -108,3 +108,7 @@ Only the H100 is real time. The owner's Modal workspace has the Starter plan's 3
   so the adapter follows redirects for this call. The box says "tới ba phút".
 - For the defence the demo mode of item 5 (option D) matters more than before: start the GPU and see it ready
   before anyone opens the box.
+- **The picture ran 4 to 6 s late in the first session** (0.7 s in the second): frames came back at 9 fps for
+  the first seconds and about 150 piled up on the way. `connectSelfhost` now skips camera frames while
+  24 are still out (`SELFHOST_MAX_IN_FLIGHT`). With the fake backend behind a simulated slow start the worst 3 s
+  went from 3.2 s to 1.8 s late, and the steady delay stayed the same; not yet repeated on the H100.

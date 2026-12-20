@@ -12,6 +12,18 @@ export const SELFHOST_DEFAULTS = { width: 832, height: 480, fps: 20 } as const;
 export const SELFHOST_TICK_MS = 1_000;
 /** A slow uplink skips camera frames instead of queueing them: about 0.5 s of 20 fps. */
 export const SELFHOST_MAX_BUFFERED = 512 * 1024;
+/**
+ * Frames sent and not yet returned at most. A slow stretch (the first seconds of a session, a weak
+ * network) then costs camera frames, not delay: without it 150 frames piled up on the way and the
+ * picture ran 4 to 6 s late (measured 2026-12-20). A steady 24 to 30 fps keeps 14 to 23 on the way;
+ * tryon_gpu drops none below 24 (its queue of 16 and the chunk of 8 in work).
+ */
+export const SELFHOST_MAX_IN_FLIGHT = 24;
+/**
+ * At that limit with nothing returned for this long, the count starts again: frames the server
+ * dropped never come back, and it ends a stream that sends nothing for 5 s.
+ */
+export const SELFHOST_STALL_MS = 2_000;
 /** Returned frames held for playback at most: two chunks; older ones are dropped. */
 export const SELFHOST_MAX_QUEUED = 16;
 const JPEG_QUALITY = 0.8;
@@ -52,6 +64,8 @@ export async function connectSelfhost(
   let shown = false;
   let seconds = 0;
   let sending = false;
+  let inFlight = 0;
+  let progressAt = Date.now();
   let ticker: ReturnType<typeof setInterval> | undefined;
 
   const close = () => {
@@ -75,11 +89,18 @@ export async function connectSelfhost(
   const sender = setInterval(() => {
     if (over || sending || ws.readyState !== WebSocket.OPEN) return;
     if (ws.bufferedAmount > SELFHOST_MAX_BUFFERED) return;
+    if (inFlight >= SELFHOST_MAX_IN_FLIGHT) {
+      if (Date.now() - progressAt < SELFHOST_STALL_MS) return;
+      inFlight = 0;
+      progressAt = Date.now();
+    }
     sending = true;
     void frames
       .grab()
       .then((frame) => {
-        if (frame && !over && ws.readyState === WebSocket.OPEN) ws.send(frame);
+        if (!frame || over || ws.readyState !== WebSocket.OPEN) return;
+        ws.send(frame);
+        inFlight++;
       })
       .catch(() => {})
       .finally(() => {
@@ -90,6 +111,8 @@ export async function connectSelfhost(
   ws.addEventListener("message", (event: MessageEvent) => {
     if (over) return;
     if (event.data instanceof Blob) {
+      inFlight = Math.max(0, inFlight - 1);
+      progressAt = Date.now();
       output.push(event.data);
       if (!shown) {
         shown = true;
