@@ -35,6 +35,11 @@ import {
 const TIMEOUT_MS = 15_000;
 /** A photo is checked (people, moderation) before the answer: it may take longer. */
 const UPLOAD_TIMEOUT_MS = 45_000;
+/**
+ * Opening a webcam session may wait for a cold GPU (ADR 0040: 76 to 86 s measured; ai-service
+ * gives tryon_gpu 120 s): the page waits a little longer than ai-service does.
+ */
+export const WEBCAM_OPEN_TIMEOUT_MS = 130_000;
 /** The stream closes after 11 minutes (B5 6-1); a job is given up on a little later. */
 export const JOB_FOLLOW_MS = 12 * 60_000;
 
@@ -177,7 +182,7 @@ export function createTryOnApi(client: ApiClient): TryOnApi {
         method: "POST",
         body: { variant_ids: variantIds },
         schema: webcamSessionSchema,
-        signal: signal(),
+        signal: signal(WEBCAM_OPEN_TIMEOUT_MS),
       }),
     endWebcamSession: async (id, usedSeconds, keepalive = false) => {
       await client.request(`${session(id)}/end`, {

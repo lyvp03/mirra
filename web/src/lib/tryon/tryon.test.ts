@@ -7,7 +7,7 @@ import { readSettings } from "@/lib/catalog/settings";
 import { fakeCore, json, problem } from "@/test/core";
 import { doneJob, job, JOB_ID, jobStream, PHOTO_ID, route, SESSION_ID } from "@/test/tryon";
 
-import { createTryOnApi } from "./api";
+import { createTryOnApi, WEBCAM_OPEN_TIMEOUT_MS } from "./api";
 import { hasTerms, TERMS, termsValues } from "./consent";
 import type { MirrorClientOptions, MirrorConnectOptions, MirrorSdk } from "./ikawn-sdk";
 import { connectIkawn, IKAWN_TICK_MS, type RealtimeHandlers } from "./realtime";
@@ -143,6 +143,20 @@ describe("the try-on routes", () => {
     const end = core.calls[1];
     expect(end.body).toEqual({ used_seconds: 12 });
     expect(end.init.keepalive).toBe(true);
+  });
+
+  it("wait for a webcam session as long as a cold GPU may take, other calls 15 s", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    const core = fakeCore({
+      [route("POST", "/webcam/sessions")]: () => problem(502, "REALTIME_PROVIDER_ERROR"),
+      [route("POST", "/webcam/warm")]: () => new Response(null, { status: 204 }),
+    });
+    const api = createTryOnApi(core.aiClient);
+    await expect(api.openWebcamSession(["a"])).rejects.toMatchObject({ code: "REALTIME_PROVIDER_ERROR" });
+    await api.warmWebcam();
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([WEBCAM_OPEN_TIMEOUT_MS, 15_000]);
+    expect(WEBCAM_OPEN_TIMEOUT_MS).toBeGreaterThan(120_000); // ai-service waits 120 s for tryon_gpu
+    timeout.mockRestore();
   });
 });
 
