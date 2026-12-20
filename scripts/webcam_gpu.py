@@ -24,7 +24,7 @@ from pathlib import Path
 APP = "mirra-wearact-live"
 APP_FILE = Path(__file__).resolve().parent.parent / "tryon_gpu" / "modal_app.py"
 USD_PER_SECOND = 0.0012  # H100, 4 CPU, 32 GB: the price in ai_service's config
-MAX_MINUTES = 30
+MAX_MINUTES = 90  # a defence that runs late; about 6.50 USD
 MAX_START_SECONDS = 300  # a start slower than this is given up, and the GPU stopped
 PING_SECONDS = 20  # under the container's 60 s of idling
 
@@ -85,7 +85,11 @@ def on(minutes: int) -> int:
         print(f"READY after {ready - started:.0f} s; stops by itself in {minutes} min.", flush=True)
         while (left := minutes * 60 - (time.monotonic() - ready)) > 0:
             time.sleep(min(PING_SECONDS, left))
-            healthy(url[0], 10)
+            # Asked of the GPU each time, not assumed: the line says what it answered just now.
+            state = "READY" if healthy(url[0], 10) else "NOT ANSWERING"
+            left = max(0.0, minutes * 60 - (time.monotonic() - ready))
+            print(f"{time.strftime('%H:%M:%S')} {state}, {left / 60:.0f} min left, "
+                  f"about {usd(time.monotonic() - started)} so far", flush=True)
         return 0
     except KeyboardInterrupt:
         return 0
