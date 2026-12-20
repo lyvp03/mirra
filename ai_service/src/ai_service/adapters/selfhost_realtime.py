@@ -8,12 +8,13 @@ itself at `max_seconds` from the first returned frame (B1 6-1), ends it on reque
 the seconds it charged.
 
 A cold service loads the model before it answers (76 to 86 s measured on 2026-12-19,
-`docs/evidence/webcam-modal-phase2.md`), hence the long create timeout; `warm` starts it while the
-shopper reads the webcam box.
+`docs/evidence/webcam-modal-phase2.md`; 160 s on 2026-12-20), hence the long create timeout;
+`warm` starts it while the shopper reads the webcam box.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import UTC, datetime
 from typing import Any
@@ -48,15 +49,16 @@ def category_for(prompt: str) -> str:
 
 class SelfhostRealtimeProvider(RealtimeTryOnProvider):
     model_id = f"selfhost:{MODEL}"
-    # A cold start (76 to 86 s) plus the first chunk: the sweeper waits this much longer.
-    startup_seconds = 90
+    # The longest cold start waited for (create_timeout) plus the first chunk: the sweeper waits
+    # this much longer before it takes a session for abandoned.
+    startup_seconds = 270
 
     def __init__(
         self,
         base_url: str,
         service_key: str,
         *,
-        create_timeout: float = 120.0,
+        create_timeout: float = 240.0,
         timeout: float = 10.0,
         warm_timeout: float = 3.0,
         frame_rate: int = FRAME_RATE,
@@ -82,10 +84,17 @@ class SelfhostRealtimeProvider(RealtimeTryOnProvider):
         files = {"garment": (f"garment.{EXTENSIONS[content_type]}", reference_image, content_type)}
         data = {"category": category_for(prompt), "max_seconds": str(max_seconds)}
         try:
-            response = await self._client.post(
-                "/v1/sessions", files=files, data=data, timeout=self._create_timeout
-            )
-        except httpx.HTTPError as exc:
+            # Modal answers a request that waits over 150 s with a 303 to where its result will
+            # be; the limit covers the hops together.
+            async with asyncio.timeout(self._create_timeout):
+                response = await self._client.post(
+                    "/v1/sessions",
+                    files=files,
+                    data=data,
+                    timeout=self._create_timeout,
+                    follow_redirects=True,
+                )
+        except (httpx.HTTPError, TimeoutError) as exc:
             raise AppError(ERROR, f"tryon_gpu unreachable: {type(exc).__name__}") from exc
         if response.status_code == 409:
             # One GPU, one session (ADR 0040 item 3): the shopper is not queued.

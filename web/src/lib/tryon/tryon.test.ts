@@ -155,7 +155,7 @@ describe("the try-on routes", () => {
     await expect(api.openWebcamSession(["a"])).rejects.toMatchObject({ code: "REALTIME_PROVIDER_ERROR" });
     await api.warmWebcam();
     expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([WEBCAM_OPEN_TIMEOUT_MS, 15_000]);
-    expect(WEBCAM_OPEN_TIMEOUT_MS).toBeGreaterThan(120_000); // ai-service waits 120 s for tryon_gpu
+    expect(WEBCAM_OPEN_TIMEOUT_MS).toBeGreaterThan(240_000); // ai-service waits 240 s for tryon_gpu
     timeout.mockRestore();
   });
 });

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from decimal import Decimal
 
@@ -47,7 +48,7 @@ async def test_sh01_the_session_request_carries_the_key_the_garment_and_the_kind
     subject, seen = provider()
     assert isinstance(subject, RealtimeTryOnProvider)
     assert subject.model_id == "selfhost:wearact-h100"
-    assert subject.startup_seconds == 90  # a cold start is 76 to 86 s (phase 2)
+    assert subject.startup_seconds == 270  # a cold start took up to 160 s (2026-12-20)
 
     session = await subject.create_session(PNG, 20, prompt=TOP)
 
@@ -89,6 +90,28 @@ async def test_sh03_a_cold_service_gets_the_long_timeout():
     subject, _ = provider(handler, create_timeout=120)
     await subject.create_session(JPEG, 20, prompt=TOP)
     assert timeouts[0]["read"] == 120
+
+
+async def test_sh03_a_start_over_150_s_is_followed_to_its_result():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            return httpx.Response(303, headers={"location": f"{URL}/v1/sessions?call=fc-1"})
+        assert str(request.url) == f"{URL}/v1/sessions?call=fc-1"
+        return httpx.Response(201, json=SESSION)
+
+    subject, _ = provider(handler)
+    assert (await subject.create_session(JPEG, 20, prompt=TOP)).ref == "a1b2"
+
+
+async def test_sh03_the_wait_ends_at_the_create_timeout():
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(5)
+        return httpx.Response(201, json=SESSION)
+
+    subject, _ = provider(handler, create_timeout=0.05)
+    with pytest.raises(AppError) as error:
+        await subject.create_session(JPEG, 20, prompt=TOP)
+    assert error.value.code == "REALTIME_PROVIDER_ERROR"
 
 
 @pytest.mark.parametrize(

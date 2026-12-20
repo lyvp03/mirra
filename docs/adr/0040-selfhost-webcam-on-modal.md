@@ -90,10 +90,21 @@ Only the H100 is real time. The owner's Modal workspace has the Starter plan's 3
   30.5 fps with 0.62 s median and 0.81 s p90 latency, better than Wan's decoder at 20 fps; upload is
   about 4.4 Mbps. `TRYON_GPU_DECODER=wan` with `SELFHOST_TRYON_FPS=20` stays available
   (`docs/evidence/webcam-modal-tae.md`).
-- **Session open timeout.** The page waits up to 130 s for `POST /webcam/sessions`, longer than
+- **Session open timeout** (raised later, see the next section). The page waits up to 130 s for `POST /webcam/sessions`, longer than
   ai-service's 120 s for tryon_gpu; with the former 15 s a cold start left the session open and unused
   and spent the customer's day.
 - **Product photos inside containers.** ai-service reads a product's `tryon_image_url` from
   MINIO_ENDPOINT when the URL names MINIO_PUBLIC_ENDPOINT (127.0.0.1 in the local compose stack).
 - **Verified end to end** in Chrome with a fake camera on the Mirra page: open, stream, snapshot, end,
   at 20 fps (Wan) and 30 fps (TAE); a second session while one runs is refused (409).
+
+## Implementation notes (first run with the owner's webcam, 2026-12-20)
+
+- **A cold start can take 160 s.** On the first start of a fresh deployment Modal's log shows 152 s to
+  load and warm the model (101 s of it reading the weights), twice the 76 to 86 s of phase 2. ai-service
+  gave up after 120 s, 37 s before the GPU was ready, and the customer read "Chưa mở được webcam".
+- ai-service now waits 240 s for `POST /v1/sessions`, the page 250 s, and the sweeper counts
+  `startup_seconds = 270`. A request that waits over 150 s is answered by Modal with a 303 to its result,
+  so the adapter follows redirects for this call. The box says "tới ba phút".
+- For the defence the demo mode of item 5 (option D) matters more than before: start the GPU and see it ready
+  before anyone opens the box.

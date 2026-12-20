@@ -47,8 +47,8 @@ export const IKAWN_FIRST_TICK_MS = 60_000;
  * chunk follows in about 2 s; more when the machine has only just loaded the model.
  */
 export const SELFHOST_FIRST_TICK_MS = 20_000;
-/** How long a cold self-hosted start may take (76 to 86 s measured): the progress bar's length. */
-const SELFHOST_WARM_UP_S = 90;
+/** How long a cold self-hosted start may take (76 to 160 s measured): the progress bar's length. */
+const SELFHOST_WARM_UP_S = 180;
 const IKAWN_WARM_UP_S = 20;
 
 /** How long the page waits for the first second of the try-on before it calls the connect failed. */
@@ -201,7 +201,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   const blocked = today ? !today.available : false;
   const seconds = today?.session_seconds;
   // iKawn shows its first frame 15 to 25 s after the start (ADR 0033); Mirra's own GPU may be
-  // loading its model for up to 90 s (ADR 0040).
+  // loading its model for up to three minutes (ADR 0040).
   const slowStart = today?.provider === "ikawn" || today?.provider === "selfhost";
   const coldStart = today?.provider === "selfhost";
 

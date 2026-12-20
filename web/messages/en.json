@@ -2000,7 +2000,7 @@
       "remaining": "Live · {time} left",
       "connecting": "Connecting…",
       "warmingUp": "Preparing your try-on, usually 15–20 seconds. The wait does not count towards your session.",
-      "warmingUpGpu": "Starting the try-on machine. If it is resting, this can take up to a minute and a half. The wait does not count towards your session.",
+      "warmingUpGpu": "Starting the try-on machine. If it is resting, this can take up to three minutes. The wait does not count towards your session.",
       "snapshot": "Capture frame",
       "end": "End session",
       "saved": "{count, plural, one {# frame} other {# frames}} saved to your history.",
