@@ -1,0 +1,124 @@
+"""Keep the webcam try-on's GPU warm for a few minutes, at a capped cost (ADR 0040, option D).
+
+    python scripts/webcam_gpu.py on --minutes 10    # deploy, start, say when ready, then stop
+    python scripts/webcam_gpu.py off                # stop it now
+    python scripts/webcam_gpu.py status             # what runs; starts nothing
+
+`on` stops the app when the minutes are over, on Ctrl+C and on any error. Should this computer
+sleep or lose its network, the pings stop and Modal turns the GPU off 60 s later by itself
+(`scaledown_window`). Needs a signed-in Modal CLI (`uvx modal`) and curl; no key: `/health` is
+enough to start the container.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+APP = "mirra-wearact-live"
+APP_FILE = Path(__file__).resolve().parent.parent / "tryon_gpu" / "modal_app.py"
+USD_PER_SECOND = 0.0012  # H100, 4 CPU, 32 GB: the price in ai_service's config
+MAX_MINUTES = 30
+MAX_START_SECONDS = 300  # a start slower than this is given up, and the GPU stopped
+PING_SECONDS = 20  # under the container's 60 s of idling
+
+
+def modal(*args: str) -> subprocess.CompletedProcess[str]:
+    env = os.environ | {"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", "COLUMNS": "200"}
+    return subprocess.run(
+        ["uvx", "modal", *args], env=env, capture_output=True, text=True, encoding="utf-8",
+        errors="replace", timeout=300, check=False,
+    )
+
+
+def usd(seconds: float) -> str:
+    return f"{seconds * USD_PER_SECOND:.2f} USD"
+
+
+def healthy(url: str, timeout: float) -> bool:
+    """One GET /health: starts a cold container and waits for it (-L: Modal's 303 at 150 s)."""
+    answer = subprocess.run(
+        ["curl", "-sL", "--max-time", str(int(timeout)), f"{url}/health"],
+        capture_output=True, text=True, check=False,
+    )
+    try:
+        return bool(json.loads(answer.stdout)["loaded"])
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
+def stop() -> bool:
+    """Stop the app; True once Modal lists no container of it."""
+    modal("app", "stop", "--yes", APP)
+    for _ in range(10):
+        listed = modal("container", "list", "--json")
+        if listed.returncode == 0 and APP not in listed.stdout:
+            return True
+        time.sleep(3)
+    return False
+
+
+def on(minutes: int) -> int:
+    ceiling = MAX_START_SECONDS + minutes * 60 + 60
+    print(f"At most {usd(ceiling)}: the start, {minutes} min ready, the stop.", flush=True)
+    started = None
+    try:
+        deployed = modal("deploy", str(APP_FILE))
+        url = re.search(r"https://\S+\.modal\.run", deployed.stdout)
+        if deployed.returncode != 0 or url is None:
+            print("Deploy failed:\n" + (deployed.stdout + deployed.stderr)[-800:])
+            return 1
+        print(f"Deployed: {url[0]}\nStarting the GPU...", flush=True)
+        started = time.monotonic()
+        while not healthy(url[0], MAX_START_SECONDS - (time.monotonic() - started)):
+            if time.monotonic() - started > MAX_START_SECONDS - 5:
+                print("The GPU did not get ready in time.")
+                return 1
+            time.sleep(3)
+        ready = time.monotonic()
+        print(f"READY after {ready - started:.0f} s; stops by itself in {minutes} min.", flush=True)
+        while (left := minutes * 60 - (time.monotonic() - ready)) > 0:
+            time.sleep(min(PING_SECONDS, left))
+            healthy(url[0], 10)
+        return 0
+    except KeyboardInterrupt:
+        return 0
+    finally:
+        gone = stop()
+        spent = usd(time.monotonic() - started) if started is not None else usd(0)
+        print(f"GPU off, about {spent}." if gone else
+              "STOP NOT CONFIRMED: check https://modal.com/apps now.", flush=True)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("on").add_argument(
+        "--minutes", type=int, default=10, choices=range(1, MAX_MINUTES + 1),
+        metavar=f"1..{MAX_MINUTES}",
+    )
+    commands.add_parser("off")
+    commands.add_parser("status")
+    args = parser.parse_args()
+    if args.command == "on":
+        return on(args.minutes)
+    if args.command == "off":
+        gone = stop()
+        print("GPU off." if gone else "STOP NOT CONFIRMED: check https://modal.com/apps now.")
+        return 0 if gone else 1
+    listed = modal("container", "list", "--json")
+    if listed.returncode != 0:
+        print(listed.stderr)
+    else:
+        print("GPU running" if APP in listed.stdout else "GPU off")
+    return listed.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

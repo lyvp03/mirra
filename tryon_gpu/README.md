@@ -68,7 +68,9 @@ Frame rate depends on the decoder (`TRYON_GPU_DECODER`, read at `modal deploy`):
 - `wan`: WearAct's own decoder, slightly sharper; one H100 keeps up with 20 fps, not 24
   (`docs/evidence/webcam-modal-phase2.md`).
 
-ai-service's `SELFHOST_TRYON_FPS` must match (30 or 20). A cold start takes 76–86 s either way.
+ai-service's `SELFHOST_TRYON_FPS` must match (30 or 20). A cold start takes 76–160 s either way;
+`python scripts/webcam_gpu.py on --minutes 10` starts the GPU beforehand, says when it is ready and
+stops it when the time is over.
 
 ## Licence
 
