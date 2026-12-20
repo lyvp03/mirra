@@ -78,9 +78,7 @@ class SelfhostRealtimeProvider(RealtimeTryOnProvider):
         self, reference_image: bytes, max_seconds: int, *, prompt: str = ""
     ) -> ProviderSession:
         content_type = sniff_content_type(reference_image)
-        files = {
-            "garment": (f"garment.{EXTENSIONS[content_type]}", reference_image, content_type)
-        }
+        files = {"garment": (f"garment.{EXTENSIONS[content_type]}", reference_image, content_type)}
         data = {"category": category_for(prompt), "max_seconds": str(max_seconds)}
         try:
             response = await self._client.post(
