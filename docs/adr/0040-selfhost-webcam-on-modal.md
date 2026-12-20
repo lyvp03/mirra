@@ -1,0 +1,82 @@
+# ADR 0040: a self-hosted webcam provider: WearAct-480p on Modal
+
+- Status: **accepted** (owner, 2026-12-19: chose the direction, the cold-start options B + C + D and dropped
+  the comparison phase; reviewed and approved this record the same day).
+- Context: B1 `UC33`, `6-1`; B5 `5-4`; B6 `4-3`; ADR 0014 (consent names every processor), 0023, 0033;
+  plans `webcam-selfhost-local.md`, `webcam-modal-live.md`.
+
+## Context
+
+The owner wants the webcam try-on to run on a model Mirra hosts itself. Measured on 2026-12-19 with the open
+WearAct-480p (Taobao/Tmall, distilled from Wan2.2-TI2V-5B) on the same 61-frame clip:
+
+| Where | Setup | Steady fps | Per 8-frame chunk |
+| --- | --- | --- | --- |
+| Owner's RTX 4060 8 GB | own FP8 W8A8, 10 blocks in host memory, TAE decoder, 672×384 | 3.5 | 2.3 s |
+| Modal L40S | bf16, TAE decoder, 832×480 | 15.6 | 0.5 s |
+| Modal H100 | bf16, TAE decoder, 832×480 | 31–32 after warm-up | 0.25 s |
+
+Only the H100 is real time. The owner's Modal workspace has the Starter plan's 30 USD of monthly credit
+(about 7 H100 hours at about 4.3 USD an hour), so the GPU must run only while someone tries clothes on.
+
+## Decision
+
+1. **A third realtime provider, `selfhost`**, next to `ikawn` (ADR 0033) and `decart` (ADR 0023):
+   `SelfhostRealtimeProvider` implements `RealtimeTryOnProvider` (B6 4-3) unchanged. Switch
+   `REALTIME_PROVIDER=selfhost` with `SELFHOST_TRYON_URL` and `SELFHOST_TRYON_KEY`; `model_id =
+   "selfhost:wearact-h100"`, priced per second at the H100 rate; `startup_seconds = 90`. iKawn stays the
+   default; switching back needs no deployment.
+2. **A new service `tryon_gpu/`** (FastAPI) runs the model behind a small protocol:
+   `POST /v1/warm`, `POST /v1/sessions` (service key; garment image, category, `max_seconds`) answering
+   `{id, token, ws_url}`, `WS /v1/stream?token=` (JPEG frames both ways), `POST /v1/sessions/{id}/end`,
+   `GET /v1/sessions/{id}` (`used_seconds`, the figure charged). Backends: `fake` (tests, no GPU) and
+   `wearact` (WearAct's own `WanRuntime` / `WanV2VStreamingSession`, unmodified).
+3. **It runs on Modal** as app `mirra-wearact-live`: one H100, `min_containers=0`, `max_containers=1`,
+   `scaledown_window=60` s. One GPU serves one session; a second shopper gets 409, which the adapter turns into
+   `REALTIME_PROVIDER_ERROR` (as iKawn's `queue: false`).
+4. **The server cuts sessions off itself** (B1 6-1): `max_seconds` from the first returned frame, 5 s
+   without input frames, 30 s without a WebSocket after the session was opened.
+5. **Cold start: B + C + D** (owner's choice). B: Modal memory / GPU snapshots if they prove stable
+   (measured in phase 2 and dropped: no restore after two cold starts, and 2.4 fps after the snapshot). C: the
+   page warms the GPU when the webcam dialog opens: **`POST /ai/v1/webcam/warm` is an addition to B5 5-4**
+   (204; nothing happens unless the provider is `selfhost`; at most one warm-up per user every 2 minutes). It
+   opens no session and reserves nothing, so it does not reverse the order ADR 0033 kept (a paid session only
+   after Start); an abandoned dialog costs about 1.5–2 GPU minutes. D: a demo mode (`warm --minutes N`, `cold`)
+   for the defence.
+6. **The browser streams to Modal directly** (`wss://…modal.run`) with a per-session HMAC token that expires
+   at `max_seconds + 120` s; the service key never leaves ai-service. The CSP gains the Modal origin.
+
+## Consequences
+
+- **Consent (ADR 0014).** The webcam video goes to Modal Inc. (USA) while `selfhost` is on, so the webcam
+  paragraph names Modal for that provider. The web carries terms version `2026-12-modal` (2026-12 with
+  that paragraph); moving `tryon.terms_version` to it when switching to `selfhost`, so that customers
+  accept again, is the owner's call.
+- **Licence.** WearAct-480p's weights are CC BY-NC-ND 4.0: non-commercial use only, which a thesis is; a
+  shop in production could not use them. The WearAct code is used unmodified.
+- **Cost.** About 0.15 USD for an isolated session (cold start, 20 s, 60 s until the container stops); planned
+  total for development and the defence about 4–6 USD of the 30 USD.
+- **Latency, measured (phase 2, `docs/evidence/webcam-modal-phase2.md`).** With the browser sending 20 fps
+  (one H100 keeps up with 20, not 24), frame-to-frame latency from Vietnam is 0.84 s median and 1.02 s
+  p90 on a warm machine; a cold start takes 76–86 s; a session opens in about 1 s once warm.
+- The owner's RTX 4060 cannot run it in real time; the local FP8 runner (`scripts/wearact_lowmem.py`) stays a
+  benchmark tool.
+
+## Implementation notes (phase 3, 2026-12-20)
+
+- **Interface.** `RealtimeTryOnProvider` gains `warm()`, a no-op by default; only
+  `SelfhostRealtimeProvider` does anything. `create_session(reference_image, max_seconds, *, prompt)`
+  is unchanged (B6 4-3 with ADR 0023's `prompt`).
+- **Garment kind.** tryon_gpu picks its WearAct prompt by kind (`tops`, `bottoms`, `one-pieces`, `set`
+  for a composed top and bottoms). The adapter reads the kind back from `garment_prompt` with the pure
+  `domain.webcam.prompt_slots`, which uses the same word table, so the interface carries no new field.
+- **Warm-up.** `POST /ai/v1/webcam/warm` answers 204 at once and calls the provider in the background;
+  per customer at most once every 2 minutes (in memory: one ai-service process), only when the customer
+  could open a session. The web calls it once per opening of the webcam box when `availability.provider`
+  is `selfhost`.
+- **Browser.** `provider_session` carries `ws_url`, `fps` (SELFHOST_TRYON_FPS, default 20), `width` and
+  `height`; `connectSelfhost` sends cover-cropped JPEG frames, skips frames while more than 512 kB wait
+  in the socket, plays returned chunks evenly from a queue of at most 16 frames, and counts the seconds
+  from the first frame on screen. The page waits up to 20 s for that frame once the session is open.
+- **Price.** `selfhost:wearact-h100` at 0.0012 USD per session second; cold starts and idle minutes are
+  not in the cost records (they show in Modal's billing).
