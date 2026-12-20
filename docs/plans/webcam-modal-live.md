@@ -95,8 +95,8 @@ trình duyệt ──REST──▶ ai-service ──REST (service key)──▶ 
    - `POST /v1/sessions` (header service key; body gồm ảnh quần áo, loại đồ, `max_seconds`) trả về
      `{id, token, ws_url}`. Nếu máy đang nguội, lần gọi này chờ khởi động xong mới trả lời; adapter đặt timeout
      khoảng 120 s.
-   - `WS /v1/stream?token=…`: trình duyệt gửi JPEG 832×480 (khung ngang) **20 lần mỗi giây** (đo ở giai đoạn 2: ở 24 fps server không
-     theo kịp; khoảng 2,9 Mbps lên), server trả
+   - `WS /v1/stream?token=…`: trình duyệt gửi JPEG 832×480 (khung ngang) **30 lần mỗi giây** với bộ giải mã TAE (khoảng 4,4 Mbps lên;
+     với bộ giải mã Wan chỉ 20 lần, vì ở 24 fps server không theo kịp), server trả
      JPEG theo từng chunk.
    - `POST /v1/sessions/{id}/end`: gọi lại nhiều lần cũng không lỗi.
    - `GET /v1/sessions/{id}` trả về `used_seconds` của server, đây là số dùng để tính tiền.
@@ -125,7 +125,7 @@ trình duyệt ──REST──▶ ai-service ──REST (service key)──▶ 
 | 1 | `tryon_gpu/`: FastAPI, phiên, token, các mốc chặn, backend `fake` và `local` (RTX 4060); unit test | máy nhà, Docker | 0 |
 | 2 | **Xong (2026-12-19).** Deploy `mirra-wearact-live`; client dòng lệnh phát video mẫu lên Modal, đo fps, độ trễ đầu-cuối từ Việt Nam, thời gian khởi động nguội; thử snapshot; kiểm tra máy tự tắt. Kết quả: `docs/evidence/webcam-modal-phase2.md` | Modal H100 | **1,59 (thực tế)** |
 | 3 | **Xong (2026-12-20).** `SelfhostRealtimeProvider`, `/webcam/warm`, `connectSelfhost` (20 fps, gửi `fps` từ ai-service), bảng giá, CSP `*.modal.run`, điều khoản `2026-12-modal`; unit/integration test (ghi chú triển khai ở cuối ADR 0040) | máy nhà | 0 |
-| 4 | Chạy đầu-cuối trên trang Mirra với Modal: vài phiên thật, phiên thứ hai bị từ chối, các mốc chặn | Modal H100 | khoảng 1–2 |
+| 4 | **Phần lớn xong (2026-12-20).** Chạy đầu-cuối trên trang Mirra bằng Chrome và camera giả: mở phiên, chiếu, chụp khung, kết thúc, ở 20 fps (Wan) và 30 fps (TAE); phiên thứ hai bị từ chối. Sửa 2 lỗi: ảnh sản phẩm trong Docker, timeout mở phiên. Chuyển sang TAE, 30 fps (`docs/evidence/webcam-modal-tae.md`). Còn lại: chủ dự án thử bằng camera thật | Modal H100 | **khoảng 1 (thực tế)** |
 | 5 | Script `warm` / `cold`; tài liệu vận hành; ADR 0040 hoàn chỉnh | máy nhà | 0 |
 | — | Buổi bảo vệ: `warm --minutes 30` sát phần demo, `cold` ngay sau | Modal H100 | khoảng 1–2 |
 
@@ -155,4 +155,5 @@ chạy và mức chi ước tính.
 2. API đổi `min_containers` lúc đang chạy (chế độ demo): kiểm tra ở giai đoạn 5. GPU snapshot: đã trả lời,
    không dùng được (giai đoạn 2).
 3. Gói Starter có giới hạn chi tiêu cứng hay chỉ có cảnh báo.
-4. Đã trả lời: dùng runtime gốc với VAE gốc, không cần TAE; một H100 theo kịp 20 fps.
+4. Đã trả lời: dùng runtime gốc; thay bộ giải mã Wan bằng TAE (gắn từ ngoài, không sửa file WearAct) thì một H100
+   theo kịp 30 fps thay vì 20 (`docs/evidence/webcam-modal-tae.md`).

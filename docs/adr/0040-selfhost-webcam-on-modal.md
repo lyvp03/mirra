@@ -74,9 +74,26 @@ Only the H100 is real time. The owner's Modal workspace has the Starter plan's 3
   per customer at most once every 2 minutes (in memory: one ai-service process), only when the customer
   could open a session. The web calls it once per opening of the webcam box when `availability.provider`
   is `selfhost`.
-- **Browser.** `provider_session` carries `ws_url`, `fps` (SELFHOST_TRYON_FPS, default 20), `width` and
+- **Browser.** `provider_session` carries `ws_url`, `fps` (SELFHOST_TRYON_FPS, default 30), `width` and
   `height`; `connectSelfhost` sends cover-cropped JPEG frames, skips frames while more than 512 kB wait
   in the socket, plays returned chunks evenly from a queue of at most 16 frames, and counts the seconds
   from the first frame on screen. The page waits up to 20 s for that frame once the session is open.
 - **Price.** `selfhost:wearact-h100` at 0.0012 USD per session second; cold starts and idle minutes are
   not in the cost records (they show in Modal's billing).
+
+## Implementation notes (TAE decoder and the browser run, 2026-12-20)
+
+- **30 fps with TAEHV.** `TRYON_GPU_DECODER=tae` (the default) replaces `decode_to_pixel` and
+  `clear_cache` on the loaded Wan VAE with TAEHV's streaming decoder (`taew2_2.pth`, fp16;
+  `tryon_gpu/backends/tae.py`); WearAct's files stay unmodified and the encoder stays Wan's. Same frames
+  per latent as Wan, 38.5 dB PSNR against Wan's decode. On the H100 the browser's 30 fps come back at
+  30.5 fps with 0.62 s median and 0.81 s p90 latency, better than Wan's decoder at 20 fps; upload is
+  about 4.4 Mbps. `TRYON_GPU_DECODER=wan` with `SELFHOST_TRYON_FPS=20` stays available
+  (`docs/evidence/webcam-modal-tae.md`).
+- **Session open timeout.** The page waits up to 130 s for `POST /webcam/sessions`, longer than
+  ai-service's 120 s for tryon_gpu; with the former 15 s a cold start left the session open and unused
+  and spent the customer's day.
+- **Product photos inside containers.** ai-service reads a product's `tryon_image_url` from
+  MINIO_ENDPOINT when the URL names MINIO_PUBLIC_ENDPOINT (127.0.0.1 in the local compose stack).
+- **Verified end to end** in Chrome with a fake camera on the Mirra page: open, stream, snapshot, end,
+  at 20 fps (Wan) and 30 fps (TAE); a second session while one runs is refused (409).
