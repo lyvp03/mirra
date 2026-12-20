@@ -140,6 +140,7 @@ class FakeRealtimeProvider(RealtimeTryOnProvider):
         self.stopped: list[str] = []
         self.reported: int | None = None  # what `used_seconds` answers
         self.fail_create: Exception | None = None
+        self.warmed = 0  # calls of `warm`
 
     async def create_session(
         self, reference_image: bytes, max_seconds: int, *, prompt: str = ""
@@ -160,6 +161,9 @@ class FakeRealtimeProvider(RealtimeTryOnProvider):
             "image_url": None,
         }
         return ProviderSession(ref, client)
+
+    async def warm(self) -> None:
+        self.warmed += 1
 
     async def stop_session(self, ref: str) -> None:
         self.stopped.append(ref)

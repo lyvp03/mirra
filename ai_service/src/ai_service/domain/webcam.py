@@ -103,3 +103,17 @@ def garment_prompt(items: Sequence[VariantInfo]) -> str:
         current, shown = _GARMENT_WORDS.get(item.slot, _DEFAULT_WORDS)
         swaps.append(f"the current {current} with the {colour_words(item.color)} {shown}")
     return f"Substitute {' and '.join(swaps)} shown in the image, {_KEEP}"
+
+
+def prompt_slots(prompt: str) -> list[str]:
+    """The slots a `garment_prompt` swaps, in its order; [] for any other text.
+
+    The provider interface carries only the prompt (B6 4-3, ADR 0023); a provider that needs the
+    garment kind instead (the self-hosted WearAct, ADR 0040) reads it back with the same words.
+    """
+    found = [
+        (prompt.find(f"the current {current} with"), slot)
+        for slot, (current, _) in _GARMENT_WORDS.items()
+        if f"the current {current} with" in prompt
+    ]
+    return [slot for _, slot in sorted(found)]

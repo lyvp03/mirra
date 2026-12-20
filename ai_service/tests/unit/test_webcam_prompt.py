@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 
 from ai_service.domain.outfit import VariantInfo
-from ai_service.domain.webcam import colour_words, garment_prompt
+from ai_service.domain.webcam import colour_words, garment_prompt, prompt_slots
 
 KEEP = "keep the person's face, body and background unchanged."
 
@@ -62,3 +62,22 @@ def test_wp04_unknown_colours_pass_through_and_no_items_is_an_error() -> None:
     assert colour_words("  ĐEN ") == "black"
     with pytest.raises(ValueError):
         garment_prompt([])
+
+
+@pytest.mark.parametrize(
+    ("slots", "expected"),
+    [
+        (["TOP"], ["TOP"]),
+        (["BOTTOM"], ["BOTTOM"]),
+        (["ONE_PIECE"], ["ONE_PIECE"]),
+        (["TOP", "BOTTOM"], ["TOP", "BOTTOM"]),
+        (["SCARF"], []),
+    ],
+)
+def test_prompt_slots_reads_back_what_garment_prompt_wrote(slots, expected) -> None:
+    assert prompt_slots(garment_prompt([item(slot, "Đen") for slot in slots])) == expected
+
+
+def test_prompt_slots_of_other_text() -> None:
+    assert prompt_slots("") == []
+    assert prompt_slots("Put a hat on") == []

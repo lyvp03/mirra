@@ -36,6 +36,12 @@ async def availability(user: UserDep, service: ServiceDep) -> AvailabilityOut:
     return await service.availability(user)
 
 
+@router.post("/warm", status_code=status.HTTP_204_NO_CONTENT)
+async def warm(user: UserDep, service: ServiceDep) -> None:
+    """The webcam box opened (ADR 0040, an addition to B5 5-4): warm a cold provider."""
+    await service.warm(user)
+
+
 @router.post("/sessions", status_code=status.HTTP_201_CREATED)
 async def open_session(body: OpenSessionIn, user: UserDep, service: ServiceDep) -> WebcamSessionOut:
     return await service.open_session(user, body.variant_ids)

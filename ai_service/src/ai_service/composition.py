@@ -25,6 +25,7 @@ from ai_service.adapters.llm import GeminiLLMProvider, LLMProvider, OpenAILLMPro
 from ai_service.adapters.object_storage import MinioStorage, ObjectStorage
 from ai_service.adapters.person_detector import MediaPipePersonDetector
 from ai_service.adapters.realtime_tryon import RealtimeTryOnProvider
+from ai_service.adapters.selfhost_realtime import SelfhostRealtimeProvider
 from ai_service.adapters.trace_store import LangfuseTraceStore, NullTraceStore, TraceStore
 from ai_service.adapters.tryon_provider import TryOnProvider
 from ai_service.core.config import Settings
@@ -162,10 +163,12 @@ def create_realtime_provider(
     settings: Settings, storage: ObjectStorage | None
 ) -> RealtimeTryOnProvider | None:
     """REALTIME_PROVIDER=ikawn with IKAWN_API_KEY, or decart with DECART_API_KEY, and MinIO (the
-    garment picture is handed to the browser by a presigned URL); otherwise None and the webcam
-    is unavailable."""
+    garment picture is handed to the browser by a presigned URL), or selfhost with its URL and
+    key; otherwise None and the webcam is unavailable."""
     if settings.realtime_provider == "ikawn":
         return _ikawn_provider(settings, storage)
+    if settings.realtime_provider == "selfhost":
+        return _selfhost_provider(settings)
     if settings.realtime_provider != "decart":
         return None
     key = settings.decart_api_key.get_secret_value()
@@ -202,6 +205,19 @@ def _ikawn_provider(
         bucket=settings.minio_tryon_bucket,
         model=settings.ikawn_model,
         base_url=settings.ikawn_base_url,
+    )
+
+
+def _selfhost_provider(settings: Settings) -> RealtimeTryOnProvider | None:
+    key = settings.selfhost_tryon_key.get_secret_value()
+    if not settings.selfhost_tryon_url or not key:
+        logger.warning(
+            "REALTIME_PROVIDER=selfhost without SELFHOST_TRYON_URL and SELFHOST_TRYON_KEY: "
+            "webcam try-on is off"
+        )
+        return None
+    return SelfhostRealtimeProvider(
+        settings.selfhost_tryon_url, key, frame_rate=settings.selfhost_tryon_fps
     )
 
 

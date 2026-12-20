@@ -1,6 +1,7 @@
 """RealtimeTryOnProvider (B6 4-3): the browser streams straight to this service (WebRTC); the
 server only opens, limits and stops sessions. The real adapters are `IkawnRealtimeProvider`
-(ADR 0033) and `DecartRealtimeProvider` (roadmap track P, ADR 0023)."""
+(ADR 0033), `DecartRealtimeProvider` (roadmap track P, ADR 0023) and `SelfhostRealtimeProvider`
+(ADR 0040: WearAct on Modal, streamed over a WebSocket instead of WebRTC)."""
 
 from __future__ import annotations
 
@@ -35,6 +36,10 @@ class RealtimeTryOnProvider(ABC):
     @abstractmethod
     async def used_seconds(self, ref: str) -> int | None:
         """The provider's own figure, or None when it has none."""
+
+    async def warm(self) -> None:  # noqa: B027 - default: nothing to warm
+        """Start the provider's machine ahead of a session, without waiting (ADR 0040 item 5,
+        option C). Only a provider that starts cold does anything."""
 
     async def aclose(self) -> None:  # noqa: B027 - default: nothing to release
         """Release HTTP clients."""

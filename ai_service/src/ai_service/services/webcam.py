@@ -50,6 +50,8 @@ WEBCAM_BUDGET_LOCK = int.from_bytes(
     hashlib.blake2b(b"webcam-budget", digest_size=8).digest(), "big", signed=True
 )
 SWEEP_GRACE = timedelta(seconds=10)  # plan 2.3
+# A shopper warms the provider at most this often (ADR 0040 item 5, option C).
+WARM_INTERVAL = timedelta(minutes=2)
 DEFAULT_LIMITS = WebcamLimits(session_seconds=20, daily_sessions=1, budget_seconds=250)
 DEFAULT_TERMS_VERSION = "2026-12"
 
@@ -77,6 +79,10 @@ class WebcamService:
         self._policy = WebcamBudgetPolicy()
         self._set_rule = SetRule()
         self._composer = OutfitComposer()
+        # Last warm-up per user. In memory: one ai-service process, and a lost entry only
+        # allows one more warm-up.
+        self._warmed: dict[UUID, datetime] = {}
+        self._warming: set[asyncio.Task[None]] = set()
 
     # ------------------------------------------------------------------ rules
 
@@ -128,6 +134,30 @@ class WebcamService:
             session_seconds=limits.session_seconds,
             provider=self._deps.provider.model_id.partition(":")[0],
         )
+
+    # ------------------------------------------------------------------ warm-up
+
+    async def warm(self, user: CurrentUser) -> None:
+        """The webcam box opened: start a cold provider while the shopper reads it (ADR 0040
+        item 5, option C). It opens no session and reserves nothing; it is skipped when the
+        shopper could not open a session anyway, or warmed less than WARM_INTERVAL ago."""
+        now = self._clock()
+        last = self._warmed.get(user.id)
+        if last is not None and now - last < WARM_INTERVAL:
+            return
+        if not (await self.availability(user)).available:
+            return
+        self._warmed = {k: v for k, v in self._warmed.items() if now - v < WARM_INTERVAL}
+        self._warmed[user.id] = now
+        task = asyncio.create_task(self._warm_provider())
+        self._warming.add(task)
+        task.add_done_callback(self._warming.discard)
+
+    async def _warm_provider(self) -> None:
+        try:
+            await self._deps.provider.warm()
+        except Exception:
+            logger.exception("Realtime provider warm-up failed")
 
     # ------------------------------------------------------------------ open and end
 

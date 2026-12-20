@@ -111,6 +111,9 @@ class Settings(BaseSettings):
         # iKawn base rate per connected second, platform.ikawn.com usage-billing (2026-12-09).
         "ikawn:mirror-1": Decimal("0.008"),
         "ikawn:mirror-pro-1": Decimal("0.016"),
+        # Self-hosted WearAct on a Modal H100 (ADR 0040): GPU, 4 CPU and 32 GB per second of
+        # session, modal.com/pricing (2026-12-19). Cold starts and idle minutes are not counted.
+        "selfhost:wearact-h100": Decimal("0.0012"),
     }
 
     # Sensitive photos (UC12.2, ADR 0014): OpenAI moderation with OPENAI_API_KEY. With
@@ -141,7 +144,7 @@ class Settings(BaseSettings):
 
     # Webcam try-on (UC33): Decart `lucy-vton-3.6` (ADR 0023). The base URL and the token path
     # are configurable because the REST path behind the SDK's `tokens.create` is unconfirmed.
-    realtime_provider: Literal["", "decart", "ikawn"] = ""
+    realtime_provider: Literal["", "decart", "ikawn", "selfhost"] = ""
     decart_api_key: SecretStr = SecretStr("")
     decart_base_url: str = "https://api.decart.ai"
     decart_tokens_path: str = "/v1/client/tokens"
@@ -150,6 +153,11 @@ class Settings(BaseSettings):
     ikawn_api_key: SecretStr = SecretStr("")
     ikawn_base_url: str = "https://api.ikawn.com/v1"
     ikawn_model: Literal["mirror-1", "mirror-pro-1"] = "mirror-1"
+    # ... or Mirra's own WearAct service `tryon_gpu` on Modal (ADR 0040). The key is the one in
+    # Modal Secret `mirra-wearact` (TRYON_GPU_SERVICE_KEY); the browser never sees it.
+    selfhost_tryon_url: str = ""
+    selfhost_tryon_key: SecretStr = SecretStr("")
+    selfhost_tryon_fps: int = Field(default=20, ge=1, le=30)  # frames the browser sends
     # MediaPipe pose model: python scripts/fetch_models.py
     person_model_path: str = ".models/pose_landmarker_lite.task"
 

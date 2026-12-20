@@ -343,3 +343,45 @@ async def test_wc08_a_slow_starting_provider_gets_its_start_up_time(booth, sessi
         ("EXPIRED", 20)
     ]
     assert booth.provider.stopped == [booth.provider.created[0]["ref"]]
+
+
+# --------------------------------------------------------------------------- WC-09 warm-up
+
+
+async def warm(booth: Booth, headers) -> int:
+    response = await booth.client.post(f"{WEBCAM}/warm", headers=headers)
+    for _ in range(3):  # the provider is warmed in the background
+        await asyncio.sleep(0)
+    return response.status_code
+
+
+async def test_wc09_the_box_warms_the_provider_at_most_every_two_minutes(booth: Booth) -> None:
+    lan = await booth.customer()
+
+    assert await warm(booth, lan) == 204
+    assert booth.provider.warmed == 1
+    assert await warm(booth, lan) == 204  # ADR 0040: one warm-up per user every 2 minutes
+    assert booth.provider.warmed == 1
+    assert await warm(booth, await booth.customer()) == 204  # another shopper
+    assert booth.provider.warmed == 2
+
+    booth.offset = timedelta(minutes=2)
+    assert await warm(booth, lan) == 204
+    assert booth.provider.warmed == 3
+    assert not booth.provider.created  # a warm-up opens nothing and reserves nothing
+    assert (await booth.available(lan))["has_session_today"]
+
+
+async def test_wc09_no_warm_up_without_a_session_left_or_for_staff(booth: Booth) -> None:
+    lan = await booth.customer()
+    first = (await booth.open(lan)).json()
+    await booth.end(lan, first["id"], 5)  # the day is spent
+
+    assert await warm(booth, lan) == 204
+    assert booth.provider.warmed == 0
+
+    token = booth.atelier._make_token(sub=str(uuid.uuid4()), role="ADMIN")
+    staff = {"Authorization": f"Bearer {token}"}
+    response = await booth.client.post(f"{WEBCAM}/warm", headers=staff)
+    assert code(response) == (403, "FORBIDDEN")
+    assert booth.provider.warmed == 0
