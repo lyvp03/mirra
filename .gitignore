@@ -20,6 +20,9 @@ node_modules/
 # Dev JWT key pair (scripts/dev_keys.py)
 .dev-keys/
 
+# Logs of scripts/dev_up.py
+.dev-run/
+
 # On-device models (python scripts/fetch_models.py)
 .models/
 
