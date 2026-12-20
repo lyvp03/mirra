@@ -47,6 +47,8 @@ image = (
         "TRYON_GPU_BACKEND": "wearact",
         "TRYON_GPU_WEARACT_ROOT": "/data/WearAct",
         "TRYON_GPU_WEIGHTS_DIR": "/data/weights",
+        # tae (30 fps) or wan (20 fps), chosen at deploy: TRYON_GPU_DECODER=wan modal deploy ...
+        "TRYON_GPU_DECODER": os.environ.get("TRYON_GPU_DECODER", "tae"),
         "PYTHONPATH": "/pkg",
     })
     .add_local_dir(HERE / "src" / "tryon_gpu", "/pkg/tryon_gpu")

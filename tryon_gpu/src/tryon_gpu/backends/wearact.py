@@ -72,6 +72,11 @@ class WearActTryOn(StreamingTryOn):
                 checkpoint_path=str(weights / "WearAct-480p" / "model.safetensors"),
                 latent_hw=self._settings.latent_hw,
             )
+            if self._settings.decoder == "tae":
+                from tryon_gpu.backends.tae import install
+
+                install(runtime.pipeline.vae, self._settings.taehv_dir,
+                        self._settings.tae_checkpoint, runtime.device)
             # The session's JPEG packing reads these live from the runtime.
             runtime.output_quality = self._settings.output_quality
             runtime.lossless_output = False

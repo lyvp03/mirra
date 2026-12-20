@@ -58,11 +58,17 @@ The `wearact` backend needs a GPU that holds the bf16 model (H100 or L40S), the 
 modal secret create mirra-wearact TRYON_GPU_SERVICE_KEY=<key>   # once; = ai-service SELFHOST_TRYON_KEY
 modal deploy tryon_gpu/modal_app.py                              # app mirra-wearact-live, H100, 0..1
 python scripts/tryon_live_client.py stream --url https://<workspace>--mirra-wearact-live-wearactlive-serve.modal.run \
-    --video clip.mp4 --garment garment.png --seconds 15 --fps 20 --out out/live
+    --video clip.mp4 --garment garment.png --seconds 15 --fps 30 --out out/live
 ```
 
-The browser must send 20 frames a second: one H100 keeps up with 20, not 24. Measured on 2026-12-19 in
-`docs/evidence/webcam-modal-phase2.md`: cold start 76–86 s, 0.84 s median latency from Vietnam once warm.
+Frame rate depends on the decoder (`TRYON_GPU_DECODER`, read at `modal deploy`):
+
+- `tae` (default): TAEHV's tiny decoder replaces Wan's on the loaded VAE (`backends/tae.py`); one H100
+  keeps up with 30 fps, 0.62 s median latency (`docs/evidence/webcam-modal-tae.md`).
+- `wan`: WearAct's own decoder, slightly sharper; one H100 keeps up with 20 fps, not 24
+  (`docs/evidence/webcam-modal-phase2.md`).
+
+ai-service's `SELFHOST_TRYON_FPS` must match (30 or 20). A cold start takes 76–86 s either way.
 
 ## Licence
 

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -24,3 +26,8 @@ class Settings(BaseSettings):
     weights_dir: str = "/data/weights"
     latent_hw: str = "30,52"  # 480 x 832, landscape: a laptop webcam
     output_quality: int = 70
+    # tae: TAEHV's tiny decoder (backends/tae.py), 30 fps on an H100 measured 2026-12-20;
+    # wan: Wan2.2's own VAE decoder, 20 fps and slightly sharper
+    decoder: Literal["wan", "tae"] = "tae"
+    taehv_dir: str = "/data/taehv"
+    tae_checkpoint: str = "taew2_2.pth"
