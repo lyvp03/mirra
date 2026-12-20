@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 
 import httpx
 
@@ -22,17 +23,32 @@ class ImageFetcher(ABC):
 
 
 class HttpImageFetcher(ImageFetcher):
+    """`rewrites` maps a URL prefix to the one this service reaches the same file at: a
+    product photo carries the browser's MinIO host, which inside a container may be the
+    container itself (127.0.0.1 in the local compose stack)."""
+
     def __init__(
-        self, timeout: float = 10.0, transport: httpx.AsyncBaseTransport | None = None
+        self,
+        timeout: float = 10.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+        *,
+        rewrites: Mapping[str, str] | None = None,
     ) -> None:
         self._client = httpx.AsyncClient(timeout=timeout, transport=transport)
+        self._rewrites = dict(rewrites or {})
+
+    def _reachable(self, url: str) -> str:
+        for public, internal in self._rewrites.items():
+            if url.startswith(public):
+                return internal + url[len(public) :]
+        return url
 
     async def aclose(self) -> None:
         await self._client.aclose()
 
     async def fetch(self, url: str) -> bytes:
         try:
-            async with self._client.stream("GET", url) as response:
+            async with self._client.stream("GET", self._reachable(url)) as response:
                 if response.status_code == 404:
                     raise AppError("NOT_FOUND", f"No image at {url}")
                 response.raise_for_status()

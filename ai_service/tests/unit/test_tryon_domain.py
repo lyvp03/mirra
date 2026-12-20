@@ -6,6 +6,7 @@ import httpx
 import pytest
 
 from ai_service.adapters.image_fetcher import MAX_GARMENT_BYTES, HttpImageFetcher
+from ai_service.composition import create_image_fetcher
 from ai_service.core.errors import AppError
 from ai_service.domain.tryon import (
     JobKind,
@@ -15,6 +16,7 @@ from ai_service.domain.tryon import (
     TryOnQuotaPolicy,
 )
 from ai_service.services.tryon_results import media_type
+from tests.conftest import build_settings
 from tests.images import opened, picture
 
 LIMITS = QuotaLimits(image=5, video=2)
@@ -88,3 +90,40 @@ async def test_fetcher_errors(response: httpx.Response, code: str) -> None:
     with pytest.raises(AppError) as exc:
         await fetcher(lambda _: response).fetch("http://media/x.webp")
     assert exc.value.code == code
+
+
+async def test_fetcher_reads_a_public_url_from_the_internal_host() -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, content=b"img")
+
+    client = HttpImageFetcher(
+        transport=httpx.MockTransport(handler),
+        rewrites={"http://127.0.0.1:9000/": "http://minio:9000/"},
+    )
+    assert await client.fetch("http://127.0.0.1:9000/products/a/kem-1.webp") == b"img"
+    assert await client.fetch("https://cdn.example/b.webp") == b"img"
+    assert seen == ["http://minio:9000/products/a/kem-1.webp", "https://cdn.example/b.webp"]
+
+
+@pytest.mark.parametrize(
+    ("public", "public_secure", "rewrites"),
+    [
+        ("127.0.0.1:9000", None, {"http://127.0.0.1:9000/": "http://minio:9000/"}),
+        ("media.shop.vn", True, {"https://media.shop.vn/": "http://minio:9000/"}),
+        ("", None, {}),
+        ("minio:9000", None, {}),
+    ],
+)
+def test_the_fetcher_rewrites_only_a_distinct_public_host(
+    public: str, public_secure: bool | None, rewrites: dict[str, str]
+) -> None:
+    settings = build_settings(
+        minio_endpoint="minio:9000",
+        minio_secure=False,
+        minio_public_endpoint=public,
+        minio_public_secure=public_secure,
+    )
+    assert create_image_fetcher(settings)._rewrites == rewrites

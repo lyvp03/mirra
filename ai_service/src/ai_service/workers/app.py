@@ -25,7 +25,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from ai_service.adapters.core_api import CoreApiClient
 from ai_service.adapters.core_settings import CoreSettingsProvider
 from ai_service.adapters.embedding import EmbeddingProvider
-from ai_service.adapters.image_fetcher import HttpImageFetcher, ImageFetcher
+from ai_service.adapters.image_fetcher import ImageFetcher
 from ai_service.adapters.object_storage import ObjectStorage
 from ai_service.adapters.realtime_tryon import RealtimeTryOnProvider
 from ai_service.adapters.tryon_provider import TryOnProvider
@@ -33,6 +33,7 @@ from ai_service.composition import (
     create_core,
     create_cost_recorder,
     create_embedder,
+    create_image_fetcher,
     create_person_detector,
     create_realtime_provider,
     create_storage,
@@ -151,7 +152,7 @@ async def worker_services(
                         uow_factory,
                         core,
                         realtime,
-                        tryon.fetcher if tryon else HttpImageFetcher(),
+                        tryon.fetcher if tryon else create_image_fetcher(settings),
                         storage,
                         provider,
                         costs,
@@ -284,7 +285,7 @@ def _tryon_adapters(settings: Settings) -> TryOnAdapters | None:
     storage, provider = create_storage(settings), create_tryon_provider(settings)
     if storage is None or provider is None:
         return None
-    return TryOnAdapters(storage, provider, HttpImageFetcher())
+    return TryOnAdapters(storage, provider, create_image_fetcher(settings))
 
 
 def main(

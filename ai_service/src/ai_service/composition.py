@@ -15,6 +15,7 @@ from ai_service.adapters.embedding import EmbeddingProvider
 from ai_service.adapters.fashn_tryon import FashnTryOnProvider
 from ai_service.adapters.gemini_embedding import GeminiEmbeddingProvider
 from ai_service.adapters.ikawn_realtime import IkawnRealtimeProvider
+from ai_service.adapters.image_fetcher import HttpImageFetcher
 from ai_service.adapters.image_moderation import (
     ImageModerator,
     NoImageModerator,
@@ -117,6 +118,20 @@ def create_storage(settings: Settings) -> MinioStorage | None:
         secure=settings.minio_secure,
         public_endpoint=settings.minio_public_endpoint,
         public_secure=settings.minio_public_secure,
+    )
+
+
+def create_image_fetcher(settings: Settings) -> HttpImageFetcher:
+    """Product photos are read from MINIO_ENDPOINT when their URLs name the public host: in the
+    local compose stack that host is 127.0.0.1, the browser's view, not the container's."""
+    public = settings.minio_public_endpoint
+    if not public or public == settings.minio_endpoint:
+        return HttpImageFetcher()
+    secure = settings.minio_secure
+    public_secure = secure if settings.minio_public_secure is None else settings.minio_public_secure
+    origin = f"{'https' if public_secure else 'http'}://{public}/"
+    return HttpImageFetcher(
+        rewrites={origin: f"{'https' if secure else 'http'}://{settings.minio_endpoint}/"}
     )
 
 

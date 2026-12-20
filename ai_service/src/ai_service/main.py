@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from ai_service.adapters.core_api import CoreApiClient
 from ai_service.adapters.core_settings import CoreSettingsProvider
 from ai_service.adapters.embedding import EmbeddingProvider
-from ai_service.adapters.image_fetcher import HttpImageFetcher, ImageFetcher
+from ai_service.adapters.image_fetcher import ImageFetcher
 from ai_service.adapters.image_moderation import ImageModerator
 from ai_service.adapters.llm import LLMProvider
 from ai_service.adapters.object_storage import ObjectStorage
@@ -66,6 +66,7 @@ from ai_service.composition import (
     create_core,
     create_cost_recorder,
     create_embedder,
+    create_image_fetcher,
     create_image_moderator,
     create_llm_provider,
     create_person_detector,
@@ -304,7 +305,7 @@ def create_webcam_service(app: FastAPI, settings: Settings) -> WebcamService | N
         return SqlAlchemyUnitOfWork(app.state.sessionmaker)
 
     if app.state.image_fetcher is None:
-        app.state.image_fetcher = HttpImageFetcher()
+        app.state.image_fetcher = create_image_fetcher(settings)
         app.state.owned_clients.append(app.state.image_fetcher)
     return WebcamService(
         WebcamDeps(
