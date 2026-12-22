@@ -51,8 +51,10 @@ function photosOf(product: ProductCardData, color: string | undefined) {
 const ON_HOVER =
   "pointer-events-none opacity-0 transition-opacity motion-reduce:transition-none group-hover:pointer-events-auto group-hover:opacity-100 group-has-focus-visible:pointer-events-auto group-has-focus-visible:opacity-100";
 
-/** How long each photo stays while the mouse rests on the card. */
+/** How long each photo stays while the mouse rests on the photo. */
 export const HOVER_PHOTO_MS = 1500;
+/** The longest wait for the next photo to load before the first change. */
+export const FIRST_PHOTO_MS = 500;
 
 export function ProductCard({
   product,
@@ -69,15 +71,23 @@ export function ProductCard({
     : undefined;
   // A swatch clicked on this card wins over the filter of the list.
   const [picked, setPicked] = useState<string | null>(null);
-  const [index, setIndex] = useState(0);
+  // The photo shown, and the one it fades in over (kept opaque beneath it until the next change).
+  const [view, setView] = useState({ index: 0, under: -1 });
+  const index = view.index;
+  const show = (next: (now: number) => number) =>
+    setView((now) => ({ index: next(now.index), under: now.index }));
   const chosen = picked ?? filtered;
   const active = chosen ?? product.images[0]?.color ?? colors[0]?.value;
   const photos = photosOf(product, active);
   const at = index % photos.length || 0;
+  const under = view.under < 0 ? -1 : view.under % photos.length;
   // Every photo of the colour is in the page once the mouse has come: the next is loaded before
   // its turn, and they fade into each other. Before that, only the one shown is fetched.
   const [warm, setWarm] = useState(false);
   const cycle = useRef<number | null>(null);
+  const first = useRef<number | null>(null);
+  const onPhoto = useRef(false);
+  const photoBox = useRef<HTMLDivElement>(null);
   const query = chosen ? `?${new URLSearchParams({ color: chosen })}` : "";
   const discount = discountPercent(product.price, product.sale_price);
   const name = product.name;
@@ -102,40 +112,71 @@ export function ProductCard({
 
   function stopCycle() {
     if (cycle.current !== null) window.clearInterval(cycle.current);
-    cycle.current = null;
+    if (first.current !== null) window.clearTimeout(first.current);
+    cycle.current = first.current = null;
   }
 
   function startCycle() {
     stopCycle();
-    // Started by the mouse and stopped when it leaves, so it runs with reduced motion too; only
-    // the fade is left out there (motion-reduce below).
-    cycle.current = window.setInterval(() => setIndex((now) => now + 1), HOVER_PHOTO_MS);
+    // Started by the mouse and stopped when it leaves, so it runs with reduced motion too: a fade
+    // is no movement.
+    cycle.current = window.setInterval(() => show((now) => now + 1), HOVER_PHOTO_MS);
   }
 
   useEffect(() => stopCycle, []);
 
-  // A mouse only: on a touch screen the photo stays, and the tap opens the product.
-  function enterPhoto(event: PointerEvent) {
-    if (event.pointerType !== "mouse" || photos.length < 2) return;
+  /**
+   * The link's cover lies over the whole card, so the photo never sees the mouse itself: the card
+   * follows the mouse and pages only while it is over the photo, not over the name or the swatches.
+   * A mouse only: on a touch screen the photo stays, and the tap opens the product.
+   */
+  function follow(event: PointerEvent) {
+    if (event.pointerType !== "mouse") return;
+    const box = photoBox.current?.getBoundingClientRect();
+    const inside =
+      !!box &&
+      event.clientX >= box.left &&
+      event.clientX < box.right &&
+      event.clientY >= box.top &&
+      event.clientY < box.bottom;
+    if (inside && !onPhoto.current) enterPhoto();
+    else if (!inside && onPhoto.current) leavePhoto();
+  }
+
+  function enterPhoto() {
+    onPhoto.current = true;
+    if (photos.length < 2) return;
     setWarm(true);
-    setIndex(at + 1);
-    startCycle();
+    stopCycle();
+    // The next photo starts loading now; it fades in once it is there, or after a short wait.
+    const next = photos[(at + 1) % photos.length].url;
+    const go = () => {
+      if (first.current === null || !onPhoto.current) return;
+      show((now) => now + 1);
+      startCycle();
+    };
+    first.current = window.setTimeout(go, FIRST_PHOTO_MS);
+    const loader = new window.Image();
+    loader.onload = go;
+    loader.src = next;
   }
 
   function leavePhoto() {
-    if (cycle.current === null && index === 0) return;
+    onPhoto.current = false;
+    if (cycle.current === null && first.current === null && index === 0) return;
     stopCycle();
-    setIndex(0);
+    if (at !== 0) show(() => 0);
+    else setView({ index: 0, under: -1 });
   }
 
   function page(step: 1 | -1) {
-    setIndex(at + step + photos.length);
+    show(() => at + step + photos.length);
     if (cycle.current !== null) startCycle(); // a click gives the photo its full time
   }
 
   function choose(option: string) {
     setPicked(option);
-    setIndex(0);
+    setView({ index: 0, under: -1 });
     setMissingSize(false);
     add.reset();
   }
@@ -159,11 +200,10 @@ export function ProductCard({
   const problem = missingSize ? words("pickSize") : add.error ? problemText(add.error) : null;
 
   return (
-    // The link's cover lies over the photo, so the mouse is never "in" the photo itself: the card
-    // as a whole listens.
     <article
-      onPointerEnter={enterPhoto}
-      onPointerLeave={leavePhoto}
+      onPointerEnter={follow}
+      onPointerMove={follow}
+      onPointerLeave={() => onPhoto.current && leavePhoto()}
       className="group relative flex h-full flex-col"
     >
       {/*
@@ -214,22 +254,25 @@ export function ProductCard({
         ) : null}
       </div>
 
-      <div className="relative order-first aspect-product overflow-hidden bg-image">
+      <div ref={photoBox} className="relative order-first aspect-product overflow-hidden bg-image">
         {/* The name under the photo says what it is. */}
-        {warm && photos.length > 1
-          ? photos.map((item, i) => (
-              <ProductPhoto
-                key={item.url}
-                src={item.url}
-                alt=""
-                eager
-                className={cn(
-                  "transition-opacity duration-500 motion-reduce:transition-none",
-                  i === at ? "opacity-100" : "opacity-0",
-                )}
-              />
-            ))
-          : photos[at] ? <ProductPhoto src={photos[at].url} alt="" eager={eager} /> : null}
+        {/* One keyed list in both states, so the photo shown is not built again when the rest come. */}
+        {photos.map((item, i) =>
+          warm || i === at ? (
+            <ProductPhoto
+              key={item.url}
+              src={item.url}
+              alt=""
+              eager={warm || eager}
+              // The one shown fades in on top (from nothing, each time it comes to the front); the
+              // one before stays whole beneath it, so the photo never thins to the background.
+              className={cn(
+                i === at ? "z-[1]" : i === under ? "" : "opacity-0",
+                i === at && under >= 0 && under !== at && "animate-[photo-in_700ms_ease-in-out]",
+              )}
+            />
+          ) : null,
+        )}
         {photos.length > 1 ? (
           <>
             <PhotoArrow

@@ -146,6 +146,16 @@
   }
 }
 
+/* A product card's next photo, coming in over the one before while the mouse rests on it. */
+@keyframes photo-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* The wait for the first frame of the webcam try-on (S22): fills most of the bar, never all. */
 @keyframes warm-up {
   from {

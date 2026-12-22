@@ -14,7 +14,12 @@ import { productBySlug } from "@/test/catalog";
 import { CUSTOMER, fakeCore, GUEST_ROUTES, json, signedInRoutes } from "@/test/core";
 import { renderApp } from "@/test/render";
 
-import { HOVER_PHOTO_MS, ProductCard, type ProductCardProps } from "./product-card";
+import {
+  FIRST_PHOTO_MS,
+  HOVER_PHOTO_MS,
+  ProductCard,
+  type ProductCardProps,
+} from "./product-card";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/products",
@@ -179,44 +184,90 @@ describe("the colours of a card", () => {
   });
 
   describe("with the mouse resting on the photo", () => {
-    // The photo shown is the one not faded out; before the mouse comes there is only one.
-    const shown = (container: HTMLElement) =>
+    // The photo in front, and those drawn at all (the one before stays whole beneath it).
+    const front = (container: HTMLElement) =>
+      container.querySelector("img.z-\\[1\\]")?.getAttribute("src");
+    const drawn = (container: HTMLElement) =>
       [...container.querySelectorAll("img")]
         .filter((img) => !img.classList.contains("opacity-0"))
         .map((img) => img.getAttribute("src"));
-    // What the mouse really touches: the link's cover lies over the whole card, photo included.
-    const photoBox = () => screen.getByRole("link");
+    const file = (name: string) => `http://media.test/linh-lan-dress/${name}.svg`;
+    // jsdom lays nothing out: the photo is the box 0..100 x 0..125, the text below it. The mouse
+    // moves over the link, whose cover lies over the whole card, as a real one does.
+    function card() {
+      const shown = show({ product: dress });
+      const box = shown.container.querySelector("img")!.parentElement!;
+      vi.spyOn(box, "getBoundingClientRect").mockReturnValue(
+        { left: 0, top: 0, right: 100, bottom: 125 } as DOMRect,
+      );
+      const move = (y: number, pointerType = "mouse") =>
+        fireEvent.pointerMove(screen.getByRole("link"), { pointerType, clientX: 50, clientY: y });
+      return { ...shown, overPhoto: () => move(60), overText: () => move(160), move };
+    }
 
-    it("moves on to the next photo at once, then by itself, and back to the first when it leaves", () => {
+    it("fades the next photo in over the one before, then moves on by itself", () => {
       try {
         vi.useFakeTimers();
-        const { container } = show({ product: dress });
-        fireEvent.pointerEnter(photoBox(), { pointerType: "mouse" });
-        expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-1.svg"]);
-        // Every photo of the colour is loaded, so the next one is there before its turn.
+        const { container, overPhoto } = card();
+        overPhoto();
+        // Every photo of the colour starts loading; the first stays until the next is there.
         expect(container.querySelectorAll("img")).toHaveLength(2);
+        expect(front(container)).toBe(file("0-0"));
 
-        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS));
-        expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-0.svg"]);
-        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS));
-        expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-1.svg"]);
+        const fades = () => container.querySelector("img.z-\\[1\\]")!.className.includes("photo-in");
+        expect(fades()).toBe(false); // the page opens on its photo, with no fade
 
-        fireEvent.pointerLeave(photoBox(), { pointerType: "mouse" });
+        act(() => vi.advanceTimersByTime(FIRST_PHOTO_MS));
+        expect(front(container)).toBe(file("0-1"));
+        expect(drawn(container)).toEqual([file("0-0"), file("0-1")]);
+        expect(fades()).toBe(true);
+        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS));
+        expect(front(container)).toBe(file("0-0"));
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("pages only over the photo: the name and swatches below leave it, and so does leaving", () => {
+      try {
+        vi.useFakeTimers();
+        const { container, overPhoto, overText } = card();
+        overText();
         act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS * 3));
-        expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-0.svg"]);
+        expect(front(container)).toBe(file("0-0"));
+
+        overPhoto();
+        act(() => vi.advanceTimersByTime(FIRST_PHOTO_MS));
+        expect(front(container)).toBe(file("0-1"));
+        overText();
+        expect(front(container)).toBe(file("0-0"));
+        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS * 3));
+        expect(front(container)).toBe(file("0-0"));
+
+        overPhoto();
+        act(() => vi.advanceTimersByTime(FIRST_PHOTO_MS));
+        fireEvent.pointerLeave(screen.getByRole("link"), { pointerType: "mouse" });
+        expect(front(container)).toBe(file("0-0"));
       } finally {
         vi.useRealTimers();
       }
     });
 
     it("leaves the photo alone for a finger, and for a colour with one photo", () => {
-      const { container } = show({ product: dress });
-      fireEvent.pointerEnter(photoBox(), { pointerType: "touch" });
-      expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-0.svg"]);
+      try {
+        vi.useFakeTimers();
+        const { container, move, overPhoto } = card();
+        move(60, "touch");
+        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS * 2));
+        expect(drawn(container)).toEqual([file("0-0")]);
 
-      fireEvent.click(swatch("Đen"));
-      fireEvent.pointerEnter(photoBox(), { pointerType: "mouse" });
-      expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/1-0.svg"]);
+        fireEvent.click(swatch("Đen"));
+        overPhoto();
+        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS * 2));
+        expect(drawn(container)).toEqual([file("1-0")]);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 
