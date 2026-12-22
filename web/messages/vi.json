@@ -821,6 +821,26 @@
         "failed": "Có đơn nào giao không thành công không?",
         "sales": "Doanh thu 7 ngày qua thế nào?"
       }
+    },
+    "staffCards": {
+      "orders": "Đơn hàng",
+      "ordersCount": "{count} đơn",
+      "stock": "Sắp hết hàng",
+      "stockCount": "{count} biến thể",
+      "shown": "Đang hiện {shown}/{total}",
+      "viewAll": "Xem tất cả",
+      "code": "Mã đơn",
+      "customer": "Khách",
+      "status": "Trạng thái",
+      "placed": "Đặt lúc",
+      "total": "Tổng tiền",
+      "guest": "khách vãng lai",
+      "needsCall": "Cần gọi xác nhận",
+      "payment": "{method} · {items} sản phẩm",
+      "product": "Sản phẩm",
+      "variant": "Màu · Size",
+      "sku": "SKU",
+      "left": "Còn"
     }
   },
   "admin": {

@@ -12,8 +12,10 @@ import { ApiError } from "@/lib/api/errors";
 
 import type { ChatApi, Decision } from "./api";
 import {
+  ordersCardSchema,
   outfitCardSchema,
   productsCardSchema,
+  stockCardSchema,
   readEvent,
   type ActionResult,
   type ChatCard,
@@ -656,6 +658,8 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
               update(reply, () => ({ tool: null }));
               break;
             case "card.products":
+            case "card.orders":
+            case "card.stock":
               update(reply, (entry) => ({ cards: [...entry.cards, event.card] }));
               break;
             case "card.outfit":
@@ -914,7 +918,12 @@ function answer(id: string): AssistantEntry {
   return { id, role: "assistant", text: "", cards: [], tool: null, pending: true, error: null };
 }
 
-const CARD_SCHEMAS = { products: productsCardSchema, outfit: outfitCardSchema } as const;
+const CARD_SCHEMAS = {
+  products: productsCardSchema,
+  outfit: outfitCardSchema,
+  orders: ordersCardSchema,
+  stock: stockCardSchema,
+} as const;
 
 function fromHistory(history: MessageData[]): Entry[] {
   return history.map((message): Entry => {

@@ -3,6 +3,8 @@
 // Everything in them comes from the model or from tool data: it is shown as text only.
 import { z } from "zod";
 
+import { orderStatusSchema } from "@/lib/orders/schemas";
+
 import type { SseFrame } from "./sse";
 
 export const guestSessionSchema = z.object({ guest_session_id: z.string().min(1) });
@@ -93,12 +95,56 @@ export const actionResultSchema = z.object({
 });
 
 export type MessageData = z.infer<typeof messageListSchema>[number];
+/** The back office's tables (ADR 0043): `list_orders` and `low_stock` rows. */
+export const ordersCardSchema = z.object({
+  type: z.literal("orders"),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      code: z.string(),
+      status: orderStatusSchema,
+      created_at: z.string(),
+      total: vnd,
+      item_count: z.int().nonnegative(),
+      receiver_name: z.string(),
+      receiver_phone: z.string(),
+      payment_method: z.string(),
+      payment_status: z.string(),
+      is_guest: z.boolean(),
+      /** A guest's COD order that must be phoned before it is confirmed (BR13). */
+      needs_call: z.boolean(),
+    }),
+  ),
+  /** Every order the filter matches, not only the rows. */
+  total: z.int().nonnegative(),
+  status: z.string().nullish(),
+  q: z.string().nullish(),
+});
+
+export const stockCardSchema = z.object({
+  type: z.literal("stock"),
+  items: z.array(
+    z.object({
+      variant_id: z.string(),
+      product_id: z.string(),
+      sku: z.string(),
+      product_name: z.string(),
+      color: z.string(),
+      size: z.string(),
+      stock: z.int().nonnegative(),
+    }),
+  ),
+  total: z.int().nonnegative(),
+});
+
 export type ProductsCard = z.infer<typeof productsCardSchema>;
 export type ProductCardItem = ProductsCard["items"][number];
 export type OutfitCard = z.infer<typeof outfitCardSchema>;
 export type OutfitSet = OutfitCard["sets"][number];
 export type OutfitItem = OutfitSet["items"][number];
-export type ChatCard = ProductsCard | OutfitCard;
+export type OrdersCard = z.infer<typeof ordersCardSchema>;
+export type StockCard = z.infer<typeof stockCardSchema>;
+export type ChatCard = ProductsCard | OutfitCard | OrdersCard | StockCard;
 export type PendingAction = z.infer<typeof pendingActionSchema>;
 export type ActionResult = z.infer<typeof actionResultSchema>;
 
@@ -110,6 +156,8 @@ export type ChatEvent =
   | { type: "tool.end" }
   | { type: "card.products"; card: ProductsCard }
   | { type: "card.outfit"; card: OutfitCard }
+  | { type: "card.orders"; card: OrdersCard }
+  | { type: "card.stock"; card: StockCard }
   /** The assistant waits for a confirmation; the stream ends with it. */
   | { type: "action.pending"; action: PendingAction }
   | { type: "action.result"; result: ActionResult }
@@ -139,6 +187,10 @@ export function readEvent({ event, data }: SseFrame): ChatEvent | null {
       return { type: event, card: productsCardSchema.parse(body()) };
     case "card.outfit":
       return { type: event, card: outfitCardSchema.parse(body()) };
+    case "card.orders":
+      return { type: event, card: ordersCardSchema.parse(body()) };
+    case "card.stock":
+      return { type: event, card: stockCardSchema.parse(body()) };
     case "action.pending":
       return { type: event, action: pendingActionSchema.parse(body()) };
     case "action.result":

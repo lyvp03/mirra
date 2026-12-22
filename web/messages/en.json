@@ -821,6 +821,26 @@
         "failed": "Did any delivery fail?",
         "sales": "How were sales over the last 7 days?"
       }
+    },
+    "staffCards": {
+      "orders": "Orders",
+      "ordersCount": "{count} orders",
+      "stock": "Running low",
+      "stockCount": "{count} variants",
+      "shown": "Showing {shown} of {total}",
+      "viewAll": "See all",
+      "code": "Order",
+      "customer": "Customer",
+      "status": "Status",
+      "placed": "Placed",
+      "total": "Total",
+      "guest": "guest",
+      "needsCall": "Call to confirm",
+      "payment": "{method} · {items} items",
+      "product": "Product",
+      "variant": "Colour · Size",
+      "sku": "SKU",
+      "left": "Left"
     }
   },
   "admin": {

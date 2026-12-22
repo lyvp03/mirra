@@ -1,6 +1,6 @@
 // WADM-07: the back office's assistant screen (ADR 0042): the chat on a page of its own for Staff
 // and Admin, the watch column beside it, and the shop's chat button kept for customers.
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ChatWidget } from "@/components/chat/chat-widget";
@@ -8,7 +8,7 @@ import { addDays, vietnamToday } from "@/lib/admin/report-period";
 import { createChat, type ChatOptions } from "@/lib/chat/store";
 import { ADMIN, adminOrderSummary, pageOf, STAFF, stockRow } from "@/test/admin";
 import { reportSummary } from "@/test/administration";
-import { fakeUserAi, memoryStorage } from "@/test/chat";
+import { answer, fakeUserAi, MESSAGE, memoryStorage } from "@/test/chat";
 import { fakeCore, json, signedInRoutes } from "@/test/core";
 import { renderApp } from "@/test/render";
 
@@ -28,9 +28,8 @@ const LOW = "GET /admin/inventory?low_stock=true&page=1&page_size=20";
 const today = vietnamToday();
 const SALES = `GET /admin/reports/summary?from=${addDays(today, -6)}&to=${today}`;
 
-function show(user = STAFF, ui = <AssistantScreen />) {
+function show(user = STAFF, ui = <AssistantScreen />, api = fakeUserAi()) {
   const options: ChatOptions[] = [];
-  const api = fakeUserAi();
   const core = fakeCore({
     ...signedInRoutes(user),
     [PENDING]: () => json(200, pageOf([adminOrderSummary({ code: "MR-0042" })], 1, 20, 3)),
@@ -100,5 +99,56 @@ describe("the assistant screen (WADM-07, ADR 0042)", () => {
     await waitFor(() => expect(core.count("GET /me")).toBe(1)); // signed in as Staff
     await act(async () => {}); // the session state reaches the widget
     expect(screen.queryByRole("button", { name: vi_.chat.launch })).not.toBeInTheDocument();
+  });
+
+  it("shows the orders of an answer as a table with links (ADR 0043)", async () => {
+    const order = adminOrderSummary({ code: "2612050050" });
+    const card = {
+      type: "orders",
+      total: 11,
+      status: "AWAITING_CONFIRMATION",
+      q: null,
+      items: [
+        {
+          id: order.id,
+          code: "2612050050",
+          status: "AWAITING_CONFIRMATION",
+          created_at: "2026-12-22T03:00:00Z",
+          total: 525_000,
+          item_count: 1,
+          receiver_name: "Khách Kiểm Thử",
+          receiver_phone: "0900000099",
+          payment_method: "COD",
+          payment_status: "UNPAID",
+          is_guest: true,
+          needs_call: true,
+        },
+      ],
+    };
+    const api = fakeUserAi({
+      send: vi.fn(async () =>
+        answer([
+          ["message.start", { message_id: MESSAGE(9) }],
+          ["card.orders", card],
+          ["token", { text: "Có 11 đơn chờ xác nhận." }],
+          ["message.end", { message_id: MESSAGE(9) }],
+        ]),
+      ),
+    });
+    show(STAFF, <AssistantScreen />, api);
+    fireEvent.click(await screen.findByRole("button", { name: chatT.ask.pending }));
+
+    const table = within(await screen.findByRole("region", { name: vi_.chat.staffCards.orders }));
+    expect(table.getByRole("link", { name: "2612050050" })).toHaveAttribute(
+      "href",
+      `/admin/orders/${order.id}`,
+    );
+    expect(table.getByText(vi_.chat.staffCards.needsCall)).toBeInTheDocument();
+    expect(table.getByText("Đang hiện 1/11")).toBeInTheDocument();
+    expect(table.getByRole("link", { name: vi_.chat.staffCards.viewAll })).toHaveAttribute(
+      "href",
+      "/admin/orders?status=AWAITING_CONFIRMATION",
+    );
+    expect(await screen.findByText("Có 11 đơn chờ xác nhận.")).toBeInTheDocument();
   });
 });

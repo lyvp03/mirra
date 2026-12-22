@@ -9,6 +9,7 @@ import { INTERRUPTED, type AssistantEntry, type Entry } from "@/lib/chat/store";
 
 import { OutfitCardView } from "./outfit-card";
 import { ProductsCardView } from "./products-card";
+import { OrdersCardView, StockCardView } from "./staff-cards";
 
 const BUBBLE = "max-w-[82%] rounded-chat px-3 py-2 text-small wrap-anywhere whitespace-pre-wrap";
 const TOOLS = [
@@ -65,6 +66,10 @@ export function Message({
       {entry.cards.map((card, index) =>
         card.type === "outfit" ? (
           <OutfitCardView key={index} card={card} onLeave={onLeave} />
+        ) : card.type === "orders" ? (
+          <OrdersCardView key={index} card={card} onLeave={onLeave} />
+        ) : card.type === "stock" ? (
+          <StockCardView key={index} card={card} onLeave={onLeave} />
         ) : steps ? null : (
           <ProductsCardView
             key={index}
