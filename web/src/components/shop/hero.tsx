@@ -23,7 +23,7 @@ export function Hero() {
     film.muted = true;
   }, []);
 
-  // The film is a triptych of the three models side by side (1944x720, made from 480p clips): each
+  // The film is a triptych of the three models side by side (2160x800, cut from 1080p clips): each
   // panel is shown near its real size. Phones see its middle panel, the words always sit at the
   // bottom centre, over the middle model's black dress and a soft shade.
   return (
