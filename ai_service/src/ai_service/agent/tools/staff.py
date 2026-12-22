@@ -11,7 +11,13 @@ from pydantic import BaseModel, Field, model_validator
 from ai_service.agent.tools.base import CoreBackedTool, ToolRuntime
 from ai_service.agent.tools.catalog import vnd
 from ai_service.agent.tools.orders import ORDER_STATUS_VI, order_line
-from ai_service.domain.cards import ToolResult
+from ai_service.domain.cards import (
+    OrderCardItem,
+    OrdersCard,
+    StockCard,
+    StockCardItem,
+    ToolResult,
+)
 from ai_service.domain.guardrail import free_text
 
 MAX_REPORT_DAYS = 92
@@ -34,7 +40,7 @@ class ListOrdersArgs(BaseModel):
     q: str | None = Field(
         None, max_length=100, description='order code, phone or email, e.g. "0900000099"'
     )
-    limit: int = Field(5, ge=1, le=10, description="number of orders to return, 1-10")
+    limit: int = Field(10, ge=1, le=20, description="number of orders to return, 1-20")
 
 
 class ListOrdersTool(CoreBackedTool):
@@ -58,7 +64,48 @@ class ListOrdersTool(CoreBackedTool):
             return ToolResult(content="Không có đơn hàng nào khớp bộ lọc.")
         lines = [_staff_line(order) for order in page["items"]]
         lines.append(f"Tổng số đơn khớp bộ lọc: {page['total']}")
-        return ToolResult(content="\n".join(lines))
+        lines.append(SHOWN_AS_TABLE)
+        card = OrdersCard(
+            items=[_order_item(order) for order in page["items"]],
+            total=page["total"],
+            status=args.status,
+            q=args.q,
+        )
+        return ToolResult(content="\n".join(lines), card=card)
+
+
+# The model reads this under the rows (ADR 0043): the user sees them as a table already.
+SHOWN_AS_TABLE = (
+    "(Người dùng đã thấy các dòng trên trong một bảng có link bên dưới câu trả lời: không liệt "
+    "kê lại; chỉ nêu điều đáng chú ý và việc nên làm tiếp.)"
+)
+
+
+def _order_item(order: dict[str, Any]) -> OrderCardItem:
+    payment = order["payment"]
+    return OrderCardItem(
+        id=order["id"],
+        code=order["code"],
+        status=order["status"],
+        created_at=order["created_at"],
+        total=order["total"],
+        item_count=order["item_count"],
+        receiver_name=free_text(order["receiver_name"]),
+        receiver_phone=order["receiver_phone"],
+        payment_method=payment["method"],
+        payment_status=payment["status"],
+        is_guest=order["is_guest"],
+        needs_call=_needs_call(order),
+    )
+
+
+def _needs_call(order: dict[str, Any]) -> bool:
+    return (
+        order["status"] == "AWAITING_CONFIRMATION"
+        and not order["phone_call_checked"]
+        and order["is_guest"]
+        and order["payment"]["method"] == "COD"
+    )
 
 
 def _staff_line(order: dict[str, Any]) -> str:
@@ -106,7 +153,23 @@ class LowStockTool(CoreBackedTool):
             for r in page["items"]
         ]
         lines.append(f"Tổng số SKU sắp hết: {page['total']}")
-        return ToolResult(content="\n".join(lines))
+        lines.append(SHOWN_AS_TABLE)
+        card = StockCard(
+            items=[
+                StockCardItem(
+                    variant_id=r["variant_id"],
+                    product_id=r["product_id"],
+                    sku=r["sku"],
+                    product_name=r["product_name"],
+                    color=r["color"],
+                    size=r["size"],
+                    stock=r["stock"],
+                )
+                for r in page["items"]
+            ],
+            total=page["total"],
+        )
+        return ToolResult(content="\n".join(lines), card=card)
 
 
 class SalesReportArgs(BaseModel):

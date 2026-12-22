@@ -16,6 +16,7 @@ from ai_service.agent.tools.catalog import StartTryonArgs, StartTryonTool, vnd
 from ai_service.agent.tools.orders import GetMyOrdersArgs, GetMyOrdersTool
 from ai_service.agent.tools.size import RecommendSizeArgs, RecommendSizeTool
 from ai_service.agent.tools.staff import (
+    SHOWN_AS_TABLE,
     ListOrdersArgs,
     ListOrdersTool,
     LowStockArgs,
@@ -26,6 +27,7 @@ from ai_service.agent.tools.staff import (
     _staff_line,
 )
 from ai_service.core.errors import AppError
+from ai_service.domain.cards import OrdersCard, StockCard
 from ai_service.domain.guardrail import OutputVerifier
 from ai_service.domain.roles import Role
 from ai_service.domain.size import Measurements, SizeAdvisor, SizeChart
@@ -225,7 +227,21 @@ async def test_rt05_list_orders_filters(core) -> None:
     assert "đơn này không bắt buộc gọi" in member.content
     assert "Tổng số đơn khớp bộ lọc: 2" in result.content
     nothing = await tool.run(ListOrdersArgs(q="khong-co"), staff(core))
-    assert "Không có đơn hàng nào" in nothing.content
+    assert "Không có đơn hàng nào" in nothing.content and nothing.card is None
+
+
+async def test_rt05_list_orders_shows_a_table_card(core) -> None:
+    """ADR 0043: the rows go to the web as a card; the model is told not to list them again."""
+    args = ListOrdersArgs(status="AWAITING_CONFIRMATION", limit=1)
+    result = await ListOrdersTool(core).run(args, staff(core))
+    card = result.card
+    assert isinstance(card, OrdersCard)
+    assert (card.total, card.status, len(card.items)) == (2, "AWAITING_CONFIRMATION", 1)
+    [row] = card.items
+    assert row.code == "2611030010" and row.is_guest and row.needs_call  # guest COD (BR13)
+    assert SHOWN_AS_TABLE in result.content
+    assert ListOrdersArgs().limit == 10
+    assert ListOrdersArgs(limit=20).limit == 20
 
 
 async def test_rt05_customers_are_refused_by_core(core) -> None:
@@ -237,8 +253,10 @@ async def test_rt05_customers_are_refused_by_core(core) -> None:
 async def test_rt06_low_stock_lowest_first(core) -> None:
     result = await LowStockTool(core).run(LowStockArgs(limit=3), staff(core))
     lines = result.content.splitlines()
-    assert len(lines) == 4 and lines[0].endswith("còn 0")
-    assert lines[-1].startswith("Tổng số SKU sắp hết:")
+    assert len(lines) == 5 and lines[0].endswith("còn 0")
+    assert lines[-2].startswith("Tổng số SKU sắp hết:") and lines[-1] == SHOWN_AS_TABLE
+    assert isinstance(result.card, StockCard)
+    assert result.card.items[0].stock == 0 and len(result.card.items) == 3
 
 
 @pytest.mark.parametrize(

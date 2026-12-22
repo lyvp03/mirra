@@ -4,6 +4,7 @@ chat_messages.cards; `content` is the text the model reads.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -53,7 +54,47 @@ class OutfitCard(BaseModel):
     sets: list[OutfitSet]  # 1-3 sets
 
 
-Card = Annotated[ProductsCard | OutfitCard, Field(discriminator="type")]
+class OrderCardItem(BaseModel):  # ADR 0043: a row of the back office's order table
+    id: UUID
+    code: str
+    status: str
+    created_at: datetime
+    total: int
+    item_count: int
+    receiver_name: str
+    receiver_phone: str
+    payment_method: str
+    payment_status: str
+    is_guest: bool
+    # BR13: a guest's COD order must be phoned before it is confirmed and has not been.
+    needs_call: bool
+
+
+class OrdersCard(BaseModel):
+    type: Literal["orders"] = "orders"
+    items: list[OrderCardItem]
+    total: int  # every order the filter matches, not only the rows shown
+    status: str | None = None  # the filter, for the web's "see all" link
+    q: str | None = None
+
+
+class StockCardItem(BaseModel):  # ADR 0043
+    variant_id: UUID
+    product_id: UUID
+    sku: str
+    product_name: str
+    color: str
+    size: str
+    stock: int
+
+
+class StockCard(BaseModel):
+    type: Literal["stock"] = "stock"
+    items: list[StockCardItem]
+    total: int
+
+
+Card = Annotated[ProductsCard | OutfitCard | OrdersCard | StockCard, Field(discriminator="type")]
 
 
 class ToolResult(BaseModel):
