@@ -8,6 +8,7 @@
   --color-surface: #f6f6f6; /* order summary, admin table header */
   --color-image: #efedee; /* behind 4:5 product photos */
   --color-blush: #b39997; /* the pink backdrop of the hero film (ADR 0044); not "hero": that would clash with --text-hero */
+  --color-ivory: #f4ede3; /* the words laid over the hero film (ADR 0044) */
   --color-foreground: #111111;
   --color-muted: #66646a;
   --color-border: #e4e2e5; /* derived: B8 names no line color */
@@ -27,7 +28,8 @@
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-logo: var(--font-dancing), cursive;
-  --font-display: var(--font-cormorant), Georgia, serif; /* the title of the home hero (ADR 0044) */
+  --font-script: var(--font-vibes), cursive; /* the home hero's calligraphy (ADR 0044) */
+  --font-serif: var(--font-cormorant), Georgia, serif; /* the spaced capitals beside it */
 
   --text-*: initial;
   --text-micro: 0.75rem;
@@ -54,10 +56,10 @@
   --text-hero-mobile--line-height: 2.375rem;
   --text-hero: 3rem;
   --text-hero--line-height: 3.375rem;
-  --text-display-mobile: 3.25rem; /* the home hero's title in the display serif (ADR 0044) */
-  --text-display-mobile--line-height: 1;
-  --text-display: 5rem;
-  --text-display--line-height: 1;
+  --text-display-mobile: 4.5rem; /* the home hero's calligraphy title (ADR 0044) */
+  --text-display-mobile--line-height: 1.15;
+  --text-display: 7rem;
+  --text-display--line-height: 1.15;
 
   /* Mirra is square: only badges and the AI chat are rounded. */
   --radius-*: initial;

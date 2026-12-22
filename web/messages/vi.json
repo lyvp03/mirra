@@ -28,7 +28,8 @@
   },
   "home": {
     "hero": {
-      "title": "Lookbook 2026",
+      "season": "Bộ sưu tập 2026",
+      "title": "Elegant",
       "action": "Xem bộ sưu tập",
       "pause": "Tạm dừng video",
       "play": "Phát video"

@@ -28,7 +28,8 @@
   },
   "home": {
     "hero": {
-      "title": "Lookbook 2026",
+      "season": "Collection 2026",
+      "title": "Elegant",
       "action": "View the collection",
       "pause": "Pause video",
       "play": "Play video"

@@ -12,7 +12,7 @@ import { CatalogLink } from "./catalog-link";
 export const HERO_VIDEO = "/hero/lookbook.mp4";
 export const HERO_POSTER = "/hero/lookbook-poster.jpg";
 
-/** S01's hero: the words on the left, a silent lookbook film on the right. */
+/** S01's hero: a silent lookbook film of three models side by side, the words over its centre. */
 export function Hero() {
   const t = useTranslations("home.hero");
   const video = useRef<HTMLVideoElement>(null);
@@ -34,11 +34,12 @@ export function Hero() {
     else film.pause();
   };
 
-  // The film is 720p made from a 480p source: it stays at its own 16:9 in the right column, so
-  // it is never stretched across the whole page, and its pink backdrop melts into `bg-blush`.
+  // The film is a triptych of the three models side by side (1944x720, made from 480p clips): each
+  // panel is shown near its real size. Phones see its middle panel, the words always sit at the
+  // bottom centre, over the middle model's black dress and a soft shade.
   return (
-    <section className="-mx-4 flex flex-col bg-blush md:-mx-9 md:grid md:grid-cols-[2fr_3fr]">
-      <div className="relative aspect-video md:order-2">
+    <section className="relative -mx-4 bg-blush md:-mx-9">
+      <div className="relative aspect-[4/5] sm:aspect-video md:aspect-[27/10]">
         <video
           ref={video}
           src={HERO_VIDEO}
@@ -54,29 +55,31 @@ export function Hero() {
           onPause={() => setPaused(true)}
           className="absolute inset-0 size-full object-cover"
         />
-        {/* Hides the seam where the film's backdrop meets the column of words. */}
         <div
           aria-hidden
-          className="absolute inset-y-0 left-0 hidden w-1/3 bg-linear-to-r from-blush to-transparent md:block"
+          className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-foreground/55 via-foreground/20 to-transparent"
         />
+        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-5 px-4 pb-10 text-center text-ivory text-shadow-md text-shadow-foreground/35 md:pb-12">
+          <div>
+            <p className="font-serif text-small tracking-[0.35em] uppercase lining-nums">{t("season")}</p>
+            <h1 className="font-script text-display-mobile md:text-display">{t("title")}</h1>
+          </div>
+          <Button
+            asChild
+            variant="outline"
+            className="border-ivory bg-transparent font-serif text-small tracking-[0.3em] text-ivory uppercase hover:bg-ivory hover:text-foreground"
+          >
+            <CatalogLink href="/products">{t("action")}</CatalogLink>
+          </Button>
+        </div>
         <button
           type="button"
           onClick={toggle}
           aria-label={paused ? t("play") : t("pause")}
-          className="absolute right-3 bottom-3 grid size-11 place-items-center bg-background/80 text-wine hover:bg-background md:right-9 md:bottom-9"
+          className="absolute right-3 bottom-3 grid size-11 place-items-center bg-background/80 text-foreground hover:bg-background md:right-9 md:bottom-9"
         >
           {paused ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
         </button>
-      </div>
-      <div className="flex flex-col items-start justify-center gap-8 px-4 py-10 md:order-1 md:px-9">
-        <h1 className="font-display text-display-mobile text-wine italic md:text-display">{t("title")}</h1>
-        <Button
-          asChild
-          variant="outline"
-          className="border-wine bg-transparent text-small tracking-widest text-wine uppercase hover:bg-wine hover:text-white"
-        >
-          <CatalogLink href="/products">{t("action")}</CatalogLink>
-        </Button>
       </div>
     </section>
   );
