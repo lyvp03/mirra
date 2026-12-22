@@ -44,9 +44,9 @@ test("the language chosen in the footer is kept", async ({ page }) => {
   await page.getByRole("contentinfo").getByRole("button", { name: "English" }).click();
 
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByText(en.home.hero.text)).toBeVisible();
+  await expect(page.getByRole("link", { name: en.home.hero.action })).toBeVisible();
   await page.reload();
-  await expect(page.getByText(en.home.hero.text)).toBeVisible();
+  await expect(page.getByRole("link", { name: en.home.hero.action })).toBeVisible();
 });
 
 test("an unknown address shows the not found screen", async ({ page }) => {

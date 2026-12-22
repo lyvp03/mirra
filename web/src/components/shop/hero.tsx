@@ -63,16 +63,18 @@ export function Hero() {
           type="button"
           onClick={toggle}
           aria-label={paused ? t("play") : t("pause")}
-          className="absolute right-3 bottom-3 grid size-11 place-items-center bg-background/80 text-foreground hover:bg-background md:right-9 md:bottom-9"
+          className="absolute right-3 bottom-3 grid size-11 place-items-center bg-background/80 text-wine hover:bg-background md:right-9 md:bottom-9"
         >
           {paused ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
         </button>
       </div>
-      <div className="flex flex-col items-start justify-center gap-3 px-4 py-8 md:order-1 md:p-9 lg:p-12">
-        <p className="text-small font-medium tracking-wider uppercase">{t("eyebrow")}</p>
-        <h1 className="text-hero-mobile uppercase md:text-hero">{t("title")}</h1>
-        <p className="max-w-md">{t("text")}</p>
-        <Button asChild className="mt-2">
+      <div className="flex flex-col items-start justify-center gap-8 px-4 py-10 md:order-1 md:px-9">
+        <h1 className="font-display text-display-mobile text-wine italic md:text-display">{t("title")}</h1>
+        <Button
+          asChild
+          variant="outline"
+          className="border-wine bg-transparent text-small tracking-widest text-wine uppercase hover:bg-wine hover:text-white"
+        >
           <CatalogLink href="/products">{t("action")}</CatalogLink>
         </Button>
       </div>

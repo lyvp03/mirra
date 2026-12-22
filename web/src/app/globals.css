@@ -27,6 +27,7 @@
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-logo: var(--font-dancing), cursive;
+  --font-display: var(--font-cormorant), Georgia, serif; /* the title of the home hero (ADR 0044) */
 
   --text-*: initial;
   --text-micro: 0.75rem;
@@ -53,6 +54,10 @@
   --text-hero-mobile--line-height: 2.375rem;
   --text-hero: 3rem;
   --text-hero--line-height: 3.375rem;
+  --text-display-mobile: 3.25rem; /* the home hero's title in the display serif (ADR 0044) */
+  --text-display-mobile--line-height: 1;
+  --text-display: 5rem;
+  --text-display--line-height: 1;
 
   /* Mirra is square: only badges and the AI chat are rounded. */
   --radius-*: initial;
