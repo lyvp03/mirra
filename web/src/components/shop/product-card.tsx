@@ -51,7 +51,7 @@ function photosOf(product: ProductCardData, color: string | undefined) {
 const ON_HOVER =
   "pointer-events-none opacity-0 transition-opacity motion-reduce:transition-none group-hover:pointer-events-auto group-hover:opacity-100 group-has-focus-visible:pointer-events-auto group-has-focus-visible:opacity-100";
 
-/** How long each photo stays while the mouse rests on the card's photo. */
+/** How long each photo stays while the mouse rests on the card. */
 export const HOVER_PHOTO_MS = 1500;
 
 export function ProductCard({
@@ -107,8 +107,8 @@ export function ProductCard({
 
   function startCycle() {
     stopCycle();
-    // Moving on by itself is motion: with reduced motion the mouse shows the second photo only.
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    // Started by the mouse and stopped when it leaves, so it runs with reduced motion too; only
+    // the fade is left out there (motion-reduce below).
     cycle.current = window.setInterval(() => setIndex((now) => now + 1), HOVER_PHOTO_MS);
   }
 
@@ -159,7 +159,13 @@ export function ProductCard({
   const problem = missingSize ? words("pickSize") : add.error ? problemText(add.error) : null;
 
   return (
-    <article className="group relative flex h-full flex-col">
+    // The link's cover lies over the photo, so the mouse is never "in" the photo itself: the card
+    // as a whole listens.
+    <article
+      onPointerEnter={enterPhoto}
+      onPointerLeave={leavePhoto}
+      className="group relative flex h-full flex-col"
+    >
       {/*
        * The text comes first in the tree, so a screen reader hears the name first and the
        * keyboard reaches the link before the controls; the photo is placed first to the eye.
@@ -208,11 +214,7 @@ export function ProductCard({
         ) : null}
       </div>
 
-      <div
-        onPointerEnter={enterPhoto}
-        onPointerLeave={leavePhoto}
-        className="relative order-first aspect-product overflow-hidden bg-image"
-      >
+      <div className="relative order-first aspect-product overflow-hidden bg-image">
         {/* The name under the photo says what it is. */}
         {warm && photos.length > 1
           ? photos.map((item, i) => (

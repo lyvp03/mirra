@@ -184,13 +184,14 @@ describe("the colours of a card", () => {
       [...container.querySelectorAll("img")]
         .filter((img) => !img.classList.contains("opacity-0"))
         .map((img) => img.getAttribute("src"));
-    const photoBox = (container: HTMLElement) => container.querySelector("img")!.parentElement!;
+    // What the mouse really touches: the link's cover lies over the whole card, photo included.
+    const photoBox = () => screen.getByRole("link");
 
     it("moves on to the next photo at once, then by itself, and back to the first when it leaves", () => {
       try {
         vi.useFakeTimers();
         const { container } = show({ product: dress });
-        fireEvent.pointerEnter(photoBox(container), { pointerType: "mouse" });
+        fireEvent.pointerEnter(photoBox(), { pointerType: "mouse" });
         expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-1.svg"]);
         // Every photo of the colour is loaded, so the next one is there before its turn.
         expect(container.querySelectorAll("img")).toHaveLength(2);
@@ -200,7 +201,7 @@ describe("the colours of a card", () => {
         act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS));
         expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-1.svg"]);
 
-        fireEvent.pointerLeave(photoBox(container), { pointerType: "mouse" });
+        fireEvent.pointerLeave(photoBox(), { pointerType: "mouse" });
         act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS * 3));
         expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-0.svg"]);
       } finally {
@@ -210,27 +211,12 @@ describe("the colours of a card", () => {
 
     it("leaves the photo alone for a finger, and for a colour with one photo", () => {
       const { container } = show({ product: dress });
-      fireEvent.pointerEnter(photoBox(container), { pointerType: "touch" });
+      fireEvent.pointerEnter(photoBox(), { pointerType: "touch" });
       expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-0.svg"]);
 
       fireEvent.click(swatch("Đen"));
-      fireEvent.pointerEnter(photoBox(container), { pointerType: "mouse" });
+      fireEvent.pointerEnter(photoBox(), { pointerType: "mouse" });
       expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/1-0.svg"]);
-    });
-
-    it("shows the second photo only, without moving on, when motion is reduced", () => {
-      // jsdom has no matchMedia: the card asks it only when the mouse comes.
-      vi.stubGlobal("matchMedia", () => ({ matches: true }));
-      try {
-        vi.useFakeTimers();
-        const { container } = show({ product: dress });
-        fireEvent.pointerEnter(photoBox(container), { pointerType: "mouse" });
-        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS * 3));
-        expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-1.svg"]);
-      } finally {
-        vi.unstubAllGlobals();
-        vi.useRealTimers();
-      }
     });
   });
 
