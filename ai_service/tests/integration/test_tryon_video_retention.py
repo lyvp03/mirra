@@ -64,6 +64,22 @@ async def test_vd02_video_quota_is_separate_and_idempotent(atelier) -> None:
     assert await atelier.quota(lan) == 4  # the image quota is untouched by videos
 
 
+async def test_vd05_no_video_when_the_provider_makes_none(atelier) -> None:
+    """ADR 0041: the quota answer tells the web to hide the button; the route refuses."""
+    lan, photo = await atelier.customer()
+    picture = await atelier.finish(lan, photo)
+    quota = (await atelier.client.get(f"{BASE}/quota", headers=lan)).json()
+    assert quota["video_available"] is True
+
+    atelier.provider.supports_video = False
+    quota = (await atelier.client.get(f"{BASE}/quota", headers=lan)).json()
+    refused = await video(atelier, lan, picture["id"])
+
+    assert quota["video_available"] is False
+    assert code(refused) == (503, "FEATURE_DISABLED")
+    assert [s["kind"] for s in atelier.provider.submitted] == ["image"]
+
+
 async def test_vd03_only_a_finished_picture_of_ones_own(atelier) -> None:
     lan, photo = await atelier.customer()
     pending = (await atelier.create(lan, photo, [BOTTOM])).json()

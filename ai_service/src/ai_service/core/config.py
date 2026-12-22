@@ -107,6 +107,9 @@ class Settings(BaseSettings):
     # pricing, read 2026-12-03 (docs/plans/track-p-providers.md).
     ai_unit_prices: dict[str, Decimal] = {
         "fashn:tryon-v1.6": Decimal("0.075"),
+        # OpenAI image edit at medium quality, two input pictures: 0.025-0.029 measured in the
+        # trial of 2026-12-22 (ADR 0041); rounded up.
+        "openai:gpt-image-2.5-sunburst": Decimal("0.03"),
         "decart:lucy-vton-3.6": Decimal("0.02"),
         # iKawn base rate per connected second, platform.ikawn.com usage-billing (2026-12-09).
         "ikawn:mirror-1": Decimal("0.008"),
@@ -133,10 +136,13 @@ class Settings(BaseSettings):
     public_base_url: str = "http://127.0.0.1:8001"
     tryon_poll_seconds: int = 15
 
-    # Photo and video try-on (UC12, UC13, UC32): FASHN (ADR 0023). "" = no provider, the routes
-    # answer FEATURE_DISABLED. FASHN does not sign webhooks: the secret goes into the callback
-    # URL and is required when the provider is on.
-    tryon_provider: Literal["", "fashn"] = ""
+    # Photo and video try-on (UC12, UC13, UC32): FASHN (ADR 0023) or OpenAI's image edit (ADR
+    # 0041, photos only, OPENAI_API_KEY). "" = no provider, the routes answer FEATURE_DISABLED.
+    # FASHN does not sign webhooks: the secret goes into the callback URL and is required when
+    # the provider is on.
+    tryon_provider: Literal["", "fashn", "openai"] = ""
+    openai_tryon_model: str = "gpt-image-2.5-sunburst"
+    openai_tryon_quality: Literal["low", "medium", "high"] = "medium"
     fashn_api_key: SecretStr = SecretStr("")
     fashn_base_url: str = "https://api.fashn.ai/v1"
     fashn_webhook_secret: SecretStr = SecretStr("")

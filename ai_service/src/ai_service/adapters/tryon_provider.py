@@ -1,6 +1,8 @@
 """TryOnProvider (B6 4-2, 6-1): the external try-on service, chosen by configuration.
 
-The real adapter is `FashnTryOnProvider` (roadmap track P, ADR 0023). Additions to B6:
+The real adapters are `FashnTryOnProvider` (roadmap track P, ADR 0023) and
+`OpenAITryOnProvider` (ADR 0041). Additions to B6: `synchronous` (the picture is ready when
+`submit_image` returns, so the runner applies it at once) and `supports_video` (ADR 0041);
 `supports_webhook` (without it the worker polls `fetch_result`), the `query` of the callback
 (providers that do not sign webhooks are checked by a secret in the callback URL) and
 `resolve` (a provider that answers with a URL downloads the file before the result is applied).
@@ -17,6 +19,8 @@ from ai_service.domain.tryon import ProviderResult
 class TryOnProvider(ABC):
     model_id: str = "unknown:tryon"  # key of cost records and unit prices
     supports_webhook: bool = True
+    synchronous: bool = False
+    supports_video: bool = True
 
     @abstractmethod
     async def submit_image(self, person: bytes, garment: bytes, callback_url: str) -> str:

@@ -89,6 +89,8 @@ class TryOnJobRunner(ABC):
             await self.on_failure(job_id, exc)
             return
         await self._deps.results.mark_processing(job_id, ref)
+        if self._deps.provider.synchronous:  # ADR 0041: the picture is already there
+            await self.on_result(job_id, await self._deps.provider.fetch_result(ref))
 
     @abstractmethod
     async def load_inputs(self, job: TryOnJob, variant_ids: list[UUID]) -> JobInputs: ...

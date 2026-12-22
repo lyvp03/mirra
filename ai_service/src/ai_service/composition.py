@@ -24,6 +24,7 @@ from ai_service.adapters.image_moderation import (
 )
 from ai_service.adapters.llm import GeminiLLMProvider, LLMProvider, OpenAILLMProvider
 from ai_service.adapters.object_storage import MinioStorage, ObjectStorage
+from ai_service.adapters.openai_tryon import OpenAITryOnProvider
 from ai_service.adapters.person_detector import MediaPipePersonDetector
 from ai_service.adapters.realtime_tryon import RealtimeTryOnProvider
 from ai_service.adapters.selfhost_realtime import SelfhostRealtimeProvider
@@ -154,9 +155,17 @@ def create_image_moderator(settings: Settings) -> ImageModerator:
 
 
 def create_tryon_provider(settings: Settings) -> TryOnProvider | None:
-    """TRYON_PROVIDER=fashn with FASHN_API_KEY (ADR 0023); otherwise None, and try-on jobs
-    answer FEATURE_DISABLED. Refuses to start without the webhook secret: a callback nobody
-    can check would let anyone finish a job."""
+    """TRYON_PROVIDER=fashn with FASHN_API_KEY (ADR 0023), or openai with OPENAI_API_KEY (ADR
+    0041); otherwise None, and try-on jobs answer FEATURE_DISABLED. FASHN refuses to start
+    without the webhook secret: a callback nobody can check would let anyone finish a job."""
+    if settings.tryon_provider == "openai":
+        openai_key = settings.openai_api_key.get_secret_value()
+        if not openai_key:
+            logger.warning("TRYON_PROVIDER=openai without OPENAI_API_KEY: photo try-on is off")
+            return None
+        return OpenAITryOnProvider(
+            openai_key, model=settings.openai_tryon_model, quality=settings.openai_tryon_quality
+        )
     if settings.tryon_provider != "fashn":
         return None
     key = settings.fashn_api_key.get_secret_value()

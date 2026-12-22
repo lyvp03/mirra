@@ -278,6 +278,7 @@ class TryOnService:
             image_remaining=remaining[JobKind.IMAGE],
             video_remaining=remaining[JobKind.VIDEO],
             reset_at=next_local_midnight(self._clock()),
+            video_available=self._jobs is not None and self._jobs.provider.supports_video,
         )
 
     async def create_job(self, user: CurrentUser, cmd: CreateJobCmd, idem_key: str) -> JobResult:
@@ -309,6 +310,8 @@ class TryOnService:
         await self._require_user(user)
         async with self._uow_factory() as uow:
             await self._require_consent(uow, user)
+        if not deps.provider.supports_video:  # ADR 0041: the OpenAI try-on makes no videos
+            raise AppError("FEATURE_DISABLED", "The try-on provider makes no videos")
         await deps.guard.ensure_available(Feature.TRYON_VIDEO, self._clock())
         limits = await self._limits()
         scope = f"tryon-video:{user.id}"

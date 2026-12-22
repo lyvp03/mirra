@@ -74,6 +74,8 @@ class QuotaOut(BaseModel):
     image_remaining: int
     video_remaining: int
     reset_at: datetime
+    # Added to B5 by ADR 0041: False when the provider makes no videos (the web hides the button).
+    video_available: bool = True
 
 
 @dataclass(frozen=True)

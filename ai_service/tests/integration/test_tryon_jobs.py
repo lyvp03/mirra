@@ -381,3 +381,20 @@ async def test_jb12_the_consumer_runs_queued_jobs(atelier) -> None:
         await client.aclose()
     done = (await atelier.client.get(f"{BASE}/jobs/{job['id']}", headers=lan)).json()
     assert done["status"] == "PROCESSING"
+
+
+# --------------------------------------------------------------------------- JB-13 synchronous
+
+
+async def test_jb13_a_synchronous_provider_finishes_the_job_in_the_run(atelier) -> None:
+    """ADR 0041: the picture is ready when `submit_image` returns; no webhook, no sweeper."""
+    atelier.provider.synchronous = True
+    lan, photo = await atelier.customer()
+    job = (await atelier.create(lan, photo)).json()
+
+    await atelier.run(job["id"])
+
+    done = (await atelier.client.get(f"{BASE}/jobs/{job['id']}", headers=lan)).json()
+    assert done["status"] == "COMPLETED" and done["result_url"]
+    [sent] = atelier.provider.submitted
+    assert atelier.provider.fetched == [sent["ref"]]
