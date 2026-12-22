@@ -52,9 +52,9 @@ const ON_HOVER =
   "pointer-events-none opacity-0 transition-opacity motion-reduce:transition-none group-hover:pointer-events-auto group-hover:opacity-100 group-has-focus-visible:pointer-events-auto group-has-focus-visible:opacity-100";
 
 /** How long each photo stays while the mouse rests on the photo. */
-export const HOVER_PHOTO_MS = 1500;
+export const HOVER_PHOTO_MS = 900;
 /** The longest wait for the next photo to load before the first change. */
-export const FIRST_PHOTO_MS = 500;
+export const FIRST_PHOTO_MS = 200;
 
 export function ProductCard({
   product,
@@ -268,7 +268,7 @@ export function ProductCard({
               // one before stays whole beneath it, so the photo never thins to the background.
               className={cn(
                 i === at ? "z-[1]" : i === under ? "" : "opacity-0",
-                i === at && under >= 0 && under !== at && "animate-[photo-in_700ms_ease-in-out]",
+                i === at && under >= 0 && under !== at && "animate-[photo-in_350ms_ease-out]",
               )}
             />
           ) : null,
