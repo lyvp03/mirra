@@ -65,6 +65,18 @@ Khởi động web bằng lệnh này. iKawn chờ khoảng 15–20 giây, trừ
 python scripts/dev_up.py --webcam ikawn
 ```
 
+### Thử đồ bằng ảnh (OpenAI)
+
+Ảnh thử đồ do OpenAI tạo, dùng chung key OpenAI của chatbot, khoảng 0,03 USD và 15 giây một ảnh. Không có video. Thêm ba dòng này vào cuối `ai_service/.env` rồi khởi động lại web:
+
+```
+TRYON_PROVIDER=openai
+OPENAI_TRYON_MODEL=gpt-image-2.5-sunburst
+OPENAI_TRYON_QUALITY=medium
+```
+
+Sau đó vào trang quản trị → Cài đặt → **Phiên bản điều khoản thử đồ**, chọn `2026-12-openai` (bản điều khoản ghi đúng là ảnh gửi tới OpenAI). Bỏ dòng `TRYON_PROVIDER` là tắt thử đồ bằng ảnh.
+
 ## 3. Hôm bảo vệ
 
 **Trước đó vài ngày**
