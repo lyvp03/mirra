@@ -2,8 +2,8 @@
 
 Who is chatting: a Bearer access token from core (Customer, Staff, Admin) or an `X-Guest-Session`
 header from POST /chat/guest-sessions. Owner-only routes answer NOT_FOUND to anyone else.
-Staff and Admin get FORBIDDEN unless CHAT_STAFF_ENABLED (ADR 0021 item 4: their tools reach the
-real core in C7), on every route that takes the actor: chat, actions and outfits.
+Staff and Admin get FORBIDDEN when CHAT_STAFF_ENABLED is false (ADR 0021 item 4; on by default
+since ADR 0042), on every route that takes the actor: chat, actions and outfits.
 """
 
 from __future__ import annotations

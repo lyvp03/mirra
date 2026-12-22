@@ -112,19 +112,23 @@ def _chat_client(settings) -> TestClient:
         ("GET", f"/ai/v1/outfits/{uuid4()}"),
     ],
 )
-def test_staff_and_admin_cannot_chat_until_c7(settings, make_token, role, method, path) -> None:
+def test_staff_and_admin_cannot_chat_when_switched_off(
+    settings, make_token, role, method, path
+) -> None:
+    closed = settings.model_copy(update={"chat_staff_enabled": False})
     headers = {"Authorization": f"Bearer {make_token(sub=str(uuid4()), role=role)}"}
-    with _chat_client(settings) as client:
+    with _chat_client(closed) as client:
         response = client.request(method, path, headers=headers, json={})
 
     assert response.status_code == 403, response.text
     assert response.json()["code"] == "FORBIDDEN"
 
 
-def test_staff_chat_can_be_opened_by_setting(settings, make_token) -> None:
-    opened = settings.model_copy(update={"chat_staff_enabled": True})
+def test_staff_chat_is_open_by_default(settings, make_token) -> None:
+    """ADR 0042: the back office has its assistant screen."""
+    assert settings.chat_staff_enabled is True
     headers = {"Authorization": f"Bearer {make_token(sub=str(uuid4()), role='STAFF')}"}
-    with _chat_client(opened) as client:
+    with _chat_client(settings) as client:
         response = client.get("/ai/v1/chat/conversations", headers=headers)
 
     assert response.status_code != 403  # passes the gate; the stub service then fails
