@@ -1,5 +1,5 @@
 // WCAT-01: the product card and its price; its swatches and the quick add of its hover bar.
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Header } from "@/components/shop/header";
@@ -14,7 +14,7 @@ import { productBySlug } from "@/test/catalog";
 import { CUSTOMER, fakeCore, GUEST_ROUTES, json, signedInRoutes } from "@/test/core";
 import { renderApp } from "@/test/render";
 
-import { ProductCard, type ProductCardProps } from "./product-card";
+import { HOVER_PHOTO_MS, ProductCard, type ProductCardProps } from "./product-card";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/products",
@@ -176,6 +176,62 @@ describe("the colours of a card", () => {
     fireEvent.click(swatch("Đen"));
     expect(photo()).toBe("http://media.test/linh-lan-dress/1-0.svg");
     expect(screen.queryByRole("button", { name: "Ảnh sau" })).not.toBeInTheDocument();
+  });
+
+  describe("with the mouse resting on the photo", () => {
+    // The photo shown is the one not faded out; before the mouse comes there is only one.
+    const shown = (container: HTMLElement) =>
+      [...container.querySelectorAll("img")]
+        .filter((img) => !img.classList.contains("opacity-0"))
+        .map((img) => img.getAttribute("src"));
+    const photoBox = (container: HTMLElement) => container.querySelector("img")!.parentElement!;
+
+    it("moves on to the next photo at once, then by itself, and back to the first when it leaves", () => {
+      try {
+        vi.useFakeTimers();
+        const { container } = show({ product: dress });
+        fireEvent.pointerEnter(photoBox(container), { pointerType: "mouse" });
+        expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-1.svg"]);
+        // Every photo of the colour is loaded, so the next one is there before its turn.
+        expect(container.querySelectorAll("img")).toHaveLength(2);
+
+        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS));
+        expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-0.svg"]);
+        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS));
+        expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-1.svg"]);
+
+        fireEvent.pointerLeave(photoBox(container), { pointerType: "mouse" });
+        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS * 3));
+        expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-0.svg"]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("leaves the photo alone for a finger, and for a colour with one photo", () => {
+      const { container } = show({ product: dress });
+      fireEvent.pointerEnter(photoBox(container), { pointerType: "touch" });
+      expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-0.svg"]);
+
+      fireEvent.click(swatch("Đen"));
+      fireEvent.pointerEnter(photoBox(container), { pointerType: "mouse" });
+      expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/1-0.svg"]);
+    });
+
+    it("shows the second photo only, without moving on, when motion is reduced", () => {
+      // jsdom has no matchMedia: the card asks it only when the mouse comes.
+      vi.stubGlobal("matchMedia", () => ({ matches: true }));
+      try {
+        vi.useFakeTimers();
+        const { container } = show({ product: dress });
+        fireEvent.pointerEnter(photoBox(container), { pointerType: "mouse" });
+        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS * 3));
+        expect(shown(container)).toEqual(["http://media.test/linh-lan-dress/0-1.svg"]);
+      } finally {
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+      }
+    });
   });
 
   it("keeps the whole card as one link, which comes before the controls for the keyboard", () => {

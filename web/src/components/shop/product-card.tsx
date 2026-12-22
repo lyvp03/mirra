@@ -3,7 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 
 import { useAddProblemText } from "@/components/cart/add-to-cart";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +51,9 @@ function photosOf(product: ProductCardData, color: string | undefined) {
 const ON_HOVER =
   "pointer-events-none opacity-0 transition-opacity motion-reduce:transition-none group-hover:pointer-events-auto group-hover:opacity-100 group-has-focus-visible:pointer-events-auto group-has-focus-visible:opacity-100";
 
+/** How long each photo stays while the mouse rests on the card's photo. */
+export const HOVER_PHOTO_MS = 1500;
+
 export function ProductCard({
   product,
   isNew = false,
@@ -70,7 +73,11 @@ export function ProductCard({
   const chosen = picked ?? filtered;
   const active = chosen ?? product.images[0]?.color ?? colors[0]?.value;
   const photos = photosOf(product, active);
-  const photo = photos[Math.min(index, photos.length - 1)];
+  const at = index % photos.length || 0;
+  // Every photo of the colour is in the page once the mouse has come: the next is loaded before
+  // its turn, and they fade into each other. Before that, only the one shown is fetched.
+  const [warm, setWarm] = useState(false);
+  const cycle = useRef<number | null>(null);
   const query = chosen ? `?${new URLSearchParams({ color: chosen })}` : "";
   const discount = discountPercent(product.price, product.sale_price);
   const name = product.name;
@@ -92,6 +99,39 @@ export function ProductCard({
     onSuccess: (_answer, variant) =>
       actions.showAdded({ name, color: active ?? "", size: variant.size }),
   });
+
+  function stopCycle() {
+    if (cycle.current !== null) window.clearInterval(cycle.current);
+    cycle.current = null;
+  }
+
+  function startCycle() {
+    stopCycle();
+    // Moving on by itself is motion: with reduced motion the mouse shows the second photo only.
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    cycle.current = window.setInterval(() => setIndex((now) => now + 1), HOVER_PHOTO_MS);
+  }
+
+  useEffect(() => stopCycle, []);
+
+  // A mouse only: on a touch screen the photo stays, and the tap opens the product.
+  function enterPhoto(event: PointerEvent) {
+    if (event.pointerType !== "mouse" || photos.length < 2) return;
+    setWarm(true);
+    setIndex(at + 1);
+    startCycle();
+  }
+
+  function leavePhoto() {
+    if (cycle.current === null && index === 0) return;
+    stopCycle();
+    setIndex(0);
+  }
+
+  function page(step: 1 | -1) {
+    setIndex(at + step + photos.length);
+    if (cycle.current !== null) startCycle(); // a click gives the photo its full time
+  }
 
   function choose(option: string) {
     setPicked(option);
@@ -168,20 +208,37 @@ export function ProductCard({
         ) : null}
       </div>
 
-      <div className="relative order-first aspect-product overflow-hidden bg-image">
+      <div
+        onPointerEnter={enterPhoto}
+        onPointerLeave={leavePhoto}
+        className="relative order-first aspect-product overflow-hidden bg-image"
+      >
         {/* The name under the photo says what it is. */}
-        {photo ? <ProductPhoto src={photo.url} alt="" eager={eager} /> : null}
+        {warm && photos.length > 1
+          ? photos.map((item, i) => (
+              <ProductPhoto
+                key={item.url}
+                src={item.url}
+                alt=""
+                eager
+                className={cn(
+                  "transition-opacity duration-500 motion-reduce:transition-none",
+                  i === at ? "opacity-100" : "opacity-0",
+                )}
+              />
+            ))
+          : photos[at] ? <ProductPhoto src={photos[at].url} alt="" eager={eager} /> : null}
         {photos.length > 1 ? (
           <>
             <PhotoArrow
               label={t("previousPhoto")}
               side="left"
-              onClick={() => setIndex((at) => (at - 1 + photos.length) % photos.length)}
+              onClick={() => page(-1)}
             />
             <PhotoArrow
               label={t("nextPhoto")}
               side="right"
-              onClick={() => setIndex((at) => (at + 1) % photos.length)}
+              onClick={() => page(1)}
             />
           </>
         ) : null}
