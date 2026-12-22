@@ -31,9 +31,11 @@ filling the whole hero box.
    - The backdrop's colour is named `blush`, not `hero`: Tailwind 4 reads `text-hero` as a colour when
      `--color-hero` sits next to `--text-hero`, which turned the title pink on pink.
      `globals.test.ts` forbids the clash.
-3. It autoplays muted, loops and plays inline. A button pauses and plays it (WCAG 2.2.2, moving content
-   longer than 5 s); its name says what a click does. It plays with reduced motion too, like the
-   product card's photos (the owner's choice for that card); the button is how to stop it.
+3. It autoplays muted, loops and plays inline, with no control over it.
+   - Owner, 2026-12-22: "bỏ nút phát video đi". This replaces the pause/play button this point first
+     had (WCAG 2.2.2, moving content longer than 5 s); the film is silent and decorative, and the owner
+     prefers the clean frame. It plays with reduced motion too, like the product card's photos, so
+     nothing stops it.
 4. The home data no longer picks hero photos. The hero's words are the collection's name,
    "Elegant" (the owner's name for it, 2026-12-22), a small label above it ("Bộ sưu tập 2026") and the
    link to the catalog; the owner dropped the slogan ("bỏ slogan đi"). The name is set in a calligraphy
