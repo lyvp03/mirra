@@ -19,6 +19,11 @@ const TOOLS = [
   "add_to_cart",
   "suggest_outfit",
   "get_my_orders",
+  // The back office's (ADR 0042).
+  "list_orders",
+  "update_order_status",
+  "low_stock",
+  "sales_report",
 ] as const;
 
 export function AssistantBubble({ children }: { children: ReactNode }) {

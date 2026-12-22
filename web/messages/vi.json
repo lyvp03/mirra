@@ -738,6 +738,10 @@
       "add_to_cart": "Đang chuẩn bị thêm vào giỏ…",
       "suggest_outfit": "Đang phối đồ…",
       "get_my_orders": "Đang tra cứu đơn hàng…",
+      "list_orders": "Đang tra cứu đơn hàng…",
+      "update_order_status": "Đang chuẩn bị đổi trạng thái đơn…",
+      "low_stock": "Đang kiểm tra tồn kho…",
+      "sales_report": "Đang tổng hợp doanh thu…",
       "other": "Đang xử lý…"
     },
     "suggestions": "Gợi ý câu hỏi",
@@ -803,6 +807,20 @@
       "total": "Cả set: {total}",
       "addAll": "Thêm cả set",
       "tryAll": "Thử cả set"
+    },
+    "staff": {
+      "title": "Trợ lý AI",
+      "subtitle": "Trợ lý vận hành · trả lời bằng AI",
+      "greeting": {
+        "staff": "Chào bạn, mình là Mirra. Mình tra cứu đơn hàng và tồn kho giúp bạn, và đổi trạng thái đơn khi bạn bấm xác nhận.",
+        "admin": "Chào bạn, mình là Mirra. Mình tra cứu đơn hàng, tồn kho, doanh thu giúp bạn, và đổi trạng thái đơn khi bạn bấm xác nhận."
+      },
+      "ask": {
+        "pending": "Đơn nào đang chờ xác nhận?",
+        "lowStock": "Sản phẩm nào sắp hết hàng?",
+        "failed": "Có đơn nào giao không thành công không?",
+        "sales": "Doanh thu 7 ngày qua thế nào?"
+      }
     }
   },
   "admin": {
@@ -1862,6 +1880,25 @@
       "text": "Đơn chuyển sang Đã hoàn về và số lượng được cộng lại vào tồn kho. Thao tác này không hoàn tác được.",
       "submit": "Xác nhận đã hoàn hàng",
       "submitting": "Đang cập nhật…"
+    },
+    "assistantNav": "Trợ lý AI",
+    "assistant": {
+      "title": "Trợ lý AI",
+      "watch": "Theo dõi",
+      "updated": "Cập nhật lúc {time}, tự làm mới mỗi 30 giây",
+      "pending": "Chờ xác nhận",
+      "failed": "Giao không thành công",
+      "lowStock": "Sắp hết hàng",
+      "sales": "7 ngày qua",
+      "count": "{count} đơn",
+      "stockCount": "{count} biến thể",
+      "empty": "Không có.",
+      "viewAll": "Xem tất cả",
+      "stockLine": "{color} · {size} · còn {stock}",
+      "revenue": "Doanh thu (đơn đã giao)",
+      "orderCount": "{count} đơn đặt, {delivered} đã giao",
+      "loading": "Đang tải…",
+      "failedLoad": "Không tải được."
     }
   },
   "tryon": {

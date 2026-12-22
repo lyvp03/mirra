@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, type FormEvent, type ReactNode } fr
 
 import { Button } from "@/components/ui/button";
 import { ApiError, errorMessage } from "@/lib/api";
+import { useSession } from "@/lib/auth/context";
 import { useChat, useChatState } from "@/lib/chat/context";
 import { productHref } from "@/lib/chat/links";
 import {
@@ -25,6 +26,9 @@ import { AssistantBubble, Message } from "./messages";
 /** The questions offered while nothing has been said, on a product or in general. */
 const ABOUT_PRODUCT = ["product.stock", "product.size", "product.returns"] as const;
 const IN_GENERAL = ["general.party", "general.size", "general.shipping"] as const;
+/** For the back office (ADR 0042): what Staff ask most; the Admin also has the sales. */
+const FOR_STAFF = ["staff.ask.pending", "staff.ask.lowStock", "staff.ask.failed"] as const;
+const FOR_ADMIN = [...FOR_STAFF, "staff.ask.sales"] as const;
 
 /** Close enough to the end to keep following the answer. */
 const NEAR_END = 40;
@@ -33,12 +37,17 @@ const NEAR_END = 40;
 export function ChatPanel({
   page,
   onLeave,
+  embedded = false,
 }: {
   /** The product page under the chat. */
   page: string | null;
   onLeave: () => void;
+  /** On a page of its own (the back office's assistant screen) instead of in the dialog. */
+  embedded?: boolean;
 }) {
   const t = useTranslations("chat");
+  const { user } = useSession();
+  const role = user?.role === "ADMIN" ? "admin" : user?.role === "STAFF" ? "staff" : null;
   const errors = useTranslations("errors");
   const chat = useChat();
   const state = useChatState();
@@ -108,10 +117,19 @@ export function ChatPanel({
           M
         </span>
         <div className="min-w-0 flex-1">
-          <Dialog.Title className="text-small font-medium">{t("title")}</Dialog.Title>
-          <Dialog.Description className="text-caption text-muted">
-            {t("subtitle")}
-          </Dialog.Description>
+          {embedded ? (
+            <>
+              <h1 className="text-subtitle font-medium">{t("staff.title")}</h1>
+              <p className="text-caption text-muted">{t("staff.subtitle")}</p>
+            </>
+          ) : (
+            <>
+              <Dialog.Title className="text-small font-medium">{t("title")}</Dialog.Title>
+              <Dialog.Description className="text-caption text-muted">
+                {t(role ? "staff.subtitle" : "subtitle")}
+              </Dialog.Description>
+            </>
+          )}
         </div>
         {ready && said ? (
           <Button
@@ -125,11 +143,13 @@ export function ChatPanel({
             <SquarePen aria-hidden className="size-5" />
           </Button>
         ) : null}
-        <Dialog.Close asChild>
-          <Button variant="ghost" size="icon" aria-label={t("close")}>
-            <X aria-hidden className="size-5" />
-          </Button>
-        </Dialog.Close>
+        {embedded ? null : (
+          <Dialog.Close asChild>
+            <Button variant="ghost" size="icon" aria-label={t("close")}>
+              <X aria-hidden className="size-5" />
+            </Button>
+          </Dialog.Close>
+        )}
       </div>
       {topic?.name ? (
         <p className="shrink-0 truncate border-b border-border px-4 py-2 text-caption text-muted">
@@ -165,7 +185,7 @@ export function ChatPanel({
         }}
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4"
       >
-        <AssistantBubble>{t("greeting")}</AssistantBubble>
+        <AssistantBubble>{t(role ? `staff.greeting.${role}` : "greeting")}</AssistantBubble>
         {renewed && status === "ready" ? (
           <div className="flex flex-col items-center text-center text-caption text-muted">
             <p role="status">
@@ -200,7 +220,14 @@ export function ChatPanel({
         ) : null}
         {ready && !said && !askingSize ? (
           <ul aria-label={t("suggestions")} className="flex flex-wrap gap-2">
-            {(topic ? ABOUT_PRODUCT : IN_GENERAL).map((key) => (
+            {(role === "admin"
+              ? FOR_ADMIN
+              : role === "staff"
+                ? FOR_STAFF
+                : topic
+                  ? ABOUT_PRODUCT
+                  : IN_GENERAL
+            ).map((key) => (
               <li key={key}>
                 <button
                   type="button"

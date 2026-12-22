@@ -62,6 +62,8 @@ function Sidebar({ user, pathname }: { user: User; pathname: string }) {
   const admin = user.role === "ADMIN";
   const links = [
     { href: "/admin/orders", label: t("orders") },
+    // Mirra AI for the back office (UC15, ADR 0042).
+    { href: "/admin/assistant", label: t("assistantNav") },
     // A08: Staff read customers, Admin also locks them (plan C9 D1).
     { href: "/admin/customers", label: t("customersNav") },
     { href: "/admin/products", label: t("productsNav") },

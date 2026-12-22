@@ -738,6 +738,10 @@
       "add_to_cart": "Getting it ready for your cart…",
       "suggest_outfit": "Putting outfits together…",
       "get_my_orders": "Looking up your orders…",
+      "list_orders": "Looking up orders…",
+      "update_order_status": "Preparing the status change…",
+      "low_stock": "Checking stock…",
+      "sales_report": "Adding up sales…",
       "other": "Working on it…"
     },
     "suggestions": "Suggested questions",
@@ -803,6 +807,20 @@
       "total": "Whole set: {total}",
       "addAll": "Add the whole set",
       "tryAll": "Try on the set"
+    },
+    "staff": {
+      "title": "AI assistant",
+      "subtitle": "Operations assistant · answers by AI",
+      "greeting": {
+        "staff": "Hi, I am Mirra. I look up orders and stock for you, and change an order's status once you confirm.",
+        "admin": "Hi, I am Mirra. I look up orders, stock and sales for you, and change an order's status once you confirm."
+      },
+      "ask": {
+        "pending": "Which orders are awaiting confirmation?",
+        "lowStock": "Which products are running low?",
+        "failed": "Did any delivery fail?",
+        "sales": "How were sales over the last 7 days?"
+      }
     }
   },
   "admin": {
@@ -1862,6 +1880,25 @@
       "text": "The order becomes Returned and its quantities go back into the stock. This cannot be undone.",
       "submit": "Confirm the return",
       "submitting": "Updating…"
+    },
+    "assistantNav": "AI assistant",
+    "assistant": {
+      "title": "AI assistant",
+      "watch": "Watch",
+      "updated": "Updated at {time}, refreshed every 30 seconds",
+      "pending": "Awaiting confirmation",
+      "failed": "Delivery failed",
+      "lowStock": "Running low",
+      "sales": "Last 7 days",
+      "count": "{count} orders",
+      "stockCount": "{count} variants",
+      "empty": "None.",
+      "viewAll": "See all",
+      "stockLine": "{color} · {size} · {stock} left",
+      "revenue": "Revenue (delivered orders)",
+      "orderCount": "{count} ordered, {delivered} delivered",
+      "loading": "Loading…",
+      "failedLoad": "Could not load."
     }
   },
   "tryon": {

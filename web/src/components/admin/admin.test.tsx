@@ -70,6 +70,7 @@ describe("the admin frame (WADM-01)", () => {
     const nav = within(screen.getByRole("navigation", { name: t.nav }));
     expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
       t.orders,
+      t.assistantNav, // ADR 0042
       t.customersNav, // A08, Staff read customers (C9 D1)
       t.productsNav,
       t.inventory,
@@ -90,6 +91,7 @@ describe("the admin frame (WADM-01)", () => {
     const nav = within(screen.getByRole("navigation", { name: t.nav }));
     expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
       t.orders,
+      t.assistantNav, // ADR 0042
       t.customersNav,
       t.productsNav,
       t.refunds,

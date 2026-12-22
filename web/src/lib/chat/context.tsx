@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { aiApi, guestAiApi } from "@/lib/api";
+import { ADMIN_KEY } from "@/lib/admin/api";
 import { useSession } from "@/lib/auth/context";
 import type { User } from "@/lib/auth/schemas";
 import { CART_KEY } from "@/lib/cart/context";
@@ -23,13 +24,13 @@ import { CLOSED_CHAT, createChat, type Chat, type ChatOptions, type ChatState } 
 /** The guest chat of this browser tab. */
 const guestChat = createChat(createChatApi(guestAiApi), browserStorage);
 
-/** The chat of a signed-in Customer, kept under keys of the account. */
+/** The chat of a signed-in account (Customer, Staff or Admin), kept under keys of the account. */
 export type CustomerChatFactory = (user: User, options: ChatOptions) => Chat;
 
 const customerChat: CustomerChatFactory = (user, options) =>
   createChat(createUserChatApi(aiApi, user.id), accountStorage(user.id), options);
 
-/** `null`: nobody to chat with yet (the session is being restored), or Staff and Admin (C7). */
+/** `null`: nobody to chat with yet (the session is being restored). */
 const ChatContext = createContext<Chat | null>(null);
 const GuestContext = createContext<Chat>(guestChat);
 
@@ -47,14 +48,18 @@ export function ChatProvider({
   const guest = value ?? inherited;
   const { status, user } = useSession();
   const queryClient = useQueryClient();
-  const account = status === "signedIn" && user.role === "CUSTOMER" ? user : null;
+  const account = status === "signedIn" ? user : null;
 
-  // One chat per account and tab. A confirmed `add_to_cart` makes the cart stale.
+  // One chat per account and tab. A confirmed `add_to_cart` makes the cart stale; a confirmed
+  // `update_order_status` the back office's orders and stock (ADR 0042).
   const signedIn = useMemo(
     () =>
       account
         ? customer(account, {
-            onActionResult: () => void queryClient.invalidateQueries({ queryKey: CART_KEY }),
+            onActionResult: (tool) =>
+              void queryClient.invalidateQueries({
+                queryKey: tool === "update_order_status" ? ADMIN_KEY : CART_KEY,
+              }),
           })
         : null,
     // Only another account is another chat; a new copy of the same user is not.
@@ -96,9 +101,21 @@ export function useChatState(): ChatState {
 }
 
 /**
- * Whether the visitor sees the chat: guests, and signed-in Customers (plan C4); Staff and Admin
- * with their tools in C7 (ADR 0021). Not while the session is still being restored.
+ * Whether the shop shows its chat: guests and signed-in Customers (plan C4). Not while the
+ * session is still being restored. Staff and Admin chat on their own screen (ADR 0042).
  */
 export function useChatAvailable(): boolean {
-  return useContext(ChatContext) !== null;
+  const active = useContext(ChatContext) !== null;
+  const { user } = useSession(); // every render calls both hooks, in this order
+  return active && !isStaffUser(user);
 }
+
+/** Whether the back office's assistant screen can chat: a signed-in Staff or Admin (ADR 0042). */
+export function useStaffChatAvailable(): boolean {
+  const active = useContext(ChatContext) !== null;
+  const { user } = useSession();
+  return active && isStaffUser(user);
+}
+
+const isStaffUser = (user: User | null | undefined) =>
+  user?.role === "STAFF" || user?.role === "ADMIN";
