@@ -82,7 +82,7 @@ async def test_adm04_an_invited_member_sets_a_password_and_signs_in(shop: Shop, 
     }
     assert abs(expires - datetime.now(UTC) - timedelta(hours=24)) < timedelta(minutes=1)
     [mail] = [m for m in await shop.mails() if m["template"] == "STAFF_INVITE"]
-    assert mail["params"]["name"] == "Trần An"
+    assert (mail["params"]["name"], mail["params"]["email"]) == ("Trần An", "an@example.com")
     assert code(await shop.login("an@example.com")) == (401, "INVALID_CREDENTIALS")
     [token] = await invitations(shop, "an@example.com")
     assert (await set_password(shop, token)).status_code == 204

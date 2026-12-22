@@ -259,6 +259,7 @@ async def send_link(
     to = user.email
     params: dict[str, Any] = {
         "name": user.full_name,
+        "email": to,  # the sign-in address, so nobody guesses it from the greeting
         "link": f"{web_url.rstrip('/')}/{page}?token={raw}",
     }
     uow.after_commit(lambda: emails.enqueue(template, to, params))
