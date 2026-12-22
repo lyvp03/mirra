@@ -25,7 +25,7 @@ import { tryOnKey, usePhotos, useQuota } from "@/lib/tryon/queries";
 import type { TryOnJob, TryOnPhoto } from "@/lib/tryon/schemas";
 
 import { PhotoDeleteDialog } from "./photo-delete";
-import { ResultVideo, useFreshResult } from "./tryon-result";
+import { DownloadVideo, ResultVideo, useFreshResult } from "./tryon-result";
 
 const DAY_MS = 24 * 60 * 60_000;
 /** `GET /products?ids=` takes 30 ids (B5 3-2). */
@@ -219,7 +219,7 @@ function ResultCard({
   return (
     <article className="flex flex-col gap-2 text-small">
       {job.kind === "VIDEO" ? (
-        <ResultVideo job={job} name={name} />
+        <ResultVideo job={job} name={name} download={false} />
       ) : (
         <div className="relative aspect-product bg-image">
           {picture.url ? (
@@ -266,6 +266,8 @@ function ResultCard({
               <Link href={`/products/${encodeURIComponent(first.slug)}`}>{t("view")}</Link>
             </Button>
           ) : null}
+          {/* Last, under the buttons that buy: a result is first something to look at and to buy. */}
+          {job.kind === "VIDEO" && picture.url ? <DownloadVideo url={picture.url} /> : null}
         </div>
       )}
     </article>

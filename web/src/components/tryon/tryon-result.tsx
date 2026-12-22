@@ -188,7 +188,16 @@ function VideoPart({
   );
 }
 
-export function ResultVideo({ job, name }: { job: TryOnJob; name: string }) {
+export function ResultVideo({
+  job,
+  name,
+  download = true,
+}: {
+  job: TryOnJob;
+  name: string;
+  /** The download button under the video; a caller that sets it elsewhere turns it off. */
+  download?: boolean;
+}) {
   const t = useTranslations("tryon.result");
   const video = useFreshResult(job);
   if (!video.url) return null;
@@ -202,12 +211,19 @@ export function ResultVideo({ job, name }: { job: TryOnJob; name: string }) {
         onError={video.onError}
         className="aspect-product w-full bg-image"
       />
-      <Button asChild variant="outline" size="sm" className="self-start">
-        <a href={video.url} download target="_blank" rel="noopener noreferrer">
-          <Download aria-hidden className="size-4" />
-          {t("downloadVideo")}
-        </a>
-      </Button>
+      {download ? <DownloadVideo url={video.url} className="self-start" /> : null}
     </div>
+  );
+}
+
+export function DownloadVideo({ url, className }: { url: string; className?: string }) {
+  const t = useTranslations("tryon.result");
+  return (
+    <Button asChild variant="outline" size="sm" className={className}>
+      <a href={url} download target="_blank" rel="noopener noreferrer">
+        <Download aria-hidden className="size-4" />
+        {t("downloadVideo")}
+      </a>
+    </Button>
   );
 }
