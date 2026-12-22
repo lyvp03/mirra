@@ -32,6 +32,23 @@ const FOR_ADMIN = [...FOR_STAFF, "staff.ask.sales"] as const;
 
 /** Close enough to the end to keep following the answer. */
 const NEAR_END = 40;
+/** The air left above the start of an answer that is longer than the box. */
+const ABOVE_ANSWER = 8;
+
+/**
+ * Where to scroll the transcript to: the end while the answer still fits, but never past the start
+ * of the answer, so a long one (text, then cards) is read from its first line instead of being
+ * thrown down to its last card. The answer is whatever follows the visitor's last message.
+ */
+function scrollTarget(box: HTMLElement): number {
+  const end = box.scrollHeight - box.clientHeight;
+  const turns = box.querySelectorAll('[data-turn="user"]');
+  const answer = turns[turns.length - 1]?.nextElementSibling;
+  if (!answer) return end;
+  const start =
+    answer.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+  return Math.max(0, Math.min(end, start - ABOVE_ANSWER));
+}
 
 /** What is inside the chat (S24, M-Chat). */
 export function ChatPanel({
@@ -77,7 +94,7 @@ export function ChatPanel({
 
   useLayoutEffect(() => {
     const box = transcript.current;
-    if (box && following.current) box.scrollTop = box.scrollHeight;
+    if (box && following.current) box.scrollTop = scrollTarget(box);
   }, [messages, actions, askingSize, status]);
 
   // The input may be locked at the moment of the press; it gets the focus once it is free.

@@ -157,6 +157,56 @@ describe("the panel", () => {
     expect(panel().queryByRole("button", { name: "Cách chọn size" })).not.toBeInTheDocument();
   });
 
+  describe("where the transcript scrolls to for an answer", () => {
+    // jsdom has no layout: every line of the log is 300 high in a box 400 high, laid out one under
+    // the other from the top, and what is scrolled past moves up out of the box as in a browser.
+    async function scrolled(cards: number) {
+      const items = Array.from({ length: cards }, (_, i) => ({
+        slug: `may-silk-dress`,
+        name: `Váy ${i}`,
+      }));
+      await open({
+        send: vi.fn(async () =>
+          answer([...items.map((item) => productCard({}, item)), ...says("Mirra gợi ý vài mẫu.")], {
+            chunks: 8,
+          }),
+        ),
+      });
+      const box = log();
+      const lines = () => [...box.children];
+      Object.defineProperty(box, "scrollHeight", { get: () => lines().length * 300 });
+      Object.defineProperty(box, "clientHeight", { value: 400 });
+      const rect = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: HTMLElement) {
+          const top = this === box ? 0 : lines().indexOf(this) * 300 - box.scrollTop;
+          return { top, bottom: top + 300, left: 0, right: 0, width: 0, height: 300 } as DOMRect;
+        });
+      try {
+        ask("Tìm đầm");
+        await within(box).findByText("Mirra gợi ý vài mẫu.");
+        if (cards) await within(box).findAllByRole("region", { name: "Gợi ý từ Mirra" });
+        const answerAt = lines().findIndex((line) => line.textContent?.includes("Mirra gợi ý"));
+        return { top: box.scrollTop, answerAt, end: box.scrollHeight - 400 };
+      } finally {
+        rect.mockRestore();
+      }
+    }
+
+    it("starts a long answer at its first line, not at its last card", async () => {
+      const { top, answerAt, end } = await scrolled(4);
+
+      expect(end).toBeGreaterThan(answerAt * 300);
+      expect(top).toBe(answerAt * 300 - 8);
+    });
+
+    it("follows an answer that is still short to the end of the box", async () => {
+      const { top, end } = await scrolled(0);
+
+      expect(top).toBe(end);
+    });
+  });
+
   it("says which tool is at work while the answer is on its way", async () => {
     let finish!: () => void;
     const gate = new Promise<void>((resolve) => (finish = resolve));

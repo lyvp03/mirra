@@ -53,7 +53,10 @@ export function Message({
   const t = useTranslations("chat");
   if (entry.role === "user") {
     return (
-      <p className={`${BUBBLE} self-end rounded-br-badge bg-foreground text-white`}>
+      <p
+        data-turn="user"
+        className={`${BUBBLE} self-end rounded-br-badge bg-foreground text-white`}
+      >
         <span className="sr-only">{t("you")}: </span>
         {entry.text}
       </p>
