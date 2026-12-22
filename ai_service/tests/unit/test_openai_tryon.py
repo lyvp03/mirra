@@ -78,6 +78,16 @@ async def test_ot01_one_edit_call_with_both_pictures_and_the_photos_ratio() -> N
     assert "Image 1 is a real photo of the customer" in body["prompt"]
 
 
+def test_ot01b_the_prompt_never_leaves_the_customer_undressed() -> None:
+    # Manual test of 2026-12-23: a T-shirt tried on over a dress replaced the whole dress and left
+    # the customer without a lower garment. The prompt must keep her dressed.
+    prompt = PROMPT_FILE.read_text(encoding="utf-8")
+    assert "fully and decently dressed" in prompt
+    assert "never show underwear" in prompt
+    assert "keep the lower part of that one-piece below the new top" in prompt
+    assert "keep the upper part as the top" in prompt
+
+
 async def test_ot02_the_picture_is_ready_when_submit_returns() -> None:
     subject, _ = provider(drawn)
     assert subject.synchronous and not subject.supports_webhook and not subject.supports_video

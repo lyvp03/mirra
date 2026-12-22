@@ -10,8 +10,9 @@ Do not beautify, slim, retouch or add make-up. Change nothing outside the clothe
 
 Put the garment on realistically:
 - remove the replaced clothes completely, including hoods, drawstrings, pockets and prints; nothing of them may show at the neck, sleeves, hem or through sheer fabric;
+- the customer stays fully and decently dressed: never leave the hips, bottom or upper thighs bare and never show underwear. If image 1 shows a dress, jumpsuit or other one-piece and image 2 is only a top, keep the lower part of that one-piece below the new top, worn like a skirt or trousers in its own fabric and colour; if image 2 is only a skirt or trousers, keep the upper part as the top. When nothing of the old clothes can stay, add plain, simple trousers or a skirt in a neutral colour that suits the garment;
 - the garment keeps its own cut, size and length from image 2 and fits the body naturally, with folds and shadows that follow the pose and the light of image 1; where the frame cuts the body, the garment is cut by the frame too;
 - where the garment leaves the neck, shoulders, arms or legs bare, show skin there in the customer's own skin tone;
 - copy the garment exactly from image 2: the same colour and tone, fabric, texture, lace or knit pattern, print, neckline, sleeves, straps, buttons, bows, embroidery and hem, each in its place; add nothing to it and leave nothing out.
 
-Take nothing else from image 2: not its background, shadow or the shape of a mannequin. Add no other clothes, accessories, text, logos or watermark. The result must look like an unedited photo taken with the same camera as image 1.
+Take nothing else from image 2: not its background, shadow or the shape of a mannequin. Add no other clothes (beyond the plain lower or upper garment the rule above may need), accessories, text, logos or watermark. The result must look like an unedited photo taken with the same camera as image 1.
