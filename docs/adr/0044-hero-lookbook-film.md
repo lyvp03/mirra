@@ -13,15 +13,15 @@ filling the whole hero box.
 
 ## Decision
 
-1. S01's hero is one silent film, `web/public/hero/lookbook.mp4` (H.264, 1944x720, 10 s, about 6.4 MB)
+1. S01's hero is one silent film, `web/public/hero/lookbook.mp4` (H.264, 2160x800, 10.6 s, about 8 MB)
    with a poster, served by the web itself: a triptych of three models side by side on one dusty-pink
    studio backdrop, Fleur Top, Raven Mini Dress and Genevieve Vest, each camera moving slowly.
    - Owner, 2026-12-22: "ghép cho video 3 mẫu ở cạnh nhau chứ k hiển thị lần lượt", replacing a film
      that showed the three scenes one after another beside a column of words, which left an empty
      backdrop in the middle of the hero.
-   - Each panel plays its clip forward then back, so the loop has no jump, and the panels start a third
-     of the loop apart so they do not move in step. The vest model keeps only her first 2.5 s, played
-     forward and back twice: later in her clip the camera rises past her head ("bị cắt mất đầu").
+   - Each panel plays a 5.3 s stretch of its clip forward then back, so the loop has no jump, and the
+     panels start a third of the loop apart so they do not move in step. The stretches are chosen so
+     no head is cut ("bị cắt mất đầu", said of an earlier vest clip) and no studio edge shows.
 2. The film covers the box (`object-cover`): 27:10 from `md`, its own shape; 16:9 from `sm`; 4:5 on
    phones, which shows the middle model. The words sit at the bottom centre, over the middle model's
    black dress and a soft dark shade, in ivory (`--color-ivory`, "chữ màu trắng kem"). The film is
@@ -46,20 +46,26 @@ filling the whole hero box.
 
 How the film was made (outside the repo, `mirra-export/video-hero`): a close-up still per scene made
 from the product's model photo with gpt-image (the face and the garment kept), padded so the camera
-has room to pull back; FASHN image-to-video (free plan, 480p, 5 s) pulling the camera back from that still;
-each clip reversed with ffmpeg so it ends on the close-up, where the face is the real one. Each panel is
-cropped to 432x480 around its model and brought to 648x720 (`build_triptych.sh`): every frame is
-upscaled x4 by Real-ESRGAN (`realesrgan-x4plus`, run locally on the GPU) for real detail in eyes,
-lace and hair, then scaled down and mixed 65/35 with a plain clean-up of the original (`deblock`,
-`hqdn3d`, Lanczos, light `cas`) so skin and hair stay natural; fine moving grain on top (x264
-`-tune grain`, crf 19). The owner asked for it after the plain clean-up: "video vẫn vỡ quá, làm nét
-nữa". Measured on the middle model's face, frame-to-frame change rose 6% (sharper edges moving), not
-the jump a flickering upscale would give.
+has room to move. Each clip is a 1080p film from Adobe Firefly (Veo 3.1 Fast, first and last frames):
+the last frame is the close-up, so the clip ends on the real face, and the prompt holds the photo's
+colour grade to the end. Raven's first frame is a close crop of her full-length still, upscaled with
+Real-ESRGAN, because from the full-length still the face was too small to anchor and Veo drew a
+different one. Veo still lifted saturation and warmth mid-clip in Fleur's film, so that clip was
+graded back towards the photo.
+
+The triptych (`build_triptych_1080.sh`, ffmpeg) crops each clip to 972x1080 around its model and
+scales it to 720x800 (Lanczos); the three sit side by side. The three backdrops were lit differently
+and each brightens left to right, so per channel a gain that ramps across the panel brings both of its
+edges to one shared mauve, which hides the seams (backdrop step at the left seam: 24 levels before the
+ramp, 6 after), then one shared look (saturation 0.80, gamma 0.87). x264 crf 21, `-tune film`.
+
+An earlier version (2026-12-22) was made from FASHN's free 480p clips with every frame upscaled x4 by
+Real-ESRGAN after the owner's "video vẫn vỡ quá, làm nét nữa"; the 1080p clips replace it.
 
 ## Consequences
 
 - The hero no longer changes with the catalog; a new film means a new file and a commit.
-- The film is still made from 480p clips: the upscale adds detail but cannot match a film made at 1080p. A 1080p film (Firefly with first and last
-  frames) can replace the file without code changes.
-- The film adds about 6.4 MB to the first visit of the home page (`preload="auto"`); the poster shows
+- Each Firefly 1080p try is scarce (a few a day per account, and a try the guidelines block still counts),
+  so a new scene costs days, not minutes.
+- The film adds about 8 MB to the first visit of the home page (`preload="auto"`); the poster shows
   until it loads.
