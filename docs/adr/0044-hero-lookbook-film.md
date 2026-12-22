@@ -29,8 +29,13 @@ filling the whole hero box.
 3. It autoplays muted, loops and plays inline. A button pauses and plays it (WCAG 2.2.2, moving content
    longer than 5 s); its name says what a click does. It plays with reduced motion too, like the
    product card's photos (the owner's choice for that card); the button is how to stop it.
-4. The home data no longer picks hero photos. The hero copy becomes the lookbook's
-   ("Mirra · Lookbook 2026", "Nét đẹp lặng lẽ").
+4. The home data no longer picks hero photos. The hero's words are only the title "Lookbook 2026" and
+   the link to the catalog: the owner dropped the slogan and its line ("bỏ slogan đi", 2026-12-22).
+   The title is set in a display serif, Cormorant Garamond italic (`--font-display`, 3.25 rem on
+   phones, 5 rem from `md`), in the logo's wine rather than black ("chữ đen đổi thành màu khác"); the
+   link is a wine outline in small spaced capitals. Both follow how fashion houses set a lookbook
+   cover: one tonal colour taken from the picture, a large serif, a light call to action, the words on
+   the same left line as the logo and the sections below.
 5. The standalone Docker image copies `public/`, which Next.js leaves out of `.next/standalone`.
 
 How the film was made (outside the repo, `mirra-export/video-hero`): a close-up still per scene made
