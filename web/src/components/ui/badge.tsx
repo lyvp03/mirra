@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 
 const TONES = {
   product: "bg-badge text-white",
+  sale: "bg-sale text-white", // a promotion's percentage: the loudest thing on a card
+  new: "bg-wine text-white", // the newest products
   ai: "bg-ai text-foreground", // anything Mirra AI does (B8)
 };
 

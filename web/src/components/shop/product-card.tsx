@@ -51,6 +51,9 @@ function photosOf(product: ProductCardData, color: string | undefined) {
 const ON_HOVER =
   "pointer-events-none opacity-0 transition-opacity motion-reduce:transition-none group-hover:pointer-events-auto group-hover:opacity-100 group-has-focus-visible:pointer-events-auto group-has-focus-visible:opacity-100";
 
+/** The badges of a card are read at a glance from a grid of photos: bigger and bolder than a tag. */
+const LOUD_BADGE = "px-2 py-1 text-caption font-bold uppercase tracking-wide shadow-md";
+
 /** How long each photo stays while the mouse rests on the photo. */
 export const HOVER_PHOTO_MS = 900;
 /** The longest wait for the next photo to load before the first change. */
@@ -342,10 +345,22 @@ export function ProductCard({
         ) : null}
       </div>
 
-      {/* After the text, so a screen reader hears the name first. */}
-      <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1">
-        {discount ? <Badge>{t("discount", { percent: discount })}</Badge> : null}
-        {isNew && !discount ? <Badge>{t("newBadge")}</Badge> : null}
+      {/*
+       * After the text, so a screen reader hears the name first. Above the photos (they stack at
+       * z-1 and the next one fades in over the last) and below nothing: the link's cover is z-10 and
+       * these take no pointer.
+       */}
+      <div className="pointer-events-none absolute inset-x-2 top-2 z-20 flex flex-wrap items-start gap-1">
+        {discount ? (
+          <Badge tone="sale" className={LOUD_BADGE}>
+            {t("discount", { percent: discount })}
+          </Badge>
+        ) : null}
+        {isNew && !discount ? (
+          <Badge tone="new" className={LOUD_BADGE}>
+            {t("newBadge")}
+          </Badge>
+        ) : null}
       </div>
     </article>
   );

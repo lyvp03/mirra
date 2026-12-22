@@ -115,6 +115,22 @@ describe("ProductCard", () => {
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
   });
 
+  it("keeps its badge above the photos, which stack at z-1 as the next one fades in", () => {
+    show({ product: productBySlug("may-silk-dress"), isNew: true });
+
+    const badge = screen.getByText("-31%");
+    // A badge sunk under the second photo was the bug: its box must out-stack them.
+    expect(badge.parentElement).toHaveClass("z-20");
+    // A discount is red, a new product wine: the two are told apart at a glance.
+    expect(badge).toHaveClass("bg-sale");
+  });
+
+  it("tells a new product by a wine badge", () => {
+    show({ product: productBySlug("linh-lan-dress"), isNew: true });
+
+    expect(screen.getByText("Mới")).toHaveClass("bg-wine");
+  });
+
   it.each([
     ["a product that can be tried on", "linh-lan-dress", true],
     ["try-on switched off", "linh-lan-dress", false],

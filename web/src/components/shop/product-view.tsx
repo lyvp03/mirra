@@ -93,7 +93,11 @@ export function ProductView({
           images={photos(color)}
           name={name}
           badge={
-            discount ? <Badge>{catalog("discount", { percent: discount })}</Badge> : null
+            discount ? (
+              <Badge tone="sale" className="px-2 py-1 text-caption font-bold shadow-md">
+                {catalog("discount", { percent: discount })}
+              </Badge>
+            ) : null
           }
         />
       </div>
