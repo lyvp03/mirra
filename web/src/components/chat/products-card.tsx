@@ -14,6 +14,8 @@ import type { ProductCardItem, ProductsCard } from "@/lib/chat/schemas";
 import { useTryOn, useTryOnAccess } from "@/lib/tryon/context";
 import { cn } from "@/lib/utils";
 
+import { named } from "./highlight";
+
 /** The `open_tryon` cards that opened the box already: never twice, whatever re-renders. */
 const opened = new WeakSet<ProductsCard>();
 
@@ -27,8 +29,11 @@ export function ProductsCardView({
   card,
   onLeave,
   live,
+  said,
 }: {
   card: ProductsCard;
+  /** The words of the answer the card belongs to, once whole: the card then shows what they name. */
+  said?: string;
   /** A product page is about to open. */
   onLeave: () => void;
   /** The card belongs to the answer arriving now, not to the history. */
@@ -44,7 +49,8 @@ export function ProductsCardView({
     opened.add(card);
     tryOn.open({ items: [{ slug: first.slug }], mode: "photo" });
   }, [live, card, ready, first, tryOn]);
-  if (!card.items.length) return null;
+  const items = named(card.items, said);
+  if (!items.length) return null;
   return (
     <section
       aria-label={t("title")}
@@ -55,17 +61,21 @@ export function ProductsCardView({
           <Sparkles aria-hidden className="size-3.5" />
           {t("title")}
         </span>
-        <span>{t("count", { count: card.items.length })}</span>
+        <span>{t("count", { count: items.length })}</span>
       </div>
       <ul className="grid auto-cols-[8.25rem] grid-flow-col gap-2 overflow-x-auto p-3">
-        {card.items.map((item, index) => (
+        {items.map((item, index) => (
           <li key={`${index}-${item.slug}`} className="flex min-w-0 flex-col gap-1 text-caption">
             <Item
               item={item}
               onLeave={onLeave}
               onTryOn={
                 ready && item.try_on_enabled && tryOn
-                  ? () => tryOn.open({ items: [{ slug: item.slug }], mode: "photo" })
+                  ? () =>
+                      tryOn.open({
+                        items: [{ slug: item.slug }],
+                        mode: "photo",
+                      })
                   : null
               }
             />
@@ -96,12 +106,18 @@ function Item({
       <div className="relative aspect-product bg-image">
         {photo ? <ProductPhoto src={photo} alt="" /> : null}
       </div>
-      <p className="line-clamp-2 wrap-anywhere">{item.name}</p>
+      <p className="line-clamp-2 text-small leading-snug font-semibold wrap-anywhere">
+        {item.name}
+      </p>
       {before !== null && before > item.price ? (
         // As on the list's cards (mockup S24): the price paid, then the earlier one struck through.
-        <Price price={before} salePrice={item.price} className="text-caption" />
+        <Price
+          price={before}
+          salePrice={item.price}
+          className="text-caption [&>span:first-child]:font-semibold"
+        />
       ) : (
-        <p className={cn(onSale && "text-sale")}>
+        <p className={cn("font-semibold", onSale && "text-sale")}>
           {onSale ? <span className="sr-only">{catalog("salePrice")} </span> : null}
           {formatVnd(item.price)}
         </p>

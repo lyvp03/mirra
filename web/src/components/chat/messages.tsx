@@ -7,6 +7,7 @@ import { ApiError, errorMessage } from "@/lib/api";
 import type { ProductsCard } from "@/lib/chat/schemas";
 import { INTERRUPTED, type AssistantEntry, type Entry } from "@/lib/chat/store";
 
+import { Highlighted, namesIn } from "./highlight";
 import { OutfitCardView } from "./outfit-card";
 import { ProductsCardView } from "./products-card";
 import { OrdersCardView, StockCardView } from "./staff-cards";
@@ -65,7 +66,11 @@ export function Message({
   const folded = steps ? entry.cards.filter((card) => card.type === "products") : [];
   return (
     <>
-      {entry.text ? <AssistantBubble>{entry.text}</AssistantBubble> : null}
+      {entry.text ? (
+        <AssistantBubble>
+          <Highlighted text={entry.text} names={namesIn(entry.cards)} />
+        </AssistantBubble>
+      ) : null}
       {entry.cards.map((card, index) =>
         card.type === "outfit" ? (
           <OutfitCardView key={index} card={card} onLeave={onLeave} />
@@ -78,6 +83,7 @@ export function Message({
             key={index}
             card={card}
             onLeave={onLeave}
+            said={entry.pending ? undefined : entry.text}
             // Only an answer streamed in this tab has a local id; a saved one never opens the box.
             live={entry.id.startsWith("local-")}
           />
