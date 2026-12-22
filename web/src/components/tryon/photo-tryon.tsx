@@ -134,7 +134,7 @@ export function PhotoTryOn({ items, onWebcam }: { items: TryOnItem[]; onWebcam: 
 
       {quota.data && settings ? (
         <p className="text-small">
-          {t("box.quota", {
+          {t(quota.data.video_available ? "box.quota" : "box.quotaImages", {
             image: quota.data.image_remaining,
             imageLimit: settings.dailyImageQuota,
             video: quota.data.video_remaining,
@@ -228,6 +228,7 @@ export function PhotoTryOn({ items, onWebcam }: { items: TryOnItem[]; onWebcam: 
                 color: colorOf(index) ?? "",
               }))}
               videoLeft={quota.data?.video_remaining}
+              videoAvailable={quota.data?.video_available ?? true}
               onAgain={() => setRun(IDLE)}
             />
           ) : null}

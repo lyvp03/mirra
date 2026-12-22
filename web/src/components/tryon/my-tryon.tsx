@@ -69,7 +69,7 @@ export function MyTryOn({ page }: { page: number }) {
         <h1 className="text-title-mobile md:text-title">{t("title")}</h1>
         {quota.data ? (
           <p className="text-small">
-            {box("quota", {
+            {box(quota.data.video_available ? "quota" : "quotaImages", {
               image: quota.data.image_remaining,
               imageLimit: settings.dailyImageQuota,
               video: quota.data.video_remaining,

@@ -47,6 +47,7 @@ export function TryOnResult({
   cached,
   garments,
   videoLeft,
+  videoAvailable = true,
   onAgain,
 }: {
   job: TryOnJob;
@@ -54,6 +55,8 @@ export function TryOnResult({
   garments: ResultGarment[];
   /** Videos left today, when known. */
   videoLeft: number | undefined;
+  /** False when the provider makes no videos (ADR 0041): the video part is left out. */
+  videoAvailable?: boolean;
   onAgain: () => void;
 }) {
   const t = useTranslations("tryon.result");
@@ -134,12 +137,9 @@ export function TryOnResult({
       </div>
       <p className="text-caption text-success">{t("saved")}</p>
 
-      <VideoPart
-        run={video}
-        name={name}
-        left={videoLeft}
-        onStart={() => makeVideo()}
-      />
+      {videoAvailable ? (
+        <VideoPart run={video} name={name} left={videoLeft} onStart={() => makeVideo()} />
+      ) : null}
       {problem ? <Banner tone="danger">{errorMessage(errors, problem)}</Banner> : null}
     </section>
   );

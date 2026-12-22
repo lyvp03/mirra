@@ -30,6 +30,19 @@ export const TERMS: Readonly<Record<string, readonly string[]>> = {
     "request",
     "ownPhoto",
   ],
+  // As 2026-12-modal, photos made by OpenAI and no videos: in force with TRYON_PROVIDER=openai
+  // (ADR 0041); the owner moves tryon.terms_version.
+  "2026-12-openai": [
+    "purpose",
+    "moderation",
+    "photos",
+    "webcam",
+    "retention",
+    "limits",
+    "delete",
+    "request",
+    "ownPhoto",
+  ],
 };
 
 export function hasTerms(version: string | null | undefined): version is string {

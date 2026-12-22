@@ -1891,6 +1891,7 @@
         "result": "Kết quả"
       },
       "quota": "Hôm nay còn {image}/{imageLimit} lượt ảnh · {video}/{videoLimit} video",
+      "quotaImages": "Hôm nay còn {image}/{imageLimit} lượt ảnh",
       "product": "Sản phẩm thử",
       "colorOf": "Màu thử của {name}",
       "color": "Màu: {color}",
@@ -1988,6 +1989,18 @@
         "webcam": "Khi thử qua webcam, hình từ camera được truyền trực tiếp tới máy chủ GPU mà Mirra thuê của Modal (công ty tại Hoa Kỳ), nơi mô hình thử đồ của Mirra chiếu sản phẩm lên người bạn theo thời gian thực. Mirra không ghi lại luồng video này; chỉ khung hình bạn tự bấm chụp mới được lưu.",
         "retention": "Mirra tự động xóa ảnh của bạn, ảnh và video kết quả sau {days} ngày.",
         "limits": "Mỗi ngày bạn có {images} lượt thử bằng ảnh, {videos} lượt tạo video và {sessions} phiên webcam dài tối đa {seconds} giây.",
+        "delete": "Bạn có thể xóa ảnh của mình bất cứ lúc nào trong mục “Ảnh của tôi” (Tài khoản → Thử đồ của tôi); các kết quả tạo từ ảnh đó bị xóa theo.",
+        "request": "Bạn có thể yêu cầu xóa toàn bộ dữ liệu thử đồ bằng cách gửi email cho Mirra từ địa chỉ email của tài khoản.",
+        "ownPhoto": "Nên dùng ảnh của chính bạn. Không tải ảnh người khác khi chưa được họ đồng ý."
+      },
+      "2026-12-openai": {
+        "intro": "Để tạo ảnh thử đồ, Mirra cần xử lý ảnh bạn tải lên. Trước khi tiếp tục, bạn đọc và đồng ý với các điều sau:",
+        "purpose": "Ảnh của bạn chỉ dùng để tạo kết quả thử đồ cho chính bạn, không dùng cho mục đích khác.",
+        "moderation": "Khi bạn tải ảnh lên, Mirra gửi ảnh tới dịch vụ kiểm duyệt của OpenAI để kiểm tra nội dung nhạy cảm trước khi dùng.",
+        "photos": "Ảnh thử đồ do OpenAI (công ty tại Hoa Kỳ) tạo: Mirra gửi ảnh của bạn và ảnh sản phẩm tới dịch vụ tạo ảnh của OpenAI. Theo chính sách dữ liệu API của OpenAI, dữ liệu này không được dùng để huấn luyện mô hình và có thể được lưu tới 30 ngày để phát hiện lạm dụng.",
+        "webcam": "Khi thử qua webcam, hình từ camera được truyền trực tiếp tới máy chủ GPU mà Mirra thuê của Modal (công ty tại Hoa Kỳ), nơi mô hình thử đồ của Mirra chiếu sản phẩm lên người bạn theo thời gian thực. Mirra không ghi lại luồng video này; chỉ khung hình bạn tự bấm chụp mới được lưu.",
+        "retention": "Mirra tự động xóa ảnh của bạn và ảnh kết quả sau {days} ngày.",
+        "limits": "Mỗi ngày bạn có {images} lượt thử bằng ảnh và {sessions} phiên webcam dài tối đa {seconds} giây.",
         "delete": "Bạn có thể xóa ảnh của mình bất cứ lúc nào trong mục “Ảnh của tôi” (Tài khoản → Thử đồ của tôi); các kết quả tạo từ ảnh đó bị xóa theo.",
         "request": "Bạn có thể yêu cầu xóa toàn bộ dữ liệu thử đồ bằng cách gửi email cho Mirra từ địa chỉ email của tài khoản.",
         "ownPhoto": "Nên dùng ảnh của chính bạn. Không tải ảnh người khác khi chưa được họ đồng ý."

@@ -21,6 +21,8 @@ export const quotaSchema = z.object({
   image_remaining: z.int(),
   video_remaining: z.int(),
   reset_at: z.string(),
+  // ADR 0041: false when the provider makes no videos (photo try-on with OpenAI).
+  video_available: z.boolean().default(true),
 });
 
 export const jobKindSchema = z.enum(["IMAGE", "SET_IMAGE", "VIDEO", "WEBCAM_SNAPSHOT"]);

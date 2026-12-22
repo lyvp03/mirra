@@ -350,6 +350,21 @@ describe("the photo try-on S21 (WTRY-03)", () => {
     expect(await dialog.findByRole("button", { name: t.photos.upload })).toBeInTheDocument();
   });
 
+  it("ADR 0041: no video part and no video count when the provider makes no videos", async () => {
+    show(
+      tryOnRoutes({
+        [route("GET", "/tryon/quota")]: () => json(200, { ...quota(), video_available: false }),
+        [route("POST", "/tryon/jobs")]: () => json(200, doneJob()),
+      }),
+    );
+    const dialog = await openBox();
+    expect(await dialog.findByText("Hôm nay còn 4/5 lượt ảnh")).toBeInTheDocument();
+    fireEvent.click(await dialog.findByRole("radio", { name: "Chọn ảnh 1" }));
+    fireEvent.click(dialog.getByRole("button", { name: t.run.start }));
+    expect(await dialog.findByRole("button", { name: t.result.again })).toBeInTheDocument();
+    expect(dialog.queryByRole("button", { name: t.result.video })).not.toBeInTheDocument();
+  });
+
   it("UC13: makes a video of the result on the same stream", async () => {
     show(
       tryOnRoutes({
