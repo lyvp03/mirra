@@ -13,7 +13,7 @@ filling the whole hero box.
 
 ## Decision
 
-1. S01's hero is one silent film, `web/public/hero/lookbook.mp4` (H.264, 2160x800, 10.6 s, about 8 MB)
+1. S01's hero is one silent film, `web/public/hero/lookbook.mp4` (H.264, 2160x800, 10.6 s, about 8.5 MB)
    with a poster, served by the web itself: a triptych of three models side by side on one dusty-pink
    studio backdrop, Fleur Top, Raven Mini Dress and Genevieve Vest, each camera moving slowly.
    - Owner, 2026-12-22: "ghép cho video 3 mẫu ở cạnh nhau chứ k hiển thị lần lượt", replacing a film
@@ -56,8 +56,13 @@ graded back towards the photo.
 The triptych (`build_triptych_1080.sh`, ffmpeg) crops each clip to 972x1080 around its model and
 scales it to 720x800 (Lanczos); the three sit side by side. The three backdrops were lit differently
 and each brightens left to right, so per channel a gain that ramps across the panel brings both of its
-edges to one shared mauve, which hides the seams (backdrop step at the left seam: 24 levels before the
-ramp, 6 after), then one shared look (saturation 0.80, gamma 0.87). x264 crf 21, `-tune film`.
+edges to one shared backdrop colour, which hides the seams (backdrop step at the left seam: 24 levels
+before the ramp, 6 after), then one shared look. x264 crf 21, `-tune film`.
+- The shared backdrop is a light lilac pink (RGB 210,186,206 before the look; saturation 0.92,
+  gamma 1.0). Owner, 2026-12-23, on a first cool mauve grade (185,170,179; saturation 0.80,
+  gamma 0.87): "màu video tối quá", "cần tone về hơi tím hồng 1 chút". Mean brightness rose from
+  138 to about 166, the level of the clips themselves. The gains tint the whole frame, so the grade
+  stops at a light tint: a stronger lilac turned the cream lace and the white vest pink.
 
 An earlier version (2026-12-22) was made from FASHN's free 480p clips with every frame upscaled x4 by
 Real-ESRGAN after the owner's "video vẫn vỡ quá, làm nét nữa"; the 1080p clips replace it.
@@ -67,5 +72,5 @@ Real-ESRGAN after the owner's "video vẫn vỡ quá, làm nét nữa"; the 1080
 - The hero no longer changes with the catalog; a new film means a new file and a commit.
 - Each Firefly 1080p try is scarce (a few a day per account, and a try the guidelines block still counts),
   so a new scene costs days, not minutes.
-- The film adds about 8 MB to the first visit of the home page (`preload="auto"`); the poster shows
+- The film adds about 8.5 MB to the first visit of the home page (`preload="auto"`); the poster shows
   until it loads.
