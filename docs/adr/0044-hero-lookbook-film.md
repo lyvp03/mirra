@@ -13,36 +13,40 @@ filling the whole hero box.
 
 ## Decision
 
-1. S01's hero is one silent film, `web/public/hero/lookbook.mp4` (H.264, 1280x720, 14 s, about 5 MB)
-   with a poster, served by the web itself. Three scenes on one dusty-pink studio backdrop, joined by
-   0.5 s dissolves: Fleur Top (camera slides sideways), Raven Mini Dress (camera pushes in), Genevieve
-   Vest (camera rises from her feet to her face).
-2. The hero is a band of the backdrop's colour (`--color-blush`): the words on the left two fifths, the
-   film on the right three fifths at its own 16:9, its left edge faded into the band. On phones the
-   film comes first and the words under it. The film is decoration (`aria-hidden`): the heading, text
-   and link carry the meaning.
-   - Owner, 2026-12-22, on a first version where the film filled a 2:1 box under the words: "video quá
-     to và bị vỡ, chất lượng kém". A 480p source stretched across the whole page shows its blocks; at
-     its own shape in three fifths of the page it is shown near its real size.
-   - The token is not named `hero`: Tailwind 4 reads `text-hero` as a colour when `--color-hero` sits
-     next to `--text-hero`, which turned the title pink on pink. `globals.test.ts` forbids the clash.
+1. S01's hero is one silent film, `web/public/hero/lookbook.mp4` (H.264, 1944x720, 10 s, about 7 MB)
+   with a poster, served by the web itself: a triptych of three models side by side on one dusty-pink
+   studio backdrop, Fleur Top, Raven Mini Dress and Genevieve Vest, each camera moving slowly.
+   - Owner, 2026-12-22: "ghép cho video 3 mẫu ở cạnh nhau chứ k hiển thị lần lượt", replacing a film
+     that showed the three scenes one after another beside a column of words, which left an empty
+     backdrop in the middle of the hero.
+   - Each panel plays its clip forward then back, so the loop has no jump, and the panels start a third
+     of the loop apart so they do not move in step. The vest model keeps only her first 2.5 s, played
+     forward and back twice: later in her clip the camera rises past her head ("bị cắt mất đầu").
+2. The film covers the box (`object-cover`): 27:10 from `md`, its own shape; 16:9 from `sm`; 4:5 on
+   phones, which shows the middle model. The words sit at the bottom centre, over the middle model's
+   black dress and a soft dark shade, in ivory (`--color-ivory`, "chữ màu trắng kem"). The film is
+   decoration (`aria-hidden`): the heading and the link carry the meaning.
+   - Owner, 2026-12-22, on the first version, a 480p film stretched over a 2:1 box: "video quá to và bị
+     vỡ, chất lượng kém". In the triptych each panel is shown near its real size.
+   - The backdrop's colour is named `blush`, not `hero`: Tailwind 4 reads `text-hero` as a colour when
+     `--color-hero` sits next to `--text-hero`, which turned the title pink on pink.
+     `globals.test.ts` forbids the clash.
 3. It autoplays muted, loops and plays inline. A button pauses and plays it (WCAG 2.2.2, moving content
    longer than 5 s); its name says what a click does. It plays with reduced motion too, like the
    product card's photos (the owner's choice for that card); the button is how to stop it.
-4. The home data no longer picks hero photos. The hero's words are only the title "Lookbook 2026" and
-   the link to the catalog: the owner dropped the slogan and its line ("bỏ slogan đi", 2026-12-22).
-   The title is set in a display serif, Cormorant Garamond italic (`--font-display`, 3.25 rem on
-   phones, 5 rem from `md`), in the logo's wine rather than black ("chữ đen đổi thành màu khác"); the
-   link is a wine outline in small spaced capitals. Both follow how fashion houses set a lookbook
-   cover: one tonal colour taken from the picture, a large serif, a light call to action, the words on
-   the same left line as the logo and the sections below.
+4. The home data no longer picks hero photos. The hero's words are the collection's name,
+   "Elegant" (the owner's name for it, 2026-12-22), a small label above it ("Bộ sưu tập 2026") and the
+   link to the catalog; the owner dropped the slogan ("bỏ slogan đi"). The name is set in a calligraphy
+   script, Great Vibes (`--font-script`, 4.5 rem on phones, 7 rem from `md`), the label and the link in
+   spaced capitals of Cormorant Garamond (`--font-serif`), after the owner's example of a wedding
+   calligraphy paired with spaced serif capitals. Both fonts carry Vietnamese.
 5. The standalone Docker image copies `public/`, which Next.js leaves out of `.next/standalone`.
 
 How the film was made (outside the repo, `mirra-export/video-hero`): a close-up still per scene made
 from the product's model photo with gpt-image (the face and the garment kept), padded so the camera
 has room to pull back; FASHN image-to-video (free plan, 480p, 5 s) pulling the camera back from that still;
-each clip reversed with ffmpeg so it ends on the close-up, where the face is the real one. The 480p
-clips are cleaned up on the way to 720p: `deblock` and `hqdn3d` remove the compression blocks of the
+each clip reversed with ffmpeg so it ends on the close-up, where the face is the real one. Each panel is
+cropped to 432x480 around its model and cleaned up on the way to 648x720: `deblock` and `hqdn3d` remove the compression blocks of the
 flat backdrop, a Lanczos upscale with light `cas` sharpening, then fine moving grain so the backdrop
 reads as film rather than as smooth plastic (x264 `-tune grain`, crf 19).
 
@@ -51,5 +55,5 @@ reads as film rather than as smooth plastic (x264 `-tune grain`, crf 19).
 - The hero no longer changes with the catalog; a new film means a new file and a commit.
 - The film is still made from 480p and stays soft up close. A 1080p film (Firefly with first and last
   frames) can replace the file without code changes.
-- The film adds about 5 MB to the first visit of the home page (`preload="auto"`); the poster shows
+- The film adds about 7 MB to the first visit of the home page (`preload="auto"`); the poster shows
   until it loads.
