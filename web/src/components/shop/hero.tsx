@@ -1,8 +1,7 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -16,23 +15,13 @@ export const HERO_POSTER = "/hero/lookbook-poster.jpg";
 export function Hero() {
   const t = useTranslations("home.hero");
   const video = useRef<HTMLVideoElement>(null);
-  // The film may start before React hydrates; read where it really is once mounted.
-  const [paused, setPaused] = useState(true);
 
   useEffect(() => {
     const film = video.current;
     if (!film) return;
     // React does not always write `muted` into the HTML, and browsers only autoplay muted films.
     film.muted = true;
-    setPaused(film.paused);
   }, []);
-
-  const toggle = () => {
-    const film = video.current;
-    if (!film) return;
-    if (paused) void film.play().catch(() => setPaused(true));
-    else film.pause();
-  };
 
   // The film is a triptych of the three models side by side (1944x720, made from 480p clips): each
   // panel is shown near its real size. Phones see its middle panel, the words always sit at the
@@ -51,8 +40,6 @@ export function Hero() {
           preload="auto"
           aria-hidden
           tabIndex={-1}
-          onPlay={() => setPaused(false)}
-          onPause={() => setPaused(true)}
           className="absolute inset-0 size-full object-cover"
         />
         <div
@@ -72,14 +59,6 @@ export function Hero() {
             <CatalogLink href="/products">{t("action")}</CatalogLink>
           </Button>
         </div>
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={paused ? t("play") : t("pause")}
-          className="absolute right-3 bottom-3 grid size-11 place-items-center bg-background/80 text-foreground hover:bg-background md:right-9 md:bottom-9"
-        >
-          {paused ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
-        </button>
       </div>
     </section>
   );

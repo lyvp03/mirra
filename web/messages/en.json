@@ -30,9 +30,7 @@
     "hero": {
       "season": "Collection 2026",
       "title": "Elegant",
-      "action": "View the collection",
-      "pause": "Pause video",
-      "play": "Play video"
+      "action": "View the collection"
     },
     "new": "New",
     "tops": "Tops",
