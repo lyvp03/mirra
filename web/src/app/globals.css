@@ -7,6 +7,7 @@
   --color-background: #ffffff;
   --color-surface: #f6f6f6; /* order summary, admin table header */
   --color-image: #efedee; /* behind 4:5 product photos */
+  --color-blush: #b39997; /* the pink backdrop of the hero film (ADR 0044); not "hero": that would clash with --text-hero */
   --color-foreground: #111111;
   --color-muted: #66646a;
   --color-border: #e4e2e5; /* derived: B8 names no line color */

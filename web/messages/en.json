@@ -28,10 +28,12 @@
   },
   "home": {
     "hero": {
-      "eyebrow": "Autumn–Winter 2026 collection",
-      "title": "Softness for cold days",
-      "text": "Fine knits, light wool and long dresses for chilly days.",
-      "action": "Explore now"
+      "eyebrow": "Mirra · Lookbook 2026",
+      "title": "Quiet elegance",
+      "text": "Considered fabrics and pared-back cuts, for a woman who knows herself.",
+      "action": "View the collection",
+      "pause": "Pause video",
+      "play": "Play video"
     },
     "new": "New",
     "tops": "Tops",

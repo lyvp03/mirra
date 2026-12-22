@@ -1,7 +1,8 @@
 import { getTranslations } from "next-intl/server";
 
 import { CatalogError } from "@/components/shop/catalog-error";
-import { CategoryBanner, Hero, ProductRow } from "@/components/shop/home";
+import { Hero } from "@/components/shop/hero";
+import { CategoryBanner, ProductRow } from "@/components/shop/home";
 import { ApiError } from "@/lib/api";
 import { getHome, type HomeRow } from "@/lib/catalog/home";
 
@@ -27,7 +28,7 @@ export default async function HomePage() {
   );
   return (
     <div className="flex flex-col gap-12 pb-4 md:gap-16">
-      <Hero photos={home.hero} />
+      <Hero />
       {home.latest.length ? (
         <ProductRow
           title={t("new")}

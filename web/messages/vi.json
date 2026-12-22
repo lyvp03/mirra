@@ -28,10 +28,12 @@
   },
   "home": {
     "hero": {
-      "eyebrow": "Bộ sưu tập Thu Đông 2026",
-      "title": "Dịu dàng mùa lạnh",
-      "text": "Len mỏng, dạ nhẹ và những chiếc đầm dài cho ngày se lạnh.",
-      "action": "Khám phá ngay"
+      "eyebrow": "Mirra · Lookbook 2026",
+      "title": "Nét đẹp lặng lẽ",
+      "text": "Chất liệu chọn kỹ, đường cắt tinh giản, dành cho người phụ nữ hiểu rõ mình.",
+      "action": "Xem bộ sưu tập",
+      "pause": "Tạm dừng video",
+      "play": "Phát video"
     },
     "new": "Mới",
     "tops": "Áo",

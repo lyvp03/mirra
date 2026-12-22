@@ -51,9 +51,5 @@ export async function getHome() {
     rows(BANNERS, 1),
     rows(ROWS_BELOW, ROW_SIZE),
   ]);
-  // The hero shows dresses; any new product when there are none.
-  const hero = (above[0]?.products ?? latest.items)
-    .flatMap((product) => product.images.slice(0, 1))
-    .slice(0, 2);
-  return { settings, latest: latest.items, above, banners, below, hero };
+  return { settings, latest: latest.items, above, banners, below };
 }
