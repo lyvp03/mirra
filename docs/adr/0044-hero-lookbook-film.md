@@ -13,7 +13,7 @@ filling the whole hero box.
 
 ## Decision
 
-1. S01's hero is one silent film, `web/public/hero/lookbook.mp4` (H.264, 1944x720, 10 s, about 7 MB)
+1. S01's hero is one silent film, `web/public/hero/lookbook.mp4` (H.264, 1944x720, 10 s, about 6.4 MB)
    with a poster, served by the web itself: a triptych of three models side by side on one dusty-pink
    studio backdrop, Fleur Top, Raven Mini Dress and Genevieve Vest, each camera moving slowly.
    - Owner, 2026-12-22: "ghép cho video 3 mẫu ở cạnh nhau chứ k hiển thị lần lượt", replacing a film
@@ -48,14 +48,18 @@ How the film was made (outside the repo, `mirra-export/video-hero`): a close-up 
 from the product's model photo with gpt-image (the face and the garment kept), padded so the camera
 has room to pull back; FASHN image-to-video (free plan, 480p, 5 s) pulling the camera back from that still;
 each clip reversed with ffmpeg so it ends on the close-up, where the face is the real one. Each panel is
-cropped to 432x480 around its model and cleaned up on the way to 648x720: `deblock` and `hqdn3d` remove the compression blocks of the
-flat backdrop, a Lanczos upscale with light `cas` sharpening, then fine moving grain so the backdrop
-reads as film rather than as smooth plastic (x264 `-tune grain`, crf 19).
+cropped to 432x480 around its model and brought to 648x720 (`build_triptych.sh`): every frame is
+upscaled x4 by Real-ESRGAN (`realesrgan-x4plus`, run locally on the GPU) for real detail in eyes,
+lace and hair, then scaled down and mixed 65/35 with a plain clean-up of the original (`deblock`,
+`hqdn3d`, Lanczos, light `cas`) so skin and hair stay natural; fine moving grain on top (x264
+`-tune grain`, crf 19). The owner asked for it after the plain clean-up: "video vẫn vỡ quá, làm nét
+nữa". Measured on the middle model's face, frame-to-frame change rose 6% (sharper edges moving), not
+the jump a flickering upscale would give.
 
 ## Consequences
 
 - The hero no longer changes with the catalog; a new film means a new file and a commit.
-- The film is still made from 480p and stays soft up close. A 1080p film (Firefly with first and last
+- The film is still made from 480p clips: the upscale adds detail but cannot match a film made at 1080p. A 1080p film (Firefly with first and last
   frames) can replace the file without code changes.
-- The film adds about 7 MB to the first visit of the home page (`preload="auto"`); the poster shows
+- The film adds about 6.4 MB to the first visit of the home page (`preload="auto"`); the poster shows
   until it loads.
