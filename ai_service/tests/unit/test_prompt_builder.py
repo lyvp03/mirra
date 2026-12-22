@@ -87,6 +87,18 @@ def test_base_prompt_is_the_b7_text() -> None:
     assert "Never ask for passwords, OTP codes or payment card numbers." in text
 
 
+def test_every_role_is_told_to_advise_like_a_stylist() -> None:
+    # ADR 0045: a pick with its reason and one question, not a list the cards already show.
+    builder = PromptBuilder()
+    for role in Role:
+        text = builder.system_prompt(role, None, NOW, tools_exhausted=False)
+        assert "Advise like a stylist, not a catalogue" in text
+        assert "ask ONE short question" in text
+        # The examples must not teach the model to invent products.
+        assert "only name products that a tool returned" in text
+        assert "never calculate a new one" in text  # the fact rules stay
+
+
 def test_every_role_is_told_to_answer_english_in_english() -> None:
     # ADR 0032: Vietnamese tool results must not pull an English conversation into Vietnamese.
     builder = PromptBuilder()
