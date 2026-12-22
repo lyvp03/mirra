@@ -1006,6 +1006,26 @@
         ]
       }
     },
+    "/ai/v1/webcam/warm": {
+      "post": {
+        "tags": [
+          "webcam"
+        ],
+        "summary": "Warm",
+        "description": "The webcam box opened (ADR 0040, an addition to B5 5-4): warm a cold provider.",
+        "operationId": "warm_ai_v1_webcam_warm_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/ai/v1/webcam/sessions": {
       "post": {
         "tags": [
@@ -2460,6 +2480,11 @@
             "type": "string",
             "format": "date-time",
             "title": "Reset At"
+          },
+          "video_available": {
+            "type": "boolean",
+            "title": "Video Available",
+            "default": true
           }
         },
         "type": "object",
