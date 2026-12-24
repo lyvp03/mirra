@@ -21,7 +21,13 @@ import pytest
 from ai_service.adapters.core_api import CoreApiClient
 from ai_service.agent.state import AgentContext
 from ai_service.agent.tools.base import ToolRuntime
-from ai_service.agent.tools.staff import ListOrdersArgs, ListOrdersTool, LowStockArgs, LowStockTool
+from ai_service.agent.tools.staff import (
+    SHOWN_AS_TABLE,
+    ListOrdersArgs,
+    ListOrdersTool,
+    LowStockArgs,
+    LowStockTool,
+)
 from ai_service.agent.tools.writes import UpdateOrderStatusArgs, UpdateOrderStatusTool
 from ai_service.core.errors import AppError
 from ai_service.domain.roles import Role
@@ -189,7 +195,8 @@ async def test_con17_list_orders_tool(core, sign_in, reference) -> None:
 
     assert result.content == expected.content
     assert f"Đơn {GUEST_COD}" in result.content and "bắt buộc gọi trước" in result.content
-    assert result.content.endswith(f"Tổng số đơn khớp bộ lọc: {4}")  # 02, 10 and two mutable ones
+    # 02, 10 and two mutable ones; then the note that the rows are shown as a table (ADR 0043).
+    assert result.content.endswith(f"Tổng số đơn khớp bộ lọc: {4}\n{SHOWN_AS_TABLE}")
 
 
 # --------------------------------------------------------------------------- CON-18
@@ -295,8 +302,10 @@ async def test_con20_low_stock_tool(core, sign_in, reference) -> None:
 
     assert result.content == expected.content
     lines = result.content.splitlines()
-    assert len(lines) == 6 and lines[0].endswith("còn 0")
-    assert lines[-1].startswith("Tổng số SKU sắp hết: ")
+    # 5 rows, the total, then the note that the rows are shown as a table (ADR 0043).
+    assert len(lines) == 7 and lines[0].endswith("còn 0")
+    assert lines[-2].startswith("Tổng số SKU sắp hết: ")
+    assert lines[-1] == SHOWN_AS_TABLE
 
 
 # --------------------------------------------------------------------------- CON-19 (mutations)
