@@ -31,8 +31,17 @@ async def test_as08_constraints_and_indexes(engine: AsyncEngine) -> None:
     )
     assert checks == (
         "ck_chat_messages_guardrail_flag,ck_chat_messages_role,"
-        "ck_conversations_actor_role,ck_conversations_owner,ck_pending_actions_status"
+        "ck_conversations_actor_role,ck_conversations_owner,"
+        "ck_conversations_support_code,"  # migration 0009, ADR 0046
+        "ck_pending_actions_status"
     )
+    uniques = await scalar(
+        engine,
+        "SELECT string_agg(conname, ',' ORDER BY conname) FROM pg_constraint "
+        "WHERE connamespace = 'ai'::regnamespace AND contype = 'u' "
+        "AND conrelid = 'ai.conversations'::regclass",
+    )
+    assert uniques == "uq_conversations_support_code"  # one code, one conversation
     cascades = await scalar(
         engine,
         "SELECT string_agg(conrelid::regclass::text || ':' || confdeltype::text, ',' "
