@@ -14,7 +14,12 @@ from core_api.core.jobs import EventPublisher
 from core_api.core.storage import ObjectStorage
 from core_api.core.uow import SqlAlchemyUnitOfWork
 from core_api.domain.seed import seed_id
+from core_api.domain.settings import SettingSchemaRegistry
 from core_api.services.seed import SeedService
+
+# Every business setting the registry knows (B5 7-2 and ADR 0046); the count itself is pinned in
+# test_catalog_rules, so a new key changes one test, not this one.
+SETTINGS = len(SettingSchemaRegistry().keys())
 
 pytestmark = pytest.mark.integration
 
@@ -103,11 +108,11 @@ async def test_cat04_a_catalog_is_written(database: Database, archive) -> None:
         "product_variants": 5,
         "product_images": 4,
         "promotions": 1,
-        "settings": 23,
-        "setting_history": 23,
+        "settings": SETTINGS,
+        "setting_history": SETTINGS,
         "faqs": 2,
     }
-    assert (report.products, report.settings, report.photos) == (2, 23, 3)
+    assert (report.products, report.settings, report.photos) == (2, SETTINGS, 3)
     assert set(database.storage.objects) == {("products", key) for key in archive.photos}
     assert {kind for _, kind in database.storage.objects.values()} == {"image/webp"}
 
@@ -234,8 +239,8 @@ async def test_cat04_the_real_catalog(database: Database) -> None:
         "product_variants": 1008,
         "product_images": 339,
         "promotions": 50,
-        "settings": 23,
-        "setting_history": 23,
+        "settings": SETTINGS,
+        "setting_history": SETTINGS,
         "faqs": 20,
     }
     assert report.photos == 264
@@ -270,7 +275,7 @@ async def test_aoc03_the_seed_announces_what_it_added(database: Database, archiv
     assert kinds == {
         ("mirra:events:catalog", "product.changed"): 2,
         ("mirra:events:catalog", "faq.changed"): 2,
-        ("mirra:events:settings", "settings.updated"): 23,
+        ("mirra:events:settings", "settings.updated"): SETTINGS,
     }
     product = str(seed_id("product", "daisy-top"))
     assert (
