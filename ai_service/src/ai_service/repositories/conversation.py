@@ -105,6 +105,27 @@ class ConversationRepository:
         )
         return {id: (count, last, sorted(found)) for id, count, last, found in rows}
 
+    async def find_by_support_code(self, code: str) -> Conversation | None:
+        """`code` in its stored form (domain.support.normalise)."""
+        return await self._session.scalar(
+            select(Conversation).where(Conversation.support_code == code)
+        )
+
+    async def set_support_code(self, id: UUID, code: str) -> str | None:
+        """Give the conversation `code` unless it has one; returns the code it now has.
+
+        One UPDATE, so two requests at once agree on the first code written. A code already used
+        by another conversation raises IntegrityError (the UNIQUE constraint).
+        """
+        await self._session.execute(
+            update(Conversation)
+            .where(Conversation.id == id, Conversation.support_code.is_(None))
+            .values(support_code=code)
+        )
+        return await self._session.scalar(
+            select(Conversation.support_code).where(Conversation.id == id)
+        )
+
     async def count_by_role(self, first: datetime, after: datetime) -> list[tuple[str, int]]:
         rows = await self._session.execute(
             select(Conversation.actor_role, func.count())

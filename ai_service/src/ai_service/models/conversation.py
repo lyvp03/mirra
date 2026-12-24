@@ -24,6 +24,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+from ai_service.domain.support import CODE_PATTERN
 from ai_service.models.base import Base
 
 GUARDRAIL_FLAGS = (
@@ -45,6 +46,7 @@ class Conversation(Base):
     __table_args__ = (
         CheckConstraint(_in("actor_role", ("GUEST", "CUSTOMER", "STAFF", "ADMIN")), "actor_role"),
         CheckConstraint("user_id IS NOT NULL OR guest_session_id IS NOT NULL", "owner"),
+        CheckConstraint(f"support_code ~ '{CODE_PATTERN}'", "support_code"),
         Index("ix_conversations_user_id_created_at", "user_id", text("created_at DESC")),
     )
 
@@ -52,6 +54,9 @@ class Conversation(Base):
     user_id: Mapped[uuid.UUID | None]
     guest_session_id: Mapped[str | None] = mapped_column(String(64))
     actor_role: Mapped[str] = mapped_column(String(10))
+    # Made only when the owner asks for it (ADR 0046); giving it to the shop lets Staff read this
+    # one conversation. Unique, so a code finds one conversation.
+    support_code: Mapped[str | None] = mapped_column(String(8), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
