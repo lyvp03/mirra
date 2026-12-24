@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -154,6 +155,18 @@ def test_customers_and_guests_are_pointed_to_the_shop_staff() -> None:
         assert "Liên hệ nhân viên" not in builder.system_prompt(
             role, None, NOW, tools_exhausted=False
         )
+
+
+def test_the_control_the_prompt_names_is_the_web_label() -> None:
+    # ADR 0046: the model tells customers to tap a button by its label; a rename in the web that
+    # the prompt does not follow would send them looking for a button that is not there.
+    messages = Path(__file__).resolve().parents[3] / "web" / "messages"
+    prompt = PromptBuilder().system_prompt(Role.CUSTOMER, None, NOW, tools_exhausted=False)
+    for language in ("vi", "en"):
+        label = json.loads((messages / f"{language}.json").read_text(encoding="utf-8"))["chat"][
+            "support"
+        ]["open"]
+        assert f'"{label}"' in prompt, (language, label)
 
 
 def test_context_part_is_the_b7_template() -> None:
