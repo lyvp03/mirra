@@ -141,6 +141,21 @@ def test_role_parts_are_the_b7_text() -> None:
     assert "sales reports" not in staff
 
 
+def test_customers_and_guests_are_pointed_to_the_shop_staff() -> None:
+    # ADR 0046: the model names the chat control and never writes a contact detail or code
+    # itself (it does not know them, and an invented phone number would mislead).
+    builder = PromptBuilder()
+    for role in (Role.CUSTOMER, Role.GUEST):
+        text = builder.system_prompt(role, None, NOW, tools_exhausted=False)
+        assert '"Liên hệ nhân viên" ("Contact staff" in\n  English)' in text
+        assert "asks to talk to a person" in text
+        assert "Never write a phone\n  number, an e-mail address or a support code yourself" in text
+    for role in (Role.STAFF, Role.ADMIN):  # the people the control reaches
+        assert "Liên hệ nhân viên" not in builder.system_prompt(
+            role, None, NOW, tools_exhausted=False
+        )
+
+
 def test_context_part_is_the_b7_template() -> None:
     page = PageContext(product_slug="dam-midi-hoa-nhi", product_name="Đầm midi hoa nhí")
     text = PromptBuilder().system_prompt(Role.GUEST, page, NOW, tools_exhausted=False)
