@@ -67,6 +67,15 @@ describe("the assistant screen (WADM-07, ADR 0042)", () => {
     expect(core.count(SALES)).toBe(0);
   });
 
+  it("offers no \"Liên hệ nhân viên\": Staff and Admin are whom it would reach (ADR 0046)", async () => {
+    show();
+
+    fireEvent.click(await screen.findByRole("button", { name: chatT.ask.pending }));
+    // The conversation has a message: the shop's chat would offer the control by now.
+    expect(await screen.findByRole("button", { name: vi_.chat.new })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: vi_.chat.support.open })).not.toBeInTheDocument();
+  });
+
   it("adds the sales to the Admin's questions and column", async () => {
     show(ADMIN);
 

@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, type FormEvent, type ReactNode } fr
 import { Button } from "@/components/ui/button";
 import { ApiError, errorMessage } from "@/lib/api";
 import { useSession } from "@/lib/auth/context";
+import type { SupportChannels } from "@/lib/catalog/settings";
 import { useChat, useChatState } from "@/lib/chat/context";
 import { productHref } from "@/lib/chat/links";
 import {
@@ -22,6 +23,7 @@ import {
 
 import { ActionCardView } from "./action-card";
 import { AssistantBubble, Message } from "./messages";
+import { SupportControl } from "./support-panel";
 
 /** The questions offered while nothing has been said, on a product or in general. */
 const ABOUT_PRODUCT = ["product.stock", "product.size", "product.returns"] as const;
@@ -55,12 +57,15 @@ export function ChatPanel({
   page,
   onLeave,
   embedded = false,
+  support = null,
 }: {
   /** The product page under the chat. */
   page: string | null;
   onLeave: () => void;
   /** On a page of its own (the back office's assistant screen) instead of in the dialog. */
   embedded?: boolean;
+  /** The shop's contact channels (ADR 0046); `null`: unknown. */
+  support?: SupportChannels | null;
 }) {
   const t = useTranslations("chat");
   const { user } = useSession();
@@ -148,6 +153,9 @@ export function ChatPanel({
             </>
           )}
         </div>
+        {/* A person to turn to, once there is something to hand over; never in the back office,
+            whose Staff and Admin are those people (ADR 0046). */}
+        {said && !embedded ? <SupportControl channels={support} /> : null}
         {ready && said ? (
           <Button
             variant="ghost"

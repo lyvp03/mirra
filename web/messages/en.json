@@ -840,6 +840,28 @@
       "variant": "Colour · Size",
       "sku": "SKU",
       "left": "Left"
+    },
+    "support": {
+      "open": "Contact staff",
+      "title": "Contact staff",
+      "intro": "Mirra's staff can help you through the channels below. Send the support code along so they can read this conversation and you need not tell it again.",
+      "close": "Close",
+      "channels": "Contact channels",
+      "phone": "Phone",
+      "zalo": "Zalo",
+      "email": "Email",
+      "hours": "Opening hours",
+      "none": "The shop has not set a contact channel yet. You can still get a support code to send when you get in touch.",
+      "unknown": "The shop's contact channels could not be loaded. Reload the page to try again; the support code still works.",
+      "warning": "Anyone who has this code can read this conversation. Give it to Mirra's staff only.",
+      "get": "Get a support code",
+      "getting": "Getting the code…",
+      "code": "Support code",
+      "copy": "Copy code",
+      "copied": "Copied",
+      "copyFailed": "Could not copy; please copy it by hand.",
+      "mail": "Send the code by e-mail",
+      "mailSubject": "Mirra – support code {code}"
     }
   },
   "admin": {
@@ -1727,7 +1749,8 @@
         "chat": "Chat limits",
         "inventory": "Stock",
         "order": "Orders",
-        "shipping": "Shipping"
+        "shipping": "Shipping",
+        "support": "Support contacts"
       },
       "keys": {
         "tryon_enabled": "AI try-on on",
@@ -1752,7 +1775,11 @@
         "shipping_road_factor": "Road factor",
         "shipping_tiers": "Fee by distance",
         "shipping_weight_surcharge": "Weight surcharge",
-        "shipping_free_rules": "Free shipping rules"
+        "shipping_free_rules": "Free shipping rules",
+        "support_phone": "Support phone",
+        "support_zalo": "Support Zalo",
+        "support_email": "Support e-mail",
+        "support_hours": "Support hours"
       },
       "help": {
         "tryon_terms_version": "Only versions the web has a text for. A new version makes every customer accept again.",
@@ -1760,7 +1787,11 @@
         "ai_budget_usd_month": "At 80% a warning shows; at 100% try-on, videos, webcam and product drafts stop, chat keeps running.",
         "shipping_road_factor": "The straight-line distance times this gives the road distance.",
         "shipping_tiers": "Distances increase; leave the last distance empty (any distance).",
-        "shipping_free_rules": "An empty distance means any distance."
+        "shipping_free_rules": "An empty distance means any distance.",
+        "support_phone": "Shown under \"Contact staff\" in the chat. Leave empty to hide it.",
+        "support_zalo": "A phone number or an https://zalo.me/… link. Leave empty to hide it.",
+        "support_email": "A press opens an e-mail with the support code in its subject. Leave empty to hide it.",
+        "support_hours": "One line, e.g. 8:00–21:00 every day. Leave empty to hide it."
       },
       "fields": {
         "lat": "Latitude",
@@ -1775,6 +1806,7 @@
       "on": "On",
       "off": "Off",
       "noLimit": "Any distance",
+      "notSet": "(empty)",
       "errors": {
         "required": "Enter a value.",
         "notNumber": "Must be a number.",
@@ -1783,7 +1815,9 @@
         "max": "At most {max}.",
         "rows": "At least {min} rows.",
         "json": "Invalid JSON.",
-        "at": "Row {row}, {field}: {text}"
+        "at": "Row {row}, {field}: {text}",
+        "pattern": "The value is not in the right format.",
+        "maxLength": "At most {max} characters."
       },
       "between": "From {min} to {max}.",
       "atLeast": "{min} or more.",
@@ -1901,6 +1935,7 @@
       "submitting": "Updating…"
     },
     "assistantNav": "AI assistant",
+    "supportNav": "Customer support",
     "assistant": {
       "title": "AI assistant",
       "watch": "Watch",
@@ -1918,6 +1953,49 @@
       "orderCount": "{count} ordered, {delivered} delivered",
       "loading": "Loading…",
       "failedLoad": "Could not load."
+    },
+    "support": {
+      "title": "Customer support",
+      "subtitle": "Type the support code a customer gave you to read their conversation with Mirra. Read only.",
+      "form": "Find by support code",
+      "codeLabel": "Support code",
+      "codeHint": "e.g. ABCD-2345",
+      "find": "Open",
+      "invalid": "A code has 8 characters, digits or letters except I, L, O, U (e.g. ABCD-2345).",
+      "notFound": "No conversation has this code. Check the code with the customer.",
+      "loading": "Loading…",
+      "codeTitle": "Code {code}",
+      "role": "Who chatted",
+      "roles": {
+        "GUEST": "Guest",
+        "CUSTOMER": "Customer"
+      },
+      "customer": "Open customer",
+      "started": "Started",
+      "lastMessage": "Last message",
+      "messageCount": "Messages",
+      "facts": "Facts from the conversation",
+      "factsNote": "Taken from stored data, not written by AI. Order codes are only text in the messages: check each order.",
+      "noFacts": "The conversation mentions no product, cart action or order code.",
+      "products": "Products shown",
+      "outfits": "Outfits suggested",
+      "setOf": "Set {number}",
+      "cartActions": "Added to cart",
+      "cartLine": "{color}, size {size} × {quantity}",
+      "status": {
+        "PENDING": "Waiting",
+        "CONFIRMED": "Added",
+        "REJECTED": "Rejected",
+        "EXPIRED": "Expired"
+      },
+      "orderCodes": "Order codes mentioned",
+      "messages": "Conversation",
+      "noMessages": "No messages yet.",
+      "messageRoles": {
+        "USER": "Customer",
+        "ASSISTANT": "Mirra"
+      },
+      "cardLine": "Product card: {names}"
     }
   },
   "tryon": {

@@ -1,5 +1,6 @@
 // The editor of each setting, read from the JSON Schema core sends with it (plan C9 D21): a
-// switch, a number with its bounds, the terms version, a record of numbers (a point, the weight
+// switch, a number with its bounds, the terms version, a text (with its pattern, which may allow
+// it to be empty: a contact channel not set, ADR 0046), a record of numbers (a point, the weight
 // surcharge), a table of records (the fee tiers, the free-shipping rules), or raw JSON for a
 // shape the screen does not know yet. What is typed is kept as text and turned back into the
 // value here; core validates it again (`INVALID_SETTING_VALUE`).
@@ -24,7 +25,8 @@ export type EditorKind =
   | { kind: "boolean" }
   | { kind: "number"; spec: NumberSpec }
   | { kind: "terms" }
-  | { kind: "text"; maxLength?: number }
+  /** `pattern`: the regular expression of the JSON Schema; an empty text is allowed if it fits. */
+  | { kind: "text"; maxLength?: number; pattern?: string }
   | { kind: "record"; fields: NumberSpec[] }
   | { kind: "table"; fields: NumberSpec[]; minItems: number }
   | { kind: "json" };
@@ -33,7 +35,7 @@ export type Draft = boolean | string | Record<string, string> | Record<string, s
 
 export type DraftError = {
   /** A key of `admin.settings.errors`. */
-  code: "required" | "notNumber" | "notWhole" | "min" | "max" | "rows" | "json";
+  code: "required" | "notNumber" | "notWhole" | "min" | "max" | "rows" | "json" | "pattern" | "maxLength";
   min?: number;
   max?: number;
   /** 1-based, for a table. */
@@ -92,7 +94,10 @@ export function editorKind(key: string, schema: Schema): EditorKind {
   if (schema.type === "boolean") return { kind: "boolean" };
   const number = numberSpec(key, schema);
   if (number) return { kind: "number", spec: number };
-  if (schema.type === "string") return { kind: "text", maxLength: bound(schema.maxLength) };
+  if (schema.type === "string") {
+    const pattern = typeof schema.pattern === "string" ? schema.pattern : undefined;
+    return { kind: "text", maxLength: bound(schema.maxLength), ...(pattern ? { pattern } : {}) };
+  }
   const fields = recordFields(schema, schema);
   if (fields) return { kind: "record", fields };
   if (schema.type === "array") {
@@ -147,6 +152,25 @@ function parseRecord(fields: NumberSpec[], draft: Record<string, string>, row?: 
   return { value };
 }
 
+/** A pattern of core's (Python); one JavaScript cannot read is left to core to check. */
+function compile(pattern: string): RegExp | null {
+  try {
+    return new RegExp(pattern);
+  } catch {
+    return null;
+  }
+}
+
+function parseText(editor: Extract<EditorKind, { kind: "text" }>, typed: string): Parsed {
+  if (editor.maxLength !== undefined && typed.length > editor.maxLength) {
+    return { error: { code: "maxLength", max: editor.maxLength } };
+  }
+  const rule = editor.pattern ? compile(editor.pattern) : null;
+  if (!rule) return typed ? { value: typed } : { error: { code: "required" } };
+  if (rule.test(typed)) return { value: typed };
+  return { error: { code: typed ? "pattern" : "required" } };
+}
+
 /** The value to send, or the first thing wrong with the draft. */
 export function fromDraft(editor: EditorKind, draft: Draft): Parsed {
   switch (editor.kind) {
@@ -154,11 +178,12 @@ export function fromDraft(editor: EditorKind, draft: Draft): Parsed {
       return { value: draft === true };
     case "number":
       return parseNumber(editor.spec, String(draft));
-    case "terms":
-    case "text": {
+    case "terms": {
       const typed = String(draft).trim();
       return typed ? { value: typed } : { error: { code: "required" } };
     }
+    case "text":
+      return parseText(editor, String(draft).trim());
     case "record":
       return parseRecord(editor.fields, draft as Record<string, string>);
     case "table": {

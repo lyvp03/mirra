@@ -128,7 +128,7 @@ export function memoryStorage(initial: SavedChat | null = null) {
 export type FakeAi = ReturnType<typeof fakeAi>;
 
 type Routes = Required<ChatApi>;
-type GuestRoute = "createSession" | "createConversation" | "listMessages" | "send";
+type GuestRoute = "createSession" | "createConversation" | "listMessages" | "send" | "supportCode";
 type Mocked = { [Route in GuestRoute]: Mock<Routes[Route]> };
 type UserMocked = { [Route in keyof Routes]: Mock<Routes[Route]> };
 
@@ -143,6 +143,7 @@ export function fakeAi(routes: Partial<Mocked> = {}): Mocked {
     })),
     listMessages: vi.fn<ChatApi["listMessages"]>(async () => []),
     send: vi.fn<ChatApi["send"]>(async () => answer(says("Chào bạn"))),
+    supportCode: vi.fn<ChatApi["supportCode"]>(async () => SUPPORT_CODE),
     ...routes,
   };
   return api;
@@ -157,6 +158,9 @@ export function fakeUserAi(routes: Partial<UserMocked> = {}): UserMocked {
     ...routes,
   };
 }
+
+/** The code ai-service gives a conversation (ADR 0046). */
+export const SUPPORT_CODE = "ABCD-2345";
 
 export const CUSTOMER_ID = "5f0c1f0e-0000-4000-8000-000000000001";
 export const ACTION = MESSAGE(7);

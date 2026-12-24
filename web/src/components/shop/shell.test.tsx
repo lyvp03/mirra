@@ -75,6 +75,7 @@ describe("shop frame", () => {
           tryOnEnabled: false,
           tryOn: DEFAULT_TRYON_SETTINGS,
           paymentTimeoutMinutes: 15,
+          support: null,
         }}
       >
         content

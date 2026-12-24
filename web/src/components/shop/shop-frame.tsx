@@ -41,7 +41,7 @@ export function ShopFrame({
           <main className="container-page flex-1">{children}</main>
           <Footer />
         </BesideChat>
-        <ChatWidget />
+        <ChatWidget support={settings.support} />
       </div>
     </TryOnProvider>
   );

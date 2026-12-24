@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
 import { useEffect, useRef } from "react";
 
+import type { SupportChannels } from "@/lib/catalog/settings";
 import { useChat, useChatAvailable, useChatState } from "@/lib/chat/context";
 import { productOfPath } from "@/lib/chat/links";
 import { cn } from "@/lib/utils";
@@ -19,8 +20,13 @@ import { ChatPanel } from "./chat-panel";
  * The floating button of Mirra AI and the chat it opens (S24): for guests and signed-in
  * Customers; Staff and Admin get theirs in C7.
  */
-export function ChatWidget() {
-  return useChatAvailable() ? <ChatDialog /> : null;
+export function ChatWidget({
+  support = null,
+}: {
+  /** The shop's contact channels, for "Liên hệ nhân viên" (ADR 0046); `null`: unknown. */
+  support?: SupportChannels | null;
+}) {
+  return useChatAvailable() ? <ChatDialog support={support} /> : null;
 }
 
 /**
@@ -28,7 +34,7 @@ export function ChatWidget() {
  * (BesideChat). Narrower, it covers the page: a modal sheet over the dimmed page from the
  * desktop width, the whole screen on a phone; it leaves when a link leads elsewhere.
  */
-function ChatDialog() {
+function ChatDialog({ support }: { support: SupportChannels | null }) {
   const t = useTranslations("chat");
   const chat = useChat();
   const { open, status } = useChatState();
@@ -89,7 +95,7 @@ function ChatDialog() {
           }}
           className="fixed inset-y-0 right-0 z-30 flex w-full flex-col bg-background shadow-float md:max-w-110"
         >
-          <ChatPanel page={page} onLeave={leave} />
+          <ChatPanel page={page} onLeave={leave} support={support} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

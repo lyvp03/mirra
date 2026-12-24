@@ -1,6 +1,7 @@
 // The chat routes of ai-service (B5 2-3, 4-1, 5-2): as a guest calls them, with the guest session
 // in a header, and as a signed-in Customer does, with the access token.
 import type { ApiClient } from "@/lib/api/client";
+import { supportCodeSchema } from "@/lib/support/schemas";
 
 import {
   conversationListSchema,
@@ -31,6 +32,11 @@ export type ChatApi = {
   listMessages(session: string, conversation: string): Promise<MessageData[]>;
   /** Sends a message; the answer is a stream (`readSse`). */
   send(session: string, conversation: string, content: string, signal: AbortSignal): Promise<Response>;
+  /**
+   * The code that lets Staff read the conversation (ADR 0046): the owner's only, the same each
+   * time, formatted `XXXX-XXXX`.
+   */
+  supportCode(session: string, conversation: string): Promise<string>;
   /** Signed in only: the account's newest conversation, to carry on with. */
   latestConversation?(session: string): Promise<string | null>;
   /** Signed in only: confirms or rejects a waiting action; the answer is a stream. */
@@ -39,6 +45,8 @@ export type ChatApi = {
 
 const messages = (conversation: string) =>
   `/chat/conversations/${encodeURIComponent(conversation)}/messages`;
+const supportCode = (conversation: string) =>
+  `/chat/conversations/${encodeURIComponent(conversation)}/support-code`;
 
 /** @param client ai-service without an access token: a guest is who the session header says. */
 export function createChatApi(client: ApiClient): ChatApi {
@@ -77,6 +85,15 @@ export function createChatApi(client: ApiClient): ChatApi {
         raw: true,
       });
     },
+    async supportCode(session, conversation) {
+      const answer = await client.request(supportCode(conversation), {
+        method: "POST",
+        headers: as(session),
+        schema: supportCodeSchema,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      return answer.code;
+    },
   };
 }
 
@@ -110,6 +127,14 @@ export function createUserChatApi(client: ApiClient, account: string): ChatApi {
         signal,
         raw: true,
       });
+    },
+    async supportCode(_session, conversation) {
+      const answer = await client.request(supportCode(conversation), {
+        method: "POST",
+        schema: supportCodeSchema,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      return answer.code;
     },
     async latestConversation() {
       const list = await client.request("/chat/conversations", {

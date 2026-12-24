@@ -39,6 +39,28 @@ describe("the setting editors (C9 WADM-04)", () => {
     expect(editorKind("x.name", { type: "string", maxLength: 20 })).toEqual({ kind: "text", maxLength: 20 });
   });
 
+  it("checks a text against its pattern, which decides whether it may be empty (ADR 0046)", () => {
+    const zalo = editorKind("support.zalo", {
+      type: "string",
+      maxLength: 100,
+      pattern: "^(?:\\+?\\d[\\d .]{6,18}\\d|https://zalo\\.me/\\S+)?$",
+    });
+    expect(zalo).toMatchObject({ kind: "text", maxLength: 100 });
+    expect(fromDraft(zalo, "  ")).toEqual({ value: "" }); // not set: hidden in the chat
+    expect(fromDraft(zalo, " 0912 345 678 ")).toEqual({ value: "0912 345 678" });
+    expect(fromDraft(zalo, "https://zalo.me/mirra")).toEqual({ value: "https://zalo.me/mirra" });
+    expect(fromDraft(zalo, "http://zalo.me/mirra")).toEqual({ error: { code: "pattern" } });
+    expect(fromDraft(zalo, `https://zalo.me/${"x".repeat(90)}`)).toEqual({ error: { code: "maxLength", max: 100 } });
+    // A pattern that refuses the empty text makes it required.
+    const named = editorKind("x.name", { type: "string", pattern: "^\\w+$" });
+    expect(fromDraft(named, "")).toEqual({ error: { code: "required" } });
+    expect(fromDraft(named, "a b")).toEqual({ error: { code: "pattern" } });
+    // One JavaScript cannot read is left to core.
+    expect(fromDraft(editorKind("x.odd", { type: "string", pattern: "(?P<x>a)" }), "b")).toEqual({ value: "b" });
+    // Without a pattern, a text is required as before.
+    expect(fromDraft(editorKind("x.name", { type: "string" }), "")).toEqual({ error: { code: "required" } });
+  });
+
   it("turns drafts back into values, or says what is wrong", () => {
     const retention = kind("photo.retention_days");
     expect(fromDraft(retention, "14")).toEqual({ value: 14 });

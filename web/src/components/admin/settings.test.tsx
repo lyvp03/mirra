@@ -81,6 +81,43 @@ describe("the settings A11 (C9 WADM-04)", () => {
     expect(core.calls.find((call) => call.route === put("tryon.enabled"))?.body).toEqual({ value: false });
   });
 
+  it("edits a contact channel (ADR 0046): its pattern checked here, empty allowed to hide it", async () => {
+    // As Pydantic writes `support.phone` (core_api/domain/settings.py).
+    const phone = {
+      key: "support.phone",
+      group: "support",
+      value: "0912 345 678",
+      default: "",
+      public: true,
+      schema: { maxLength: 20, pattern: "^(?:\\+?\\d[\\d .]{6,18}\\d)?$", type: "string" },
+      updated_at: null,
+      updated_by: null,
+    };
+    const core = admin({
+      "GET /admin/settings": () => json(200, { items: [...settingItems(), phone] }),
+      [put("support.phone")]: () => json(200, { key: "support.phone", value: "", public: true, changed: true }),
+    });
+    renderApp(<SettingsScreen />, core);
+
+    expect(await screen.findByRole("heading", { level: 2, name: t.groups.support })).toBeInTheDocument();
+    const card_ = await card(t.keys.support_phone);
+    expect(card_.getByText(t.help.support_phone)).toBeInTheDocument();
+    // The empty default reads as empty, not as nothing.
+    expect(card_.getByText(t.default).nextSibling).toHaveTextContent(t.notSet);
+    const input = card_.getByRole("textbox", { name: t.keys.support_phone });
+    const save = card_.getByRole("button", { name: t.save });
+
+    fireEvent.change(input, { target: { value: "gọi em" } });
+    expect(input).toHaveAccessibleDescription(t.errors.pattern);
+    expect(save).toBeDisabled();
+
+    fireEvent.change(input, { target: { value: "" } });
+    expect(input).not.toHaveAttribute("aria-invalid");
+    fireEvent.click(save);
+    expect(await card_.findByText(t.saved)).toBeInTheDocument();
+    expect(core.calls.find((call) => call.route === put("support.phone"))?.body).toEqual({ value: "" });
+  });
+
   it("checks a number against its bounds before saving", async () => {
     renderApp(<SettingsScreen />, admin());
 

@@ -72,6 +72,7 @@ function useShow() {
     if (value === true) return t("on");
     if (value === false) return t("off");
     if (value === null || value === undefined) return "—";
+    if (value === "") return t("notSet"); // a contact channel not set (ADR 0046)
     if (typeof value !== "object") return String(value);
     const record = (row: unknown) =>
       Object.entries(row as Record<string, unknown>)

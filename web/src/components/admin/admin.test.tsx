@@ -71,6 +71,7 @@ describe("the admin frame (WADM-01)", () => {
     expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
       t.orders,
       t.assistantNav, // ADR 0042
+      t.supportNav, // ADR 0046: Staff read a conversation by its support code
       t.customersNav, // A08, Staff read customers (C9 D1)
       t.productsNav,
       t.inventory,
@@ -78,6 +79,7 @@ describe("the admin frame (WADM-01)", () => {
       t.faqsNav,
     ]);
     expect(nav.getByRole("link", { name: t.orders })).toHaveAttribute("aria-current", "page");
+    expect(nav.getByRole("link", { name: t.supportNav })).toHaveAttribute("href", "/admin/support");
     expect(screen.getByText(STAFF.full_name)).toBeInTheDocument();
     expect(screen.getByText(t.role.STAFF)).toBeInTheDocument();
     expect(navigation.replace).not.toHaveBeenCalled();
@@ -92,6 +94,7 @@ describe("the admin frame (WADM-01)", () => {
     expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
       t.orders,
       t.assistantNav, // ADR 0042
+      t.supportNav, // ADR 0046
       t.customersNav,
       t.productsNav,
       t.refunds,
@@ -104,6 +107,7 @@ describe("the admin frame (WADM-01)", () => {
       t.tracesNav, // A12, Admin only (C10)
     ]);
     expect(nav.getByRole("link", { name: t.ledger })).toHaveAttribute("aria-current", "page");
+    expect(nav.getByRole("link", { name: t.supportNav })).toHaveAttribute("href", "/admin/support");
     expect(nav.getByRole("link", { name: t.inventory })).not.toHaveAttribute("aria-current");
   });
 

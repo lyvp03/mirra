@@ -160,6 +160,11 @@ export type Chat = {
   goBack(): void;
   /** Drops everything, the stored session included: someone signed in, or out. */
   forget(): void;
+  /**
+   * The support code of the conversation on screen (ADR 0046), for the panel to show. Fails with
+   * the refusal's `ApiError`; `NOT_FOUND` when there is no conversation yet.
+   */
+  supportCode(): Promise<string>;
 };
 
 export type ChatOptions = {
@@ -896,6 +901,17 @@ export function createChat(api: ChatApi, storage: ChatStorage, options: ChatOpti
       clearTimeout(waiting);
       save(null);
       publish(CLOSED_CHAT);
+    },
+    async supportCode() {
+      const stored = load();
+      if (!stored?.conversation) throw new ApiError("NOT_FOUND", 404);
+      try {
+        return await api.supportCode(stored.session, stored.conversation);
+      } catch (error) {
+        // The panel says why; the chat itself must also stop using a session the server dropped.
+        if (codeOf(error) === "GUEST_SESSION_INVALID") expire();
+        throw error;
+      }
     },
   };
 }

@@ -11,7 +11,21 @@ export type ShopSettings = {
   tryOn: TryOnSettings;
   /** How long a VietQR order waits for its payment (`order.payment_timeout_minutes`, B5 7-2). */
   paymentTimeoutMinutes: number;
+  /** The shop's contact channels (ADR 0046); `null`: core-api could not say. */
+  support: SupportChannels | null;
 };
+
+/** `support.*` (ADR 0046): an empty text is a channel the shop has not set. */
+export type SupportChannels = {
+  phone: string;
+  /** A phone number or an `https://zalo.me/...` link. */
+  zalo: string;
+  email: string;
+  /** One line, such as "8:00–21:00 hằng ngày". */
+  hours: string;
+};
+
+export const NO_SUPPORT_CHANNELS: SupportChannels = { phone: "", zalo: "", email: "", hours: "" };
 
 export type TryOnSettings = {
   webcamEnabled: boolean;
@@ -44,6 +58,7 @@ export const UNKNOWN_SETTINGS: ShopSettings = {
   tryOnEnabled: true,
   tryOn: DEFAULT_TRYON_SETTINGS,
   paymentTimeoutMinutes: DEFAULT_PAYMENT_TIMEOUT_MINUTES,
+  support: null,
 };
 
 /** The rule the shop announced before it could read its settings (B5 7-2 default). */
@@ -70,7 +85,15 @@ export function readSettings(settings: Record<string, unknown>): ShopSettings {
     paymentTimeoutMinutes:
       z.int().positive().safeParse(settings["order.payment_timeout_minutes"]).data ??
       DEFAULT_PAYMENT_TIMEOUT_MINUTES,
+    support: readSupport(settings),
   };
+}
+
+/** A missing or odd channel is one the shop has not set. */
+function readSupport(settings: Record<string, unknown>): SupportChannels {
+  const channel = (key: keyof SupportChannels) =>
+    z.string().safeParse(settings[`support.${key}`]).data?.trim() ?? "";
+  return { phone: channel("phone"), zalo: channel("zalo"), email: channel("email"), hours: channel("hours") };
 }
 
 const whole = (value: unknown, fallback: number, min = 0) =>

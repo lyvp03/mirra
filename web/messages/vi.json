@@ -840,6 +840,28 @@
       "variant": "Màu · Size",
       "sku": "SKU",
       "left": "Còn"
+    },
+    "support": {
+      "open": "Liên hệ nhân viên",
+      "title": "Liên hệ nhân viên",
+      "intro": "Nhân viên Mirra hỗ trợ bạn qua các kênh dưới đây. Gửi kèm mã hỗ trợ để nhân viên xem được cuộc trò chuyện này, bạn không phải kể lại.",
+      "close": "Đóng",
+      "channels": "Kênh liên hệ",
+      "phone": "Điện thoại",
+      "zalo": "Zalo",
+      "email": "Email",
+      "hours": "Giờ làm việc",
+      "none": "Cửa hàng chưa đặt kênh liên hệ. Bạn vẫn có thể lấy mã hỗ trợ để gửi kèm khi liên hệ.",
+      "unknown": "Chưa tải được kênh liên hệ của cửa hàng. Bạn tải lại trang để thử lại; mã hỗ trợ vẫn lấy được.",
+      "warning": "Ai có mã này đều đọc được cuộc trò chuyện này. Chỉ đưa mã cho nhân viên Mirra.",
+      "get": "Lấy mã hỗ trợ",
+      "getting": "Đang lấy mã…",
+      "code": "Mã hỗ trợ",
+      "copy": "Chép mã",
+      "copied": "Đã chép",
+      "copyFailed": "Không chép được, bạn chép tay giúp nhé.",
+      "mail": "Gửi mã qua email",
+      "mailSubject": "Mirra – mã hỗ trợ {code}"
     }
   },
   "admin": {
@@ -1727,7 +1749,8 @@
         "chat": "Hạn mức chat",
         "inventory": "Kho",
         "order": "Đơn hàng",
-        "shipping": "Vận chuyển & freeship"
+        "shipping": "Vận chuyển & freeship",
+        "support": "Liên hệ hỗ trợ"
       },
       "keys": {
         "tryon_enabled": "Bật thử đồ AI",
@@ -1752,7 +1775,11 @@
         "shipping_road_factor": "Hệ số đường đi",
         "shipping_tiers": "Biểu phí theo khoảng cách",
         "shipping_weight_surcharge": "Phụ phí theo cân nặng",
-        "shipping_free_rules": "Điều kiện freeship"
+        "shipping_free_rules": "Điều kiện freeship",
+        "support_phone": "Số điện thoại hỗ trợ",
+        "support_zalo": "Zalo hỗ trợ",
+        "support_email": "Email hỗ trợ",
+        "support_hours": "Giờ hỗ trợ"
       },
       "help": {
         "tryon_terms_version": "Chỉ chọn được phiên bản đã có nội dung trên web. Đổi phiên bản thì mọi khách phải đồng ý lại.",
@@ -1760,7 +1787,11 @@
         "ai_budget_usd_month": "Chạm 80% ngân sách sẽ cảnh báo; chạm 100% thì khóa thử đồ, video, webcam và nháp sản phẩm, chat vẫn chạy.",
         "shipping_road_factor": "Khoảng cách đường chim bay nhân hệ số này ra quãng đường giao.",
         "shipping_tiers": "Khoảng cách tăng dần; dòng cuối để trống khoảng cách (mọi khoảng cách).",
-        "shipping_free_rules": "Để trống khoảng cách nghĩa là mọi khoảng cách."
+        "shipping_free_rules": "Để trống khoảng cách nghĩa là mọi khoảng cách.",
+        "support_phone": "Hiện trong mục \"Liên hệ nhân viên\" của chat. Để trống thì không hiện.",
+        "support_zalo": "Số điện thoại hoặc link https://zalo.me/…. Để trống thì không hiện.",
+        "support_email": "Khách bấm vào sẽ mở email có sẵn mã hỗ trợ ở tiêu đề. Để trống thì không hiện.",
+        "support_hours": "Một dòng, vd. 8:00–21:00 hằng ngày. Để trống thì không hiện."
       },
       "fields": {
         "lat": "Vĩ độ",
@@ -1775,6 +1806,7 @@
       "on": "Bật",
       "off": "Tắt",
       "noLimit": "Mọi khoảng cách",
+      "notSet": "(trống)",
       "errors": {
         "required": "Bạn nhập giá trị.",
         "notNumber": "Cần là một số.",
@@ -1783,7 +1815,9 @@
         "max": "Lớn nhất là {max}.",
         "rows": "Cần ít nhất {min} dòng.",
         "json": "JSON chưa hợp lệ.",
-        "at": "Dòng {row}, {field}: {text}"
+        "at": "Dòng {row}, {field}: {text}",
+        "pattern": "Giá trị chưa đúng định dạng.",
+        "maxLength": "Dài nhất {max} ký tự."
       },
       "between": "Từ {min} đến {max}.",
       "atLeast": "Từ {min} trở lên.",
@@ -1901,6 +1935,7 @@
       "submitting": "Đang cập nhật…"
     },
     "assistantNav": "Trợ lý AI",
+    "supportNav": "Hỗ trợ khách",
     "assistant": {
       "title": "Trợ lý AI",
       "watch": "Theo dõi",
@@ -1918,6 +1953,49 @@
       "orderCount": "{count} đơn đặt, {delivered} đã giao",
       "loading": "Đang tải…",
       "failedLoad": "Không tải được."
+    },
+    "support": {
+      "title": "Hỗ trợ khách",
+      "subtitle": "Nhập mã hỗ trợ khách đưa để xem cuộc trò chuyện của khách với Mirra. Chỉ đọc.",
+      "form": "Tìm theo mã hỗ trợ",
+      "codeLabel": "Mã hỗ trợ",
+      "codeHint": "vd. ABCD-2345",
+      "find": "Xem",
+      "invalid": "Mã gồm 8 ký tự, là chữ số hoặc chữ cái trừ I, L, O, U (vd. ABCD-2345).",
+      "notFound": "Không tìm thấy mã này. Bạn kiểm tra lại mã với khách.",
+      "loading": "Đang tải…",
+      "codeTitle": "Mã {code}",
+      "role": "Người trò chuyện",
+      "roles": {
+        "GUEST": "Khách vãng lai",
+        "CUSTOMER": "Khách hàng"
+      },
+      "customer": "Xem khách hàng",
+      "started": "Bắt đầu",
+      "lastMessage": "Tin nhắn cuối",
+      "messageCount": "Số tin nhắn",
+      "facts": "Thông tin trong cuộc trò chuyện",
+      "factsNote": "Lấy từ dữ liệu đã lưu, không do AI viết. Mã đơn chỉ là chữ trong tin nhắn: bạn kiểm tra từng đơn.",
+      "noFacts": "Cuộc trò chuyện chưa nhắc tới sản phẩm, giỏ hàng hay mã đơn nào.",
+      "products": "Sản phẩm đã xem",
+      "outfits": "Set đồ đã gợi ý",
+      "setOf": "Set {number}",
+      "cartActions": "Thêm vào giỏ",
+      "cartLine": "{color}, size {size} × {quantity}",
+      "status": {
+        "PENDING": "Chờ xác nhận",
+        "CONFIRMED": "Đã thêm",
+        "REJECTED": "Khách từ chối",
+        "EXPIRED": "Hết hạn"
+      },
+      "orderCodes": "Mã đơn được nhắc tới",
+      "messages": "Cuộc trò chuyện",
+      "noMessages": "Chưa có tin nhắn.",
+      "messageRoles": {
+        "USER": "Khách",
+        "ASSISTANT": "Mirra"
+      },
+      "cardLine": "Thẻ sản phẩm: {names}"
     }
   },
   "tryon": {
