@@ -17,11 +17,13 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from ai_service.api.sse import event_stream
+from ai_service.api.support import SupportServiceDep
 from ai_service.core.errors import AppError
 from ai_service.core.security import get_auth_context
 from ai_service.domain.chat import ChatActor
 from ai_service.domain.roles import Role
 from ai_service.schemas.chat import ChatContext, ConversationOut, MessageOut
+from ai_service.schemas.support import SupportCodeOut
 from ai_service.services.chat import ChatService
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -111,3 +113,12 @@ async def send_message(
     conversation_id: UUID, body: SendMessageIn, actor: ActorDep, service: ChatServiceDep
 ) -> StreamingResponse:
     return await event_stream(service.send(conversation_id, actor, body.content))
+
+
+@router.post("/conversations/{conversation_id}/support-code")
+async def support_code(
+    conversation_id: UUID, actor: ActorDep, support: SupportServiceDep
+) -> SupportCodeOut:
+    """The code the owner gives the shop so Staff can read this conversation (ADR 0046).
+    The same code on every call."""
+    return await support.issue_code(conversation_id, actor)

@@ -40,7 +40,7 @@ pytestmark = pytest.mark.integration
 SERVICE_KEY = "contract-key"
 # A longer, random run: CONTRACT_EXAMPLES=500 uv run pytest tests/integration/test_contract.py
 EXAMPLES = int(os.environ.get("CONTRACT_EXAMPLES", "0"))
-# B5 4-1 (public, /ai/v1) and 4-3 (internal).
+# B5 4-1 (public, /ai/v1) and 4-3 (internal), plus the support code routes of ADR 0046.
 B5_ENDPOINTS = """
 POST /ai/v1/chat/guest-sessions
 GET /ai/v1/chat/conversations
@@ -68,6 +68,8 @@ POST /ai/v1/webcam/sessions/{}/snapshots
 POST /ai/v1/product-drafts
 GET /ai/v1/admin/conversations
 GET /ai/v1/admin/conversations/{}
+POST /ai/v1/chat/conversations/{}/support-code
+GET /ai/v1/support/conversations/{}
 POST /ai/v1/webhooks/tryon
 GET /internal/v1/usage/summary
 """

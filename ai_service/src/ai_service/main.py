@@ -57,6 +57,7 @@ from ai_service.api import (
     internal,
     outfits,
     product_drafts,
+    support,
     tryon,
     webcam,
     webhooks,
@@ -109,6 +110,7 @@ from ai_service.services.chat import ChatService
 from ai_service.services.outfit import OutfitService
 from ai_service.services.product_draft import ProductDraftService
 from ai_service.services.search_index import SearchIndexService
+from ai_service.services.support import SupportService
 from ai_service.services.trace import TraceService
 from ai_service.services.tryon import TryOnConfig, TryOnJobDeps, TryOnService
 from ai_service.services.tryon_results import TryOnResults
@@ -353,6 +355,7 @@ def _create_reporting_services(app: FastAPI, trace_store: TraceStore) -> None:
         return SqlAlchemyUnitOfWork(app.state.sessionmaker)
 
     app.state.trace_service = TraceService(uow_factory, trace_store)
+    app.state.support_service = SupportService(uow_factory)
     app.state.usage_service = UsageService(
         uow_factory, CostGuard(SqlCostStore(uow_factory), runtime)
     )
@@ -515,6 +518,7 @@ def create_app(
     app.include_router(webcam.router, prefix=API_PREFIX)
     app.include_router(product_drafts.router, prefix=API_PREFIX)
     app.include_router(admin.router, prefix=API_PREFIX)
+    app.include_router(support.router, prefix=API_PREFIX)
     app.include_router(internal.router, prefix=INTERNAL_PREFIX)
     if is_dev:
         app.include_router(dev.router, prefix=API_PREFIX)

@@ -304,6 +304,71 @@
         }
       }
     },
+    "/ai/v1/chat/conversations/{conversation_id}/support-code": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Support Code",
+        "description": "The code the owner gives the shop so Staff can read this conversation (ADR 0046).\nThe same code on every call.",
+        "operationId": "support_code_ai_v1_chat_conversations__conversation_id__support_code_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Guest-Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportCodeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/ai/v1/chat/actions/{action_id}/confirm": {
       "post": {
         "tags": [
@@ -1406,6 +1471,55 @@
         }
       }
     },
+    "/ai/v1/support/conversations/{code}": {
+      "get": {
+        "tags": [
+          "support"
+        ],
+        "summary": "Conversation By Code",
+        "operationId": "conversation_by_code_ai_v1_support_conversations__code__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportConversationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/usage/summary": {
       "get": {
         "tags": [
@@ -1716,6 +1830,57 @@
         ],
         "title": "BudgetOut",
         "description": "This month's spending against `ai.budget_usd_month` (NFR13)."
+      },
+      "CartActionFactOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "REJECTED",
+              "EXPIRED"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "color",
+          "size",
+          "quantity",
+          "status"
+        ],
+        "title": "CartActionFactOut"
       },
       "CategorySuggestion": {
         "properties": {
@@ -2227,6 +2392,22 @@
         ],
         "title": "OpenSessionIn"
       },
+      "OutfitFactOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OutfitItemFactOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "OutfitFactOut"
+      },
       "OutfitItem": {
         "properties": {
           "variant_id": {
@@ -2275,6 +2456,29 @@
           "try_on_enabled"
         ],
         "title": "OutfitItem"
+      },
+      "OutfitItemFactOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "color"
+        ],
+        "title": "OutfitItemFactOut"
       },
       "OutfitSet": {
         "properties": {
@@ -2466,6 +2670,24 @@
         "title": "ProductDraft",
         "description": "The answer of POST /ai/v1/product-drafts: prefills the product form (A04), nothing is\nsaved (B3 3-6). The staff member reviews every field before creating the product."
       },
+      "ProductFactOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "ProductFactOut"
+      },
       "QuotaOut": {
         "properties": {
           "image_remaining": {
@@ -2527,6 +2749,142 @@
           "content"
         ],
         "title": "SendMessageIn"
+      },
+      "SupportCodeOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "SupportCodeOut"
+      },
+      "SupportConversationInfo": {
+        "properties": {
+          "actor_role": {
+            "type": "string",
+            "enum": [
+              "GUEST",
+              "CUSTOMER"
+            ],
+            "title": "Actor Role"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_message_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message At"
+          },
+          "message_count": {
+            "type": "integer",
+            "title": "Message Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "actor_role",
+          "user_id",
+          "created_at",
+          "last_message_at",
+          "message_count"
+        ],
+        "title": "SupportConversationInfo"
+      },
+      "SupportConversationOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "conversation": {
+            "$ref": "#/components/schemas/SupportConversationInfo"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/SupportFactsOut"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ai_service__schemas__chat__MessageOut"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "conversation",
+          "facts",
+          "messages"
+        ],
+        "title": "SupportConversationOut"
+      },
+      "SupportFactsOut": {
+        "properties": {
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductFactOut"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "outfits": {
+            "items": {
+              "$ref": "#/components/schemas/OutfitFactOut"
+            },
+            "type": "array",
+            "title": "Outfits"
+          },
+          "cart_actions": {
+            "items": {
+              "$ref": "#/components/schemas/CartActionFactOut"
+            },
+            "type": "array",
+            "title": "Cart Actions"
+          },
+          "order_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Order Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "products",
+          "outfits",
+          "cart_actions",
+          "order_codes"
+        ],
+        "title": "SupportFactsOut"
       },
       "TraceDetail": {
         "properties": {
