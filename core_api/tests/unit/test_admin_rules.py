@@ -31,7 +31,12 @@ from core_api.domain.reviews import (
     rating_average,
     short_author,
 )
-from core_api.domain.settings import TERMS_BUMP_REQUIRED, SettingSchemaRegistry, UnknownSetting
+from core_api.domain.settings import (
+    TERMS_BUMP_REQUIRED,
+    InvalidSetting,
+    SettingSchemaRegistry,
+    UnknownSetting,
+)
 
 ORDER = uuid.UUID(int=1)
 A, B, C = (uuid.UUID(int=n) for n in (2, 3, 4))
@@ -113,7 +118,7 @@ def test_adm01_the_registry_lists_groups_and_describes_every_key() -> None:
     registry = SettingSchemaRegistry()
 
     assert registry.keys() == list(registry.defaults())
-    assert len(registry.keys()) == 23
+    assert len(registry.keys()) == 27
     assert registry.group("shipping.free_rules") == "shipping"
     assert registry.json_schema("tryon.enabled") == {"type": "boolean"}
     assert registry.json_schema("photo.retention_days") == {
@@ -127,6 +132,56 @@ def test_adm01_the_registry_lists_groups_and_describes_every_key() -> None:
         assert registry.json_schema(key)  # every key has one
     with pytest.raises(UnknownSetting):
         registry.json_schema("tryon.nope")
+
+
+SUPPORT_KEYS = ("support.phone", "support.zalo", "support.email", "support.hours")
+
+
+def test_adm01_contact_channels_are_public_and_empty_by_default() -> None:
+    """ADR 0046: the chat reads them from /settings/public; "" means the channel is not shown."""
+    registry = SettingSchemaRegistry()
+    for key in SUPPORT_KEYS:
+        assert registry.is_public(key)
+        assert registry.defaults()[key] == ""
+        assert registry.validate(key, "") == ""
+        assert registry.group(key) == "support"
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("support.phone", "0912 345 678"),
+        ("support.phone", "+84912345678"),
+        ("support.phone", "024.3456.7890"),
+        ("support.zalo", "0912345678"),
+        ("support.zalo", "https://zalo.me/mirrashop"),
+        ("support.email", "hotro@mirra.vn"),
+        ("support.hours", "8:00 - 21:00, thứ Hai đến Chủ nhật"),
+    ],
+)
+def test_adm01_a_contact_channel_is_stored_as_given(key: str, value: str) -> None:
+    assert SettingSchemaRegistry().validate(key, value) == value
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("support.phone", "gọi shop"),  # not a number
+        ("support.phone", "12345"),  # too short
+        ("support.phone", "0912345678 "),  # trailing space
+        ("support.phone", 912345678),  # strict: a number is not text
+        ("support.zalo", "http://zalo.me/mirra"),  # only the https link
+        ("support.zalo", "https://facebook.com/mirra"),
+        ("support.email", "hotro@mirra"),
+        ("support.email", "hotro mirra.vn"),
+        ("support.hours", "8:00\n21:00"),  # one line
+        ("support.hours", "x" * 61),
+    ],
+)
+def test_adm01_a_malformed_contact_channel_is_refused(key: str, value: object) -> None:
+    """Caught when the Admin saves it (UC27), not when a customer taps the link."""
+    with pytest.raises(InvalidSetting):
+        SettingSchemaRegistry().validate(key, value)
 
 
 CURRENT = {"photo.retention_days": 14, "tryon.terms_version": "2026-12"}

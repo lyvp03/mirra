@@ -90,9 +90,15 @@ SHIPPING_DEFAULTS = {
 }
 
 
-async def test_settings_hold_all_23_keys(core: FakeCoreApiClient) -> None:
+async def test_settings_hold_the_23_keys_of_b5_and_4_of_adr_0046(core: FakeCoreApiClient) -> None:
     settings = (await core.internal("/internal/v1/settings", {}))["settings"]
-    assert len(settings) == 23
+    assert len(settings) == 23 + 4
+    assert {k for k in settings if k.startswith("support.")} == {
+        "support.phone",
+        "support.zalo",
+        "support.email",
+        "support.hours",
+    }
     assert {k: v for k, v in settings.items() if k.startswith("shipping.")} == SHIPPING_DEFAULTS
 
 

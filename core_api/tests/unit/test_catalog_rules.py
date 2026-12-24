@@ -95,16 +95,19 @@ PUBLIC = {
     "order.payment_timeout_minutes",
     "shipping.free_rules",
 }
+# ADR 0046: the shop's contact channels, public and empty by default.
+SUPPORT = {"support.phone", "support.zalo", "support.email", "support.hours"}
 
 
-def test_cat09_the_23_keys_of_b5_with_valid_defaults() -> None:
+def test_cat09_the_23_keys_of_b5_and_4_of_adr_0046_with_valid_defaults() -> None:
     registry = SettingSchemaRegistry()
     defaults = registry.defaults()
 
-    assert len(defaults) == 23
+    assert len(defaults) == 23 + len(SUPPORT)
+    assert SUPPORT <= set(defaults)
     for key, value in defaults.items():
         assert registry.validate(key, value) == value
-    assert {key for key in defaults if registry.is_public(key)} == PUBLIC
+    assert {key for key in defaults if registry.is_public(key)} == PUBLIC | SUPPORT
 
 
 def test_cat09_the_defaults_of_b5() -> None:

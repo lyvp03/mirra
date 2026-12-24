@@ -82,6 +82,20 @@ Tiers = Annotated[list[Tier], Field(min_length=1), AfterValidator(_cover_every_d
 Version = Annotated[str, StringConstraints(strict=True, max_length=20, pattern=r"\S")]
 
 
+def _text(pattern: str, max_length: int) -> Any:
+    """A contact channel (ADR 0046): empty means not set, so every pattern also accepts ""."""
+    return Annotated[
+        str, StringConstraints(strict=True, max_length=max_length, pattern=f"^(?:{pattern})?$")
+    ]
+
+
+_PHONE = r"\+?\d[\d .]{6,18}\d"
+Phone = _text(_PHONE, 20)
+Zalo = _text(rf"{_PHONE}|https://zalo\.me/\S+", 100)
+Email = _text(r"[^@\s]+@[^@\s]+\.[^@\s]+", 100)
+Hours = _text(r"[^\x00-\x1f]+", 60)  # one line of text
+
+
 @dataclass(frozen=True)
 class SettingSchema:
     adapter: TypeAdapter[Any]
@@ -133,6 +147,11 @@ _SCHEMAS: dict[str, SettingSchema] = {
         [{"min_subtotal": 499_000, "max_km": 30}, {"min_subtotal": 799_000, "max_km": None}],
         public=True,
     ),
+    # The shop's own channels, shown in the chat's "Liên hệ nhân viên" panel (ADR 0046).
+    "support.phone": _setting(Phone, "", public=True),
+    "support.zalo": _setting(Zalo, "", public=True),
+    "support.email": _setting(Email, "", public=True),
+    "support.hours": _setting(Hours, "", public=True),
 }
 
 

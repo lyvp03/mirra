@@ -138,7 +138,7 @@ async def test_aoc05_every_setting_with_stored_values_over_defaults(core: Core) 
 
     settings = (await core.get("/settings")).json()["settings"]
 
-    assert len(settings) == 23
+    assert len(settings) == 23 + 4  # B5 7-2, plus support.* (ADR 0046)
     assert settings["chat.action_ttl_minutes"] == 7
     assert settings["shipping.road_factor"] == 1.3
     assert "shipping.tiers" in settings and "ai.budget_usd_month" in settings

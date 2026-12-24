@@ -368,8 +368,9 @@ async def test_cat09_the_web_reads_the_public_settings(shop: Shop) -> None:
     response = await shop.get("/settings/public")
 
     settings = response.json()["settings"]
-    assert len(settings) == 12
+    assert len(settings) == 12 + 4  # B5 7-2, plus the contact channels of ADR 0046
     assert settings["tryon.daily_image_quota"] == 7
+    assert settings["support.phone"] == ""  # not set yet: the chat hides the channel
     assert settings["shipping.free_rules"][0] == {"min_subtotal": 499_000, "max_km": 30}
     assert "shipping.tiers" not in settings and "ai.budget_usd_month" not in settings
 
@@ -379,7 +380,7 @@ async def test_cat09_before_the_seed_the_defaults_apply(shop: Shop) -> None:
 
     settings = (await shop.get("/settings/public")).json()["settings"]
 
-    assert (len(settings), settings["tryon.daily_image_quota"]) == (12, 5)
+    assert (len(settings), settings["tryon.daily_image_quota"]) == (16, 5)
 
 
 async def test_cat06_words_joined_by_punctuation_are_found(shop: Shop) -> None:

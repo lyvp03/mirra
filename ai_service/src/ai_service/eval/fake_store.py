@@ -45,6 +45,11 @@ SETTINGS: dict[str, Any] = {  # keys and defaults of B5 7-2
         {"min_subtotal": 499_000, "max_km": 30},
         {"min_subtotal": 799_000, "max_km": None},
     ],
+    # ADR 0046: the shop's contact channels, empty until the Admin sets them.
+    "support.phone": "",
+    "support.zalo": "",
+    "support.email": "",
+    "support.hours": "",
 }
 
 
