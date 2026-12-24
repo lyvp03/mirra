@@ -1,0 +1,31 @@
+[
+  {
+    "t": "2026-12-24T06:52:01.512Z",
+    "method": "POST",
+    "url": "/api/v1/auth/refresh",
+    "status": 401,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:52:02.350Z",
+    "method": "POST",
+    "url": "/ai/v1/chat/guest-sessions",
+    "status": 201,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:52:02.378Z",
+    "method": "POST",
+    "url": "/ai/v1/chat/conversations",
+    "status": 201,
+    "bearer": false,
+    "guest": true,
+    "body": {
+      "id": "e3b46d68-d7a5-4a16-8259-0f12858c771f",
+      "created_at": "2026-12-24T06:52:02.357885Z",
+      "page_context": null
+    }
+  }
+]

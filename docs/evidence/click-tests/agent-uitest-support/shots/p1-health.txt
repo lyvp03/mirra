@@ -1,0 +1,14 @@
+GET http://localhost:8080/ai/v1/health -> {"type":"https://mirra.example/errors/not-found","title":"Not found","status":404,"code":"NOT_FOUND","detail":"Not Found"}
+GET http://127.0.0.1:8001/health (ai-service, cổng máy) -> {"status":"ok","checks":{"postgres":"ok","redis":"ok"}}
+GET http://localhost:8080/api/v1/health -> {"type":"https://mirra.example/errors/not-found","title":"Not found","status":404,"code":"NOT_FOUND","detail":"Not Found"}
+mirra-ai-migrate-1 Exited (0) 38 seconds ago
+mirra-ai-service-1 Up 32 seconds (healthy)
+mirra-caddy-1 Up 26 seconds
+mirra-core-api-1 Up 38 seconds (healthy)
+mirra-core-migrate-1 Exited (0) 38 seconds ago
+mirra-core-worker-1 Up 38 seconds
+mirra-jaeger-1 Up 31 minutes
+mirra-minio-1 Up 31 minutes (healthy)
+mirra-postgres-1 Up 31 minutes (healthy)
+mirra-redis-1 Up 31 minutes (healthy)
+mirra-web-1 Up 45 seconds (healthy)

@@ -1,0 +1,6 @@
+trace_id: không có
+guardrail_flag: không có
+INPUT_INJECTION: không có
+uitest-sup-t: không có
+cost: không có
+span: không có

@@ -1,0 +1,65 @@
+[
+  {
+    "t": "2026-12-24T06:53:41.222Z",
+    "method": "POST",
+    "url": "/api/v1/auth/refresh",
+    "status": 200,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:53:41.240Z",
+    "method": "GET",
+    "url": "/api/v1/me",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:53:42.036Z",
+    "method": "GET",
+    "url": "/ai/v1/support/conversations/ZZZZ-ZZZZ",
+    "status": 404,
+    "bearer": true,
+    "guest": false,
+    "body": {
+      "type": "https://mirra.example/errors/not-found",
+      "title": "Not found",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "detail": "No conversation has this code"
+    }
+  },
+  {
+    "t": "2026-12-24T06:53:42.317Z",
+    "method": "POST",
+    "url": "/api/v1/auth/refresh",
+    "status": 200,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:53:42.331Z",
+    "method": "GET",
+    "url": "/api/v1/me",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:53:46.304Z",
+    "method": "POST",
+    "url": "/api/v1/auth/refresh",
+    "status": 200,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:53:46.317Z",
+    "method": "GET",
+    "url": "/api/v1/me",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  }
+]

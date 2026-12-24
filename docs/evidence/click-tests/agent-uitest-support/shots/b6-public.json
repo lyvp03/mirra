@@ -1,0 +1,27 @@
+{
+  "tryon.enabled": true,
+  "tryon.daily_image_quota": 5,
+  "tryon.daily_video_quota": 2,
+  "tryon.terms_version": "2026-11",
+  "photo.retention_days": 30,
+  "webcam.enabled": true,
+  "webcam.session_seconds": 20,
+  "webcam.daily_sessions": 20,
+  "chat.guest_session_limit": 20,
+  "chat.customer_daily_limit": 50,
+  "order.payment_timeout_minutes": 15,
+  "shipping.free_rules": [
+    {
+      "max_km": 30,
+      "min_subtotal": 499000
+    },
+    {
+      "max_km": null,
+      "min_subtotal": 799000
+    }
+  ],
+  "support.phone": "0901 234 567",
+  "support.zalo": "",
+  "support.email": "hotro@mirra.example",
+  "support.hours": "8:00–21:00 hằng ngày"
+}

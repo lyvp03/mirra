@@ -1,0 +1,12 @@
+{
+  "request": "POST /ai/v1/chat/conversations/18613288-3221-46a1-8e4a-c2b8e4273760/support-code",
+  "status": 404,
+  "body": {
+    "type": "https://mirra.example/errors/not-found",
+    "title": "Not found",
+    "status": 404,
+    "code": "NOT_FOUND",
+    "detail": "Conversation not found"
+  },
+  "header": "x-guest-session: <redacted> (new guest session)"
+}

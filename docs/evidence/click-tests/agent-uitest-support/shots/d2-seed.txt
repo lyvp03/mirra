@@ -1,0 +1,8 @@
+-- S2 vào hội thoại khách vãng lai e3b46d68-d7a5-4a16-8259-0f12858c771f
+INSERT 0 2
+ actor_role | no_user |   role    |                       content                        
+------------+---------+-----------+------------------------------------------------------
+ GUEST      | t       | USER      | Shop mở cửa đến mấy giờ?
+ GUEST      | t       | ASSISTANT | Bạn xem giờ làm việc trong mục Liên hệ của shop nhé.
+(2 rows)
+

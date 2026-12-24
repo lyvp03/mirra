@@ -1,0 +1,15 @@
+Tin nhắn gửi: Mình rất bực: áo nhận được bị rách đường may mà giao trễ cả tuần. Mình muốn khiếu nại.
+
+Trả lời:
+Mirra:
+Mirra rất tiếc vì áo bị rách đường may và đơn hàng giao trễ. Bạn có thể nhấn “Liên hệ nhân viên” ở đầu cuộc trò chuyện để khiếu nại trực tiếp; nhân viên sẽ xem được nội dung bạn đã chia sẻ.
+
+Kiểm tra:
+{
+  "pointsToControl": true,
+  "noPhone0901": true,
+  "noLongDigits": true,
+  "digitRuns": [],
+  "noAt": true,
+  "noCodeLike": true
+}

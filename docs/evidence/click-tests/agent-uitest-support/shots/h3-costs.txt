@@ -1,0 +1,14 @@
+T0 = 2026-12-24 06:37:54.459489+00
+  feature  |     provider      | count |  sum   
+-----------+-------------------+-------+--------
+ CHAT      | openai:gpt-6-luna |     1 | 0.0004
+ GUARDRAIL | openai:gpt-6-luna |     1 | 0.0001
+(2 rows)
+
+
+          created_at           |  feature  |     provider      | units | cost_usd |           conversation_id            
+-------------------------------+-----------+-------------------+-------+----------+--------------------------------------
+ 2026-12-24 06:54:20.701243+00 | GUARDRAIL | openai:gpt-6-luna |   481 |   0.0001 | 95a21497-f5a5-41d0-8ee0-977423ff6fb1
+ 2026-12-24 06:54:25.307205+00 | CHAT      | openai:gpt-6-luna |  3407 |   0.0004 | 95a21497-f5a5-41d0-8ee0-977423ff6fb1
+(2 rows)
+

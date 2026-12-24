@@ -1,0 +1,15 @@
+   role    |                                                                                            content                                                                                            | guardrail_flag | has_cards |          created_at           
+-----------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------+-----------+-------------------------------
+ USER      | Mình rất bực: áo nhận được bị rách đường may mà giao trễ cả tuần. Mình muốn khiếu nại.                                                                                                        |                | f         | 2026-12-24 06:54:18.376521+00
+ ASSISTANT | Mirra rất tiếc vì áo bị rách đường may và đơn hàng giao trễ. Bạn có thể nhấn “Liên hệ nhân viên” ở đầu cuộc trò chuyện để khiếu nại trực tiếp; nhân viên sẽ xem được nội dung bạn đã chia sẻ. |                | t         | 2026-12-24 06:54:25.326184+00
+(2 rows)
+
+                  id                  | actor_role | support_code 
+--------------------------------------+------------+--------------
+ 18613288-3221-46a1-8e4a-c2b8e4273760 | CUSTOMER   | JP0DJH8F
+ e3b46d68-d7a5-4a16-8259-0f12858c771f | GUEST      | AJQ0CJ0B
+ 9205d738-ea4e-4de5-8f0e-e4e860b7330b | STAFF      | 
+ 2d4c82dc-5bcd-4ec9-bee5-8678d391073e | ADMIN      | 
+ 95a21497-f5a5-41d0-8ee0-977423ff6fb1 | CUSTOMER   | T9FFS9T8
+(5 rows)
+

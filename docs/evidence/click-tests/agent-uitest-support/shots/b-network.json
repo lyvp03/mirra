@@ -1,0 +1,210 @@
+[
+  {
+    "t": "2026-12-24T06:51:05.009Z",
+    "method": "POST",
+    "url": "/api/v1/auth/refresh",
+    "status": 401,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:07.634Z",
+    "method": "POST",
+    "url": "/api/v1/auth/refresh",
+    "status": 401,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:07.914Z",
+    "method": "POST",
+    "url": "/api/v1/auth/login",
+    "status": 200,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:07.934Z",
+    "method": "GET",
+    "url": "/api/v1/me",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:08.946Z",
+    "method": "POST",
+    "url": "/api/v1/auth/refresh",
+    "status": 200,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:08.973Z",
+    "method": "GET",
+    "url": "/api/v1/me",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:09.052Z",
+    "method": "GET",
+    "url": "/api/v1/admin/size-charts",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:09.090Z",
+    "method": "GET",
+    "url": "/api/v1/admin/settings",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:09.153Z",
+    "method": "GET",
+    "url": "/api/v1/admin/size-charts/21c74dd6-ee19-5060-83a5-0c34ee7b5f7a",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:11.718Z",
+    "method": "POST",
+    "url": "/api/v1/auth/refresh",
+    "status": 200,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:11.728Z",
+    "method": "GET",
+    "url": "/api/v1/me",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:11.766Z",
+    "method": "GET",
+    "url": "/api/v1/admin/size-charts",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:11.769Z",
+    "method": "GET",
+    "url": "/api/v1/admin/settings",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:11.827Z",
+    "method": "GET",
+    "url": "/api/v1/admin/size-charts/21c74dd6-ee19-5060-83a5-0c34ee7b5f7a",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:12.321Z",
+    "method": "PUT",
+    "url": "/api/v1/admin/settings/support.phone",
+    "status": 200,
+    "bearer": true,
+    "guest": false,
+    "body": {
+      "key": "support.phone",
+      "value": "0901 234 567",
+      "public": true,
+      "changed": true
+    }
+  },
+  {
+    "t": "2026-12-24T06:51:12.355Z",
+    "method": "GET",
+    "url": "/api/v1/admin/settings",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:13.576Z",
+    "method": "PUT",
+    "url": "/api/v1/admin/settings/support.hours",
+    "status": 200,
+    "bearer": true,
+    "guest": false,
+    "body": {
+      "key": "support.hours",
+      "value": "8:00–21:00 hằng ngày",
+      "public": true,
+      "changed": true
+    }
+  },
+  {
+    "t": "2026-12-24T06:51:13.605Z",
+    "method": "GET",
+    "url": "/api/v1/admin/settings",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:14.522Z",
+    "method": "PUT",
+    "url": "/api/v1/admin/settings/support.zalo",
+    "status": 200,
+    "bearer": true,
+    "guest": false,
+    "body": {
+      "key": "support.zalo",
+      "value": "",
+      "public": true,
+      "changed": true
+    }
+  },
+  {
+    "t": "2026-12-24T06:51:14.546Z",
+    "method": "GET",
+    "url": "/api/v1/admin/settings",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:51:15.871Z",
+    "method": "GET",
+    "url": "/api/v1/admin/settings/support.phone/history?page=1&page_size=10",
+    "status": 200,
+    "bearer": true,
+    "guest": false,
+    "body": {
+      "items": [
+        {
+          "value": "0901 234 567",
+          "previous": "0900 000 000",
+          "created_at": "2026-12-24T06:51:12.298958Z",
+          "actor": {
+            "id": "3a27e911-0897-4494-9874-3419cffd7eee",
+            "full_name": "Quản trị Mirra"
+          }
+        },
+        {
+          "value": "0900 000 000",
+          "previous": null,
+          "created_at": "2026-12-24T06:26:35.441780Z",
+          "actor": null
+        }
+      ],
+      "page": 1,
+      "page_size": 10,
+      "total": 2
+    }
+  }
+]

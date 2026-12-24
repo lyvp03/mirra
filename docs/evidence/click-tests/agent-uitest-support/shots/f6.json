@@ -1,0 +1,25 @@
+{
+  "customer": {
+    "request": "GET /ai/v1/support/conversations/JP0D-JH8F",
+    "status": 403,
+    "body": {
+      "type": "https://mirra.example/errors/forbidden",
+      "title": "Forbidden",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "detail": "Staff and Admins only"
+    },
+    "auth": "Bearer <redacted> (Customer)"
+  },
+  "noToken": {
+    "request": "GET /ai/v1/support/conversations/JP0D-JH8F",
+    "status": 401,
+    "body": {
+      "type": "https://mirra.example/errors/unauthenticated",
+      "title": "Unauthenticated",
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "detail": "Missing bearer token"
+    }
+  }
+}

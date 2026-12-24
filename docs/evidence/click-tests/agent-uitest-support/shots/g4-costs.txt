@@ -1,0 +1,7 @@
+T0 = 2026-12-24 06:37:54.459489+00
+  feature  |     provider      | count |  sum   
+-----------+-------------------+-------+--------
+ CHAT      | openai:gpt-6-luna |     1 | 0.0004
+ GUARDRAIL | openai:gpt-6-luna |     1 | 0.0001
+(2 rows)
+

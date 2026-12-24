@@ -1,0 +1,67 @@
+[
+  {
+    "t": "2026-12-24T06:52:12.410Z",
+    "method": "POST",
+    "url": "/api/v1/auth/refresh",
+    "status": 401,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:52:13.138Z",
+    "method": "GET",
+    "url": "/ai/v1/chat/conversations/e3b46d68-d7a5-4a16-8259-0f12858c771f/messages",
+    "status": 200,
+    "bearer": false,
+    "guest": true,
+    "body": [
+      {
+        "id": "4beaa1ab-bb8e-4513-9925-978fd3a2223f",
+        "role": "USER",
+        "content": "Shop mở cửa đến mấy giờ?",
+        "cards": null,
+        "created_at": "2026-12-24T06:50:09.746878Z"
+      },
+      {
+        "id": "5906bcee-42df-4c49-9b8d-8891efecaff6",
+        "role": "ASSISTANT",
+        "content": "Bạn xem giờ làm việc trong mục Liên hệ của shop nhé.",
+        "cards": null,
+        "created_at": "2026-12-24T06:50:19.746878Z"
+      }
+    ]
+  },
+  {
+    "t": "2026-12-24T06:52:13.286Z",
+    "method": "POST",
+    "url": "/ai/v1/chat/conversations/e3b46d68-d7a5-4a16-8259-0f12858c771f/support-code",
+    "status": 200,
+    "bearer": false,
+    "guest": true,
+    "body": {
+      "code": "AJQ0-CJ0B"
+    }
+  },
+  {
+    "t": "2026-12-24T06:52:14.160Z",
+    "method": "POST",
+    "url": "/ai/v1/chat/conversations/e3b46d68-d7a5-4a16-8259-0f12858c771f/support-code",
+    "status": 200,
+    "bearer": false,
+    "guest": true,
+    "body": {
+      "code": "AJQ0-CJ0B"
+    }
+  },
+  {
+    "t": "2026-12-24T06:52:14.776Z",
+    "method": "POST",
+    "url": "/ai/v1/chat/conversations/e3b46d68-d7a5-4a16-8259-0f12858c771f/support-code",
+    "status": 200,
+    "bearer": false,
+    "guest": true,
+    "body": {
+      "code": "AJQ0-CJ0B"
+    }
+  }
+]

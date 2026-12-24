@@ -1,0 +1,18 @@
+{
+  "request": "GET /ai/v1/support/conversations/ABCD-23I5",
+  "status": 422,
+  "body": {
+    "type": "https://mirra.example/errors/validation-error",
+    "title": "Validation error",
+    "status": 422,
+    "code": "VALIDATION_ERROR",
+    "detail": "A support code is 8 characters, e.g. ABCD-2345",
+    "errors": [
+      {
+        "field": "code",
+        "message": "8 characters of 0-9 and A-Z without I, L, O, U"
+      }
+    ]
+  },
+  "auth": "Bearer <redacted> (Staff)"
+}

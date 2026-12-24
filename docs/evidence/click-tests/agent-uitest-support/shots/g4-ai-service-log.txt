@@ -1,0 +1,7 @@
+ai-service-1  | 2026-12-24T06:48:52.879266481Z INFO:     Started server process [1]
+ai-service-1  | 2026-12-24T06:50:40.983598015Z 2026-12-24 06:50:40,982 WARNING ai_service.agent.guardrail: Guardrail classifier skipped: TimeoutError: 
+ai-service-1  | 2026-12-24T06:50:41.038255855Z INFO:     172.20.0.1:0 - "GET /ai/v1/chat/conversations HTTP/1.1" 200 OK
+ai-service-1  | 2026-12-24T06:53:53.058752335Z INFO:     172.20.0.1:0 - "GET /ai/v1/chat/conversations HTTP/1.1" 200 OK
+ai-service-1  | 2026-12-24T06:54:00.556629224Z INFO:     172.20.0.1:0 - "GET /ai/v1/chat/conversations HTTP/1.1" 200 OK
+ai-service-1  | 2026-12-24T06:54:18.395216240Z INFO:     172.20.0.1:0 - "POST /ai/v1/chat/conversations/95a21497-f5a5-41d0-8ee0-977423ff6fb1/messages HTTP/1.1" 200 OK
+ai-service-1  | 2026-12-24T06:54:19.900611834Z 2026-12-24 06:54:19,900 WARNING ai_service.agent.guardrail: Guardrail classifier skipped: TimeoutError: 

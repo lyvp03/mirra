@@ -1,0 +1,50 @@
+[
+  {
+    "t": "2026-12-24T06:50:28.840Z",
+    "method": "POST",
+    "url": "/api/v1/auth/refresh",
+    "status": 401,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:50:28.874Z",
+    "method": "POST",
+    "url": "/api/v1/auth/verify-email",
+    "status": 204,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:50:29.427Z",
+    "method": "POST",
+    "url": "/api/v1/auth/refresh",
+    "status": 401,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:50:29.772Z",
+    "method": "POST",
+    "url": "/api/v1/auth/login",
+    "status": 200,
+    "bearer": false,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:50:29.784Z",
+    "method": "GET",
+    "url": "/api/v1/me",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  },
+  {
+    "t": "2026-12-24T06:50:29.807Z",
+    "method": "GET",
+    "url": "/api/v1/cart",
+    "status": 200,
+    "bearer": true,
+    "guest": false
+  }
+]

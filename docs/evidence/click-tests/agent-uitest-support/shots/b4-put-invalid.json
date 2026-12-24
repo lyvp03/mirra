@@ -1,0 +1,12 @@
+{
+  "request": "PUT /api/v1/admin/settings/support.phone {\"value\":\"abc-123\"} (Bearer <redacted>)",
+  "status": 422,
+  "body": {
+    "type": "https://mirra.example/errors/invalid-setting-value",
+    "title": "Invalid setting value",
+    "status": 422,
+    "code": "INVALID_SETTING_VALUE",
+    "detail": "support.phone: String should match pattern '^(?:\\+?\\d[\\d .]{6,18}\\d)?$'"
+  },
+  "phone_after": "0900 000 000"
+}
