@@ -150,7 +150,13 @@ def test_customers_and_guests_are_pointed_to_the_shop_staff() -> None:
         text = builder.system_prompt(role, None, NOW, tools_exhausted=False)
         assert '"Liên hệ nhân viên" ("Contact staff" in\n  English)' in text
         assert "asks to talk to a person" in text
-        assert "Never write a phone\n  number, an e-mail address or a support code yourself" in text
+        # The staff can only read the conversation once the customer gives them the code.
+        assert (
+            "give the staff the support code\n  shown there so the staff can handle their case"
+            in text
+        )
+        assert "who will see this conversation" not in text
+        assert "Never write a phone number, an e-mail address or a support code\n  yourself" in text
     for role in (Role.STAFF, Role.ADMIN):  # the people the control reaches
         assert "Liên hệ nhân viên" not in builder.system_prompt(
             role, None, NOW, tools_exhausted=False
