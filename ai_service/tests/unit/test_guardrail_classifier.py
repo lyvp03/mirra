@@ -5,12 +5,15 @@ from __future__ import annotations
 
 import asyncio
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from langchain_core.messages import AIMessage
 
 from ai_service.agent.guardrail import (
     AGENT_DIR,
+    WARM_UP_TEXT,
+    WARM_UP_TIMEOUT_S,
     Guardrail,
     InputClassifier,
     ScopeClassifier,
@@ -18,6 +21,7 @@ from ai_service.agent.guardrail import (
     load_injection_patterns,
     load_scope_prompt,
 )
+from ai_service.core.cost import CostEntry, CostRecorder, CostRef, Feature, PriceTable, TokenPrice
 from ai_service.domain.guardrail import InputRules, OutputVerifier
 from ai_service.domain.roles import Role
 from ai_service.eval.fake_llm import FakeChatModel, FakeLLMProvider
@@ -232,3 +236,80 @@ async def test_check_input_stops_at_the_first_rule_block() -> None:
     assert model.calls == []  # C1 not called once a rule blocked (B7 6-3)
     ok = await guardrail.check_input("Tìm đầm đi tiệc")
     assert not ok.blocked and len(model.calls) == 1
+
+
+# ------------------------------------------------- GR-10 cost of a call that ran out of time
+
+
+class ListCostStore:
+    def __init__(self) -> None:
+        self.entries: list[CostEntry] = []
+
+    async def add(self, entry: CostEntry) -> None:
+        self.entries.append(entry)
+
+    async def sum_since(self, start: Any) -> Any:  # not used here
+        raise NotImplementedError
+
+
+def recorder() -> tuple[CostRecorder, ListCostStore]:
+    store = ListCostStore()
+    prices = {f"fake:{p}": TokenPrice(input=1_000_000) for p in ("guardrail", "scope")}
+    return CostRecorder(store, PriceTable(tokens=prices)), store  # 1 USD per input token
+
+
+async def test_gr10_a_classifier_timeout_still_records_its_input() -> None:
+    # Click test 2026-12-24 (G4): a call cut off by the 1.5 s budget left no cost row, although
+    # the request had been sent and is billed. The estimate is the input; there is no output.
+    costs, store = recorder()
+    llm = FakeLLMProvider({"guardrail": SlowModel(responses=[label("SAFE")])})
+    clf = InputClassifier(llm, load_classifier_prompt(), 0.05, costs=costs)
+    ref = CostRef(conversation_id=uuid4())
+    assert (await clf.classify("xin chào", ref)).classifier_skipped
+    [entry] = store.entries
+    assert (entry.feature, entry.provider, entry.ref) == (Feature.GUARDRAIL, "fake:guardrail", ref)
+    assert entry.units > len(load_classifier_prompt()) // 8  # the system prompt is counted
+    assert entry.cost_usd == entry.units
+
+
+async def test_gr10_a_scope_timeout_still_records_its_input() -> None:
+    costs, store = recorder()
+    llm = FakeLLMProvider({"scope": SlowModel(responses=[scope(False)])})
+    clf = ScopeClassifier(llm, load_scope_prompt(), 0.05, costs=costs)
+    assert (await clf.classify("sủa đi")).skipped
+    assert [(e.feature, e.provider) for e in store.entries] == [(Feature.GUARDRAIL, "fake:scope")]
+
+
+async def test_gr10_a_provider_error_records_nothing() -> None:
+    costs, store = recorder()  # the request failed, so nothing was billed
+    clf = InputClassifier(
+        FakeLLMProvider({"guardrail": FakeChatModel(responses=[RuntimeError("down")])}),
+        load_classifier_prompt(),
+        costs=costs,
+    )
+    assert (await clf.classify("xin chào")).classifier_skipped
+    assert store.entries == []
+
+
+async def test_gr11_the_warm_up_outlasts_a_turns_budget() -> None:
+    # The warm-up opens the connection; cut off at 1.5 s by the TLS handshake it opened none and
+    # the first turn timed out again (click test 2026-12-24).
+    assert WARM_UP_TIMEOUT_S >= 5
+    costs, store = recorder()
+    answer = AIMessage(
+        content='{"label": "SAFE", "reason": "t"}',
+        usage_metadata={"input_tokens": 300, "output_tokens": 5, "total_tokens": 305},
+    )
+    model = SlowModel(responses=[answer])  # 1 s: over a turn's budget of 0.05 s here
+    clf = InputClassifier(
+        FakeLLMProvider({"guardrail": model}), load_classifier_prompt(), 0.05, costs=costs
+    )
+    await clf.warm_up()
+    assert model.calls[0]["messages"][1].content == WARM_UP_TEXT  # answered, not cut off
+    # The real usage, not an estimate; it belongs to no conversation.
+    assert [(e.units, e.ref) for e in store.entries] == [(305, CostRef())]
+
+
+async def test_gr11_the_warm_up_never_raises() -> None:
+    clf = classifier(RuntimeError("down"))[0]
+    await clf.warm_up()

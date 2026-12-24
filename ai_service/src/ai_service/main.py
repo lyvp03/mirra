@@ -205,8 +205,8 @@ class ChatStack:
             ScopeClassifier(llm, load_scope_prompt(), costs=costs),  # ADR 0008
         )
         # Open the classifier's connection now: the first call pays the TLS handshake, which
-        # alone can exceed its 1.5 s budget. It never raises (B7 6-3 lets the message pass).
-        await classifier.classify("xin chào")
+        # alone can exceed a turn's 1.5 s budget, so the warm-up has its own. It never raises.
+        await classifier.warm_up()
         self._llm = llm
         self._outfits = OutfitService(search, self._core, llm, uow_factory, costs=costs)
         registry = ToolRegistry(self._core, search, AccessPolicy(), self._outfits)

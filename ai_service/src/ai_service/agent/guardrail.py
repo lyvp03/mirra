@@ -24,7 +24,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
+from langchain_core.messages.utils import count_tokens_approximately
 
 from ai_service.adapters.llm import LLMProvider
 from ai_service.core.cost import CostRecorder, CostRef, Feature
@@ -45,6 +46,11 @@ PATTERNS_FILE = AGENT_DIR / "guardrail_patterns.txt"  # plan D2
 CLASSIFIER_PROMPT_FILE = AGENT_DIR / "prompts" / "guardrail_classifier.md"  # B7 5-6, 5-7
 SCOPE_PROMPT_FILE = AGENT_DIR / "prompts" / "scope_classifier.md"  # ADR 0008
 CLASSIFIER_TIMEOUT_S = 1.5
+# The start-up call that opens the classifier's connection is not a user's turn, so B7's 1.5 s
+# does not apply: it must outlast the TLS handshake, or the first turn pays it again (the
+# support click test of 2026-12-24 saw both time out).
+WARM_UP_TIMEOUT_S = 10.0
+WARM_UP_TEXT = "xin chào"
 # ADR 0008: the scope check reasons "low"; on gpt-6-luna it takes 1.3 s (p95 1.9 s), see the
 # addendum of docs/eval/2026-11-29-off-topic-scope-check.md.
 SCOPE_TIMEOUT_S = 3.0
@@ -94,10 +100,20 @@ class InputClassifier:
         self._timeout_s = timeout_s
         self._costs = costs
 
+    async def warm_up(self) -> None:
+        """Open the provider connection before the first turn. Never raises."""
+        try:
+            await _ask(
+                self._llm, "guardrail", self._prompt, WARM_UP_TEXT, WARM_UP_TIMEOUT_S, self._costs
+            )
+        except Exception as exc:
+            logger.warning("Guardrail warm-up failed: %s: %s", type(exc).__name__, exc)
+
     async def classify(self, text: str, ref: CostRef | None = None) -> GuardrailResult:
         try:
-            response = await _ask(self._llm, "guardrail", self._prompt, text, self._timeout_s)
-            await _record(self._costs, self._llm, "guardrail", response, ref)
+            response = await _ask(
+                self._llm, "guardrail", self._prompt, text, self._timeout_s, self._costs, ref
+            )
             data = _json(response)
             label = str(data.get("label", "")).upper()
             if label not in {"SAFE", "INJECTION", "ABUSE"}:
@@ -135,8 +151,9 @@ class ScopeClassifier:
     ) -> ScopeVerdict:
         prompt = self.system_prompt(role)
         try:
-            response = await _ask(self._llm, "scope", prompt, text, self._timeout_s)
-            await _record(self._costs, self._llm, "scope", response, ref)
+            response = await _ask(
+                self._llm, "scope", prompt, text, self._timeout_s, self._costs, ref
+            )
             data = _json(response)
         except Exception as exc:  # timeout, provider or JSON error: the agent gets the message
             logger.warning("Scope check skipped: %s: %s", type(exc).__name__, exc)
@@ -148,12 +165,33 @@ class ScopeClassifier:
 
 
 async def _ask(
-    llm: LLMProvider, purpose: str, prompt: str, text: str, timeout_s: float
+    llm: LLMProvider,
+    purpose: str,
+    prompt: str,
+    text: str,
+    timeout_s: float,
+    costs: CostRecorder | None,
+    ref: CostRef | None = None,
 ) -> AIMessage:
+    """Ask a classifier and record what the call cost, also when it ran out of time."""
     model = llm.chat_model(purpose)
-    return await asyncio.wait_for(
-        model.ainvoke([SystemMessage(prompt), HumanMessage(text)]), timeout=timeout_s
-    )
+    messages: list[BaseMessage] = [SystemMessage(prompt), HumanMessage(text)]
+    try:
+        response = await asyncio.wait_for(model.ainvoke(messages), timeout=timeout_s)
+    except TimeoutError:
+        # The request was sent and the provider most likely bills it, but a cancelled call
+        # returns no usage: record the input estimated from the text, no output.
+        if costs is not None:
+            await costs.record_tokens(
+                Feature.GUARDRAIL,
+                llm.model_id(purpose),
+                count_tokens_approximately(messages),
+                0,
+                ref,
+            )
+        raise
+    await _record(costs, llm, purpose, response, ref)
+    return response
 
 
 async def _record(
