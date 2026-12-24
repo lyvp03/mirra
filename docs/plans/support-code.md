@@ -1,4 +1,4 @@
-# Plan: support code, handing a conversation to Staff (ADR 0046; rev 1, 2026-12-24, waits for review)
+# Plan: support code, handing a conversation to Staff (ADR 0046; rev 2, 2026-12-24, accepted)
 
 Design: B1 `UC15`, `UC27`, `UC28`; B4 5-6, 5-7, 5-8; B5 1-4, 4-1, 7-2; B7 4-3 (cards), 5-4, 6-2; B8 `screen-list`.
 ADRs 0042, 0043, 0046. Plans `assistant`, `c9-administration`, `c10-ai-screens`.
@@ -42,7 +42,9 @@ ADRs 0042, 0043, 0046. Plans `assistant`, `c9-administration`, `c10-ai-screens`.
 
 1. **Owner check** reuses the chat routes' check; another person's conversation answers `NOT_FOUND`, as they do.
 2. **Facts are built in `domain`** from records passed in (pure, unit tested); the service only loads them.
-3. **Order codes**: `(?<!\d)\d{10}(?!\d)` over USER and ASSISTANT text, unique, in order of appearance, at most 10.
+3. **Order codes**: core's codes are YYMMDD + 4 digits, so
+   `(?<!\d)[1-9]\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{4}(?!\d)` over USER and ASSISTANT text, unique, in
+   order of appearance, at most 10. A bare `\d{10}` would list phone numbers (10 digits, starting with 0) as orders.
 4. **Products** are unique by slug and colour, at most 20, newest last; `orders` and `stock` cards are ignored
    (they belong to Staff conversations, which never get a code).
 5. **Staff conversations**: `issue_code` refuses a conversation whose `actor_role` is STAFF or ADMIN
@@ -61,6 +63,8 @@ ADRs 0042, 0043, 0046. Plans `assistant`, `c9-administration`, `c10-ai-screens`.
 | SC-05 | core | four keys public with empty default, listed by `/settings/public`, editable by the Admin |
 | SC-06 | web | chat control hidden before the first message and in `embedded` mode; panel shows only set channels; code fetched, copied, mailto subject |
 | SC-07 | web | sidebar link for Staff and Admin; `?code=` loads facts and messages; links to A01 and A08; `NOT_FOUND` message |
+| SC-09 | unit | the migration's copy of the code pattern equals the domain's; the database CHECK accepts exactly the alphabet |
+| SC-10 | unit | `docs/api/*.openapi.json` equal the documents the apps generate (both services): a route change without an export fails the unit run |
 | SC-08 | eval | 4 cases (complaint, refund dispute, "cho gặp nhân viên", English) expect the pointer to the control and no phone number or e-mail. Uses the real model: the owner decides when to run it |
 
 ## 6. Commits

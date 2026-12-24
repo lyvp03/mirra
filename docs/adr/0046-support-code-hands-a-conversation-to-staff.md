@@ -1,8 +1,8 @@
 # ADR 0046: a support code hands a conversation to Staff
 
-- Status: **proposed**. Owner, 2026-12-24: the shop's own contact channels rather than a ticket system, "nhưng có
-  cách nào để staff nắm dc context k", and a summary built from stored data rather than by a model; "ok" to this
-  record and its plan. The details below wait for the owner's review before any code.
+- Status: **accepted** (owner, 2026-12-24: the shop's own contact channels rather than a ticket system, "nhưng có
+  cách nào để staff nắm dc context k", and a summary built from stored data rather than by a model; then "ok duyệt,
+  làm luôn đi").
 - Context: B1 `UC15`, `UC28`; B4 5-6 `conversations`, 5-7 `chat_messages`, 5-8 `pending_actions`; B5 4-1, 7-2;
   B7 5-4 (role prompts), 6-2; B8 `screen-list`; ADR 0042; plan `docs/plans/support-code.md`.
 
@@ -41,8 +41,9 @@ Option 3.
 4. **Facts without a model**, from stored data only:
    - products and outfit sets shown, from `chat_messages.cards`;
    - `add_to_cart` actions with colour, size, quantity and their status, from `pending_actions`;
-   - order codes mentioned: 10-digit numbers in the messages, in order of appearance, each linked to the order
-     search of A01. They are text, not proof: Staff check each one in core, which checks the role again;
+   - order codes mentioned: numbers in the messages that read as core's codes (YYMMDD and four digits, first digit
+     not 0, so Vietnamese phone numbers are left out), in order of appearance, each linked to the order search of
+     A01. They are text, not proof: Staff check each one in core, which checks the role again;
    - for a Customer, a link to the customer page A08.
 5. **Web.** The shop's chat header gets "Liên hệ nhân viên" once the conversation has a message. It opens a
    panel with the channels that are set, a button that fetches the code, a copy button and an e-mail link whose
