@@ -9,7 +9,8 @@ editor would, with its history row and `settings.updated` (plan C10 D2); raising
 it is JSON (5, true, {"lat": 1, "lng": 2}), else as text (2026-12); quote it for text that looks
 like JSON ('"2026"'). `backup [--pg-dump CMD]` runs the nightly backup once (B3 5-6); `run`
 schedules it at 02:00 Asia/Ho_Chi_Minh when BACKUP_S3_ENDPOINT is set. `seed-demo` adds demo
-customers, delivered orders and reviews for the published products (ADR 0038); development only.
+customers, delivered orders and reviews for the published products (ADR 0038); development only,
+or the thesis demo server with `--demo-shop` (ADR 0047).
 """
 
 from __future__ import annotations
@@ -195,11 +196,15 @@ async def seed(settings: Settings, archive: Path, admin_units: Path = DEFAULT_AD
         await engine.dispose()
 
 
-async def seed_demo(settings: Settings) -> None:
+async def seed_demo(settings: Settings, demo_shop: bool = False) -> None:
     """Invented orders and reviews never go into a real shop: they would count as revenue and
-    as ratings (ADR 0038)."""
-    if settings.env == "prod":
-        raise RuntimeError("seed-demo is for development only; ENV is prod (or not set)")
+    as ratings (ADR 0038). The thesis demo server runs with ENV=prod and says so with
+    `--demo-shop` (ADR 0047)."""
+    if settings.env == "prod" and not demo_shop:
+        raise RuntimeError(
+            "seed-demo is for development only; ENV is prod (or not set). "
+            "On the thesis demo server add --demo-shop (ADR 0047)"
+        )
     engine = create_engine(settings)
     instrument_engine(engine)
     try:
@@ -275,6 +280,11 @@ def main(argv: list[str] | None = None) -> int:
         help="backup: the pg_dump command line, when it is not on PATH "
         "(e.g. 'docker compose exec -T -e PGPASSWORD postgres pg_dump')",
     )
+    parser.add_argument(
+        "--demo-shop",
+        action="store_true",
+        help="seed-demo: run with ENV=prod, on the thesis demo server only (ADR 0047)",
+    )
     args = parser.parse_args(argv)
     settings = Settings()
     configure_logging(settings.log_level)
@@ -288,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
                 case "seed":
                     asyncio.run(seed(settings, args.zip, args.admin_units))
                 case "seed-demo":
-                    asyncio.run(seed_demo(settings))
+                    asyncio.run(seed_demo(settings, args.demo_shop))
                 case "confirm-webhook":
                     asyncio.run(confirm_webhook(settings, args.url))
                 case "set-setting":
