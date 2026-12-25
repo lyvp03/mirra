@@ -9,6 +9,9 @@ export default defineConfig({
   testDir: "./e2e",
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? "github" : "list",
+  // The default, half the threads, is too much for a laptop that also runs the Docker stack: with 6
+  // workers up to 7 tests timed out that pass alone (2026-12-25), and 3 finished sooner.
+  workers: process.env.CI ? undefined : 3,
   use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
