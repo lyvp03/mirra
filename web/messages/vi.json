@@ -2163,6 +2163,7 @@
       "cameraLost": "Camera vừa bị ngắt nên Mirra đã dừng phiên thử; lượt này chưa bị tính. Bạn kiểm tra camera rồi thử lại.",
       "photo": "Thử bằng ảnh",
       "ended": "Phiên webcam đã kết thúc.",
+      "lastFrame": "Khung hình cuối của phiên thử đồ",
       "addToCart": "Thêm vào giỏ",
       "noRecording": "Mirra không ghi lại video từ camera của bạn."
     },

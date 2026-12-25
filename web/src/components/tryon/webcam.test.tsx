@@ -312,6 +312,41 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
     expect(await box.findByText(t.ended)).toBeInTheDocument();
     await waitFor(() => expect(core.count(END)).toBe(1));
     expect(core.calls.find((call) => call.route === END)!.body).toEqual({ used_seconds: 6 });
+    // No try-on frame was ever on screen: the box keeps only its message.
+    expect(box.queryByRole("img", { name: t.lastFrame })).not.toBeInTheDocument();
+  });
+
+  it("keeps the last try-on frame in the box when the session ends, under the message", async () => {
+    // jsdom draws nothing: the canvas the page copies the frame onto is given.
+    const draw = vi.fn();
+    const context = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockReturnValue({ drawImage: draw } as unknown as CanvasRenderingContext2D);
+    const encode = vi
+      .spyOn(HTMLCanvasElement.prototype, "toDataURL")
+      .mockReturnValue("data:image/jpeg;base64,bGFzdA==");
+    try {
+      const core = show();
+      const box = await openWebcam();
+      fireEvent.click(await box.findByRole("button", { name: t.start }));
+      await waitFor(() => expect(decart.connect).toHaveBeenCalled());
+      const output = box.getByLabelText(t.videoLabel) as HTMLVideoElement;
+      Object.defineProperties(output, { videoWidth: { value: 832 }, videoHeight: { value: 480 } });
+      fireEvent.loadedData(output); // the try-on is on screen
+      tick(1);
+      await box.findByRole("timer");
+
+      tick(20);
+      const still = await box.findByRole("img", { name: t.lastFrame });
+      expect(still).toHaveAttribute("src", "data:image/jpeg;base64,bGFzdA==");
+      expect(draw).toHaveBeenCalledWith(output, 0, 0, 832, 480);
+      expect(box.getByText(t.ended)).toBeInTheDocument();
+      await waitFor(() => expect(core.count(END)).toBe(1));
+      expect(decart.disconnect).toHaveBeenCalled(); // the stream itself has stopped
+    } finally {
+      context.mockRestore();
+      encode.mockRestore();
+    }
   });
 
   it("ends a failed connect with 0 seconds and tries once more", async () => {

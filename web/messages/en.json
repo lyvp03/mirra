@@ -2163,6 +2163,7 @@
       "cameraLost": "Your camera was disconnected, so Mirra stopped the try-on; this session has not been used. Check the camera and try again.",
       "photo": "Try on with a photo",
       "ended": "The webcam session has ended.",
+      "lastFrame": "The last frame of the try-on",
       "addToCart": "Add to bag",
       "noRecording": "Mirra does not record video from your camera."
     },

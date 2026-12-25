@@ -5,6 +5,7 @@
 // starts at the first generated second; the page ends the session at `max_seconds` (or the
 // wall clock + 5 s). A failed connect, or no second within 5 s, ends the session with 0 and
 // tries once more. Leaving the page ends it with a `keepalive` request carrying the Bearer.
+// Once over, the box keeps the last try-on frame under its message rather than going dark.
 import { useQueryClient } from "@tanstack/react-query";
 import { Camera } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -83,6 +84,25 @@ type Phase =
   | { name: "ended" }
   | { name: "error"; error: unknown };
 
+/**
+ * The picture on screen as a JPEG data URL, kept in the box once the session has ended instead of
+ * an empty dark box; never sent anywhere. Null when the element has no frame to give.
+ */
+export function stillOf(element: HTMLVideoElement | null): string | null {
+  if (!element?.videoWidth || !element.videoHeight) return null;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = element.videoWidth;
+    canvas.height = element.videoHeight;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.drawImage(element, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.85);
+  } catch {
+    return null; // a tainted or unavailable frame: the box shows its message only
+  }
+}
+
 function clock(seconds: number): string {
   const safe = Math.max(0, Math.ceil(seconds));
   return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
@@ -118,6 +138,10 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   const preview = useRef<HTMLVideoElement>(null);
   // The try-on stream has a frame on screen; until then the camera stays in the box.
   const [painted, setPainted] = useState(false);
+  // The same, for `finish`, which keeps that frame once the stream stops.
+  const onScreen = useRef(false);
+  // The last try-on frame, shown in the box after the session instead of an empty dark box.
+  const [still, setStill] = useState<string | null>(null);
   const camera = useRef<MediaStream | null>(null);
   /** The camera went away by itself: what ends later says so, not that the connection failed. */
   const gone = useRef(false);
@@ -139,6 +163,10 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   const show = useCallback((next: Phase) => {
     if (mounted.current) setPhase(next);
   }, []);
+  const paint = (shown: boolean) => {
+    onScreen.current = shown;
+    if (mounted.current) setPainted(shown);
+  };
 
   /** Ends the open session: the provider, the camera, then `/end` with the seconds used. */
   const finish = useCallback(
@@ -146,6 +174,8 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
       if (ended.current) return;
       ended.current = true;
       clearTimers();
+      // The try-on stays in the box as a still: a stopped stream would leave it dark.
+      if (onScreen.current && mounted.current) setStill(stillOf(video.current));
       connection.current?.stop();
       connection.current = null;
       stopCamera();
@@ -211,6 +241,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   async function start() {
     if (untriable) return;
     show({ name: "camera" });
+    setStill(null);
     gone.current = false;
     try {
       // D3: the camera before the session.
@@ -252,7 +283,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
 
   async function open(attempt: number, retried: boolean): Promise<void> {
     show({ name: "opening" });
-    if (mounted.current) setPainted(false);
+    paint(false);
     let opened: WebcamSession;
     try {
       opened = await api.openWebcamSession(variants as string[]);
@@ -290,7 +321,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
           element.srcObject = stream;
           // A provider opens its stream before it has a picture: the camera stays until then.
           return firstFrame(element).then(() => {
-            if (mounted.current) setPainted(true);
+            paint(true);
           });
         },
         onTick: (tick) => {
@@ -424,6 +455,25 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
                 ) : null}
               </div>
             ) : null}
+            {phase.name === "ended" ? (
+              <>
+                {still ? (
+                  // A data URL of the page's own canvas: nothing for next/image to optimise.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={still}
+                    alt={t("lastFrame")}
+                    className="absolute inset-0 size-full object-cover"
+                  />
+                ) : null}
+                <p
+                  role="status"
+                  className="absolute inset-x-0 bottom-0 bg-foreground/75 px-3 py-2 text-center text-caption text-background"
+                >
+                  {t("ended")}
+                </p>
+              </>
+            ) : null}
           </div>
           {phase.name === "live" ? (
             <div className="grid grid-cols-2 gap-2">
@@ -514,9 +564,6 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
 
           {phase.name === "ended" ? (
             <>
-              <p role="status" className="text-small">
-                {t("ended")}
-              </p>
               {adding ? (
                 <SizeChoice
                   items={garments.map((garment, index) => ({
