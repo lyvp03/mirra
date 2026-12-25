@@ -244,6 +244,27 @@ describe("the colours of a card", () => {
       }
     });
 
+    it("gives the photo of an arrow its full time, also when clicked before the first change", () => {
+      try {
+        vi.useFakeTimers();
+        const { container, overPhoto } = card();
+        overPhoto(); // on its way to the arrow: the first change by itself is still to come
+        fireEvent.click(screen.getByRole("button", { name: "Ảnh sau" }));
+        expect(front(container)).toBe(file("0-1"));
+        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS - 1));
+        expect(front(container)).toBe(file("0-1"));
+
+        // Clicked again while the photos take turns: its time starts anew.
+        fireEvent.click(screen.getByRole("button", { name: "Ảnh sau" }));
+        act(() => vi.advanceTimersByTime(HOVER_PHOTO_MS - 1));
+        expect(front(container)).toBe(file("0-0"));
+        act(() => vi.advanceTimersByTime(1));
+        expect(front(container)).toBe(file("0-1"));
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("pages only over the photo: the name and swatches below leave it, and so does leaving", () => {
       try {
         vi.useFakeTimers();

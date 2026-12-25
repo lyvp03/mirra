@@ -174,7 +174,8 @@ export function ProductCard({
 
   function page(step: 1 | -1) {
     show(() => at + step + photos.length);
-    if (cycle.current !== null) startCycle(); // a click gives the photo its full time
+    // A click gives the photo its full time, also when it comes before the first change by itself.
+    if (onPhoto.current) startCycle();
   }
 
   function choose(option: string) {
