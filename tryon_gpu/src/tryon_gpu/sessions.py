@@ -59,13 +59,22 @@ class SessionManager:
     def now(self) -> float:
         return self._clock()
 
-    def open(self, category: str, max_seconds: int, garment: bytes) -> Session:
+    def open(
+        self, category: str, max_seconds: int, garment: bytes, session_id: str | None = None
+    ) -> Session:
+        """A new session; `session_id` keeps the id another container gave it (handover)."""
         self.expire()
         if self._active is not None:
             raise Busy
         self._prune()
-        session = Session(id=uuid.uuid4().hex, category=category, max_seconds=max_seconds,
-                          garment=garment, created_at=self.now())
+        sid = uuid.uuid4().hex if session_id is None else session_id
+        session = Session(
+            id=sid,
+            category=category,
+            max_seconds=max_seconds,
+            garment=garment,
+            created_at=self.now(),
+        )
         self._sessions[session.id] = session
         self._active = session.id
         return session
@@ -89,8 +98,10 @@ class SessionManager:
             session.first_output_at = self.now()
 
     def time_up(self, session: Session) -> bool:
-        return (session.first_output_at is not None
-                and self.now() - session.first_output_at >= session.max_seconds)
+        return (
+            session.first_output_at is not None
+            and self.now() - session.first_output_at >= session.max_seconds
+        )
 
     def seconds_left(self, session: Session) -> float | None:
         if session.first_output_at is None:
@@ -120,6 +131,9 @@ class SessionManager:
 
     def _prune(self) -> None:
         now = self.now()
-        for sid in [s.id for s in self._sessions.values()
-                    if s.ended_at is not None and now - s.ended_at > ENDED_KEPT_SECONDS]:
+        for sid in [
+            s.id
+            for s in self._sessions.values()
+            if s.ended_at is not None and now - s.ended_at > ENDED_KEPT_SECONDS
+        ]:
             del self._sessions[sid]

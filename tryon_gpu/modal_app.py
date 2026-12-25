@@ -4,6 +4,10 @@ One H100 at most, none while unused: `min_containers=0`, `max_containers=1`, and
 60 s after its last request. The model loads in `@modal.enter`, so a request to a cold app waits for
 the load (cold start); `POST /v1/warm` is how ai-service starts one early.
 
+Modal may stop the container that opened a session and send the browser's WebSocket to a new one,
+so opened sessions wait in the Dict `mirra-wearact-sessions` (created on first use) for the
+container that gets the WebSocket (`tryon_gpu/handover.py`).
+
     # once; the key is ai-service's SELFHOST_TRYON_KEY:
     modal secret create mirra-wearact TRYON_GPU_SERVICE_KEY=<key>
     # once, and again whenever tryon_gpu/prompts.py changes:
@@ -19,6 +23,7 @@ from __future__ import annotations
 import os
 import time
 from pathlib import Path
+from typing import Any
 
 import modal
 
@@ -31,9 +36,26 @@ SNAPSHOT = os.environ.get("TRYON_GPU_MODAL_SNAPSHOT", "0") == "1"
 # The T5 embeddings of the prompts: with them a cold start skips the 11 GB text encoder. Chosen
 # at deploy like the decoder; `TRYON_GPU_PROMPT_CACHE= modal deploy ...` loads the encoder again.
 PROMPT_CACHE = os.environ.get("TRYON_GPU_PROMPT_CACHE", "/data/cache/prompt-embeds.pt")
+SESSIONS_DICT = "mirra-wearact-sessions"
 
 app = modal.App("mirra-wearact-live")
 volume = modal.Volume.from_name("wearact-data")
+
+
+class SessionDict:
+    """tryon_gpu's SessionStore on a Modal Dict that every container of the app shares. Records
+    are plain dicts, so the Dict pickles nothing from tryon_gpu."""
+
+    def __init__(self, name: str = SESSIONS_DICT) -> None:
+        self._dict = modal.Dict.from_name(name, create_if_missing=True)
+
+    async def save(self, session_id: str, record: dict[str, Any]) -> None:
+        await self._dict.put.aio(session_id, record)
+
+    async def take(self, session_id: str) -> dict[str, Any] | None:
+        # One pop on Modal's side: when two containers ask, only one gets the record.
+        return await self._dict.pop.aio(session_id, None)
+
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -113,7 +135,7 @@ class WearActLive:
         """The API with this container's secret; never part of a snapshot."""
         from tryon_gpu.app import create_app
 
-        self.web = create_app(backend=self.backend)
+        self.web = create_app(backend=self.backend, store=SessionDict())
         print("[tryon_gpu] ready", flush=True)
 
     @modal.asgi_app()

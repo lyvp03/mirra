@@ -78,6 +78,12 @@ stops it when the time is over; `off` stops it now and `status` says whether the
 Both stop the containers and keep the app deployed. `modal app stop mirra-wearact-live` undeploys
 it: the shop's webcam then fails until the next deploy, so keep that for an emergency.
 
+Modal may stop the container that opened a session and send the browser's WebSocket to a new one.
+So `POST /v1/sessions` also saves the session in the Modal Dict `mirra-wearact-sessions` (created on
+first use), and a container that gets a WebSocket for a session it does not know takes it from
+there (`src/tryon_gpu/handover.py`); at most one container does. Without the Dict, the session is
+served only by the container that opened it.
+
 ## Licence
 
 WearAct-480p's weights are CC BY-NC-ND 4.0: non-commercial use only. The WearAct code is used unmodified.

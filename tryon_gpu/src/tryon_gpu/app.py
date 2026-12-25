@@ -2,6 +2,8 @@
 
 ai-service, holding the service key, warms the GPU, opens a session and reads its used seconds; the
 browser streams JPEG frames over `WS /v1/stream?token=` and gets the dressed frames back as JPEG.
+With a session store (handover.py), the container that gets the WebSocket may be another one than
+the container that opened the session.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ from PIL import Image, UnidentifiedImageError
 from tryon_gpu import tokens
 from tryon_gpu.backends import StreamingTryOn, TryOnStream, create_backend
 from tryon_gpu.backends.base import CATEGORIES
+from tryon_gpu.handover import Handover, SessionStore, check
 from tryon_gpu.sessions import Busy, NotFound, Session, SessionManager, Unavailable
 from tryon_gpu.settings import Settings
 
@@ -53,6 +56,7 @@ CLOSE_UNAVAILABLE = 4409
 CLOSE_CODES = {"idle": CLOSE_IDLE, "frame_too_large": CLOSE_TOO_BIG, "error": CLOSE_ERROR}
 QUEUE_FRAMES = 16  # about 0.7 s of camera input; older frames are dropped first
 POLL_SECONDS = 0.25  # how often a waiting stream rechecks its limits
+STORE_SECONDS = 5.0  # longest wait on the session store; past it the session stays local
 
 
 def _error(code: int, error: str, message: str) -> HTTPException:
@@ -94,8 +98,14 @@ class _End:
 class StreamRun:
     """One WebSocket: a reader filling a short frame queue, a worker feeding it to the model."""
 
-    def __init__(self, ws: WebSocket, manager: SessionManager, session: Session,
-                 stream: TryOnStream, settings: Settings) -> None:
+    def __init__(
+        self,
+        ws: WebSocket,
+        manager: SessionManager,
+        session: Session,
+        stream: TryOnStream,
+        settings: Settings,
+    ) -> None:
         self._ws = ws
         self._manager = manager
         self._session = session
@@ -185,8 +195,14 @@ def _log_load_failure(task: asyncio.Task[None]) -> None:
 class TryOnService:
     """The state behind the routes: one backend, its sessions, the token secret."""
 
-    def __init__(self, settings: Settings, backend: StreamingTryOn,
-                 clock: Callable[[], float], wall: Callable[[], float]) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        backend: StreamingTryOn,
+        clock: Callable[[], float],
+        wall: Callable[[], float],
+        store: SessionStore | None = None,
+    ) -> None:
         key = settings.service_key.get_secret_value()
         if not key:
             raise RuntimeError("TRYON_GPU_SERVICE_KEY is empty; refusing to start")
@@ -196,6 +212,7 @@ class TryOnService:
         self._key = key.encode()
         self._secret = tokens.derive_secret(key)
         self._wall = wall
+        self._store = store  # None: sessions are served only by the container that opened them
         self._load_task: asyncio.Task[None] | None = None
 
     def key_ok(self, presented: str | None) -> bool:
@@ -227,12 +244,19 @@ class TryOnService:
         except (UnidentifiedImageError, OSError) as exc:
             raise _error(422, "INVALID_IMAGE", "garment is not a readable image") from exc
 
-    def open(self, category: str, max_seconds: int, garment: bytes) -> tuple[Session, str, int]:
+    async def open(
+        self, category: str, max_seconds: int, garment: bytes
+    ) -> tuple[Session, str, int]:
         try:
             session = self.manager.open(category, max_seconds, garment)
         except Busy as exc:
             raise _error(409, "BUSY", "the GPU is serving another session") from exc
         expires_at = int(self._wall()) + max_seconds + self.settings.token_grace_seconds
+        # Saved before the answer: Modal may send the WebSocket to another container.
+        record = Handover(
+            category=category, max_seconds=max_seconds, garment=garment, expires_at=expires_at
+        )
+        await self._save(session.id, record)
         return session, tokens.issue(self._secret, session.id, expires_at), expires_at
 
     def view(self, session_id: str, end_reason: str | None = None) -> dict[str, Any]:
@@ -245,14 +269,65 @@ class TryOnService:
             raise _error(404, "NOT_FOUND", "unknown session") from exc
         return _session_view(session, self.manager.now())
 
-    def connect(self, token: str) -> Session | int:
-        """The session the token opens, or the close code refusing it."""
+    async def end(self, session_id: str) -> dict[str, Any]:
+        """Ends the session; its store copy goes first, so no container can adopt it later."""
+        await self._take(session_id)
+        return self.view(session_id, end_reason="ended_by_service")
+
+    async def connect(self, token: str) -> Session | int:
+        """The session the token opens, or the close code refusing it.
+
+        A session this container does not know is adopted from the store when another container
+        opened it. One it knows has its store copy dropped, so no other container adopts it too.
+        """
         try:
-            return self.manager.connect(tokens.verify(self._secret, token, self._wall()))
+            session_id = tokens.verify(self._secret, token, self._wall())
         except tokens.InvalidToken:
             return CLOSE_BAD_TOKEN
-        except (NotFound, Unavailable):
+        try:
+            claimed: Session | int = self.manager.connect(session_id)
+        except NotFound:
+            return await self._adopt(session_id)
+        except Unavailable:
+            claimed = CLOSE_UNAVAILABLE
+        await self._take(session_id)
+        return claimed
+
+    async def _adopt(self, session_id: str) -> Session | int:
+        """Opens here, under its own id, a session another container opened and saved."""
+        record = await self._take(session_id)
+        if record is None or self._wall() >= record["expires_at"]:
             return CLOSE_UNAVAILABLE
+        try:
+            self.manager.open(
+                record["category"], record["max_seconds"], record["garment"], session_id=session_id
+            )
+        except Busy:
+            return CLOSE_UNAVAILABLE
+        log.info("session %s adopted from another container", session_id)
+        return self.manager.connect(session_id)
+
+    async def _save(self, session_id: str, record: Handover) -> None:
+        """Best effort: without the copy, only this container can serve the session."""
+        if self._store is None:
+            return
+        try:
+            async with asyncio.timeout(STORE_SECONDS):
+                await self._store.save(session_id, record)
+        except Exception:
+            log.warning("session %s: store save failed", session_id, exc_info=True)
+
+    async def _take(self, session_id: str) -> Handover | None:
+        """The store copy, removed; None when there is none or the store fails."""
+        if self._store is None:
+            return None
+        try:
+            async with asyncio.timeout(STORE_SECONDS):
+                record = await self._store.take(session_id)
+            return None if record is None else check(record)
+        except Exception:
+            log.warning("session %s: store take failed", session_id, exc_info=True)
+            return None
 
     async def serve(self, ws: WebSocket, session: Session) -> None:
         reason = "error"
@@ -277,8 +352,13 @@ class TryOnService:
                 reason = self.manager.end(session.id, reason).end_reason or reason
         if reason != "disconnected":
             with contextlib.suppress(Exception):
-                await ws.send_json({"type": "ended", "reason": reason,
-                                    "used_seconds": session.used_seconds(self.manager.now())})
+                await ws.send_json(
+                    {
+                        "type": "ended",
+                        "reason": reason,
+                        "used_seconds": session.used_seconds(self.manager.now()),
+                    }
+                )
                 await ws.close(CLOSE_CODES.get(reason, CLOSE_NORMAL))
 
 
@@ -289,8 +369,7 @@ def _service(request: Request) -> TryOnService:
 Service = Annotated[TryOnService, Depends(_service)]
 
 
-def _require_key(service: Service,
-                 x_service_key: Annotated[str | None, Header()] = None) -> None:
+def _require_key(service: Service, x_service_key: Annotated[str | None, Header()] = None) -> None:
     if not service.key_ok(x_service_key):
         raise _error(status.HTTP_401_UNAUTHORIZED, "UNAUTHORIZED", "invalid service key")
 
@@ -322,9 +401,13 @@ async def open_session(
     data = await garment.read(service.settings.max_garment_bytes + 1)
     service.validate(category, max_seconds, data)
     await service.ensure_loaded()
-    session, token, expires_at = service.open(category, max_seconds, data)
-    return {"id": session.id, "token": token, "expires_at": expires_at,
-            "ws_url": f"{_ws_base(request)}/v1/stream?token={token}"}
+    session, token, expires_at = await service.open(category, max_seconds, data)
+    return {
+        "id": session.id,
+        "token": token,
+        "expires_at": expires_at,
+        "ws_url": f"{_ws_base(request)}/v1/stream?token={token}",
+    }
 
 
 @authed.get("/v1/sessions/{session_id}")
@@ -334,14 +417,14 @@ async def get_session(session_id: str, service: Service) -> dict[str, Any]:
 
 @authed.post("/v1/sessions/{session_id}/end")
 async def end_session(session_id: str, service: Service) -> dict[str, Any]:
-    return service.view(session_id, end_reason="ended_by_service")
+    return await service.end(session_id)
 
 
 @router.websocket("/v1/stream")
 async def stream(ws: WebSocket, token: str = "") -> None:
     service: TryOnService = ws.app.state.service
     # Claim the session before the handshake completes, so nothing can end it in between.
-    claimed = service.connect(token)
+    claimed = await service.connect(token)
     await ws.accept()
     if isinstance(claimed, int):
         await ws.close(claimed)
@@ -349,11 +432,15 @@ async def stream(ws: WebSocket, token: str = "") -> None:
     await service.serve(ws, claimed)
 
 
-def create_app(settings: Settings | None = None, backend: StreamingTryOn | None = None,
-               clock: Callable[[], float] = time.monotonic,
-               wall: Callable[[], float] = time.time) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    backend: StreamingTryOn | None = None,
+    clock: Callable[[], float] = time.monotonic,
+    wall: Callable[[], float] = time.time,
+    store: SessionStore | None = None,
+) -> FastAPI:
     settings = settings or Settings()
-    service = TryOnService(settings, backend or create_backend(settings), clock, wall)
+    service = TryOnService(settings, backend or create_backend(settings), clock, wall, store)
     app = FastAPI(title="tryon_gpu", version="0.1.0")
     app.state.service = service
     app.include_router(router)
