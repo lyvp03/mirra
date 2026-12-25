@@ -56,6 +56,7 @@ The `wearact` backend needs a GPU that holds the bf16 model (H100 or L40S), the 
 
 ```sh
 modal secret create mirra-wearact TRYON_GPU_SERVICE_KEY=<key>   # once; = ai-service SELFHOST_TRYON_KEY
+modal run tryon_gpu/modal_app.py::cache_prompts                 # once, and after prompts.py changes
 modal deploy tryon_gpu/modal_app.py                              # app mirra-wearact-live, H100, 0..1
 python scripts/tryon_live_client.py stream --url https://<workspace>--mirra-wearact-live-wearactlive-serve.modal.run \
     --video clip.mp4 --garment garment.png --seconds 15 --fps 30 --out out/live
@@ -68,9 +69,14 @@ Frame rate depends on the decoder (`TRYON_GPU_DECODER`, read at `modal deploy`):
 - `wan`: WearAct's own decoder, slightly sharper; one H100 keeps up with 20 fps, not 24
   (`docs/evidence/webcam-modal-phase2.md`).
 
-ai-service's `SELFHOST_TRYON_FPS` must match (30 or 20). A cold start takes 76–160 s either way;
+ai-service's `SELFHOST_TRYON_FPS` must match (30 or 20). `cache_prompts` keeps the T5 embeddings of
+the prompts in the volume (`/data/cache/prompt-embeds.pt`), so a cold start does not build the 11 GB
+text encoder; without that file, or after a prompt changed, it does, and the log says so.
+
 `python scripts/webcam_gpu.py on --minutes 10` starts the GPU beforehand, says when it is ready and
-stops it when the time is over.
+stops it when the time is over; `off` stops it now and `status` says whether the app is deployed.
+Both stop the containers and keep the app deployed. `modal app stop mirra-wearact-live` undeploys
+it: the shop's webcam then fails until the next deploy, so keep that for an emergency.
 
 ## Licence
 

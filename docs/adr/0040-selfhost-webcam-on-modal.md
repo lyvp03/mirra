@@ -112,3 +112,34 @@ Only the H100 is real time. The owner's Modal workspace has the Starter plan's 3
   the first seconds and about 150 piled up on the way. `connectSelfhost` now skips camera frames while
   24 are still out (`SELFHOST_MAX_IN_FLIGHT`). With the fake backend behind a simulated slow start the worst 3 s
   went from 3.2 s to 1.8 s late, and the steady delay stayed the same; not yet repeated on the H100.
+
+## Implementation notes (the webcam answered 404, and a shorter cold start, 2026-12-25)
+
+- **The demo switch undeployed the app.** `scripts/webcam_gpu.py` stopped the GPU with `modal app stop`,
+  which permanently stops a deployed app. From its run on 2026-12-20 Modal answered 404 (`modal-http:
+  invalid function call`) to every warm-up and session, and every customer read "Chưa mở được webcam" after
+  Start; ai-service's warning for the failed warm-up went unseen. The switch now stops the app's containers
+  (`modal container stop --graceful`) and keeps the deployment, and `status` says whether the app is deployed.
+  Stopping a container drops a session that is streaming on it, so option D's window should end after the
+  demo, not during it.
+- **Prompt cache.** WearAct builds its 11 GB UMT5-XXL text encoder in fp32 on the CPU at every cold start, for
+  the five prompts the runtime ever encodes (four garment kinds and the warm-up's). `modal run
+  tryon_gpu/modal_app.py::cache_prompts` encodes them once with WearAct's own encoder on the H100 and keeps
+  them in the volume (`/data/cache/prompt-embeds.pt`); `load` hands the pipeline a stand-in through the
+  `text_encoder` argument it already takes (WearAct's files stay unmodified). Without the file, or after a
+  prompt changed, the real encoder loads as before, and the log says which path ran.
+- **Measured on the H100** (same client, clip and garment, from Vietnam):
+
+  | Path | Build the pipeline | Loaded and warmed | First request to ready |
+  | --- | --- | --- | --- |
+  | WearAct's T5 | 45 s | 67.9 s | 72 s, 77 s |
+  | Prompt cache | 1 s | 22.8 s | 28 s, 26 s |
+
+- **Streaming varies more between runs than between the two paths.** Second sessions ran at 19.6 to 32.5 fps
+  with 0.71 to 2.65 s median latency on either path; the best run (the cache, twice 32-36 fps at 0.71-0.73 s)
+  matches the TAE figures of 2026-12-20, and the try-on frames show the same garment edit. The first session
+  after a cold start is sometimes poor (11 fps and 6.5 s once; a dropped WebSocket once, on the T5 path),
+  which is still open.
+- With the GPU warm a customer sees the camera at once and the try-on about 3 s after Start (session 1.4 to
+  1.7 s, first frame 1.4 to 1.9 s); cold, about 30 s more. Keeping it warm costs about 4.3 USD an hour, so the
+  window of option D stays for the defence.
