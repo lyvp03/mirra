@@ -31,3 +31,7 @@ class Settings(BaseSettings):
     decoder: Literal["wan", "tae"] = "tae"
     taehv_dir: str = "/data/taehv"
     tae_checkpoint: str = "taew2_2.pth"
+    # The T5 embeddings of every prompt (backends/wearact.py, write_prompt_cache). When the file
+    # holds them all, the 11 GB text encoder is not loaded; empty, missing or short of a prompt,
+    # it is, as before.
+    prompt_cache: str = ""
