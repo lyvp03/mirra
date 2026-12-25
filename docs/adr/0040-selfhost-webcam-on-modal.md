@@ -151,3 +151,39 @@ Only the H100 is real time. The owner's Modal workspace has the Starter plan's 3
   socket opens (`applyConstraints`, same camera and size); a camera that cannot keep it stays as it was.
   Past 30 fps the limits are the webcam (most laptop cameras give 30 at most) and one H100 (31-32 fps at
   832×480, see Context).
+
+## Implementation notes (an unstable first test, a dark box and a WebSocket on the wrong container, 2026-12-25)
+
+A manual test on the local shop felt unstable ("sometimes slow, sometimes fast"), and its last session ended
+on a black box. Modal's logs, the `ai.webcam_sessions` rows and a probe that streams a clip through
+ai-service gave four separate causes.
+
+- **Cold starts.** With `scaledown_window=60`, any test more than a minute after the last one waits for a cold
+  container: `POST /v1/sessions` took 10.6-24 s cold against 0.3-0.6 s warm. This is the known cost of
+  `min_containers=0`; nothing changed here.
+- **A WebSocket on another container.** At 16:14:27 an idle container answered `POST /v1/sessions` in 353 ms
+  while Modal was stopping it; a new container booted at 16:14:35 and got the WebSocket, which it refused
+  (4409) because sessions lived only in the opener's memory. Now `POST /v1/sessions` saves what another
+  container needs (category, seconds, garment, token expiry; plain builtins) in the Modal Dict
+  `mirra-wearact-sessions` before it answers (`tryon_gpu/handover.py`). A container that gets a WebSocket for
+  a session it does not know takes the record with one `pop`, so at most one container adopts it, and serves
+  it under the same id, so ai-service's later `GET` and `/end` find it there. Connect and `/end` drop the
+  copy; every Dict call is capped at 5 s and best effort, and an unreachable Dict only brings back the old
+  behaviour. While two containers overlap, a `GET` that reaches the opener still sees its own view; that window
+  is seconds long.
+- **The page gave the socket 20 s.** A WebSocket routed to a booting container opens only after the cold
+  start, so the page's first-tick limit gave up on a session that would have worked and opened a second one.
+  For selfhost the page now waits up to `SELFHOST_CONNECT_MS` (120 s, inside the token's
+  `max_seconds + 120`) for the socket, then 20 s for the first frame. A connect that opens after its attempt
+  was given up is stopped and never paints or ticks over the retry.
+- **The black box was the ended phase.** Once a session ended the box hid both videos and showed its dark
+  background, which read as a dead camera. `finish()` now copies the frame on screen to a JPEG data URL
+  (never sent) and the box keeps it under the "ended" message.
+- **A skirt cannot appear on a seated shopper.** A desk crop of a clip (face and shoulders only) came back
+  unchanged with a skirt and dressed with a top; the full clip showed the skirt. The box now asks the shopper
+  to stand 1.5-2 m back when a garment is a `BOTTOM` or `ONE_PIECE` (core's `categories.slot`, passed from
+  `ShopFrame` through the try-on context; no hint when the categories could not be read).
+- **Still open:** at about 15:59:18 a container stopped mid-stream with no traceback in the app's logs; the
+  page charged the 8 s it had seen. Modal's dashboard is the next place to look if it happens again.
+- Checked after the deploy: a cold session through ai-service opened in 28.3 s, returned 237 frames with none
+  dark, was charged the 12 s the GPU reported, and left the Dict empty.
