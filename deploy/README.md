@@ -8,7 +8,7 @@ by the `images` job of `.github/workflows/ci.yml`. This folder holds everything 
 | `compose.prod.yml` | the production stack; only Caddy publishes ports (80, 443, 443/udp) |
 | `Caddyfile` | TLS for `DOMAIN` and `media.DOMAIN`, routes, headers, CSP |
 | `env/*.env.example` | every setting, secrets marked `[secret]`; the real files live on the server only |
-| `deploy.sh` | first deploy, later deploys, restore of a pre-deploy dump, MinIO users, status |
+| `deploy.sh` | first deploy, later deploys, demo bundle (ADR 0047), restore of a pre-deploy dump, MinIO users, status |
 | `smoke.sh` | read-only checks through Caddy (TLS, home, catalog, JWKS, ai, media, `/internal`) |
 
 Plan: `docs/plans/c11-release.md` sections 2-5. Rows of `docs/plans/owner-todo.md` are named
@@ -62,6 +62,18 @@ scp docker/postgres/init-backup.sh mirra@VPS:/srv/mirra/initdb/30-init-backup.sh
 scp ai_service/data/seed/mirra-data.zip mirra@VPS:/srv/mirra/seed/
 ```
 
+Thesis demo server only (ADR 0047): the photos, FAQ edits, support contacts and demo orders of the dev
+shop. Export the bundle from a checkout with the dev stack running, then copy it and its script:
+
+```sh
+uv run --project core_api python scripts/demo_bundle.py export ../mirra-export/ec2-demo
+scp scripts/demo_bundle.py mirra@VPS:/srv/mirra/deploy/
+scp -r ../mirra-export/ec2-demo mirra@VPS:/srv/mirra/seed/demo
+```
+
+`deploy.sh first` loads it when `/srv/mirra/seed/demo` is there; on a server that is already up,
+`./deploy.sh demo`. Leave the folder out for a shop that takes real orders.
+
 On the server: `chmod +x /srv/mirra/deploy/*.sh`.
 
 The bootstrap scripts run only when the `pg_data` volume is empty (first start of Postgres). They
@@ -111,7 +123,7 @@ cd /srv/mirra/deploy
 It runs, in order: pull; Postgres, Redis, MinIO, Jaeger; MinIO users (`minio_users.py`: core
 reads and writes `products`, ai reads and writes `tryon` and reads `products`); core and ai
 migrations; seed (catalog, settings, provinces); first Admin from `ADMIN_EMAIL` and
-`ADMIN_PASSWORD` (row 8); core, ai, web, Caddy in that order with health waits; ai reindex;
+`ADMIN_PASSWORD` (row 8); the demo bundle when `/srv/mirra/seed/demo` is there (ADR 0047); core, ai, web, Caddy in that order with health waits; ai reindex;
 `tryon.terms_version` (row 7b, `TRYON_TERMS_VERSION`, default `2026-12`; row 7 for the text);
 payOS `confirm-webhook` for `https://DOMAIN/api/v1/payments/payos/webhook` (row 1); `smoke.sh`.
 Running it again is safe: every step adds only what is missing.

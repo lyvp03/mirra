@@ -8,6 +8,10 @@
 #                               migrate ai, restart ai, restart web, smoke
 #   deploy.sh restore <dump>    stop the applications and restore a pre-deploy dump (rollback of
 #                               a migration that cannot be undone; then run deploy.sh <old sha>)
+#   deploy.sh demo [<dir>]      load the demo bundle (scripts/demo_bundle.py; default
+#                               $MIRRA_HOME/seed/demo): extra photos, FAQ edits, support contacts,
+#                               demo orders and reviews (ADR 0047); then rebuild the search index.
+#                               deploy.sh first does the same when that folder is there
 #   deploy.sh minio-users       (re)create the per-service MinIO users (scripts/minio_users.py)
 #   deploy.sh status            running tag and container states
 #   deploy.sh jaeger            address for an SSH tunnel to the Jaeger UI
@@ -25,6 +29,7 @@ AI_ENV="$MIRRA_HOME/env/ai.env"
 COMPOSE_FILE="$HERE/compose.prod.yml"
 BACKUP_DIR="$MIRRA_HOME/backups"
 STATE_DIR="$MIRRA_HOME/state"
+DEMO_DIR="$MIRRA_HOME/seed/demo"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-180}"
 KEEP_DUMPS=10
 export MIRRA_HOME
@@ -139,12 +144,19 @@ predeploy_dump() {
   echo "$file"  # the only line on stdout: the caller keeps it
 }
 
-minio_users() {
-  local script="" candidate
-  for candidate in "$HERE/minio_users.py" "$HERE/../scripts/minio_users.py"; do
-    [[ -f "$candidate" ]] && { script="$candidate"; break; }
+# A script of scripts/ that is piped to a container: next to deploy.sh on the server, or in the
+# checkout.
+find_script() {
+  local candidate
+  for candidate in "$HERE/$1" "$HERE/../scripts/$1"; do
+    [[ -f "$candidate" ]] && { echo "$candidate"; return; }
   done
-  [[ -n "$script" ]] || die "minio_users.py not found next to deploy.sh (copy scripts/minio_users.py)"
+  die "$1 not found next to deploy.sh (copy scripts/$1)"
+}
+
+minio_users() {
+  local script
+  script="$(find_script minio_users.py)"
   log "MinIO users (scripts/minio_users.py)"
   local name
   for name in MINIO_ROOT_USER MINIO_ROOT_PASSWORD MINIO_CORE_ACCESS_KEY MINIO_CORE_SECRET_KEY \
@@ -162,6 +174,43 @@ minio_users() {
 
 core_command() { dc run --rm --no-deps -T core-worker python -m core_api.workers "$@"; }
 ai_command() { dc run --rm --no-deps -T ai-worker python -m ai_service.workers "$@"; }
+
+# The demo bundle (ADR 0047), after the seed and before the search index is built. Every step adds
+# or changes only what differs, so it may run again.
+demo_data() {
+  local dir="$1" script user db key value
+  [[ -f "$dir/catalog.sql" && -d "$dir/objects" ]] \
+    || die "no demo bundle in $dir (scripts/demo_bundle.py export, then copy the folder)"
+  script="$(find_script demo_bundle.py)"
+  user="$(env_value POSTGRES_USER "$INFRA_ENV")"; user="${user:-postgres}"
+  db="$(env_value POSTGRES_DB "$INFRA_ENV")"; db="${db:-mirra}"
+
+  log "demo bundle: photos (core's MinIO user, bucket products)"
+  dc run --rm --no-deps -T -v "$dir:/demo:ro" core-worker python - upload /demo <"$script"
+
+  log "demo bundle: photo rows and FAQ edits"
+  dc exec -T postgres psql -v ON_ERROR_STOP=1 --single-transaction -q -U "$user" -d "$db" \
+    <"$dir/catalog.sql"
+
+  if [[ -s "$dir/settings.tsv" ]]; then
+    log "demo bundle: settings"
+    while IFS=$'\t' read -r key value; do
+      [[ -n "$key" ]] || continue
+      # </dev/null: the container must not read the rest of settings.tsv.
+      core_command set-setting "$key" "$value" </dev/null
+    done <"$dir/settings.tsv"
+  fi
+
+  log "demo orders and reviews (seed-demo --demo-shop)"
+  core_command seed-demo --demo-shop
+}
+
+cmd_demo() {
+  preflight
+  demo_data "$1"
+  log "search index (ai-worker reindex)"
+  ai_command reindex
+}
 
 start_applications() {
   log "core: migrate, then core-api and core-worker"
@@ -227,6 +276,12 @@ cmd_first() {
     core_command create-admin
   else
     echo "ADMIN_EMAIL is empty in core.env: no Admin created (run: deploy.sh first again later)"
+  fi
+
+  if [[ -d "$DEMO_DIR" ]]; then
+    demo_data "$DEMO_DIR"
+  else
+    echo "no $DEMO_DIR: a shop without the demo data (ADR 0047)"
   fi
 
   start_applications
@@ -309,10 +364,11 @@ cmd_jaeger() {
 
 case "${1:-}" in
   first) shift; cmd_first "$@" ;;
+  demo) [[ $# -le 2 ]] || die "usage: $0 demo [<dir>]"; cmd_demo "${2:-$DEMO_DIR}" ;;
   restore) [[ $# -eq 2 ]] || die "usage: $0 restore <dump file>"; cmd_restore "$2" ;;
   minio-users) preflight; minio_users ;;
   status) cmd_status ;;
   jaeger) cmd_jaeger ;;
-  "" | -h | --help) sed -n '2,19p' "$0" ;;
+  "" | -h | --help) sed -n '2,21p' "$0" ;;
   *) [[ $# -eq 1 ]] || die "usage: $0 <sha>"; cmd_deploy "$1" ;;
 esac
