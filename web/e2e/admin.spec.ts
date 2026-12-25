@@ -1,7 +1,6 @@
 // WADM-E1..E5: the back office in the browser (A01, A02, A05 and the refunds; plan C7) with the
 // core API mocked by e2e/core-mock.ts in the shapes of plan C7. Desktop only (B8): the mobile
-// project skips these. Written together with the screens and NOT RUN yet: the core routes of C7
-// were being built at the same time, and the production build was not started in that session.
+// project skips these.
 import { expect, test, type Page } from "@playwright/test";
 
 import vi from "../messages/vi.json";
@@ -105,7 +104,16 @@ test("WADM-E1: Staff confirm, ship and deliver an order from the list", async ({
   await page.goto("/admin/orders");
   await expect(page.getByRole("heading", { name: t.ordersList.title })).toBeVisible();
   const nav = page.getByRole("navigation", { name: t.nav });
-  await expect(nav.getByRole("link")).toHaveText([t.orders, t.customersNav, t.productsNav, t.inventory, t.ledger, t.faqsNav]);
+  await expect(nav.getByRole("link")).toHaveText([
+    t.orders,
+    t.assistantNav, // ADR 0042
+    t.supportNav, // ADR 0046
+    t.customersNav,
+    t.productsNav,
+    t.inventory,
+    t.ledger,
+    t.faqsNav,
+  ]);
   expect(await sidewaysOverflow(page)).toBe(0);
 
   const table = page.getByRole("table", { name: t.ordersList.table });

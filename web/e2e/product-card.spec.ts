@@ -1,6 +1,5 @@
 // WCAT-01 in the browser: the swatches and the hover bar of a product card, desktop and 390 px.
 // Pages rendered on the server read e2e/stub-core.mjs; the browser's own requests are mocked.
-// Not run yet: written while another agent was click-testing the running web.
 import { expect, test, type Page } from "@playwright/test";
 
 import vi from "../messages/vi.json";
@@ -37,7 +36,8 @@ const swatches = (page: Page) =>
 const sizes = (page: Page) =>
   card(page).getByRole("group", { name: of(vi.catalog.sizesOf, "Linh Lan Dress") });
 const bar = (page: Page) => sizes(page).locator("xpath=..");
-const photo = (page: Page) => card(page).locator("img");
+/** The photo in front: once the mouse has been on it, every photo of the colour is stacked there. */
+const photo = (page: Page) => card(page).locator("img.z-\\[1\\]");
 const link = (page: Page) => card(page).getByRole("link", { name: "Linh Lan Dress", exact: true });
 
 test("every card shows its colours; a swatch switches the photo and where the card leads", async ({
@@ -70,8 +70,13 @@ test("the hover bar adds a size to the bag and pages through the photos", async 
   isMobile,
 }) => {
   test.skip(isMobile, "a pointer that hovers");
+  // While the mouse is on the photo the photos take turns: the page's clock is held, so that only
+  // an arrow changes the one in front.
+  await page.clock.install();
   await page.goto("/products?category=dam-vay-lien");
   await expect(bar(page)).toHaveCSS("opacity", "0");
+  await expect(photo(page)).toHaveAttribute("src", /linh-lan-dress\/0-0/);
+  await page.clock.pauseAt(Date.now() + 10_000);
 
   await card(page).hover();
 
@@ -86,10 +91,13 @@ test("the hover bar adds a size to the bag and pages through the photos", async 
   expect(barBox!.y + barBox!.height).toBeLessThanOrEqual(photoBox!.y + photoBox!.height + 1);
   expect(barBox!.y + barBox!.height).toBeLessThanOrEqual(nameBox!.y);
 
-  await card(page).getByRole("button", { name: vi.catalog.nextPhoto }).click();
+  // The next photo comes by itself as soon as it has loaded; the arrows lead on from there.
   await expect(photo(page)).toHaveAttribute("src", /linh-lan-dress\/0-1/);
-  await card(page).getByRole("button", { name: vi.catalog.previousPhoto }).click();
+  await card(page).getByRole("button", { name: vi.catalog.nextPhoto }).click();
   await expect(photo(page)).toHaveAttribute("src", /linh-lan-dress\/0-0/);
+  await card(page).getByRole("button", { name: vi.catalog.previousPhoto }).click();
+  await expect(photo(page)).toHaveAttribute("src", /linh-lan-dress\/0-1/);
+  await page.clock.resume();
 
   await sizes(page).getByRole("button", { name: "M", exact: true }).click();
 
