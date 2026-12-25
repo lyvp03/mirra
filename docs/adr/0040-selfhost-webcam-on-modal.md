@@ -216,5 +216,10 @@ kept the sleeves the shopper was wearing. The same happened on the H100 with rec
   (the best detail, all six sets on the one clip tried, but it changes B6 4-3; the next thing to try if details matter).
   A first chunk dressed in two passes (as reliable, first frame after 1.1 s, needs our own copy of WearAct's session
   loop). Every chunk in two passes (about half the speed, and wrong for a shopper close to the camera).
-- **Not measured yet.** The words "mini", "midi" and "maxi skirt" ("skirt" alone drew short skirts too long), the
-  bare-shouldered kind and "short-sleeved top" ("short-sleeved T-shirt" was measured). The clips were 1 to 7 s long.
+- **Deployed the same evening.** `cache_prompts` took 59 s and the next cold start 29.6 s (28.3 s before), so the
+  larger cache does not show. Six sets went through the shop's API, chosen to cover the words the offline runs had
+  not ("mini", "midi" and "maxi skirt", the bare-shouldered kind, "short-sleeved top"): all six showed both garments
+  from the first frame, and short skirts no longer came out long. Small details still differ: thin straps came out wide
+  on one top, and one set kept a trace around the neck.
+- **Still open.** The clips were 1 to 7 s long. Nobody has judged a set for a whole 20 s session in front of a real
+  camera yet.

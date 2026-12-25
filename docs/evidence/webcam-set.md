@@ -47,12 +47,28 @@ Loại đồ được đọc từ tên tiếng Việt và câu đầu của mô 
 quần/váy của shop đều ra đúng loại, đã so với ảnh từng món. Món nào không đọc ra loại thì vẫn mở phiên với câu lệnh cũ và
 ghi một cảnh báo.
 
+## Chạy thật qua shop (cùng ngày, sau khi đưa lên Modal lúc 19:56)
+
+6 phiên đi đúng đường của trang shop: đăng nhập, `POST /webcam/sessions`, gửi 2 giây video qua WebSocket. Ngoài bộ của
+lỗi này, các bộ còn lại được chọn để thử những từ chưa đo ở trên.
+
+| Bộ | Áo, quần/váy trong câu lệnh | Kết quả |
+|---|---|---|
+| Bella Top + Sunny Shorts | trễ vai, quần short | Đủ hai món từ khung đầu |
+| Luna Top + Millie Skirt | hở vai, váy mini | Đủ hai món; dây áo to bản hơn ảnh |
+| Clementine Top + Joan Skirt | hở vai, váy midi | Đủ hai món |
+| Mimi Tee + Stella Skirt | tay ngắn, váy maxi | Đủ hai món |
+| Penny Top + Penny Skirt | sát nách, váy mini | Đủ hai món, váy không còn bị dài; quanh cổ có một vệt như vòng cổ |
+| Rosie Top + Aurelia Pants | hở vai, quần dài | Đủ hai món |
+
+Khởi động nguội 29,6 giây (lần đo trước 28,3), mở phiên khi máy nóng 1,0 đến 1,4 giây, khung đầu 1,6 đến 1,9 giây sau
+khi nối, 21 đến 36 khung/giây. Ảnh: `7_chay_that_qua_shop.jpg` cùng thư mục.
+
 ## Chưa đo
 
-- Lượt chạy ngắn, trên video có sẵn, chưa phải webcam của người dùng qua trang shop.
-- Các từ chưa chạy trên GPU: "mini / midi / maxi skirt" (mới đo "skirt", cho váy ngắn hơi dài hơn ảnh), áo hở vai (hai
-  dây, cúp ngực, lệch vai) và "short-sleeved top" (mới đo "short-sleeved T-shirt").
+Một phiên đủ 20 giây trước webcam thật, trên trang shop. Đoạn dài nhất đã chấm với câu lệnh mới là 7 giây.
 
 ## Chi phí
 
-0,90 USD tiền GPU cho cả ba đợt, trừ vào credit miễn phí của Modal; hóa đơn tháng 12 vẫn là 0,00 USD.
+0,90 USD tiền GPU cho ba đợt thử và khoảng 0,27 USD để mã hóa câu lệnh rồi chạy thật, trừ vào credit miễn phí của
+Modal; hóa đơn tháng 12 vẫn là 0,00 USD.
