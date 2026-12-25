@@ -2,9 +2,14 @@
 import type { ReactNode } from "react";
 
 import { DEFAULT_TRYON_SETTINGS, type TryOnSettings } from "@/lib/catalog/settings";
-import { TryOnProvider } from "@/lib/tryon/context";
+import { TryOnProvider, type CategorySlots } from "@/lib/tryon/context";
 
-import { productBySlug } from "./catalog";
+import { CATEGORIES, productBySlug } from "./catalog";
+
+/** The slots of the test catalog's categories, as the shop frame hands them to the box. */
+export const SLOTS: CategorySlots = Object.fromEntries(
+  CATEGORIES.map((category) => [category.slug, category.slot]),
+);
 import { CUSTOMER, json, problem, signedInRoutes, type Call } from "./core";
 
 export const VERIFIED = { ...CUSTOMER, email_verified: true };
@@ -100,11 +105,16 @@ export { problem };
 /** The shop's try-on box around `ui`, with the settings of B5 7-2 unless told otherwise. */
 export function withTryOn(
   ui: ReactNode,
-  { enabled = true, settings = {} }: { enabled?: boolean; settings?: Partial<TryOnSettings> } = {},
+  {
+    enabled = true,
+    settings = {},
+    slots = SLOTS,
+  }: { enabled?: boolean; settings?: Partial<TryOnSettings>; slots?: CategorySlots } = {},
 ) {
   return (
     <TryOnProvider
       settings={{ tryOnEnabled: enabled, tryOn: { ...DEFAULT_TRYON_SETTINGS, ...settings } }}
+      slots={slots}
     >
       {ui}
     </TryOnProvider>

@@ -18,7 +18,7 @@ import { ApiError, errorMessage } from "@/lib/api";
 import { useSession } from "@/lib/auth/context";
 import { useTryOnApi } from "@/lib/tryon/api";
 import { cameraProblem, openCamera } from "@/lib/tryon/camera";
-import type { TryOnItem } from "@/lib/tryon/context";
+import { useTryOn, type TryOnItem } from "@/lib/tryon/context";
 import {
   canonicalVariant,
   tryOnKey,
@@ -69,6 +69,8 @@ export const firstTickMs = (provider: string) =>
     : provider === "selfhost"
       ? SELFHOST_FIRST_TICK_MS
       : FIRST_TICK_MS;
+/** Categories worn below the waist, or down to it: the camera must see the legs (`slot`). */
+const FULL_BODY = new Set(["BOTTOM", "ONE_PIECE"]);
 /** The page's own cut-off after `max_seconds`, should the provider not stop. */
 export const WALL_GRACE_MS = 5_000;
 
@@ -116,6 +118,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   const client = useQueryClient();
   const { user } = useSession();
   const requireConsent = useRequireConsent();
+  const slots = useTryOn()?.slots;
   const { pending, error, garments, refetch } = useGarments(items);
   const availability = useWebcamAvailability();
   // The provider's client is fetched while the customer still reads the box.
@@ -237,6 +240,9 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   // loading its model for about half a minute (ADR 0040).
   const slowStart = today?.provider === "ikawn" || today?.provider === "selfhost";
   const coldStart = today?.provider === "selfhost";
+  const fullBody = garments.some((garment) =>
+    FULL_BODY.has(slots?.[garment.product.category] ?? ""),
+  );
 
   async function start() {
     if (untriable) return;
@@ -509,6 +515,10 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
             <h3 className="font-medium">{t("howTitle")}</h3>
             <p className="text-muted">{t("how", { seconds: seconds ?? 20 })}</p>
           </section>
+          {fullBody && (live || phase.name === "intro" || phase.name === "camera") ? (
+            // Seated at a laptop the camera sees a face and shoulders: a skirt has nowhere to go.
+            <p className="bg-info-soft px-4 py-3 text-small text-info">{t("standBack")}</p>
+          ) : null}
 
           {phase.name === "intro" || phase.name === "camera" ? (
             <>

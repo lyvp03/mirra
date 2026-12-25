@@ -2156,6 +2156,7 @@
       "how": "Mirra turns on your browser camera and shows the product on you in real time for {seconds} seconds. Mirra does not record video; a frame is saved only when you capture it.",
       "permission": "Mirra needs permission to use your browser camera. A session lasts up to {seconds} seconds and ends by itself.",
       "start": "Turn on camera and start",
+      "standBack": "This garment needs the camera to see your lower body. Stand about 1.5–2 m from the camera so it sees all of you; sitting close to the screen it sees only your face and shoulders, so the garment cannot show.",
       "noBudget": "Webcam try-on is resting: the shared limit has been reached. You can still try on with a photo.",
       "denied": "Mirra may not use your camera. Allow the camera in your browser, or try on with a photo.",
       "noCamera": "The browser could not open a camera: none is connected, it was just disconnected, or another program is using it. Check the camera and try again; today's session has not been used.",

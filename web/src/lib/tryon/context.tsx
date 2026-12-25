@@ -14,6 +14,7 @@ import {
 } from "react";
 
 import { useSession } from "@/lib/auth/context";
+import type { Category } from "@/lib/catalog/schemas";
 import {
   DEFAULT_TRYON_SETTINGS,
   type ShopSettings,
@@ -22,6 +23,9 @@ import {
 
 /** One garment: a product, and the colour (or the very variant) to open on. */
 export type TryOnItem = { slug: string; color?: string | null; variantId?: string | null };
+
+/** The part of the body each category dresses, by category slug (core's `categories.slot`). */
+export type CategorySlots = Record<string, Category["slot"]>;
 
 export type TryOnMode = "photo" | "webcam";
 
@@ -35,6 +39,8 @@ type TryOnContextValue = {
   /** `tryon.enabled` (B5 7-2). */
   enabled: boolean;
   settings: TryOnSettings;
+  /** Empty when the shop could not read its categories: nothing is then known about a garment. */
+  slots: CategorySlots;
   open(request: TryOnRequest): void;
   /**
    * The photo try-on stopped after `AI_BUDGET_EXCEEDED` or `FEATURE_DISABLED` (ADR 0029 D9):
@@ -51,11 +57,15 @@ const TryOnDialog = lazy(() =>
   import("@/components/tryon/tryon-dialog").then((module) => ({ default: module.TryOnDialog })),
 );
 
+const NO_SLOTS: CategorySlots = {};
+
 export function TryOnProvider({
   settings,
+  slots = NO_SLOTS,
   children,
 }: {
   settings?: Pick<ShopSettings, "tryOnEnabled" | "tryOn">;
+  slots?: CategorySlots;
   children: ReactNode;
 }) {
   const [request, setRequest] = useState<TryOnRequest | null>(null);
@@ -67,8 +77,8 @@ export function TryOnProvider({
   }, []);
   const pause = useCallback(() => setPaused(true), []);
   const value = useMemo(
-    () => ({ enabled, settings: tryOn, open, paused, pause }),
-    [enabled, tryOn, open, paused, pause],
+    () => ({ enabled, settings: tryOn, slots, open, paused, pause }),
+    [enabled, tryOn, slots, open, paused, pause],
   );
   return (
     <TryOnContext value={value}>

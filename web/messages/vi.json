@@ -2156,6 +2156,7 @@
       "how": "Mirra bật camera trình duyệt và chiếu thử sản phẩm lên người bạn theo thời gian thực trong {seconds} giây. Mirra không ghi lại video; bạn chỉ lưu nếu tự bấm chụp khung hình.",
       "permission": "Mirra cần quyền dùng camera của trình duyệt. Phiên kéo dài tối đa {seconds} giây và kết thúc tự động.",
       "start": "Bật camera & bắt đầu",
+      "standBack": "Món này cần camera thấy phần thân dưới. Bạn đứng lùi cách camera khoảng 1,5–2 m cho camera thấy cả người; ngồi sát màn hình thì camera chỉ thấy mặt và vai nên chưa hiện được món đồ.",
       "noBudget": "Thử qua webcam tạm nghỉ do đã đạt giới hạn chung. Bạn vẫn thử đồ bằng ảnh được.",
       "denied": "Mirra chưa được dùng camera. Bạn cho phép camera trong trình duyệt, hoặc thử đồ bằng ảnh.",
       "noCamera": "Trình duyệt không mở được camera nào: camera chưa cắm, vừa bị ngắt, hoặc ứng dụng khác đang dùng. Bạn kiểm tra camera rồi thử lại; lượt thử hôm nay chưa bị tính.",

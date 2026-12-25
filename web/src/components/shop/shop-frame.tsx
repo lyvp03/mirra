@@ -25,9 +25,11 @@ export function ShopFrame({
   settings?: ShopSettings;
   children: ReactNode;
 }) {
+  // The webcam box asks a shopper to stand back for a garment worn below the waist.
+  const slots = Object.fromEntries(categories.map((category) => [category.slug, category.slot]));
   return (
     // The try-on box opens over any shop page: the product page, the chat cards, S23 (C10).
-    <TryOnProvider settings={settings}>
+    <TryOnProvider settings={settings} slots={slots}>
       <div className="flex min-h-dvh flex-col">
         <BesideChat>
           <PromoBar settings={settings} />

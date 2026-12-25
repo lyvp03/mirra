@@ -162,7 +162,7 @@ const session = () => ({
 const OPEN = route("POST", "/webcam/sessions");
 const END = route("POST", `/webcam/sessions/${SESSION_ID}/end`);
 
-function show(change: Parameters<typeof tryOnRoutes>[0] = {}) {
+function show(change: Parameters<typeof tryOnRoutes>[0] = {}, slug = "linh-lan-dress") {
   const core = fakeCore(
     tryOnRoutes({
       [OPEN]: () => {
@@ -174,7 +174,7 @@ function show(change: Parameters<typeof tryOnRoutes>[0] = {}) {
     }),
   );
   renderApp(
-    withTryOn(<ProductView product={productBySlug("linh-lan-dress")} breadcrumb={null} freeRules={[]} />),
+    withTryOn(<ProductView product={productBySlug(slug)} breadcrumb={null} freeRules={[]} />),
     core,
   );
   return core;
@@ -347,6 +347,32 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
       context.mockRestore();
       encode.mockRestore();
     }
+  });
+
+  it.each([
+    ["a dress", "linh-lan-dress", true],
+    ["a skirt", "mai-pleated-skirt", true],
+    ["a blouse", "suong-blouse", false],
+  ])("asks the shopper to stand back for %s only when the legs must be seen", async (_, slug, back) => {
+    show({}, slug);
+    const box = await openWebcam();
+    await box.findByRole("button", { name: t.start });
+    if (back) expect(box.getByText(t.standBack)).toBeInTheDocument();
+    else expect(box.queryByText(t.standBack)).not.toBeInTheDocument();
+  });
+
+  it("says nothing about standing back when the shop could not read its categories", async () => {
+    const core = fakeCore(tryOnRoutes({}));
+    renderApp(
+      withTryOn(
+        <ProductView product={productBySlug("mai-pleated-skirt")} breadcrumb={null} freeRules={[]} />,
+        { slots: {} },
+      ),
+      core,
+    );
+    const box = await openWebcam();
+    await box.findByRole("button", { name: t.start });
+    expect(box.queryByText(t.standBack)).not.toBeInTheDocument();
   });
 
   it("ends a failed connect with 0 seconds and tries once more", async () => {
