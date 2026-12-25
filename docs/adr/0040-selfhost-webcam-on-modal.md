@@ -145,3 +145,9 @@ Only the H100 is real time. The owner's Modal workspace has the Starter plan's 3
   window of option D stays for the defence.
 - **The box names no duration any more.** It said "tới ba phút" for the 160 s start of 2026-12-20; now it says
   only "vui lòng đợi", and its progress bar runs 60 s instead of 180 s.
+- **The camera gave 24 of the 30 frames a second.** `CAMERA` (`lib/tryon/camera.ts`) opens the webcam at
+  24 fps at most, a limit from the iKawn provider, so at the selfhost rate of 30 every fifth frame sent
+  repeated the one before it. `connectSelfhost` now asks the camera track for the session's rate while the
+  socket opens (`applyConstraints`, same camera and size); a camera that cannot keep it stays as it was.
+  Past 30 fps the limits are the webcam (most laptop cameras give 30 at most) and one H100 (31-32 fps at
+  832×480, see Context).

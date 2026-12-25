@@ -69,8 +69,22 @@ function handlers() {
   };
 }
 
-async function connect(on = handlers(), session = SESSION) {
-  const pending = connectSelfhost(session, camera, on, {
+/** A camera whose one video track records the constraints asked of it. */
+function cameraWith(applyConstraints: (wish: MediaTrackConstraints) => Promise<void>) {
+  const track = {
+    // As camera.ts opened it, on the device's second camera.
+    getConstraints: () => ({
+      deviceId: { exact: "cam-2" },
+      width: { ideal: 1280 },
+      frameRate: { ideal: 24, max: 24 },
+    }),
+    applyConstraints: vi.fn(applyConstraints),
+  };
+  return { stream: { getVideoTracks: () => [track] } as unknown as MediaStream, track };
+}
+
+async function connect(on = handlers(), session = SESSION, stream = camera) {
+  const pending = connectSelfhost(session, stream, on, {
     socket: (url) => {
       const socket = new FakeSocket(url);
       sockets.push(socket);
@@ -108,6 +122,30 @@ afterEach(() => {
 });
 
 describe("the self-hosted WearAct connector (ADR 0040)", () => {
+  it("asks the camera for the session's rate, on the same camera and size", async () => {
+    const { stream, track } = cameraWith(async () => {});
+
+    await connect(handlers(), { ...SESSION, fps: 30 }, stream);
+
+    // Opened at 24 fps, the camera would repeat every fifth of the 30 frames sent a second.
+    expect(track.applyConstraints).toHaveBeenCalledWith({
+      deviceId: { exact: "cam-2" },
+      width: { ideal: 1280 },
+      frameRate: { ideal: 30, max: 30 },
+    });
+  });
+
+  it("streams on when the camera cannot change its rate", async () => {
+    const { stream } = cameraWith(async () => {
+      throw new DOMException("frameRate", "OverconstrainedError");
+    });
+
+    const { socket } = await connect(handlers(), SESSION, stream);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(socket.sent).toHaveLength(20);
+  });
+
   it("opens the session's socket and sends camera frames at the session's rate", async () => {
     const { socket } = await connect();
     expect(socket.url).toBe(SESSION.ws_url);

@@ -39,6 +39,19 @@ export type SelfhostDeps = {
   screen?: (width: number, height: number, fps: number) => FrameScreen;
 };
 
+/**
+ * Asks the camera for the rate frames are sent at. The page opens it at 24 fps (`CAMERA`, for the
+ * providers before this one), so at 30 every fifth frame sent would repeat the one before it. A
+ * wish: a camera that cannot keep it stays as it is.
+ */
+export function matchCameraRate(camera: MediaStream, fps: number): Promise<void> {
+  const track = camera.getVideoTracks?.()[0];
+  if (!track) return Promise.resolve();
+  return track
+    .applyConstraints({ ...track.getConstraints(), frameRate: { ideal: fps, max: fps } })
+    .catch(() => {});
+}
+
 export async function connectSelfhost(
   session: ProviderSession,
   camera: MediaStream,
@@ -53,6 +66,8 @@ export async function connectSelfhost(
   const width = session.width ?? SELFHOST_DEFAULTS.width;
   const height = session.height ?? SELFHOST_DEFAULTS.height;
   const fps = session.fps ?? SELFHOST_DEFAULTS.fps;
+  // While the socket opens; the first frames go out at whichever rate the camera has by then.
+  void matchCameraRate(camera, fps);
 
   const ws = socket(session.ws_url);
   ws.binaryType = "blob";
