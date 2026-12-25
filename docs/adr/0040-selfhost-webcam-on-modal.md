@@ -143,3 +143,5 @@ Only the H100 is real time. The owner's Modal workspace has the Starter plan's 3
 - With the GPU warm a customer sees the camera at once and the try-on about 3 s after Start (session 1.4 to
   1.7 s, first frame 1.4 to 1.9 s); cold, about 30 s more. Keeping it warm costs about 4.3 USD an hour, so the
   window of option D stays for the defence.
+- **The box names no duration any more.** It said "tới ba phút" for the 160 s start of 2026-12-20; now it says
+  only "vui lòng đợi", and its progress bar runs 60 s instead of 180 s.

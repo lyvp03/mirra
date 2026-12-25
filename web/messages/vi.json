@@ -2147,7 +2147,7 @@
       "remaining": "Đang chiếu · còn {time}",
       "connecting": "Đang kết nối…",
       "warmingUp": "Đang chuẩn bị hình thử đồ, thường mất 15–20 giây. Thời gian chờ không tính vào phiên của bạn.",
-      "warmingUpGpu": "Đang khởi động máy thử đồ. Nếu máy đang nghỉ, việc này có thể mất tới ba phút. Thời gian chờ không tính vào phiên của bạn.",
+      "warmingUpGpu": "Đang khởi động máy thử đồ, vui lòng đợi. Thời gian chờ không tính vào phiên của bạn.",
       "snapshot": "Chụp khung hình",
       "end": "Kết thúc phiên",
       "saved": "Đã lưu {count} khung hình vào lịch sử.",
