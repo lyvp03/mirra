@@ -223,3 +223,24 @@ kept the sleeves the shopper was wearing. The same happened on the H100 with rec
   on one top, and one set kept a trace around the neck.
 - **Still open.** The clips were 1 to 7 s long. Nobody has judged a set for a whole 20 s session in front of a real
   camera yet.
+
+## Implementation notes (customers see themselves as in a mirror, 2026-12-25)
+
+The box showed the picture as the camera sees it, so a customer who leaned to one side saw themselves lean to the
+other. A camera that faces the customer is now mirrored, for `selfhost` only (owner's choice): iKawn and Decart keep both
+the preview and the try-on the way round the camera sees.
+
+- **The frames are mirrored before they are sent.** `canvasGrabber` already drew each camera frame on a canvas, so this
+  is one transform on that canvas and no extra step. The GPU draws the garment on the mirrored picture, and the garment
+  keeps the sides and the print of its product photo.
+- **Why not on the page alone.** Turning the finished picture around with CSS would turn the garment around too. Of the
+  shop's garments 4 carry a print or an embroidered logo and 10 have two different sides (one shoulder, a slanted hem).
+  The snapshot and the still are copied from the stream, so they would also come out the other way round from the screen.
+  Decart's SDK does the same as we do (its `mirror` option flips the input stream).
+- **The preview** of the camera has no garment on it, so the page turns it around with CSS.
+- **Which cameras.** Every camera except one that reports `facingMode: "environment"`: a phone's rear camera, which opens
+  only when the front one shows nothing. Laptop webcams often report no direction and count as facing the customer.
+- **Checked** in Chrome with a fake camera that sees red on its left and blue on its right and a stand-in for the GPU that
+  returns the frames it gets (`web/e2e/tryon-webcam.spec.ts`, desktop and 390 px): the preview, the try-on and the still
+  show blue on the left. The same test failed on the code before the change. No mirrored person has gone through the H100
+  yet.
