@@ -40,6 +40,7 @@ from tryon_gpu import tokens
 from tryon_gpu.backends import StreamingTryOn, TryOnStream, create_backend
 from tryon_gpu.backends.base import CATEGORIES
 from tryon_gpu.handover import Handover, SessionStore, check
+from tryon_gpu.prompts import PROMPTS, set_category
 from tryon_gpu.sessions import Busy, NotFound, Session, SessionManager, Unavailable
 from tryon_gpu.settings import Settings
 
@@ -80,6 +81,18 @@ def _ws_base(request: Request) -> str:
     scheme = "wss" if proto in ("https", "wss") else "ws"
     host = request.headers.get("x-forwarded-host", request.headers.get("host", request.url.netloc))
     return f"{scheme}://{host}"
+
+
+def _named(category: str, top: str, bottom: str) -> str:
+    """The category whose prompt names the two garments of a set; `category` itself when there
+    is no such prompt, so a caller with newer names still gets its session."""
+    if category != "set" or not (top and bottom):
+        return category
+    named = set_category(top, bottom)
+    if named not in PROMPTS:
+        log.warning("no prompt names a set of %r and %r", top, bottom)
+        return category
+    return named
 
 
 def _decode_garment(data: bytes) -> Image.Image:
@@ -397,11 +410,15 @@ async def open_session(
     garment: Annotated[UploadFile, File()],
     category: Annotated[str, Form()],
     max_seconds: Annotated[int, Form()],
+    top: Annotated[str, Form()] = "",
+    bottom: Annotated[str, Form()] = "",
 ) -> dict[str, Any]:
     data = await garment.read(service.settings.max_garment_bytes + 1)
     service.validate(category, max_seconds, data)
     await service.ensure_loaded()
-    session, token, expires_at = await service.open(category, max_seconds, data)
+    session, token, expires_at = await service.open(
+        _named(category, top, bottom), max_seconds, data
+    )
     return {
         "id": session.id,
         "token": token,

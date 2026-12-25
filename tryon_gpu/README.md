@@ -15,6 +15,12 @@ caller with the service key; the browser only ever holds a per-session token.
 | `POST /v1/sessions/{id}/end` | `X-Service-Key` | the same; idempotent |
 | `WS /v1/stream?token=…` | the token | binary JPEG frames both ways |
 
+For a `set` the caller also sends `top` and `bottom`, the names of its two garments as in
+`src/tryon_gpu/prompts.py` (`TOPS`, `BOTTOMS`; for example `off-the-shoulder top` and `shorts`). The session
+then uses the prompt that names both, and `category` in the answers reads `set: off-the-shoulder top + shorts`.
+Without them, or with a name the server does not know, it uses the general `set` prompt, which often
+dresses the person in only one of the two garments (ADR 0040, notes of 2026-12-25).
+
 On the WebSocket the browser sends camera frames as binary JPEG (832×480) and may send the text
 `{"type":"end"}`. The server answers dressed frames as binary JPEG, in chunks (5 frames, then 8), and at the
 end a text `{"type":"ended","reason":…,"used_seconds":…}` before closing.

@@ -46,7 +46,7 @@ class Env:
 
     def open(self, category: str = "tops", max_seconds: int = 10, **kwargs: object):
         files = {"garment": ("g.jpg", jpeg(RED, (32, 32)), "image/jpeg")}
-        data = {"category": category, "max_seconds": str(max_seconds)}
+        data = {"category": category, "max_seconds": str(max_seconds), **kwargs.get("names", {})}
         return self.client.post("/v1/sessions", files=files, data=data,
                                 headers=kwargs.get("headers", AUTH))
 
@@ -124,6 +124,30 @@ def test_open_session(env: Env) -> None:
         "id": body["id"], "category": "tops", "max_seconds": 10, "used_seconds": 0,
         "connected": False, "ended": False, "end_reason": None,
     }
+
+
+NAMES = {"top": "off-the-shoulder top", "bottom": "shorts"}
+
+
+def test_a_set_gets_the_prompt_that_names_its_garments(env: Env) -> None:
+    body = env.opened(category="set", names=NAMES)
+    assert env.session(body["id"])["category"] == "set: off-the-shoulder top + shorts"
+
+
+@pytest.mark.parametrize(
+    ("category", "names"),
+    [
+        ("set", {}),  # an ai-service from before the names
+        ("set", {"top": "off-the-shoulder top"}),  # the shop's text told only one of the two
+        ("set", {"top": "cape", "bottom": "shorts"}),  # a newer ai-service than this server
+        ("tops", NAMES),
+    ],
+)
+def test_without_a_prompt_for_the_names_the_general_one_serves(
+    env: Env, category: str, names: dict
+) -> None:
+    body = env.opened(category=category, names=names)
+    assert env.session(body["id"])["category"] == category
 
 
 def test_ws_url_behind_https_proxy(env: Env) -> None:

@@ -19,7 +19,7 @@ from pydantic import SecretStr
 from starlette.websockets import WebSocketDisconnect
 
 from tryon_gpu.app import create_app
-from tryon_gpu.backends.fake import FakeTryOn
+from tryon_gpu.backends.fake import FakeStream, FakeTryOn
 from tryon_gpu.handover import Handover, MemoryStore, SessionStore, check
 from tryon_gpu.sessions import Busy, SessionManager
 from tryon_gpu.settings import Settings
@@ -46,20 +46,32 @@ def jpeg(colour: tuple[int, int, int] = (40, 120, 200), size: tuple[int, int] = 
 GARMENT = jpeg(RED, (32, 32))
 
 
+class RecordingTryOn(FakeTryOn):
+    """Keeps the category, and so the prompt, of every stream it opened."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.categories: list[str] = []
+
+    def open(self, garment: Image.Image, category: str) -> FakeStream:
+        self.categories.append(category)
+        return super().open(garment, category)
+
+
 class Container:
     """One tryon_gpu container: its own app, clocks and fake model; the store may be shared."""
 
     def __init__(self, store: SessionStore | None) -> None:
         self.clock = Clock(1000.0)
         self.wall = Clock(1_800_000_000.0)
-        self.backend = FakeTryOn()
+        self.backend = RecordingTryOn()
         settings = Settings(service_key=SecretStr(KEY))
         self.app = create_app(settings, self.backend, clock=self.clock, wall=self.wall, store=store)
         self.client = TestClient(self.app)
 
-    def opened(self, max_seconds: int = 10) -> dict[str, Any]:
+    def opened(self, max_seconds: int = 10, **fields: str) -> dict[str, Any]:
         files = {"garment": ("g.jpg", GARMENT, "image/jpeg")}
-        data = {"category": "tops", "max_seconds": str(max_seconds)}
+        data = {"category": "tops", "max_seconds": str(max_seconds), **fields}
         response = self.client.post("/v1/sessions", files=files, data=data, headers=AUTH)
         assert response.status_code == 201, response.text
         return response.json()
@@ -143,6 +155,15 @@ def test_websocket_on_another_container_is_served_there(
     assert b.backend.streams[0].closed
     assert a.backend.streams == []
     assert taken(store, body["id"]) is None
+
+
+def test_an_adopted_set_keeps_the_names_of_its_garments(a: Container, b: Container) -> None:
+    body = a.opened(category="set", top="halter-neck top", bottom="long trousers")
+    with b.client.websocket_connect(ws_path(body)) as ws:
+        ws.send_bytes(jpeg())
+        ws.send_text('{"type": "end"}')
+        assert ws.receive_json()["reason"] == "ended_by_client"
+    assert b.backend.categories == ["set: halter-neck top + long trousers"]
 
 
 def test_adopted_session_cut_at_max_seconds_and_ended_by_service(

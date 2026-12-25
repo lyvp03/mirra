@@ -35,4 +35,5 @@ class StreamingTryOn(ABC):
 
     @abstractmethod
     def open(self, garment: Image.Image, category: str) -> TryOnStream:
-        """A stream that dresses the person in `garment` (`category` in CATEGORIES)."""
+        """A stream that dresses the person in `garment`; `category` is one of CATEGORIES or a
+        set's own (prompts.set_category)."""
