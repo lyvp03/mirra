@@ -72,7 +72,8 @@ scp -r ../mirra-export/ec2-demo mirra@VPS:/srv/mirra/seed/demo
 ```
 
 `deploy.sh first` loads it when `/srv/mirra/seed/demo` is there; on a server that is already up,
-`./deploy.sh demo`. Leave the folder out for a shop that takes real orders.
+`./deploy.sh demo`. Run that again shortly before a demo: it adds demo orders from the last run until
+now, so the dashboard's recent days are not empty (ADR 0052). Leave the folder out for a shop that takes real orders.
 
 On the server: `chmod +x /srv/mirra/deploy/*.sh`.
 
