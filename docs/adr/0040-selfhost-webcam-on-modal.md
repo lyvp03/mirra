@@ -187,3 +187,34 @@ ai-service gave four separate causes.
   page charged the 8 s it had seen. Modal's dashboard is the next place to look if it happens again.
 - Checked after the deploy: a cold session through ai-service opened in 28.3 s, returned 237 frames with none
   dark, was charged the 12 s the GPU reported, and left the Dict empty.
+
+## Implementation notes (a set that dressed one garment only, 2026-12-25)
+
+One garment worked; a set (an off-the-shoulder top and shorts) showed the shorts first, the top later or never, and
+kept the sleeves the shopper was wearing. The same happened on the H100 with recorded clips
+(`docs/evidence/webcam-set.md`).
+
+- **Cause.** WearAct gets one picture (the top above the bottoms) and was told only to replace "top and trousers or
+  skirt" with "the garments". None of its 291 benchmark tasks shows two separate garments, and it often dressed
+  one of them. Its first chunk stays pinned in the KV cache, so what that chunk leaves out mostly stays out.
+- **Decision.** The picture and the provider interface stay as they are; the prompt names both garments and says what
+  the top leaves bare. On the same ten clip and set pairs, the former prompt dressed both garments in 4 and the new one
+  in 10, at the same speed (42.5 and 42.4 fps offline, first frame after 0.61 and 0.63 s).
+- **Names.** Seven kinds of top and six of bottoms (`GARMENT_KINDS` in ai-service's `domain/webcam.py`, `TOPS` and
+  `BOTTOMS` in `tryon_gpu/prompts.py`; a test keeps them equal). They tell which parts of the body a garment leaves
+  bare and no more. Finer names went wrong: four tops with straps read as strapless.
+- **Where a name comes from.** Core's variants carry only the English product name (B5 4-2). ai-service reads the kind
+  from the Vietnamese name and the first sentence of the description in its own `ai.search_documents`, so the
+  contract with core does not change. All 107 tops and bottoms of the shop get the kind their picture shows.
+- **On the wire.** `garment_prompt` names the kinds, the adapter reads them back (`prompt_kinds`) and sends the form
+  fields `top` and `bottom`. Both are optional: an older server ignores them, and without both, or with a name it does
+  not know, the server uses the former `set` prompt. ai-service logs a warning when a product's text tells no kind.
+- **More cached prompts.** There are 46 prompts instead of 4, 197 MB of embeddings instead of 21. Run `cache_prompts`
+  before `modal deploy`: the running version still finds its own prompts in the new file, and without the new file a
+  cold start builds the 11 GB text encoder again.
+- **Rejected.** Garments side by side in the picture (kept the old trousers under long ones). Two reference pictures
+  (the best detail, all six sets on the one clip tried, but it changes B6 4-3; the next thing to try if details matter).
+  A first chunk dressed in two passes (as reliable, first frame after 1.1 s, needs our own copy of WearAct's session
+  loop). Every chunk in two passes (about half the speed, and wrong for a shopper close to the camera).
+- **Not measured yet.** The words "mini", "midi" and "maxi skirt" ("skirt" alone drew short skirts too long), the
+  bare-shouldered kind and "short-sleeved top" ("short-sleeved T-shirt" was measured). The clips were 1 to 7 s long.
