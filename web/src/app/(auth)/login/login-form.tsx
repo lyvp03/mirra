@@ -10,6 +10,7 @@ import { AuthHeading } from "@/components/auth/auth-heading";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
+import { isStaff } from "@/lib/admin/forms";
 import { ApiError, errorMessage } from "@/lib/api";
 import { useAuth, useSession } from "@/lib/auth/context";
 import {
@@ -32,7 +33,7 @@ export function LoginForm({ next = "/" }: { next?: string }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const { session } = useAuth();
-  const { status } = useSession();
+  const { status, user } = useSession();
   const [values, setValues] = useState({ email: "", password: "" });
   const [invalid, setInvalid] = useState<FieldMessages<string>>({});
   const login = useMutation({
@@ -40,10 +41,11 @@ export function LoginForm({ next = "/" }: { next?: string }) {
       session.login(input.email, input.password),
   });
 
-  // Signed in just now or already: back to the page that asked, or to the shop.
+  // Signed in just now or already: back to the page that asked; without one, Staff and Admin to
+  // the back office (ADR 0052) and everyone else to the shop.
   useEffect(() => {
-    if (status === "signedIn") router.replace(next);
-  }, [status, router, next]);
+    if (status === "signedIn") router.replace(next === "/" && isStaff(user) ? "/admin" : next);
+  }, [status, user, router, next]);
 
   const form = useRef<HTMLFormElement>(null);
   useShowProblem(form, invalid, login.error);

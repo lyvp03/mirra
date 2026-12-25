@@ -25,6 +25,12 @@
   --color-success-soft: #e3f2e8; /* behind a status icon or message */
   --color-info-soft: #e5ecf8;
   --color-danger-soft: #fbe6e4;
+  /* Parts of a chart, checked for color blindness side by side in this order (ADR 0052). */
+  --color-chart-processing: #b87400;
+  --color-chart-shipping: #2f6fd6;
+  --color-chart-delivered: #1b7f4b;
+  --color-chart-failed: #c2331f;
+  --color-chart-cancelled: #7d3d82;
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-logo: var(--font-dancing), cursive;

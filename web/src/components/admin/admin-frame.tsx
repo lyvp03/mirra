@@ -52,6 +52,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   );
 }
 
+const HOME = "/admin";
 const ITEM = "flex min-h-11 items-center px-4 text-small hover:bg-background/60";
 
 function Sidebar({ user, pathname }: { user: User; pathname: string }) {
@@ -61,6 +62,7 @@ function Sidebar({ user, pathname }: { user: User; pathname: string }) {
   const logout = useMutation({ mutationFn: () => session.logout() });
   const admin = user.role === "ADMIN";
   const links = [
+    { href: HOME, label: t("dashboardNav") }, // ADR 0052
     { href: "/admin/orders", label: t("orders") },
     // Mirra AI for the back office (UC15, ADR 0042).
     { href: "/admin/assistant", label: t("assistantNav") },
@@ -96,8 +98,11 @@ function Sidebar({ user, pathname }: { user: User; pathname: string }) {
           {links.map((link) => {
             const current =
               pathname === link.href ||
-              // The ledger is its own entry, not a page under the inventory.
-              (pathname.startsWith(`${link.href}/`) && !links.some((o) => o !== link && pathname.startsWith(o.href)));
+              // Every page is under the dashboard's address, and none belongs to it. The ledger is
+              // its own entry, not a page under the inventory.
+              (link.href !== HOME &&
+                pathname.startsWith(`${link.href}/`) &&
+                !links.some((o) => o !== link && o.href !== HOME && pathname.startsWith(o.href)));
             return (
               <li key={link.href}>
                 <Link

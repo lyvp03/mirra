@@ -69,6 +69,7 @@ describe("the admin frame (WADM-01)", () => {
     expect(await screen.findByText("inner")).toBeInTheDocument();
     const nav = within(screen.getByRole("navigation", { name: t.nav }));
     expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      t.dashboardNav, // ADR 0052
       t.orders,
       t.assistantNav, // ADR 0042
       t.supportNav, // ADR 0046: Staff read a conversation by its support code
@@ -92,6 +93,7 @@ describe("the admin frame (WADM-01)", () => {
     await screen.findByText("inner");
     const nav = within(screen.getByRole("navigation", { name: t.nav }));
     expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      t.dashboardNav, // ADR 0052
       t.orders,
       t.assistantNav, // ADR 0042
       t.supportNav, // ADR 0046
@@ -109,6 +111,21 @@ describe("the admin frame (WADM-01)", () => {
     expect(nav.getByRole("link", { name: t.ledger })).toHaveAttribute("aria-current", "page");
     expect(nav.getByRole("link", { name: t.supportNav })).toHaveAttribute("href", "/admin/support");
     expect(nav.getByRole("link", { name: t.inventory })).not.toHaveAttribute("aria-current");
+  });
+
+  it("marks the dashboard on its own address only", async () => {
+    navigation.pathname = "/admin";
+    const home = renderApp(<AdminFrame>inner</AdminFrame>, fakeCore(signedInRoutes(ADMIN)));
+    await screen.findByText("inner");
+    expect(screen.getByRole("link", { name: t.dashboardNav })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: t.dashboardNav })).toHaveAttribute("href", "/admin");
+    home.unmount();
+
+    navigation.pathname = `/admin/orders/${ORDER_ID}`;
+    renderApp(<AdminFrame>inner</AdminFrame>, fakeCore(signedInRoutes(ADMIN)));
+    await screen.findByText("inner");
+    expect(screen.getByRole("link", { name: t.orders })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: t.dashboardNav })).not.toHaveAttribute("aria-current");
   });
 
   it("marks the products entry on the product editor", async () => {

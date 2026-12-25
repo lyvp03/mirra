@@ -1934,6 +1934,71 @@
       "submit": "Confirm the return",
       "submitting": "Updating…"
     },
+    "dashboardNav": "Overview",
+    "dashboard": {
+      "title": "Overview",
+      "subtitle": "What needs attention and how the shop sells, refreshed every 30 seconds.",
+      "subtitleStaff": "What needs attention, refreshed every 30 seconds.",
+      "work": "Needs attention",
+      "pending": "Orders to confirm",
+      "failed": "Failed deliveries",
+      "refunds": "Refunds to make",
+      "lowStock": "Running low",
+      "orders": "orders",
+      "variants": "variants",
+      "nothing": "Nothing waiting",
+      "loading": "Loading…",
+      "failedLoad": "Could not load",
+      "sales": "Sales",
+      "fullReport": "See the full report",
+      "period": "Period",
+      "periods": {
+        "today": "Today",
+        "7d": "7 days",
+        "30d": "30 days"
+      },
+      "revenue": "Revenue (delivered orders)",
+      "orderCount": "Orders placed",
+      "delivered": "Orders delivered",
+      "aov": "Average order",
+      "change": {
+        "up": "▲ {percent}",
+        "down": "▼ {percent}",
+        "same": "No change"
+      },
+      "versus": {
+        "today": "vs all of yesterday",
+        "7d": "vs the 7 days before",
+        "30d": "vs the 30 days before"
+      },
+      "noneDelivered": "No order delivered yet",
+      "noComparison": "Nothing to compare with in the period before",
+      "revenueByDay": "Revenue by day",
+      "revenueWeek": "Revenue of the last 7 days",
+      "revenueNote": "Delivered orders only, by the day they were placed; the latest days still grow as orders arrive.",
+      "orderLine": "{count, plural, one {# order} other {# orders}}",
+      "asTable": "Show as a table",
+      "columns": {
+        "day": "Day",
+        "revenue": "Revenue",
+        "orders": "Orders",
+        "product": "Product",
+        "sold": "Sold"
+      },
+      "statuses": "Orders by status",
+      "groups": {
+        "processing": "Being processed",
+        "shipping": "Shipping",
+        "delivered": "Delivered",
+        "failed": "Failed or returned",
+        "cancelled": "Cancelled"
+      },
+      "noOrders": "No orders in this period.",
+      "top": "Top {count} products",
+      "topNote": "Units sold in delivered orders.",
+      "sold": "{count} sold",
+      "noSales": "No order of this period has been delivered yet."
+    },
     "assistantNav": "AI assistant",
     "supportNav": "Customer support",
     "assistant": {

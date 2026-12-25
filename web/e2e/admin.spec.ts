@@ -18,6 +18,7 @@ import {
   STOCK_ROWS,
   stockRow,
 } from "../src/test/admin-data.mjs";
+import { reportSummary } from "../src/test/administration-data.mjs";
 import { collectErrors, mockCore, problem, sidewaysOverflow } from "./core-mock";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
@@ -97,6 +98,45 @@ test.beforeEach(({ isMobile }) => {
   test.skip(isMobile, "The back office is desktop only (B8)");
 });
 
+test("ADR 0052: an Admin signs in to the dashboard, its charts drawn, and changes the period", async ({ page }) => {
+  const { core } = await staff(page, ADMIN_USER);
+  core.signedIn = false;
+  const errors = collectErrors(page);
+  core.routes["GET /admin/reports/summary"] = (_body, url) => {
+    const from = url!.searchParams.get("from")!;
+    const days = Math.round((Date.parse(url!.searchParams.get("to")!) - Date.parse(from)) / 86_400_000) + 1;
+    const revenue_by_day = Array.from({ length: days }, (_, n) => ({
+      date: new Date(Date.parse(from) + n * 86_400_000).toISOString().slice(0, 10),
+      revenue: 40_000_000 + ((n * 7) % 5) * 6_000_000,
+      orders: 30 + (n % 4),
+    }));
+    return { status: 200, body: { ...reportSummary(), from, to: url!.searchParams.get("to"), revenue_by_day } };
+  };
+
+  await page.goto("/login");
+  await page.getByLabel(vi.auth.fields.email).fill(ADMIN_USER.email);
+  await page.getByLabel(vi.auth.fields.password, { exact: true }).fill("matkhau12");
+  await page.getByRole("main").getByRole("button", { name: vi.login.submit }).click();
+  await expect(page).toHaveURL("/admin");
+  await expect(page.getByRole("heading", { level: 1, name: t.dashboard.title })).toBeVisible();
+  await expect(page.getByRole("link", { name: new RegExp(`^${t.dashboard.pending}`) })).toContainText("1");
+
+  // Drawn: the line, a slice per status that has orders, a bar per product.
+  await expect(page.locator(".recharts-area-curve")).toBeVisible();
+  await expect(page.locator(".recharts-pie-sector")).toHaveCount(3);
+  await expect(page.locator(".recharts-bar-rectangle")).toHaveCount(2);
+  await page.locator(".recharts-surface").first().hover();
+  await expect(page.locator(".recharts-tooltip-wrapper").first()).toContainText("đơn");
+  expect(await sidewaysOverflow(page)).toBe(0);
+  await page.setViewportSize({ width: 1024, height: 800 });
+  expect(await sidewaysOverflow(page)).toBe(0);
+
+  await page.getByRole("link", { name: t.dashboard.periods.today }).click();
+  await expect(page).toHaveURL("/admin?period=today");
+  await expect(page.getByRole("heading", { name: t.dashboard.revenueWeek })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("WADM-E1: Staff confirm, ship and deliver an order from the list", async ({ page }) => {
   const { core } = await staff(page);
   const errors = collectErrors(page);
@@ -105,6 +145,7 @@ test("WADM-E1: Staff confirm, ship and deliver an order from the list", async ({
   await expect(page.getByRole("heading", { name: t.ordersList.title })).toBeVisible();
   const nav = page.getByRole("navigation", { name: t.nav });
   await expect(nav.getByRole("link")).toHaveText([
+    t.dashboardNav, // ADR 0052
     t.orders,
     t.assistantNav, // ADR 0042
     t.supportNav, // ADR 0046

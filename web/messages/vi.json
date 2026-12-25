@@ -1934,6 +1934,71 @@
       "submit": "Xác nhận đã hoàn hàng",
       "submitting": "Đang cập nhật…"
     },
+    "dashboardNav": "Tổng quan",
+    "dashboard": {
+      "title": "Tổng quan",
+      "subtitle": "Việc cần xử lý và tình hình bán hàng, tự làm mới mỗi 30 giây.",
+      "subtitleStaff": "Việc cần xử lý, tự làm mới mỗi 30 giây.",
+      "work": "Việc cần xử lý",
+      "pending": "Đơn chờ xác nhận",
+      "failed": "Giao không thành công",
+      "refunds": "Cần hoàn tiền",
+      "lowStock": "Sắp hết hàng",
+      "orders": "đơn",
+      "variants": "biến thể",
+      "nothing": "Không có việc nào",
+      "loading": "Đang tải…",
+      "failedLoad": "Không tải được",
+      "sales": "Doanh số",
+      "fullReport": "Xem báo cáo đầy đủ",
+      "period": "Kỳ xem",
+      "periods": {
+        "today": "Hôm nay",
+        "7d": "7 ngày",
+        "30d": "30 ngày"
+      },
+      "revenue": "Doanh thu (đơn đã giao)",
+      "orderCount": "Số đơn đặt",
+      "delivered": "Đơn đã giao",
+      "aov": "Giá trị đơn trung bình",
+      "change": {
+        "up": "▲ {percent}",
+        "down": "▼ {percent}",
+        "same": "Không đổi"
+      },
+      "versus": {
+        "today": "so với cả ngày hôm qua",
+        "7d": "so với 7 ngày trước đó",
+        "30d": "so với 30 ngày trước đó"
+      },
+      "noneDelivered": "Chưa có đơn nào giao xong",
+      "noComparison": "Kỳ trước không có số liệu để so sánh",
+      "revenueByDay": "Doanh thu theo ngày",
+      "revenueWeek": "Doanh thu 7 ngày gần nhất",
+      "revenueNote": "Chỉ tính đơn đã giao, xếp theo ngày đặt; các ngày gần nhất còn tăng khi đơn giao xong.",
+      "orderLine": "{count} đơn",
+      "asTable": "Xem dạng bảng",
+      "columns": {
+        "day": "Ngày",
+        "revenue": "Doanh thu",
+        "orders": "Đơn đặt",
+        "product": "Sản phẩm",
+        "sold": "Đã bán"
+      },
+      "statuses": "Đơn theo trạng thái",
+      "groups": {
+        "processing": "Đang xử lý",
+        "shipping": "Đang giao",
+        "delivered": "Đã giao",
+        "failed": "Giao lỗi, hoàn về",
+        "cancelled": "Đã hủy"
+      },
+      "noOrders": "Chưa có đơn nào trong kỳ này.",
+      "top": "Top {count} sản phẩm bán chạy",
+      "topNote": "Số lượng đã bán trong đơn đã giao.",
+      "sold": "Đã bán {count}",
+      "noSales": "Chưa có đơn nào giao xong trong kỳ này."
+    },
     "assistantNav": "Trợ lý AI",
     "supportNav": "Hỗ trợ khách",
     "assistant": {

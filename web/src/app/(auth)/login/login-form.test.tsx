@@ -76,13 +76,18 @@ describe("LoginForm", () => {
     expect(scrolled()).toEqual([alert]);
   });
 
-  it.each(["STAFF", "ADMIN", "CUSTOMER"])("sends a %s to the shop", async (role) => {
+  it.each([
+    ["STAFF", "/admin"], // ADR 0052
+    ["ADMIN", "/admin"],
+    ["CUSTOMER", "/"],
+  ])("sends a %s to %s", async (role, target) => {
     const core = form(() => tokenAnswer("t"));
     core.routes["GET /me"] = () => json(200, { ...CUSTOMER, role });
 
     signIn();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(target));
+    expect(router.replace).toHaveBeenCalledTimes(router.replace.mock.calls.filter(([to]) => to === target).length);
     expect(core.calls.find((call) => call.route === "POST /auth/login")?.body).toEqual({
       email: CUSTOMER.email,
       password: "matkhau12",
@@ -95,6 +100,16 @@ describe("LoginForm", () => {
     signIn();
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account/addresses"));
+  });
+
+  it("brings an Admin back to the page she came from, not to the dashboard", async () => {
+    const core = form(() => tokenAnswer("t"), "/admin/refunds");
+    core.routes["GET /me"] = () => json(200, { ...CUSTOMER, role: "ADMIN" });
+
+    signIn();
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/admin/refunds"));
+    expect(router.replace).not.toHaveBeenCalledWith("/admin");
   });
 
   it.each([
