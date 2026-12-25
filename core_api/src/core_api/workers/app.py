@@ -9,8 +9,8 @@ editor would, with its history row and `settings.updated` (plan C10 D2); raising
 it is JSON (5, true, {"lat": 1, "lng": 2}), else as text (2026-12); quote it for text that looks
 like JSON ('"2026"'). `backup [--pg-dump CMD]` runs the nightly backup once (B3 5-6); `run`
 schedules it at 02:00 Asia/Ho_Chi_Minh when BACKUP_S3_ENDPOINT is set. `seed-demo` adds demo
-customers, delivered orders and reviews for the published products (ADR 0038); development only,
-or the thesis demo server with `--demo-shop` (ADR 0047).
+customers, orders and reviews for the published products, up to now on every run (ADR 0038,
+0052); development only, or the thesis demo server with `--demo-shop` (ADR 0047).
 """
 
 from __future__ import annotations
