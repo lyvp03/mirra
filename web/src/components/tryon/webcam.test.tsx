@@ -15,7 +15,13 @@ import { route, SESSION_ID, tryOnRoutes, withTryOn } from "@/test/tryon";
 import { CAMERA } from "@/lib/tryon/camera";
 
 import vi_ from "../../../messages/vi.json";
-import { firstTickMs } from "./webcam-view";
+import {
+  connectMs,
+  FIRST_TICK_MS,
+  firstTickMs,
+  SELFHOST_CONNECT_MS,
+  SELFHOST_FIRST_TICK_MS,
+} from "./webcam-view";
 
 // What the camera shows (0 to 255): jsdom plays no video, so the look at its frames is given.
 const lens = vi.hoisted(() => ({ brightness: 128 as number | null }));
@@ -375,6 +381,51 @@ describe("the webcam try-on S22 (WTRY-06)", () => {
     expect(box.queryByText(t.standBack)).not.toBeInTheDocument();
   });
 
+  it("closes a connect that opens after its attempt was given up, leaving the retry alone", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      type Options = { onRemoteStream: (s: unknown) => void };
+      let late: { open: (value: unknown) => void; options: Options } | null = null;
+      const lateDisconnect = vi.fn();
+      decart.connect = vi
+        .fn()
+        .mockImplementationOnce(
+          (_: unknown, options: Options) =>
+            new Promise((open) => {
+              late = { open, options };
+            }),
+        )
+        .mockImplementation(connected());
+      const core = show();
+      const box = await openWebcam();
+      fireEvent.click(await box.findByRole("button", { name: t.start }));
+      await waitFor(() => expect(decart.connect).toHaveBeenCalledTimes(1));
+
+      // No second within the wait: /end 0, and one more try that runs.
+      await act(() => vi.advanceTimersByTimeAsync(FIRST_TICK_MS + 100));
+      await waitFor(() => expect(decart.connect).toHaveBeenCalledTimes(2));
+      const output = box.getByLabelText(t.videoLabel) as HTMLVideoElement;
+      expect(output.srcObject).toBe(camera);
+      tick(1);
+      expect(await box.findByRole("timer")).toHaveTextContent("còn 00:19");
+
+      // The first connect opens only now: it is closed, and shows and counts nothing.
+      await act(async () => {
+        late!.options.onRemoteStream({ id: "late" });
+        late!.open({ on: () => {}, disconnect: lateDisconnect });
+      });
+      expect(lateDisconnect).toHaveBeenCalled();
+      expect(output.srcObject).toBe(camera);
+      tick(5);
+      expect(box.getByRole("timer")).toHaveTextContent("còn 00:15");
+      expect(core.calls.filter((call) => call.route === END).map((call) => call.body)).toEqual([
+        { used_seconds: 0 },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("ends a failed connect with 0 seconds and tries once more", async () => {
     decart.connect = vi.fn().mockRejectedValueOnce(new Error("no dial")).mockImplementation(connected());
     const core = show();
@@ -595,5 +646,77 @@ describe("the webcam try-on on Mirra's own GPU (ADR 0040)", () => {
 
   it("waits 20 s for the first frame once the session is open", () => {
     expect(firstTickMs("selfhost")).toBe(20_000);
+  });
+
+  it("waits for the socket as long as a cold start, and only Mirra's own GPU does", () => {
+    expect(connectMs("selfhost")).toBe(SELFHOST_CONNECT_MS);
+    expect(SELFHOST_CONNECT_MS).toBe(120_000);
+    // The other providers keep one wait from the session to their first second.
+    expect(connectMs("decart")).toBe(firstTickMs("decart"));
+    expect(connectMs("ikawn")).toBe(firstTickMs("ikawn"));
+  });
+
+  const selfhostRoutes = () => ({
+    [route("GET", "/webcam/availability")]: selfhostAvailability,
+    [WARM]: () => json(204),
+    [OPEN]: () =>
+      json(201, {
+        ...session(),
+        provider_session: {
+          provider: "selfhost",
+          model: "wearact-h100",
+          token: "a1b2.1800000140.sig",
+          expires_at: "2027-01-15T08:02:20+00:00",
+          ws_url: "wss://gpu.modal.run/v1/stream?token=a1b2.1800000140.sig",
+          fps: 30,
+          width: 832,
+          height: 480,
+        },
+      }),
+  });
+
+  it("keeps waiting for a socket whose GPU is still starting, past the first frame's 20 s", async () => {
+    // Modal stopped the container that opened the session: the socket waits for the next one.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      selfhost.connect = vi.fn<Connect>(() => new Promise(() => {}));
+      const core = show(selfhostRoutes());
+      const box = await openWebcam();
+      fireEvent.click(await box.findByRole("button", { name: t.start }));
+      await waitFor(() => expect(selfhost.connect).toHaveBeenCalledTimes(1));
+
+      await act(() => vi.advanceTimersByTimeAsync(SELFHOST_CONNECT_MS - 5_000));
+      expect(core.count(OPEN)).toBe(1);
+      expect(core.count(END)).toBe(0);
+      expect(box.getByText(t.warmingUpGpu)).toBeInTheDocument();
+
+      // Past the cold start's wait the connect is given up: /end 0, then one more try.
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      await waitFor(() => expect(selfhost.connect).toHaveBeenCalledTimes(2));
+      expect(core.calls.find((call) => call.route === END)!.body).toEqual({ used_seconds: 0 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("gives the first frame 20 s once the socket is open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const stop = vi.fn();
+      selfhost.connect = vi.fn<Connect>(async () => ({ stop })); // open, no frame back yet
+      const core = show(selfhostRoutes());
+      const box = await openWebcam();
+      fireEvent.click(await box.findByRole("button", { name: t.start }));
+      await waitFor(() => expect(selfhost.connect).toHaveBeenCalledTimes(1));
+
+      await act(() => vi.advanceTimersByTimeAsync(SELFHOST_FIRST_TICK_MS - 2_000));
+      expect(core.count(END)).toBe(0);
+      await act(() => vi.advanceTimersByTimeAsync(4_000));
+      await waitFor(() => expect(selfhost.connect).toHaveBeenCalledTimes(2));
+      expect(stop).toHaveBeenCalled();
+      expect(core.calls.find((call) => call.route === END)!.body).toEqual({ used_seconds: 0 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

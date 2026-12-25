@@ -49,6 +49,12 @@ export const IKAWN_FIRST_TICK_MS = 60_000;
  */
 export const SELFHOST_FIRST_TICK_MS = 20_000;
 /**
+ * Mirra's own GPU, before its socket opens: Modal can stop the container that opened the session
+ * as it answers, and the socket then waits for the next container to load the model (ADR 0040,
+ * 2026-12-25), as long as a cold start. The stream token lives 120 s past the session's seconds.
+ */
+export const SELFHOST_CONNECT_MS = 120_000;
+/**
  * The progress bar's length for Mirra's own GPU: a cold start takes 26 to 28 s since the prompt
  * cache (ADR 0040, 2026-12-25). The text names no duration, so a slower start only fills the bar.
  */
@@ -69,6 +75,9 @@ export const firstTickMs = (provider: string) =>
     : provider === "selfhost"
       ? SELFHOST_FIRST_TICK_MS
       : FIRST_TICK_MS;
+/** How long the provider's connect may take; the first-second wait starts once it is open. */
+export const connectMs = (provider: string) =>
+  provider === "selfhost" ? SELFHOST_CONNECT_MS : firstTickMs(provider);
 /** Categories worn below the waist, or down to it: the camera must see the legs (`slot`). */
 const FULL_BODY = new Set(["BOTTOM", "ONE_PIECE"]);
 /** The page's own cut-off after `max_seconds`, should the provider not stop. */
@@ -313,25 +322,30 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
     }
     let ticked = false;
     let failing = false;
+    // Given up (no second in time, or a failed connect): what this attempt still delivers is
+    // dropped, so a socket that opens late cannot take over the next attempt's box and timers.
+    let abandoned = false;
     const fail = () => {
       if (ticked || failing) return;
       failing = true;
+      abandoned = true;
       void failed(attempt);
     };
-    timers.current.push(setTimeout(fail, firstTickMs(provider.provider)));
+    const connecting = setTimeout(fail, connectMs(provider.provider));
+    timers.current.push(connecting);
     try {
-      connection.current = await connectRealtime(provider, camera.current, {
+      const connected = await connectRealtime(provider, camera.current, {
         onRemoteStream: (stream) => {
           const element = video.current;
-          if (!element) return;
+          if (abandoned || !element) return;
           element.srcObject = stream;
           // A provider opens its stream before it has a picture: the camera stays until then.
           return firstFrame(element).then(() => {
-            paint(true);
+            if (!abandoned) paint(true);
           });
         },
         onTick: (tick) => {
-          if (ended.current) return;
+          if (abandoned || ended.current) return;
           if (!ticked) {
             ticked = true;
             clearTimers();
@@ -344,10 +358,26 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
           if (tick >= opened.max_seconds) finish();
           else show({ name: "live", remaining: opened.max_seconds - tick });
         },
-        onEnded: () => (ticked ? finish() : fail()),
-        onError: () => (ticked ? undefined : fail()),
+        onEnded: () => {
+          if (abandoned) return;
+          if (ticked) finish();
+          else fail();
+        },
+        onError: () => {
+          if (!abandoned && !ticked) fail();
+        },
       });
-      if (ended.current) connection.current?.stop(); // ended while connecting
+      if (abandoned || ended.current) {
+        connected.stop(); // given up, or the session ended, while it connected
+        return;
+      }
+      connection.current = connected;
+      const firstTick = firstTickMs(provider.provider);
+      if (!ticked && connectMs(provider.provider) !== firstTick) {
+        // Connected after a wait of its own: the first second now has the usual time.
+        clearTimeout(connecting);
+        timers.current.push(setTimeout(fail, firstTick));
+      }
     } catch {
       fail();
     }
