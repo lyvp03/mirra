@@ -24,7 +24,7 @@ import httpx
 from ai_service.adapters.realtime_tryon import ProviderSession, RealtimeTryOnProvider
 from ai_service.core.errors import AppError
 from ai_service.domain.images import EXTENSIONS, sniff_content_type
-from ai_service.domain.webcam import prompt_slots
+from ai_service.domain.webcam import prompt_kinds, prompt_slots
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +83,8 @@ class SelfhostRealtimeProvider(RealtimeTryOnProvider):
         content_type = sniff_content_type(reference_image)
         files = {"garment": (f"garment.{EXTENSIONS[content_type]}", reference_image, content_type)}
         data = {"category": category_for(prompt), "max_seconds": str(max_seconds)}
+        # A set's two garments by name (`top`, `bottom`), so that WearAct dresses both.
+        data |= {slot.lower(): kind for slot, kind in prompt_kinds(prompt).items()}
         try:
             # Modal answers a request that waits over 150 s with a 303 to where its result will
             # be; the limit covers the hops together.

@@ -132,6 +132,22 @@ def test_sh04_the_garment_kind_comes_from_the_prompt(prompt: str, category: str)
     assert category_for(prompt) == category
 
 
+async def test_sh04_a_set_sends_what_its_two_garments_are():
+    subject, seen = provider()
+    prompt = (
+        "Substitute the current top with the white off-the-shoulder top and the current bottoms "
+        "with the butter yellow shorts shown in the image, keep ..."
+    )
+    await subject.create_session(JPEG, 20, prompt=prompt)
+    await subject.create_session(JPEG, 20, prompt=TOP)
+
+    of_a_set, of_one_garment = (request.content for request in seen)
+    assert b'name="category"\r\n\r\nset' in of_a_set
+    assert b'name="top"\r\n\r\noff-the-shoulder top' in of_a_set
+    assert b'name="bottom"\r\n\r\nshorts' in of_a_set
+    assert b'name="top"' not in of_one_garment and b'name="bottom"' not in of_one_garment
+
+
 @pytest.mark.parametrize(
     ("response", "message"),
     [

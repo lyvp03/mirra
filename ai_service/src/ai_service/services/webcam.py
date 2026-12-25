@@ -28,16 +28,19 @@ from ai_service.domain.chat import next_local_midnight, usage_window_start
 from ai_service.domain.images import EXTENSIONS, ImageRejected, ImageValidator
 from ai_service.domain.outfit import TOP, SetRule, SetRuleViolation, VariantInfo
 from ai_service.domain.roles import Role
+from ai_service.domain.search import SourceType, product_lead
 from ai_service.domain.tryon import JobKind, JobStatus, OutfitComposer
 from ai_service.domain.webcam import (
     DAILY_LIMIT,
     SessionStatus,
     WebcamBudgetPolicy,
     WebcamLimits,
+    garment_kind,
     garment_prompt,
 )
 from ai_service.models.tryon import TryOnJob
 from ai_service.models.webcam import WebcamSession
+from ai_service.repositories.search_document import SearchDocumentRepository
 from ai_service.repositories.tryon import PhotoConsentRepository, TryOnJobRepository
 from ai_service.repositories.webcam import WebcamSessionRepository
 from ai_service.schemas.tryon import TryOnJobOut
@@ -167,10 +170,11 @@ class WebcamService:
         await self._deps.guard.ensure_available(Feature.WEBCAM, self._clock())
         infos = await self._items(variant_ids)
         reference = await self._reference_image(infos)
+        prompt = garment_prompt(infos, await self._set_kinds(infos))
         session = await self._reserve(user, infos)
         try:
             provider_session = await self._deps.provider.create_session(
-                reference, session.max_seconds, prompt=garment_prompt(infos)
+                reference, session.max_seconds, prompt=prompt
             )
         except Exception as exc:
             logger.exception("Realtime provider refused session %s", session.id)
@@ -208,6 +212,24 @@ class WebcamService:
         if len(pieces) == 1:
             return pieces[0]
         return await asyncio.to_thread(self._composer.compose, *pieces)
+
+    async def _set_kinds(self, infos: list[VariantInfo]) -> list[str | None]:
+        """What the two garments of a set are; [] for one garment, which needs no name.
+
+        Core's variants carry the product's English name only ("Bella Top", B5 4-2), so the kind
+        is read from the text the search index keeps of each product."""
+        if len(infos) < 2:
+            return []
+        async with self._deps.uow_factory() as uow:
+            texts = await SearchDocumentRepository(uow.session).contents(
+                SourceType.PRODUCT, [info.product_id for info in infos]
+            )
+        kinds = [garment_kind(i.slot, product_lead(texts.get(i.product_id, ""))) for i in infos]
+        for info, kind in zip(infos, kinds, strict=True):
+            if kind is None:
+                # The set still opens, with the general prompt that may leave one garment off.
+                logger.warning("Webcam set: no garment kind in the text of %r", info.product_name)
+        return kinds
 
     async def _reserve(self, user: CurrentUser, infos: list[VariantInfo]) -> WebcamSession:
         limits = await self._limits()

@@ -6,6 +6,7 @@ core returns plain fields, ai owns the text, so changing it never needs a core r
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
@@ -52,13 +53,27 @@ def build_content(source_type: SourceType, doc: Mapping[str, Any]) -> str:
     return _product_content(doc)
 
 
+# The labelled lines of a product's text, between its names and its description.
+_CATEGORY, _MATERIAL, _COLOURS = "Danh mục: ", "Chất liệu: ", "Màu: "
+
+
 def _product_content(doc: Mapping[str, Any]) -> str:
     name = f"{doc['name']} / {doc['name_vi']}" if doc.get("name_vi") else doc["name"]
-    lines = [name, f"Danh mục: {doc['category']}"]
+    lines = [name, f"{_CATEGORY}{doc['category']}"]
     if doc.get("material"):
-        lines.append(f"Chất liệu: {doc['material']}")
+        lines.append(f"{_MATERIAL}{doc['material']}")
     if doc.get("colors"):
-        lines.append(f"Màu: {', '.join(doc['colors'])}")
+        lines.append(f"{_COLOURS}{', '.join(doc['colors'])}")
     if doc.get("description"):
         lines.append(doc["description"])
     return "\n".join(lines)
+
+
+def product_lead(content: str) -> str:
+    """What a product's text (`build_content`) says the product is: its names and the first
+    sentence of its description. The sentences after that name what to wear it with."""
+    names, *rest = content.split("\n")
+    labels = (_CATEGORY, _MATERIAL, _COLOURS)
+    described = next((line for line in rest if not line.startswith(labels)), "")
+    first = re.split(r"[.!?](?:\s|$)", described, maxsplit=1)[0]
+    return f"{names}. {first}"

@@ -6,6 +6,7 @@ composite key (docs/plans/knowledge.md section 4).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import delete, func, select, text
@@ -81,3 +82,12 @@ class SearchDocumentRepository:
             select(SearchDocument.source_id).where(SearchDocument.source_type == source_type)
         )
         return set(result)
+
+    async def contents(self, source_type: SourceType, ids: Sequence[UUID]) -> dict[UUID, str]:
+        """The text of each of these documents, by id; one that is not indexed is left out."""
+        rows = await self._session.execute(
+            select(SearchDocument.source_id, SearchDocument.content).where(
+                SearchDocument.source_type == source_type, SearchDocument.source_id.in_(ids)
+            )
+        )
+        return {row.source_id: row.content for row in rows}

@@ -189,6 +189,22 @@ async def test_remove_and_ids(sessionmaker: async_sessionmaker[AsyncSession]) ->
         assert await repo.ids(SourceType.FAQ) == {faq.source_id}
 
 
+async def test_contents_answers_the_text_of_the_indexed_ones(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    top = doc(SourceType.PRODUCT, axis(1), content="top")
+    hidden = doc(SourceType.PRODUCT, axis(2), visible=False, content="hidden")
+    faq = doc(SourceType.FAQ, axis(3), content="faq")
+    async with sessionmaker() as session:
+        repo = SearchDocumentRepository(session)
+        for item in (top, hidden, doc(SourceType.PRODUCT, axis(4), content="not asked"), faq):
+            await repo.upsert(item)
+        await session.commit()
+        asked = [top.source_id, hidden.source_id, faq.source_id, uuid.uuid4()]
+        found = await repo.contents(SourceType.PRODUCT, asked)
+    assert found == {top.source_id: "top", hidden.source_id: "hidden"}
+
+
 async def test_engine_round_trips_vectors_without_an_asyncpg_codec(engine: AsyncEngine) -> None:
     # pgvector's SQLAlchemy type binds and parses text. Registering pgvector.asyncpg's binary
     # codec on top breaks every bind ("expected list or ndarray"), so core/db.py must not do it.

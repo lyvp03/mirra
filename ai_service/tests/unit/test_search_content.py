@@ -1,8 +1,11 @@
-"""KN-01, KN-02: the text ai embeds for a product / FAQ (docs/plans/knowledge.md section 6)."""
+"""KN-01, KN-02: the text ai embeds for a product / FAQ (docs/plans/knowledge.md section 6), and
+KN-33: the part of it that says what the product is."""
 
 from __future__ import annotations
 
-from ai_service.domain.search import SourceType, build_content
+import pytest
+
+from ai_service.domain.search import SourceType, build_content, product_lead
 
 PRODUCT = {
     "source_type": "PRODUCT",
@@ -42,3 +45,30 @@ def test_kn02_faq_content() -> None:
         "answer": "Đổi trong 7 ngày.",
     }
     assert build_content(SourceType.FAQ, doc) == "[POLICY] Chính sách đổi trả?\nĐổi trong 7 ngày."
+
+
+@pytest.mark.parametrize(
+    ("changes", "lead"),
+    [
+        ({}, "Lily Mini Dress / Đầm mini Lily. Đầm dáng ngắn, cổ vuông"),
+        (
+            # The later sentences are about other garments.
+            {"description": "Đầm lụa hai dây. Phối cùng áo khoác tay dài."},
+            "Lily Mini Dress / Đầm mini Lily. Đầm lụa hai dây",
+        ),
+        (
+            {"description": "Đầm lụa hai dây\nPhối cùng áo khoác tay dài."},
+            "Lily Mini Dress / Đầm mini Lily. Đầm lụa hai dây",
+        ),
+        (
+            {"name_vi": None, "material": None, "colors": [], "description": ""},
+            "Lily Mini Dress. ",
+        ),
+    ],
+)
+def test_kn33_product_lead_is_the_names_and_the_first_sentence(changes: dict, lead: str) -> None:
+    assert product_lead(build_content(SourceType.PRODUCT, {**PRODUCT, **changes})) == lead
+
+
+def test_kn33_product_lead_of_a_product_that_is_not_indexed() -> None:
+    assert product_lead("") == ". "

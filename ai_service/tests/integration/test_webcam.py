@@ -15,12 +15,16 @@ from ai_service.api.tryon import get_tryon_service
 from ai_service.api.webcam import get_webcam_service
 from ai_service.core.cost import CostGuard, CostRecorder, PriceTable
 from ai_service.domain.images import ImageValidator
-from ai_service.domain.webcam import WebcamBudgetPolicy, WebcamLimits
+from ai_service.domain.search import SourceType, build_content
+from ai_service.domain.webcam import WebcamBudgetPolicy, WebcamLimits, prompt_kinds
 from ai_service.eval.fake_tryon import FakePersonDetector, FakeRealtimeProvider
 from ai_service.main import create_app
+from ai_service.models.search_document import EMBEDDING_DIMENSIONS, SearchDocument
 from ai_service.repositories.ai_cost_record import SqlCostStore
+from ai_service.repositories.search_document import SearchDocumentRepository
 from ai_service.services.webcam import WebcamDeps, WebcamService
 from ai_service.workers.webcam_sweep import WebcamSweepJob
+from tests.catalog_data import product_id
 from tests.images import opened, picture
 from tests.integration.tryon_fixtures import BAG, BASE, BOTTOM, DRESS, TOP, Atelier
 
@@ -86,6 +90,21 @@ class Booth:
             f"{BASE}/consent", json={"terms_version": "2026-12"}, headers=headers
         )
         return headers
+
+    async def index(self, *slugs: str) -> None:
+        """Put these products in the search index, with the text the ai-worker stores."""
+        async with self.atelier.uow_factory() as uow:
+            for slug in slugs:
+                product = self.atelier.core.store.index_document("PRODUCT", product_id(slug))
+                document = SearchDocument(
+                    source_type=SourceType.PRODUCT,
+                    source_id=uuid.UUID(product_id(slug)),
+                    content=build_content(SourceType.PRODUCT, product),
+                    embedding=[1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 1),
+                    visible=True,
+                )
+                await SearchDocumentRepository(uow.session).upsert(document)
+            await uow.commit()
 
     async def open(self, headers, variants=(TOP,)):
         body = {"variant_ids": list(variants)}
@@ -181,6 +200,36 @@ async def test_wc03_a_set_sends_one_composed_reference(booth: Booth, sessionmake
     assert " and the current bottoms with the " in prompt
     [(target,)] = await rows(sessionmaker, "SELECT target FROM ai.webcam_sessions")
     assert target["variant_ids"] == [TOP, BOTTOM]
+
+
+async def test_wc03_a_set_tells_the_provider_what_its_garments_are(booth: Booth, caplog) -> None:
+    # Told only "a top and bottoms", the self-hosted model dressed one of the two (ADR 0040).
+    await booth.index("aurelia-top", "florence-skirt")
+    lan = await booth.customer()
+
+    assert (await booth.open(lan, [BOTTOM, TOP])).status_code == 201
+
+    prompt = booth.provider.created[0]["prompt"]
+    assert prompt_kinds(prompt) == {"TOP": "halter-neck top", "BOTTOM": "maxi skirt"}
+    assert "no garment kind" not in caplog.text
+
+
+async def test_wc03_a_set_the_index_does_not_know_still_opens(booth: Booth, caplog) -> None:
+    await booth.index("florence-skirt")
+    lan = await booth.customer()
+
+    assert (await booth.open(lan, [TOP, BOTTOM])).status_code == 201
+
+    assert prompt_kinds(booth.provider.created[0]["prompt"]) == {"BOTTOM": "maxi skirt"}
+    assert "no garment kind in the text of 'Aurelia Top'" in caplog.text
+
+
+async def test_wc03_one_garment_keeps_its_plain_prompt(booth: Booth) -> None:
+    await booth.index("aurelia-top")
+    lan = await booth.customer()
+    assert (await booth.open(lan, [TOP])).status_code == 201
+    prompt = booth.provider.created[0]["prompt"]
+    assert prompt.startswith("Substitute the current top with the red top shown in the image, ")
 
 
 @pytest.mark.parametrize(
