@@ -15,6 +15,15 @@ export const CAMERA: MediaTrackConstraints = {
   frameRate: { ideal: 24, max: 24 },
 };
 
+/**
+ * Whether the camera looks at the customer, who then expects a mirror: in the picture as it comes
+ * they lean to one side and see themselves lean to the other. Only a phone's rear camera says that
+ * it faces away; the webcam of a laptop often says nothing.
+ */
+export function facesCustomer(camera: MediaStream): boolean {
+  return camera.getVideoTracks()[0]?.getSettings().facingMode !== "environment";
+}
+
 /** Mean brightness (0 to 255) under which a camera is taken to show nothing. */
 export const DARK_BELOW = 10;
 /** A camera gets this long to send a frame, then this many looks while its exposure settles. */

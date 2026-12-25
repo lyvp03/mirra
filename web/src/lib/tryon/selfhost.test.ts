@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RealtimeHandlers } from "./realtime";
 import type { ProviderSession } from "./schemas";
 import {
+  canvasGrabber,
   connectSelfhost,
   SELFHOST_MAX_BUFFERED,
   SELFHOST_MAX_IN_FLIGHT,
@@ -70,8 +71,12 @@ function handlers() {
 }
 
 /** A camera whose one video track records the constraints asked of it. */
-function cameraWith(applyConstraints: (wish: MediaTrackConstraints) => Promise<void>) {
+function cameraWith(
+  applyConstraints: (wish: MediaTrackConstraints) => Promise<void>,
+  settings: MediaTrackSettings = {},
+) {
   const track = {
+    getSettings: () => settings,
     // As camera.ts opened it, on the device's second camera.
     getConstraints: () => ({
       deviceId: { exact: "cam-2" },
@@ -265,5 +270,43 @@ describe("the self-hosted WearAct connector (ADR 0040)", () => {
     await expect(connectSelfhost({ ...SESSION, ws_url: null }, camera, handlers())).rejects.toThrow(
       "Incomplete",
     );
+  });
+});
+
+describe("the camera frames sent to the GPU", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** What is asked of the canvas for two frames of a camera; jsdom itself plays and draws nothing. */
+  async function drawn(facingMode?: string) {
+    const calls: unknown[] = [];
+    const pen = {
+      setTransform: (...matrix: number[]) => calls.push(matrix),
+      drawImage: () => calls.push("frame"),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      pen as unknown as CanvasRenderingContext2D,
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) => done(frame()));
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    vi.spyOn(HTMLVideoElement.prototype, "videoWidth", "get").mockReturnValue(1280);
+    vi.spyOn(HTMLVideoElement.prototype, "videoHeight", "get").mockReturnValue(720);
+    const { stream } = cameraWith(async () => {}, { facingMode });
+    const frames = canvasGrabber(stream, 832, 480);
+    await frames.grab();
+    await frames.grab();
+    return calls;
+  }
+
+  it.each([
+    ["a front camera", "user"],
+    ["a webcam that does not say which way it looks", undefined],
+  ])("mirrors %s, so the garment is drawn on what the customer sees", async (_, facingMode) => {
+    expect(await drawn(facingMode)).toEqual([[-1, 0, 0, 1, 832, 0], "frame", "frame"]);
+  });
+
+  it("leaves a phone's rear camera the way round it sees", async () => {
+    expect(await drawn("environment")).toEqual(["frame", "frame"]);
   });
 });

@@ -1,7 +1,7 @@
 // Choosing a camera that shows a picture (ADR 0033 item 16).
 import { describe, expect, it, vi } from "vitest";
 
-import { CAMERA, CameraDark, DARK_BELOW, openCamera } from "./camera";
+import { CAMERA, CameraDark, DARK_BELOW, facesCustomer, openCamera } from "./camera";
 
 type Fake = MediaStream & { id: string; stopped: ReturnType<typeof vi.fn> };
 
@@ -32,6 +32,17 @@ function device(cameras: Record<string, number | null | DOMException>) {
   const media = { getUserMedia, enumerateDevices } as unknown as MediaDevices;
   return { media, brightness, getUserMedia, enumerateDevices, opened };
 }
+
+describe("which way a camera looks", () => {
+  it.each([
+    ["a phone's front camera", { facingMode: "user" }, true],
+    ["a laptop's webcam, which says nothing", {}, true],
+    ["a phone's rear camera", { facingMode: "environment" }, false],
+  ])("reads %s", (_, settings, faces) => {
+    const camera = { getVideoTracks: () => [{ getSettings: () => settings }] };
+    expect(facesCustomer(camera as unknown as MediaStream)).toBe(faces);
+  });
+});
 
 describe("opening the customer's camera", () => {
   it("takes the browser's camera when it shows a picture, without looking further", async () => {

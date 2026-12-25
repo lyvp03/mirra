@@ -3,6 +3,7 @@
 // `ws_url`; the service key stays on ai-service), and the dressed frames that come back in chunks
 // of 5, then 8 are played at an even pace on another canvas, captured as the stream to show.
 // tryon_gpu cuts the session off itself at `max_seconds` and says why in an `ended` message.
+import { facesCustomer } from "./camera";
 import type { RealtimeConnection, RealtimeHandlers } from "./realtime";
 import type { ProviderSession } from "./schemas";
 
@@ -176,7 +177,11 @@ function endedMessage(text: string): boolean {
   }
 }
 
-/** The camera drawn on a canvas, cover-cropped to `width`×`height`, as JPEG. */
+/**
+ * The camera drawn on a canvas, cover-cropped to `width`×`height`, as JPEG. A camera that faces the
+ * customer is mirrored here, before the GPU draws the garment: with the finished picture turned
+ * around on the page instead, a print on the garment would read backwards.
+ */
 export function canvasGrabber(camera: MediaStream, width: number, height: number): FrameGrabber {
   const video = document.createElement("video");
   video.muted = true;
@@ -187,6 +192,7 @@ export function canvasGrabber(camera: MediaStream, width: number, height: number
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
+  if (facesCustomer(camera)) context?.setTransform(-1, 0, 0, 1, width, 0);
   return {
     grab: () =>
       new Promise((resolve) => {

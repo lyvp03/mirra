@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError, errorMessage } from "@/lib/api";
 import { useSession } from "@/lib/auth/context";
 import { useTryOnApi } from "@/lib/tryon/api";
-import { cameraProblem, openCamera } from "@/lib/tryon/camera";
+import { cameraProblem, facesCustomer, openCamera } from "@/lib/tryon/camera";
 import { useTryOn, type TryOnItem } from "@/lib/tryon/context";
 import {
   canonicalVariant,
@@ -148,6 +148,8 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
   const [adding, setAdding] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const preview = useRef<HTMLVideoElement>(null);
+  // Mirra's own GPU gets the camera as in a mirror (`canvasGrabber`): its preview is turned too.
+  const [mirrored, setMirrored] = useState(false);
   // The try-on stream has a frame on screen; until then the camera stays in the box.
   const [painted, setPainted] = useState(false);
   // The same, for `finish`, which keeps that frame once the stream stops.
@@ -270,6 +272,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
     camera.current.getVideoTracks()[0]?.addEventListener("ended", lost, { once: true });
     // The customer sees their own camera while the try-on warms up, not an empty box.
     if (preview.current) preview.current.srcObject = camera.current;
+    setMirrored(today?.provider === "selfhost" && facesCustomer(camera.current));
     await open(0, false);
   }
 
@@ -451,7 +454,7 @@ export function WebcamView({ items, onPhoto }: { items: TryOnItem[]; onPhoto: ()
               aria-hidden
               data-preview
               hidden={!live || painted}
-              className="size-full object-cover"
+              className={cn("size-full object-cover", mirrored && "-scale-x-100")}
             />
             <video
               ref={video}

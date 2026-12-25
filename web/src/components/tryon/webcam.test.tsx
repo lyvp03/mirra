@@ -675,6 +675,34 @@ describe("the webcam try-on on Mirra's own GPU (ADR 0040)", () => {
       }),
   });
 
+  it.each([
+    ["mirrors the customer's own camera", "selfhost", undefined, true],
+    ["leaves a phone's rear camera the way round it sees", "selfhost", "environment", false],
+    // Their try-on comes back the way round the camera sees: a mirrored preview would jump.
+    ["leaves the camera of the other providers as it is", "decart", undefined, false],
+  ])("%s while the try-on starts", async (_, provider, facingMode, mirrored) => {
+    selfhost.connect = vi.fn<Connect>(() => new Promise(() => {}));
+    decart.connect = vi.fn(() => new Promise(() => {}));
+    const settings = vi
+      .spyOn(track, "getSettings")
+      .mockReturnValue({ deviceId: "default-camera", facingMode } as { deviceId: string });
+    try {
+      show(provider === "selfhost" ? selfhostRoutes() : {});
+      const box = await openWebcam();
+      fireEvent.click(await box.findByRole("button", { name: t.start }));
+      const connect = provider === "selfhost" ? selfhost.connect : decart.connect;
+      await waitFor(() => expect(connect).toHaveBeenCalledTimes(1));
+
+      const preview = document.querySelector("video[data-preview]") as HTMLVideoElement;
+      expect(preview).toBeVisible();
+      expect(preview.classList.contains("-scale-x-100")).toBe(mirrored);
+      // The try-on stream itself is never turned around on the page.
+      expect(box.getByLabelText(t.videoLabel)).not.toHaveClass("-scale-x-100");
+    } finally {
+      settings.mockRestore();
+    }
+  });
+
   it("keeps waiting for a socket whose GPU is still starting, past the first frame's 20 s", async () => {
     // Modal stopped the container that opened the session: the socket waits for the next one.
     vi.useFakeTimers({ shouldAdvanceTime: true });
