@@ -104,7 +104,7 @@ def test_cat09_the_23_keys_of_b5_and_4_of_adr_0046_with_valid_defaults() -> None
     defaults = registry.defaults()
 
     assert len(defaults) == 23 + len(SUPPORT)
-    assert SUPPORT <= set(defaults)
+    assert set(defaults) >= SUPPORT
     for key, value in defaults.items():
         assert registry.validate(key, value) == value
     assert {key for key in defaults if registry.is_public(key)} == PUBLIC | SUPPORT
