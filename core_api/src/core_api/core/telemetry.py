@@ -3,6 +3,7 @@
 - The provider is passed around, never registered globally.
 - A trace starts only at an incoming request or a stream message. Client calls outside one (the
   worker polling Redis, nightly jobs) are not recorded.
+- Spans leave without personal data (core.span_privacy).
 - `traceparent` (W3C) is read from requests, sent with httpx calls and carried in stream events.
 """
 
@@ -27,6 +28,7 @@ from opentelemetry.util.types import Attributes
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from core_api.core.config import Settings
+from core_api.core.span_privacy import RedactingSpanExporter
 
 _ENTRY_KINDS = (SpanKind.SERVER, SpanKind.CONSUMER)
 _PROPAGATOR = TraceContextTextMapPropagator()
@@ -66,7 +68,7 @@ def setup_telemetry(
         exporter = OTLPSpanExporter(endpoint=endpoint, insecure=endpoint.startswith("http://"))
     resource = Resource.create({SERVICE_NAME: settings.otel_service_name or service_name})
     _provider = TracerProvider(resource=resource, sampler=ParentBased(EntryPointSampler()))
-    _provider.add_span_processor(BatchSpanProcessor(exporter))
+    _provider.add_span_processor(BatchSpanProcessor(RedactingSpanExporter(exporter)))
     HTTPXClientInstrumentor().instrument(tracer_provider=_provider)
     RedisInstrumentor().instrument(tracer_provider=_provider)
     return _provider

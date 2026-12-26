@@ -7,7 +7,8 @@ Design: B5 `1-5`, `6-4`; B3 `5-2`; B9; guardrail plan T2.
 `OTEL_SERVICE_NAME` defaults to `ai-service` / `ai-worker`. FastAPI's own telemetry makes the request spans;
 httpx, Redis and SQLAlchemy are instrumented. `traceparent` goes into stream events and the consumer continues
 it. Traces start only at a request or a stream message, so worker polling creates none. No global tracer
-provider: Langfuse gets its own, so chat text never reaches Jaeger. Tests OT-01..OT-03.
+provider: Langfuse gets its own, so chat text never reaches Jaeger. Query values, emails and phone numbers are
+redacted from every span before export (`core/span_privacy.py`, both services). Tests OT-01..OT-04.
 
 ## 2. Rate limit (B5 1-5)
 Per client IP on `/ai/v1`, fixed one-minute window in Redis, `RATE_LIMIT_PER_MINUTE` (default 120, 0 = off),

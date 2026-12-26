@@ -18,7 +18,6 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
-import re
 from abc import ABC, abstractmethod
 from typing import Any, Literal
 
@@ -33,6 +32,7 @@ from langfuse.langchain import CallbackHandler
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 
+from ai_service.core.span_privacy import mask_contacts
 from ai_service.domain.chat import ChatActor
 from ai_service.domain.observability import TraceDetail, TraceSpan
 
@@ -40,10 +40,6 @@ logger = logging.getLogger(__name__)
 
 TRACE_NAME = "chat-turn"
 Level = Literal["DEBUG", "DEFAULT", "WARNING", "ERROR"]
-
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_PHONE = re.compile(r"(?<!\d)(?:\+84|84|0)[35789](?:[\s.-]?\d){8}(?!\d)")  # Vietnamese mobiles
-
 
 NOISY_SPANS = frozenset({"_route"})  # LangGraph conditional-edge functions
 FETCH_TIMEOUT_S = 8.0
@@ -60,7 +56,7 @@ def export_span(span: Any) -> bool:
 def mask_sensitive(*, data: Any, **kwargs: Any) -> Any:
     """Langfuse `mask` hook: emails and phone numbers never leave the service (best practice)."""
     if isinstance(data, str):
-        return _PHONE.sub("[phone]", _EMAIL.sub("[email]", data))
+        return mask_contacts(data)
     if isinstance(data, dict):
         return {key: mask_sensitive(data=value) for key, value in data.items()}
     if isinstance(data, list | tuple):
