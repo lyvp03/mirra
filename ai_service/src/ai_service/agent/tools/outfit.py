@@ -28,6 +28,19 @@ class SuggestOutfitArgs(BaseModel):
     budget_max: int | None = Field(
         None, ge=0, description='maximum total of the set in VND, "dưới 800k" = 800000'
     )
+    partner_slug: str | None = Field(
+        None,
+        pattern=SLUG_PATTERN,
+        max_length=200,
+        description="slug of the second item, only when both items of the set are already decided: "
+        'the customer named them, or wants the set you just described, e.g. "sunny-shorts"',
+    )
+    partner_color: str | None = Field(
+        None,
+        min_length=1,
+        max_length=50,
+        description='color of the second item, with partner_slug, e.g. "Xanh nhạt"',
+    )
 
 
 class SuggestOutfitTool(AgentTool):
@@ -36,8 +49,9 @@ class SuggestOutfitTool(AgentTool):
     description: ClassVar[str] = (
         "Suggest 1 to 3 outfit sets (one top and one bottom) built around one item. Use it when "
         "the customer asks to mix and match; if they named no item, first use search_products to "
-        "pick one. To swap one item of a set, call it again with the item they keep. Do not use "
-        "it for dresses, shoes or bags."
+        "pick one. To swap one item of a set, call it again with the item they keep. To show one "
+        "exact set, for example so the customer can try it on, give both items with their colors "
+        "(partner_slug, partner_color). Do not use it for dresses, shoes or bags."
     )
     args_schema: ClassVar[type[BaseModel]] = SuggestOutfitArgs
 

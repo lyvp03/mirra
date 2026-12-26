@@ -82,6 +82,9 @@ class OutfitRequest:
     color: str
     occasion: str | None = None
     budget_max: int | None = None
+    # ADR 0048: the other item, when the customer already settled on both.
+    partner_slug: str | None = None
+    partner_color: str | None = None
 
 
 @dataclass(frozen=True)

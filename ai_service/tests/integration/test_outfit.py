@@ -200,6 +200,54 @@ async def test_of05_asking_again_proposes_other_partners(studio: Studio) -> None
     assert partners[0].isdisjoint(partners[1])
 
 
+# --------------------------------------------------------------------------- ADR 0048: exact set
+
+
+def exact(color: str | None = "Hồng", **kwargs) -> dict:
+    return {"partner_slug": "florence-skirt", "partner_color": color, **kwargs}
+
+
+async def test_an_exact_set_keeps_both_items_and_colours(studio: Studio) -> None:
+    # Be is the skirt's first colour in stock: what a search for partners would have taken.
+    result = await studio.ask(**exact())
+    assert result.card is not None
+    [outfit] = result.card.sets
+    items = [(i.product_slug, i.color) for i in outfit.items]
+    assert items == [("aurelia-top", "Đỏ"), ("florence-skirt", "Hồng")]
+
+
+async def test_an_exact_set_already_proposed_is_given_again(studio: Studio) -> None:
+    results = [await studio.ask(**exact()) for _ in range(2)]
+    pairs = [[i.variant_id for i in r.card.sets[0].items] for r in results]
+    assert pairs[0] == pairs[1]
+
+
+async def test_an_exact_set_survives_a_failing_model(studio: Studio) -> None:
+    studio.model.responses.append(RuntimeError("provider down"))
+    result = await studio.ask(**exact())
+    assert [s.reason for s in result.card.sets] == [DEFAULT_REASON]
+
+
+async def test_an_exact_set_without_a_partner_colour_takes_one_in_stock(studio: Studio) -> None:
+    result = await studio.ask(**exact(color=None))
+    assert result.card.sets[0].items[1].product_slug == "florence-skirt"
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "reason"),
+    [
+        (exact(color="Tím"), "Florence Skirt không có màu Tím"),
+        ({"partner_slug": "mimi-tee"}, "không ghép thành set"),  # two tops
+        ({"partner_slug": "lily-mini-dress"}, "đầm liền"),
+        (exact(budget_max=600_000), "vượt ngân sách 600.000đ"),
+    ],
+)
+async def test_an_exact_set_that_cannot_be_made_is_never_swapped(studio, kwargs, reason) -> None:
+    result = await studio.ask(**kwargs)
+    assert result.card is None and reason in result.message
+    assert studio.model.calls == []
+
+
 # --------------------------------------------------------------------------- OF-07, OF-08
 
 

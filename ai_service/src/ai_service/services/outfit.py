@@ -96,9 +96,11 @@ class OutfitService:
     # ------------------------------------------------------------------ suggest
 
     async def propose(self, request: OutfitRequest, access_token: str | None) -> OutfitResult:
-        anchor = await self._anchor(request, access_token)
+        anchor = await self._usable_item(request.slug, request.color, access_token)
         if isinstance(anchor, str):
             return OutfitResult(anchor)
+        if request.partner_slug is not None:
+            return await self._exact_set(request, anchor, request.partner_slug, access_token)
         candidates = await self._candidates(request, anchor, access_token)
         if not candidates:
             return OutfitResult(self._unmet(request, anchor.info))
@@ -106,13 +108,39 @@ class OutfitService:
         picks = await self._pick(request, anchor, candidates)
         return await self._save(request, anchor, picks)
 
-    async def _anchor(self, request: OutfitRequest, token: str | None) -> _Candidate | str:
-        """The chosen item as a usable anchor, or the reason it is not one."""
-        product = await self._core.request("GET", f"/products/{request.slug}", token)
-        wanted = request.color.casefold()
-        variants = [v for v in product["variants"] if v["color"].casefold() == wanted]
+    async def _exact_set(
+        self, request: OutfitRequest, anchor: _Candidate, slug: str, token: str | None
+    ) -> OutfitResult:
+        """The one set the customer settled on, never another in its place (ADR 0048)."""
+        partner = await self._usable_item(slug, request.partner_color, token)
+        if isinstance(partner, str):
+            return OutfitResult(partner)
+        if partner.info.slot != PARTNER_SLOT[anchor.info.slot]:
+            return OutfitResult(
+                f"{anchor.info.product_name} và {partner.info.product_name} không ghép thành set "
+                "được (set gồm 1 áo và 1 quần hoặc chân váy)."
+            )
+        total = anchor.info.effective_price + partner.info.effective_price
+        if request.budget_max is not None and total > request.budget_max:
+            return OutfitResult(
+                f"Set {anchor.info.product_name} và {partner.info.product_name} tổng {vnd(total)}, "
+                f"vượt ngân sách {vnd(request.budget_max)}. "
+                "Đề nghị khách nới ngân sách hoặc đổi món."
+            )
+        return await self._save(request, anchor, await self._pick(request, anchor, [partner]))
+
+    async def _usable_item(
+        self, slug: str, color: str | None, token: str | None
+    ) -> _Candidate | str:
+        """The item as one half of a set, or the reason it cannot be. No color: any in stock."""
+        product = await self._core.request("GET", f"/products/{slug}", token)
+        variants = [
+            v
+            for v in product["variants"]
+            if color is None or v["color"].casefold() == color.casefold()
+        ]
         if not variants:
-            return f"{product['name']} không có màu {request.color}."
+            return f"{product['name']} không có màu {color}."
         chosen = next((v for v in variants if v["in_stock"]), variants[0])
         [info] = await self._variants([chosen["id"]])
         if info.slot == "ONE_PIECE":  # UC31 1b
