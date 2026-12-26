@@ -8,6 +8,7 @@ import {
   answer,
   fakeAi,
   frames,
+  gated,
   MESSAGE,
   memoryStorage,
   newChat,
@@ -278,6 +279,26 @@ describe("the panel", () => {
     ]);
     // No try-on button yet, whatever the card says.
     expect(screen.queryByRole("button", { name: /thử/i })).not.toBeInTheDocument();
+  });
+
+  it("shows the products once the answer is whole, only the ones it names", async () => {
+    const { response, finish } = gated(
+      [
+        productCard({}, { slug: "linh-lan-dress", name: "Linh Lan Dress" }),
+        ...says("Mirra gợi ý Linh Lan Dress."),
+      ],
+      3, // the card, message.start and the words; message.end waits
+    );
+    await open({ send: vi.fn(async () => response) });
+
+    ask("Tìm đầm");
+
+    expect(await within(log()).findByText(/Mirra gợi ý/)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Gợi ý từ Mirra" })).not.toBeInTheDocument();
+    finish();
+    const card = within(await screen.findByRole("region", { name: "Gợi ý từ Mirra" }));
+    expect(card.getByText("1 sản phẩm")).toBeInTheDocument();
+    expect(card.getByRole("link", { name: "Xem Linh Lan Dress" })).toBeInTheDocument();
   });
 
   it("shows what could not be answered, by its code", async () => {

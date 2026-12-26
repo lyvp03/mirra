@@ -222,17 +222,17 @@ export function newChat(api: ChatApi, storage = memoryStorage(), options: ChatOp
   return { chat: createChat(api, storage, options), storage };
 }
 
-/** An answer the test lets go on when it wants. */
-export function gated(list: [string, unknown][]) {
+/** An answer the test lets go on when it wants, after its first `before` events. */
+export function gated(list: [string, unknown][], before = 1) {
   let finish!: () => void;
   const gate = new Promise<void>((resolve) => (finish = resolve));
   const encode = (text: string) => new TextEncoder().encode(text);
   const response = new Response(
     new ReadableStream<Uint8Array>({
       async start(controller) {
-        controller.enqueue(encode(frames(list.slice(0, 1))));
+        controller.enqueue(encode(frames(list.slice(0, before))));
         await gate;
-        controller.enqueue(encode(frames(list.slice(1))));
+        controller.enqueue(encode(frames(list.slice(before))));
         controller.close();
       },
     }),

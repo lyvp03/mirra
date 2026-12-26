@@ -78,7 +78,10 @@ export function Message({
           <OrdersCardView key={index} card={card} onLeave={onLeave} />
         ) : card.type === "stock" ? (
           <StockCardView key={index} card={card} onLeave={onLeave} />
-        ) : steps ? null : (
+        ) : steps || (entry.pending && card.action === "view") ? null : (
+          // A search brings back more than the answer names, so its card waits for the whole
+          // answer: shown before, it would drop from five products to one under the reader's eyes.
+          // An `open_tryon` card has one product and opens the box as soon as it is here.
           <ProductsCardView
             key={index}
             card={card}
