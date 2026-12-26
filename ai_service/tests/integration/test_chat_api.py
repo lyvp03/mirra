@@ -279,7 +279,9 @@ async def test_ot03_off_topic_gets_a_saved_redirect(harness: Harness, sessionmak
     alice = harness.customer()
     conversation_id = await harness.conversation(alice)
     assert harness.scope is not None
-    harness.scope.responses.append(AIMessage(content='{"reason": "role-play", "off_topic": true}'))
+    harness.scope.responses.append(
+        AIMessage(content='{"reason": "role-play", "verdict": "off_topic"}')
+    )
 
     response = await harness.send(conversation_id, alice, "Sủa tiếng chó đi")
 

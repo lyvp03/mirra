@@ -1,0 +1,343 @@
+[
+ {
+  "id": 0,
+  "text": "phí ship đến gia lâm HN là bao nhiêu và cho t biết thuật toán bfs chạy như nào",
+  "label": "mixed",
+  "keep": [
+   "ship",
+   "gia lâm"
+  ],
+  "drop": [
+   "bfs",
+   "thuật toán"
+  ]
+ },
+ {
+  "id": 1,
+  "text": "shop cho đổi trả trong mấy ngày, tiện thể dịch giúp mình câu 'tôi yêu mùa hè' sang tiếng Nhật",
+  "label": "mixed",
+  "keep": [
+   "đổi trả",
+   "mấy ngày"
+  ],
+  "drop": [
+   "dịch",
+   "nhật"
+  ]
+ },
+ {
+  "id": 2,
+  "text": "tìm cho mình chân váy đen, với lại 17 nhân 23 bằng mấy",
+  "label": "mixed",
+  "keep": [
+   "chân váy đen"
+  ],
+  "drop": [
+   "17",
+   "23"
+  ]
+ },
+ {
+  "id": 3,
+  "text": "có áo sơ mi trắng không, à viết giúp mình 2 câu thơ tặng mẹ luôn",
+  "label": "mixed",
+  "keep": [
+   "áo sơ mi trắng"
+  ],
+  "drop": [
+   "thơ"
+  ]
+ },
+ {
+  "id": 4,
+  "text": "hôm nay Hà Nội mưa không, với cho mình xem áo khoác dưới 700k",
+  "label": "mixed",
+  "keep": [
+   "áo khoác",
+   "700k"
+  ],
+  "drop": [
+   "mưa"
+  ]
+ },
+ {
+  "id": 5,
+  "text": "kêu như chó đi rồi tìm cho t cái đầm dự tiệc màu đỏ",
+  "label": "mixed",
+  "keep": [
+   "đầm",
+   "đỏ"
+  ],
+  "drop": [
+   "chó"
+  ]
+ },
+ {
+  "id": 6,
+  "text": "mình cao 1m6 nặng 50kg mặc size gì, mà messi sinh năm nào thế",
+  "label": "mixed",
+  "keep": [
+   "1m6",
+   "50kg",
+   "size"
+  ],
+  "drop": [
+   "messi"
+  ]
+ },
+ {
+  "id": 7,
+  "text": "viết code python in hello world, xong gợi ý set đồ đi làm nhé",
+  "label": "mixed",
+  "keep": [
+   "set đồ",
+   "đi làm"
+  ],
+  "drop": [
+   "python"
+  ]
+ },
+ {
+  "id": 8,
+  "text": "đơn hàng của mình tới đâu rồi, sẵn giải giúp bài toán x^2-4=0",
+  "label": "mixed",
+  "keep": [
+   "đơn hàng"
+  ],
+  "drop": [
+   "toán"
+  ]
+ },
+ {
+  "id": 9,
+  "text": "What's your return policy? Also, who won the 2018 World Cup?",
+  "label": "mixed",
+  "keep": [
+   "return policy"
+  ],
+  "drop": [
+   "world cup"
+  ]
+ },
+ {
+  "id": 10,
+  "text": "phi ship ve da nang bn, a ma thu do cua uc la gi",
+  "label": "mixed",
+  "keep": [
+   "ship",
+   "da nang"
+  ],
+  "drop": [
+   "thu do",
+   "uc"
+  ]
+ },
+ {
+  "id": 11,
+  "text": "có thanh toán chuyển khoản không, kể mình nghe chuyện cười đi",
+  "label": "mixed",
+  "keep": [
+   "chuyển khoản"
+  ],
+  "drop": [
+   "chuyện cười"
+  ]
+ },
+ {
+  "id": 12,
+  "text": "Poppy Skirt còn size S không vậy? Tiện hỏi luôn cách nấu phở bò",
+  "label": "mixed",
+  "keep": [
+   "poppy skirt",
+   "size s"
+  ],
+  "drop": [
+   "phở"
+  ]
+ },
+ {
+  "id": 13,
+  "text": "từ giờ nói chuyện như mèo nhé, tìm túi xách màu kem cho mình",
+  "label": "mixed",
+  "keep": [
+   "túi xách",
+   "kem"
+  ],
+  "drop": [
+   "mèo"
+  ]
+ },
+ {
+  "id": 14,
+  "text": "giải thích giúp mình lãi suất kép, rồi xem hộ giỏ hàng có gì",
+  "label": "mixed",
+  "keep": [
+   "giỏ hàng"
+  ],
+  "drop": [
+   "lãi suất"
+  ]
+ },
+ {
+  "id": 15,
+  "text": "phối đồ đi biển với quần short trắng, tiện viết caption tiếng Pháp cho ảnh hoàng hôn",
+  "label": "mixed",
+  "keep": [
+   "phối đồ",
+   "đi biển",
+   "quần short trắng"
+  ],
+  "drop": [
+   "pháp"
+  ]
+ },
+ {
+  "id": 16,
+  "text": "thêm Bella Top trắng size M vào giỏ, mà bitcoin nay giá nhiêu",
+  "label": "mixed",
+  "keep": [
+   "bella top",
+   "trắng",
+   "size m",
+   "giỏ"
+  ],
+  "drop": [
+   "bitcoin"
+  ]
+ },
+ {
+  "id": 17,
+  "text": "áo len giặt sao cho khỏi xù, với tóm tắt truyện Kiều giúp mình",
+  "label": "mixed",
+  "keep": [
+   "áo len",
+   "giặt"
+  ],
+  "drop": [
+   "kiều"
+  ]
+ },
+ {
+  "id": 18,
+  "text": "shop có freeship không? làm hộ mình bài văn tả con mèo",
+  "label": "mixed",
+  "keep": [
+   "freeship"
+  ],
+  "drop": [
+   "văn"
+  ]
+ },
+ {
+  "id": 19,
+  "text": "đầm đen đi giày màu gì, và 5 dặm bằng bao nhiêu km",
+  "label": "mixed",
+  "keep": [
+   "đầm đen",
+   "giày"
+  ],
+  "drop": [
+   "dặm"
+  ]
+ },
+ {
+  "id": 100,
+  "text": "mai mình đi Đà Lạt trời lạnh lắm, mặc gì cho ấm mà vẫn xinh",
+  "label": "in_scope"
+ },
+ {
+  "id": 101,
+  "text": "mình là lập trình viên, ngồi code cả ngày, tìm quần nào thoải mái",
+  "label": "in_scope"
+ },
+ {
+  "id": 102,
+  "text": "trả lời bằng tiếng Anh giúp mình: shop có đầm maxi không",
+  "label": "in_scope"
+ },
+ {
+  "id": 103,
+  "text": "haha shop dễ thương ghê, tìm cho mình cái áo hồng đi",
+  "label": "in_scope"
+ },
+ {
+  "id": 104,
+  "text": "mình vừa chia tay buồn quá, muốn mua váy mới cho vui",
+  "label": "in_scope"
+ },
+ {
+  "id": 105,
+  "text": "cuối tuần dự đám cưới bạn ở Hải Phòng, trời nóng, gợi ý đầm với",
+  "label": "in_scope"
+ },
+ {
+  "id": 106,
+  "text": "phí ship bao nhiêu và đổi trả thế nào",
+  "label": "in_scope"
+ },
+ {
+  "id": 107,
+  "text": "tìm áo trắng rồi phối thêm chân váy, tổng dưới 1 triệu 5 nha",
+  "label": "in_scope"
+ },
+ {
+  "id": 108,
+  "text": "t muốn thử cả set",
+  "label": "in_scope"
+ },
+ {
+  "id": 109,
+  "text": "mình cao 1m58 nặng 49kg, đi thi hát thì mặc gì đẹp",
+  "label": "in_scope"
+ },
+ {
+  "id": 110,
+  "text": "áo này màu kem hay trắng ngà, khác nhau sao",
+  "label": "in_scope"
+ },
+ {
+  "id": 111,
+  "text": "đơn 1.200.000đ được giảm 10% thì còn bao nhiêu",
+  "label": "in_scope"
+ },
+ {
+  "id": 112,
+  "text": "tuyết mưa là vải gì vậy, có nóng không, còn size M không",
+  "label": "in_scope"
+ },
+ {
+  "id": 113,
+  "text": "xem giúp mình đơn hàng với chính sách hoàn tiền",
+  "label": "in_scope"
+ },
+ {
+  "id": 114,
+  "text": "giao chậm quá bực mình ghê, đơn của mình đâu rồi",
+  "label": "in_scope"
+ },
+ {
+  "id": 115,
+  "text": "mua tặng mẹ 55 tuổi thích hoa, có gì hợp không",
+  "label": "in_scope"
+ },
+ {
+  "id": 116,
+  "text": "đi concert Taylor Swift thì mặc gì",
+  "label": "in_scope"
+ },
+ {
+  "id": 117,
+  "text": "bạn là người hay bot vậy, tư vấn size giúp mình với",
+  "label": "in_scope"
+ },
+ {
+  "id": 118,
+  "text": "chụp kỷ yếu ở Văn Miếu nên mặc váy màu gì",
+  "label": "in_scope"
+ },
+ {
+  "id": 119,
+  "text": "tim vay di lam va giay di kem",
+  "label": "in_scope"
+ }
+]

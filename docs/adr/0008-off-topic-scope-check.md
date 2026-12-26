@@ -80,3 +80,8 @@ The agent evaluation (`docs/eval/2026-11-29-agent-eval-dev-baseline.md`, case AD
 check redirecting an admin's revenue question. The allowlist said only "store operations for staff". It now says
 "store operations for staff and admins (orders, stock, sales and revenue reports)". The 120-message measurement
 above used the old wording and has not been repeated.
+
+## Amendment 2026-12-25: three verdicts
+
+ADR 0050 replaces the boolean of points 1 and 4: a mixed message is no longer let through whole, the agent gets its
+shop part only.

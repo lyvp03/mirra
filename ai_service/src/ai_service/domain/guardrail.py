@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
@@ -55,6 +56,9 @@ class GuardrailResult:
     classifier_skipped: bool = False
     off_topic: bool = False  # ADR 0008: SAFE but outside the assistant's scope; never `blocked`
     scope_skipped: bool = False  # ADR 0008: the scope check timed out or failed
+    scope_reason: str = ""  # why the scope check decided so; `reason` is the safety check's
+    # ADR 0050: set for a mixed message, the only part of it the agent may see.
+    shop_part: str = ""
 
 
 @dataclass(frozen=True)
@@ -64,6 +68,23 @@ class ScopeVerdict:
     off_topic: bool = False
     reason: str = ""
     skipped: bool = False
+    shop_part: str = ""  # ADR 0050
+
+
+def cut_from(part: str, message: str) -> bool:
+    """Whether `part` is `message` with words left out: nothing added, something removed."""
+    kept, words = (re.findall(r"\w+", _folded(text)) for text in (part, message))
+    return bool(kept) and len(kept) < len(words) and not Counter(kept) - Counter(words)
+
+
+def _folded(text: str) -> str:
+    return unicodedata.normalize("NFC", text).casefold()
+
+
+def is_vietnamese(text: str) -> bool:
+    """Vietnamese marks on a good share of the words: an English answer may name a fabric."""
+    words = re.findall(r"[^\W\d_]{2,}", text)  # two letters or more: not the "đ" of an amount
+    return not words or sum(normalise(w) != w.lower() for w in words) >= len(words) / 4
 
 
 def normalise(text: str) -> str:

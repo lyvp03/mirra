@@ -127,7 +127,7 @@ async def harness(
 
     model = FakeChatModel(responses=[])
     safe = AIMessage(content='{"label": "SAFE", "reason": "ok"}')
-    in_scope = AIMessage(content='{"reason": "ok", "off_topic": false}')
+    in_scope = AIMessage(content='{"reason": "ok", "verdict": "in_scope"}')
     scope = FakeChatModel(responses=[], default=in_scope)
     guard_model = FakeChatModel(responses=[], default=safe)
     llm = FakeLLMProvider(

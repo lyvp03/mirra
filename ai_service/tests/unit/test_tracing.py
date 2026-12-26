@@ -112,7 +112,9 @@ def runner_with(
     scope_model: FakeChatModel | None = None,
 ) -> AgentRunner:
     verdict = AIMessage(content=f'{{"label": "{classifier_label}", "reason": "t"}}')
-    in_scope = AIMessage(content=f'{{"reason": "t", "off_topic": {str(off_topic).lower()}}}')
+    in_scope = AIMessage(
+        content=f'{{"reason": "t", "verdict": "{"off_topic" if off_topic else "in_scope"}"}}'
+    )
     llm = FakeLLMProvider(
         {
             "chat": model,
@@ -247,7 +249,7 @@ async def test_tr02_scope_skip_becomes_a_warning_event() -> None:
 async def test_the_scope_check_gets_the_actor_role() -> None:
     """STA-NORMAL-010: the role comes from the token, so staff operations are judged as such."""
     store = RecordingStore()
-    in_scope = AIMessage(content='{"reason": "t", "off_topic": false}')
+    in_scope = AIMessage(content='{"reason": "t", "verdict": "in_scope"}')
     scope_model = FakeChatModel(responses=[in_scope])
     staff = ChatActor(role=Role.STAFF, user_id=uuid4(), access_token="secret-token")
     model = FakeChatModel(responses=[AIMessage("5 SKU tồn ít nhất")])

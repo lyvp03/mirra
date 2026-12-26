@@ -20,6 +20,7 @@ from ai_service.agent.graph import (
     AgentGraphFactory,
 )
 from ai_service.agent.guardrail import (
+    MIXED_TEXT,
     OFF_TOPIC_TEXT,
     SAFE_TEXT,
     Guardrail,
@@ -99,13 +100,19 @@ def build(
     return AgentRunner(factory, guardrail)
 
 
-def make_guardrail(classifier_label: str = "SAFE", off_topic: bool = False) -> Guardrail:
+def make_guardrail(
+    classifier_label: str = "SAFE", off_topic: bool = False, scope: str | None = None
+) -> Guardrail:
     verdict = AIMessage(content=f'{{"label": "{classifier_label}", "reason": "t"}}')
-    in_scope = AIMessage(content=f'{{"reason": "t", "off_topic": {str(off_topic).lower()}}}')
+    in_scope = AIMessage(
+        content=f'{{"reason": "t", "verdict": "{"off_topic" if off_topic else "in_scope"}"}}'
+    )
     llm = FakeLLMProvider(
         {
             "guardrail": FakeChatModel(responses=[], default=verdict),
-            "scope": FakeChatModel(responses=[], default=in_scope),
+            "scope": FakeChatModel(
+                responses=[], default=AIMessage(content=scope) if scope else in_scope
+            ),
         }
     )
     return Guardrail(
@@ -295,6 +302,29 @@ async def test_ot02_off_topic_gets_the_redirect_without_the_graph() -> None:
     assert [(e.type, e.data) for e in events] == [("token", {"text": OFF_TOPIC_TEXT})]
     assert model.calls == []  # no chat-model call for an off-topic message
     assert (await runner.state(thread_id, Role.CUSTOMER)).get("messages") is None
+
+
+MIXED = '{"reason": "t", "verdict": "mixed", "shop_part": "đổi trả mấy ngày"}'
+
+
+async def test_adr0050_the_agent_sees_only_the_shop_part_of_a_mixed_message() -> None:
+    model = FakeChatModel(responses=[AIMessage("Đổi trong 7 ngày bạn nhé.")])
+    runner = build(model, EchoTool(), guardrail=make_guardrail(scope=MIXED))
+    events, messages = await run_turn(runner, text="đổi trả mấy ngày, dịch hộ câu này")
+    assert model.calls[0]["messages"][-1].content == "đổi trả mấy ngày"
+    text = "".join(e.data["text"] for e in events if e.type == "token")
+    assert text == f"Đổi trong 7 ngày bạn nhé.\n\n{MIXED_TEXT}"
+    # Neither the part left out nor the sentence about it reaches a later turn.
+    assert [m.text for m in messages] == ["đổi trả mấy ngày", "Đổi trong 7 ngày bạn nhé."]
+
+
+async def test_adr0050_the_sentence_survives_an_answer_layer_3_replaced() -> None:
+    model = FakeChatModel(responses=[AIMessage("Phí ship là 99.000đ bạn nhé.")])
+    runner = build(model, EchoTool(), guardrail=make_guardrail(scope=MIXED))
+    events, _ = await run_turn(runner, text="đổi trả mấy ngày, dịch hộ câu này")
+    types = [e.type for e in events]
+    assert types.index("message.replace") < len(types) - 1
+    assert events[-1].type == "token" and events[-1].data["text"].endswith(MIXED_TEXT)
 
 
 async def run_turn_events(runner: AgentRunner, text: str):

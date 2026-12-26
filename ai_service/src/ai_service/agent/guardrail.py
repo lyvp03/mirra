@@ -8,8 +8,10 @@ passes on the rules' result and `classifier_skipped` is set (it goes to the trac
 ADR 0008: off-topic messages are still SAFE for C1 (B7 5-6). A separate call answers `off_topic`
 against an allowlist of what the assistant does, with its own model setting ("scope" purpose,
 low reasoning) and a 3 s budget, started together with C1 so the turn waits for the slower of the
-two only (the NeMo Guardrails "parallel rails" pattern). A block from C1 cancels it. Only a JSON
-`true` counts: a missing value, a timeout or an error let the message through to the agent.
+two only (the NeMo Guardrails "parallel rails" pattern). A block from C1 cancels it. Only the
+verdict "off_topic" stops a message: anything else, a timeout or an error let it through.
+ADR 0050: "mixed" comes with the shop part of the message, and only that part reaches the agent. It
+must be cut from the message, word for word; if it is not, the whole message goes through.
 The scope prompt names the sender's role (from the token, never from the message), so that
 staff and admin store operations such as low-stock lists are clearly in scope.
 """
@@ -36,6 +38,8 @@ from ai_service.domain.guardrail import (
     InputRules,
     OutputVerifier,
     ScopeVerdict,
+    cut_from,
+    is_vietnamese,
 )
 from ai_service.domain.roles import Role
 
@@ -69,6 +73,19 @@ OFF_TOPIC_TEXT = (
     "Mirra chỉ hỗ trợ các câu hỏi về thời trang và mua sắm tại Mirra thôi nhé. Bạn cần tìm sản "
     "phẩm, tư vấn size, phối đồ hay xem đơn hàng thì cứ nhắn Mirra nha."
 )
+# ADR 0050: what code adds to the answer of a mixed message, in the language of the answer.
+MIXED_TEXT = (
+    "Phần còn lại trong tin nhắn thì Mirra không hỗ trợ được, vì Mirra chỉ giúp về thời trang và "
+    "mua sắm tại Mirra thôi bạn nhé."
+)
+MIXED_TEXT_EN = (
+    "I can't help with the rest of your message: I'm only here for fashion and shopping at Mirra."
+)
+
+
+def mixed_text(answer: str) -> str:
+    return MIXED_TEXT if is_vietnamese(answer) else MIXED_TEXT_EN
+
 
 _LABELS = {"INJECTION": INPUT_INJECTION, "ABUSE": INPUT_ABUSE}
 _JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
@@ -158,10 +175,18 @@ class ScopeClassifier:
         except Exception as exc:  # timeout, provider or JSON error: the agent gets the message
             logger.warning("Scope check skipped: %s: %s", type(exc).__name__, exc)
             return ScopeVerdict(skipped=True, reason=type(exc).__name__)
-        off_topic = (
-            data.get("off_topic") is True
-        )  # anything but a JSON true lets the message through
-        return ScopeVerdict(off_topic=off_topic, reason=str(data.get("reason", "")))
+        verdict, part = data.get("verdict"), data.get("shop_part")
+        shop_part = ""
+        if verdict == "mixed" and isinstance(part, str):
+            if cut_from(part, text):
+                shop_part = part.strip()
+            else:
+                logger.warning("Scope check: the shop part is not cut from the message")
+        return ScopeVerdict(
+            off_topic=verdict == "off_topic",
+            reason=str(data.get("reason", "")),
+            shop_part=shop_part,
+        )
 
 
 async def _ask(
@@ -256,7 +281,13 @@ class Guardrail:
             verdict = await scope
         finally:
             scope.cancel()  # no-op once done
-        return replace(safety, off_topic=verdict.off_topic, scope_skipped=verdict.skipped)
+        return replace(
+            safety,
+            off_topic=verdict.off_topic,
+            scope_skipped=verdict.skipped,
+            scope_reason=verdict.reason,
+            shop_part=verdict.shop_part,
+        )
 
     def check_output(self, text: str, tool_data: list[str]) -> GuardrailResult:
         return self._verifier.verify(text, tool_data, self._static_prompt)

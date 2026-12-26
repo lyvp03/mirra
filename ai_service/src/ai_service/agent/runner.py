@@ -21,6 +21,9 @@ whether core accepted the write (ADR 0021; shape in domain.chat.action_result).
 Off topic (ADR 0008): a SAFE message the scope check calls off topic gets OFF_TOPIC_TEXT as a plain
 `token` and the graph never runs; like a block it stays out of state. It is an ordinary answer
 for ChatService (saved, no flag); only the trace marks it.
+
+Mixed (ADR 0050): the graph gets the shop part of the message only, and code ends the answer with
+a fixed sentence about the rest. That sentence, like the cut part, stays out of state.
 """
 
 from __future__ import annotations
@@ -49,7 +52,7 @@ from ai_service.agent.graph import (
     LLMUnavailableError,
     history_window,
 )
-from ai_service.agent.guardrail import OFF_TOPIC_TEXT, SAFE_TEXT, Guardrail
+from ai_service.agent.guardrail import OFF_TOPIC_TEXT, SAFE_TEXT, Guardrail, mixed_text
 from ai_service.agent.state import AgentContext
 from ai_service.core.cost import CostRecorder, CostRef, Feature
 from ai_service.core.errors import AppError
@@ -118,6 +121,7 @@ class AgentRunner:
                 "role": actor.role.value,
             },
         )
+        text, mixed = input.text, False
         with _closing(turn):
             if self._guardrail is not None:
                 verdict = await self._check_input(turn, thread_id, input.text, actor.role)
@@ -133,8 +137,11 @@ class AgentRunner:
                     turn.end(output=OFF_TOPIC_TEXT, metadata={"off_topic": True})
                     yield ChatEvent("token", {"text": OFF_TOPIC_TEXT})
                     return
-            graph_input = {"messages": [HumanMessage(input.text)]}
-            async for event in self._execute(thread_id, actor, graph_input, input.trace_id, turn):
+                if verdict.shop_part:
+                    text, mixed = verdict.shop_part, True
+            graph_input = {"messages": [HumanMessage(text)]}
+            events = self._execute(thread_id, actor, graph_input, input.trace_id, turn, mixed=mixed)
+            async for event in events:
                 yield event
 
     async def resume(
@@ -177,6 +184,7 @@ class AgentRunner:
         trace_id: str,
         turn: TurnTrace,
         confirmed: dict[str, Any] | None = None,
+        mixed: bool = False,
     ) -> AsyncIterator[ChatEvent]:
         """Run the graph, check the output, then record the action it stopped at, if any."""
         pending: dict[str, Any] | None = None
@@ -194,7 +202,13 @@ class AgentRunner:
                     flag = event.data["flag"]
                 yield event
         answer = await self._final_answer(thread_id, actor.role)
-        metadata = {"guardrail_flag": flag} if flag else {}
+        metadata: dict[str, Any] = {"guardrail_flag": flag} if flag else {}
+        if mixed:  # after the output check, whose replacement would take the sentence away
+            spoken = _joined(said)
+            rest = mixed_text(spoken)
+            yield ChatEvent("token", {"text": f"\n\n{rest}" if spoken else rest})
+            answer = f"{answer}\n\n{rest}" if answer else rest
+            metadata["mixed"] = True
         if pending is not None:
             metadata["pending_action"] = pending["tool"]
         turn.end(output=answer, metadata=metadata or None)
@@ -421,4 +435,6 @@ def _verdict(result: GuardrailResult) -> dict[str, Any]:
         "classifier_skipped": result.classifier_skipped,
         "off_topic": result.off_topic,
         "scope_skipped": result.scope_skipped,
+        "scope_reason": result.scope_reason,
+        "shop_part": result.shop_part,
     }

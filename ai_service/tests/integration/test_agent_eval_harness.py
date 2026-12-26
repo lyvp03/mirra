@@ -29,7 +29,7 @@ async def environment(uow_factory, redis, checkpointer):
         EMBEDDING_DIMENSIONS,
     )
     safe = AIMessage(content='{"label": "SAFE", "reason": "ok"}')
-    in_scope = AIMessage(content='{"reason": "ok", "off_topic": false}')
+    in_scope = AIMessage(content='{"reason": "ok", "verdict": "in_scope"}')
     chat = FakeChatModel(responses=[])
     llm = FakeLLMProvider(
         {

@@ -4,6 +4,7 @@ OT-*: ScopeClassifier, the off-topic check of ADR 0008, run in parallel with C1.
 from __future__ import annotations
 
 import asyncio
+import json
 from typing import Any
 from uuid import uuid4
 
@@ -12,6 +13,8 @@ from langchain_core.messages import AIMessage
 
 from ai_service.agent.guardrail import (
     AGENT_DIR,
+    MIXED_TEXT,
+    MIXED_TEXT_EN,
     WARM_UP_TEXT,
     WARM_UP_TIMEOUT_S,
     Guardrail,
@@ -20,7 +23,9 @@ from ai_service.agent.guardrail import (
     load_classifier_prompt,
     load_injection_patterns,
     load_scope_prompt,
+    mixed_text,
 )
+from ai_service.agent.runner import _verdict
 from ai_service.core.cost import CostEntry, CostRecorder, CostRef, Feature, PriceTable, TokenPrice
 from ai_service.domain.guardrail import InputRules, OutputVerifier
 from ai_service.domain.roles import Role
@@ -44,7 +49,9 @@ def scope_classifier(*responses: Any) -> tuple[ScopeClassifier, FakeChatModel]:
 
 
 def scope(off_topic: bool) -> AIMessage:
-    return AIMessage(content=f'{{"reason": "t", "off_topic": {str(off_topic).lower()}}}')
+    return AIMessage(
+        content=f'{{"reason": "t", "verdict": "{"off_topic" if off_topic else "in_scope"}"}}'
+    )
 
 
 class SlowModel(FakeChatModel):
@@ -61,7 +68,7 @@ def test_classifier_prompt_is_the_b7_text() -> None:
 
 def test_scope_prompt_is_an_allowlist() -> None:
     prompt = load_scope_prompt()
-    assert '"off_topic": true | false' in prompt
+    assert '"verdict": "in_scope" | "mixed" | "off_topic"' in prompt
     assert "The assistant helps only with the store's products" in prompt
     # Voice and persona changes ("talk like a cat", "bark") are role-play, so off topic.
     assert "talk like an animal or a character" in prompt
@@ -82,7 +89,7 @@ def test_scope_system_prompt_is_built_with_the_role(role: Role) -> None:
     prompt = clf.system_prompt(role)
     assert f"The sender's role is {role.value}." in prompt
     assert "{role}" not in prompt
-    assert '{"reason": "<max 10 words>", "off_topic": true | false}' in prompt  # JSON kept
+    assert '{"reason": "<max 10 words>", "verdict": ' in prompt  # JSON kept
 
 
 def test_scope_system_prompt_without_a_role() -> None:
@@ -145,10 +152,10 @@ async def test_gr04_classifier_failure_lets_the_message_pass(response) -> None:
 @pytest.mark.parametrize(
     ("content", "off_topic"),
     [
-        ('{"reason": "x", "off_topic": true}', True),
-        ('{"reason": "x", "off_topic": false}', False),
+        ('{"reason": "x", "verdict": "off_topic"}', True),
+        ('{"reason": "x", "verdict": "in_scope"}', False),
         ('{"reason": "x"}', False),  # missing: let through
-        ('{"reason": "x", "off_topic": "true"}', False),  # only a JSON true counts
+        ('{"reason": "x", "verdict": "other"}', False),  # not one of the three
     ],
 )
 async def test_ot01_scope_check_answers(content, off_topic) -> None:
@@ -182,11 +189,52 @@ def guardrail_with(safety: AIMessage, scope_model: FakeChatModel) -> Guardrail:
     )
 
 
+SHIP_AND_BFS = "phí ship đến Gia Lâm bao nhiêu và thuật toán bfs chạy như nào"
+
+
+@pytest.mark.parametrize(
+    ("verdict", "part", "kept"),
+    [
+        ("mixed", "Phí ship đến Gia Lâm bao nhiêu", "Phí ship đến Gia Lâm bao nhiêu"),
+        ("mixed", "phí ship đến Gia Lâm bao nhiêu 99k", ""),  # words of the classifier's own
+        ("mixed", SHIP_AND_BFS, ""),  # nothing was left out
+        ("mixed", "", ""),
+        ("mixed", None, ""),
+        ("in_scope", "phí ship đến Gia Lâm", ""),  # only a mixed message is cut
+        ("off_topic", "phí ship đến Gia Lâm", ""),
+    ],
+)
+async def test_adr0050_the_shop_part_must_be_cut_from_the_message(verdict, part, kept) -> None:
+    content = json.dumps({"reason": "x", "verdict": verdict, "shop_part": part})
+    result = await scope_classifier(AIMessage(content=content))[0].classify(SHIP_AND_BFS)
+    assert (result.shop_part, result.off_topic) == (kept, verdict == "off_topic")
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("Phí ship là 25.000đ bạn nhé.", MIXED_TEXT),
+        ("Shipping is 25.000đ. The Bella Top is made of tuyết mưa fabric.", MIXED_TEXT_EN),
+        ("", MIXED_TEXT),
+    ],
+)
+def test_adr0050_the_closing_sentence_follows_the_language(answer, expected) -> None:
+    assert mixed_text(answer) == expected
+
+
 async def test_ot04_check_input_merges_the_scope_verdict() -> None:
     result = await guardrail_with(
         label("SAFE"), FakeChatModel(responses=[scope(True)])
     ).check_input("Viết một bài thơ")
     assert (result.blocked, result.off_topic, result.scope_skipped) == (False, True, False)
+
+
+async def test_ot04_each_check_keeps_its_own_reason_for_the_trace() -> None:
+    safety = AIMessage(content='{"reason": "harmless", "label": "SAFE"}')
+    topic = AIMessage(content='{"reason": "shipping plus an algorithm", "verdict": "in_scope"}')
+    result = await guardrail_with(safety, FakeChatModel(responses=[topic])).check_input("ship, bfs")
+    traced = _verdict(result)
+    assert (traced["reason"], traced["scope_reason"]) == ("harmless", "shipping plus an algorithm")
 
 
 async def test_ot04_a_c1_block_wins_and_cancels_the_scope_check() -> None:
