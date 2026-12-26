@@ -373,11 +373,14 @@ function CheckoutForm({
     setInvalid(problems);
     if (Object.keys(problems).length || !snapshot) return;
 
-    // The total sent is the one of exactly these lines and this ward, fetched if not fresh.
+    // The total sent is the one of exactly these lines and this ward, fetched if not fresh, and
+    // the one on the screen (B5 5-1 step 2): another one is shown first, to be agreed to.
+    const shown = quote.data?.total ?? null;
     let total: number;
     try {
       const fresh = await queryClient.fetchQuery(quoteQuery(api, lineInputs, snapshot.ward_code));
       if (fresh.problems.length || fresh.total === null) return setNotice({ kind: "fixProblems" });
+      if (fresh.total !== shown) return setNotice({ kind: "priceChanged" });
       total = fresh.total;
     } catch (error) {
       return setNotice({ kind: "error", error });

@@ -353,6 +353,50 @@ describe("placing a guest's order (UC07)", () => {
     expect(navigation.push).not.toHaveBeenCalled();
   });
 
+  it("shows a total that changed since the quote before it sends it", async () => {
+    let price = 445_000;
+    const { core } = guestCheckout({
+      "POST /checkout/quote": (call) => {
+        const { ward_code } = call.body as { ward_code?: string };
+        return json(200, quoteOf([{ ...blouseLine(), unit_price: price }], ward_code ?? null));
+      },
+      "POST /orders": () => json(201, placedOrder({ order_token: "guest-token" })),
+    });
+    await fillAddress({ email: "thuha.ng@gmail.com" });
+    await waitFor(() => expect(summary().getByText("463.000đ")).toBeInTheDocument());
+    // The price goes up while the buyer reads: the quote is past its 30 s when they click.
+    price = 500_000;
+    const later = Date.now() + 31_000;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => later);
+    try {
+      fireEvent.click(placeButton());
+
+      expect(await screen.findByText(t.priceChanged)).toBeInTheDocument();
+      expect(await summary().findByText("518.000đ")).toBeInTheDocument();
+      expect(orderCalls(core)).toHaveLength(0);
+
+      fireEvent.click(placeButton());
+
+      await waitFor(() => expect(orderCalls(core)).toHaveLength(1));
+      expect(orderCalls(core)[0].body).toMatchObject({ expected_total: 518_000 });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("shows the fee of a ward just chosen before it sends the total", async () => {
+    const { core } = guestCheckout({
+      "POST /orders": () => json(201, placedOrder({ order_token: "guest-token" })),
+    });
+    await fillAddress({ email: "thuha.ng@gmail.com" });
+
+    fireEvent.click(placeButton()); // the total still reads "—"
+
+    expect(await screen.findByText(t.priceChanged)).toBeInTheDocument();
+    expect(await summary().findByText("463.000đ")).toBeInTheDocument();
+    expect(orderCalls(core)).toHaveLength(0);
+  });
+
   it("marks the line OUT_OF_STOCK names and offers to update the bag", async () => {
     let placed = false;
     const { storage } = guestCheckout({
