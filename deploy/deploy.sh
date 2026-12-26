@@ -305,7 +305,7 @@ cmd_first() {
 
 First deploy of $tag done. By hand now (README.md, "First deploy"):
   - one 1,000 VND VietQR order paid end to end (payOS)
-  - one photo try-on (FASHN) and one webcam session (iKawn)
+  - one photo try-on and one webcam session
   - remove ADMIN_PASSWORD from $CORE_ENV
 EOF
 }

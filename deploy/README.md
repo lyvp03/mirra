@@ -22,8 +22,9 @@ where they fit below.
    a read-only token (`docker login ghcr.io`).
 2. **MinIO image** (ADR 0035): copy the value of `MINIO_IMAGE` at the top of `ci.yml` into
    `MINIO_IMAGE` of infra.env, so the server runs the image CI tested.
-3. **Accounts and keys** (rows 1-4, 10, 14): payOS, SMTP (Brevo or Resend; SPF and DKIM records on
-   the domain), production OpenAI and Gemini keys with a spend limit, FASHN, iKawn, Langfuse.
+3. **Accounts and keys** (rows 1-4, 10, 14): payOS, SMTP (Gmail with an App Password, or Brevo or
+   Resend with SPF and DKIM records on the domain), production OpenAI and Gemini keys with a spend limit, Langfuse; the webcam's Modal app
+   (ADR 0040) deployed, with its address and service key. FASHN and iKawn only if chosen instead.
    Nothing from a dev `.env` goes to the server (row 14).
 
 ## 2. VPS and DNS (row 9)
@@ -94,7 +95,7 @@ What goes where (B3 5-4; plan section 4):
 | --- | --- | --- |
 | `infra.env` | `GHCR_OWNER`, `MIRRA_TAG`, `MINIO_IMAGE`, `DOMAIN`, `ACME_EMAIL`, `ACME_CA`, `CSP_HEADER`; Postgres superuser, `mirra_core`, `mirra_ai`, `mirra_backup` passwords; the two service keys; MinIO root and the per-service MinIO keys | 9, 12, 14 |
 | `core.env` | first Admin, payOS, SMTP, backup store (`BACKUP_S3_*`), limits | 1, 8, 10, plan 9 item 7 |
-| `ai.env` | OpenAI, Gemini, Langfuse, FASHN, iKawn keys; `CHAT_STAFF_ENABLED=true` | 2, 3, 4 |
+| `ai.env` | OpenAI, Gemini, Langfuse keys; the webcam's Modal address and key (`SELFHOST_TRYON_*`); FASHN or iKawn keys only if chosen instead; `CHAT_STAFF_ENABLED=true` | 2, 3, 4 |
 
 Values shared by two containers (database passwords, service keys, MinIO keys) are written once,
 in `infra.env`; `compose.prod.yml` hands each container only its own, under the name that service
@@ -132,7 +133,7 @@ Running it again is safe: every step adds only what is missing.
 Then by hand:
 
 1. One VietQR order of 1,000 VND paid end to end; the order turns paid (row 1).
-2. One photo try-on (FASHN, row 3) and one webcam session (iKawn, row 2) from a phone.
+2. One photo try-on (`TRYON_PROVIDER`) and one webcam session (`REALTIME_PROVIDER`) from a phone.
 3. Remove `ADMIN_PASSWORD` from `core.env`.
 4. Load tests and the staging Playwright run (plan section 8), the NFR table.
 5. Browser console on the main pages: no CSP report. Then go live (plan section 10): set
