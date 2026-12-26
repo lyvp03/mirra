@@ -235,9 +235,9 @@ class GetProductTool(CoreBackedTool):
     label: ClassVar[str] = "Đang xem chi tiết sản phẩm"
     description: ClassVar[str] = (
         "Get one product's details, current price, and the colors and sizes in stock, by its "
-        "slug. Use it when the user asks about one product whose slug you know, such as the "
-        "product they are viewing. Do not use it to browse or compare options (use "
-        "search_products)."
+        "slug. Use it when the user asks about one product whose slug you know: the product they "
+        "are viewing, or one they call by its name (its slug is that name in lower case with "
+        "hyphens). Do not use it to browse or compare options (use search_products)."
     )
     args_schema: ClassVar[type[BaseModel]] = GetProductArgs
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -11,6 +12,7 @@ import pytest
 from ai_service.agent.prompt_builder import PromptBuilder
 from ai_service.domain.chat import PageContext
 from ai_service.domain.roles import Role
+from ai_service.eval.fake_core_api import FakeCoreApiClient
 
 NOW = datetime(2026, 11, 28, 10, 5, tzinfo=UTC)  # 17:05 in Vietnam
 
@@ -123,6 +125,29 @@ def test_product_names_are_kept_as_english_trade_names() -> None:
     text = PromptBuilder().system_prompt(Role.CUSTOMER, None, NOW, tools_exhausted=False)
     assert "English trade names" in text
     assert "Product names, descriptions and policies are in Vietnamese" not in text
+
+
+def test_every_role_is_told_how_a_name_becomes_a_slug() -> None:
+    # ADR 0051: without it a named product was searched for first, at times in a wrong category.
+    builder = PromptBuilder()
+    for role in Role:
+        text = builder.system_prompt(role, None, NOW, tools_exhausted=False)
+        assert '"Lily Mini Dress" is "lily-mini-dress"' in text
+        assert "Only if the tool answers NOT_FOUND, search by the name alone" in text
+
+
+def test_the_slug_rule_of_the_prompt_holds_for_the_catalog() -> None:
+    # The rule is only worth stating while the shop builds slugs this way (core: `slugify`).
+    for product in FakeCoreApiClient().store.products.values():
+        assert re.sub(r"[^a-z0-9]+", "-", product["name"].lower()).strip("-") == product["slug"]
+
+
+def test_staff_and_admin_change_an_order_without_looking_it_up() -> None:
+    # ADR 0051: B7 5-4 asks for the code and the target status, not for a list_orders call.
+    builder = PromptBuilder()
+    for role in (Role.STAFF, Role.ADMIN):
+        text = builder.system_prompt(role, None, NOW, tools_exhausted=False)
+        assert "call it at once, without looking the order up first" in text
 
 
 def test_role_parts_are_the_b7_text() -> None:
